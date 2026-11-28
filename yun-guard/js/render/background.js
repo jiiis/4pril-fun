@@ -1,7 +1,7 @@
 import { W, H, ROAD_WIDTH, ROAD_EDGE } from "../config.js";
 import { rng, pointsAlongPath, closestPointOnPath, pointAtArc } from "../util.js";
 import { map } from "../map.js";
-import { createCanvas, rect, circle, ellipse, poly, line, shadow, SHADOW_STYLE } from "./gfx.js";
+import { createCanvas, rect, circle, ellipse, poly, line, shadow } from "./gfx.js";
 import { addLight } from "./lights.js";
 import { state } from "../state.js";
 
@@ -170,18 +170,9 @@ function liftGrass(c) {
   c.restore();
 }
 
-// A projected shadow stretching to the lower-right, as if the sun were high on the left
-function castShadow(c, x, y, w, h) {
-  if (!w) return;
-  w *= SHADOW_STYLE.scale; h *= SHADOW_STYLE.scale;
-  c.save();
-  c.translate(x + w * 0.35, y + 2);
-  c.transform(1, 0, -0.55, 0.35, 0, 0);                        // skew and flatten onto the ground
-  const g = c.createRadialGradient(0, -h * 0.3, 1, 0, -h * 0.3, h);
-  for (const [at, color] of SHADOW_STYLE.projected) g.addColorStop(at, color);
-  c.fillStyle = g;
-  c.beginPath(); c.ellipse(0, -h * 0.3, w, h, 0, 0, Math.PI * 2); c.fill();
-  c.restore();
+// The shared shadow, sized for a thin upright post, pillar or trunk of width w and height h
+function postShadow(c, x, y, w, h) {
+  shadow(c, x + w * 0.15, y + 2, w, w * 0.38, h * 0.5);
 }
 
 function strokePath(c, width, color) {
@@ -792,7 +783,6 @@ function drawBridge(c, b) {
 // Every function gets a size, a variant (0-2) and its own random generator, so no two pieces look alike.
 export function drawDecoItem(c, d) {
   const s = d.s || 1;
-  castShadow(c, d.x, d.y, d.type === "tree" ? 16 * s : d.type === "flower" || d.type === "mushroom" || d.type === "tuft" || d.type === "weed" ? 0 : 9 * s, d.type === "tree" ? 22 * s : 6);
   DRAW_DECO[d.type](c, d.x, d.y, s, d.variant || 0, rng(d.seed || 1));
 }
 // Age marks on a wall region: a hairline crack or two, a damp stain, a few chipped flecks and moss at the foot
@@ -847,7 +837,6 @@ function castleRegions(k) {
     : [[-44, -36, 88, 40], [-16, -70, 32, 36], [-52, -64, 24, 68], [28, -64, 24, 68]];
 }
 export function drawCastleAt(c, k, damage = true) {
-  castShadow(c, k.x, k.y, 50 * k.scale, 90 * k.scale);
   c.save(); c.translate(k.x, k.y); c.scale(k.scale, k.scale);
   drawCastle(c, 0, 0, k.style);
   const r = rng(Math.floor(k.x * 13 + k.y * 7));
@@ -1082,7 +1071,7 @@ export function lairParts(e) {                                                  
 export function drawLairStructure(c, e) { for (const p of lairParts(e)) p.draw(c); }
 function drawLairStake(c, s, T) {
   {                                                                             // skull stake
-    castShadow(c, s.x, s.y + 2, 5, 22);
+    postShadow(c, s.x, s.y + 2, 5, 22);
     line(c, s.x, s.y + 4, s.x, s.y - 30, "#4e342e", 4); line(c, s.x - 1, s.y + 4, s.x - 1, s.y - 30, "#6d4c41", 1.5);
     for (let k = 0; k < 3; k++) line(c, s.x - 5, s.y - 8 - k * 7, s.x + 5, s.y - 10 - k * 7, "#8d6e63", 1.2);   // rope wraps
     circle(c, s.x, s.y - 35, 6, "#eeeeee", "#9e9e9e", 1);
@@ -1097,7 +1086,7 @@ function drawLairStake(c, s, T) {
 }
 // A dead tree leaning over the road, on the signpost's far side
 function drawLairTree(c, { x: tx, y: ty }) {
-  castShadow(c, tx, ty, 8, 26);
+  postShadow(c, tx, ty, 8, 26);
   line(c, tx, ty, tx + 3, ty - 34, "#3e2723", 6);
   line(c, tx + 1, ty - 18, tx - 14, ty - 32, "#3e2723", 3.5); line(c, tx + 2, ty - 26, tx + 16, ty - 40, "#3e2723", 3);
   line(c, tx - 14, ty - 32, tx - 20, ty - 42, "#3e2723", 2); line(c, tx + 16, ty - 40, tx + 22, ty - 44, "#3e2723", 1.8); line(c, tx + 3, ty - 34, tx + 1, ty - 48, "#3e2723", 2.5);
@@ -1119,7 +1108,7 @@ export function drawGateStructure(c, g) {
   if (g.style === 1) return drawPaifang(c, g);
   if (g.style === 2) return drawMoorishGate(c, g);
   for (const p of gatePillars(g)) {
-    castShadow(c, p.x, p.y + 4, 9, 30);
+    postShadow(c, p.x, p.y + 4, 9, 30);
     const grad = c.createLinearGradient(p.x - 9, 0, p.x + 9, 0);
     grad.addColorStop(0, "#b8b4ac"); grad.addColorStop(0.6, "#8f8b84"); grad.addColorStop(1, "#5a5650");
     poly(c, [[p.x - 8, p.y - 34], [p.x + 8, p.y - 34], [p.x + 10.5, p.y + 6], [p.x - 10.5, p.y + 6]], grad, "rgba(58,55,51,0.7)", 0.9);   // tapered: a touch wider at the foot
@@ -1150,7 +1139,7 @@ function drawPaifang(c, g) {
     circle(c, cx, cy - 10, 2.4, fg, "#b8902a", 0.6);                     // bright ridge finial (glows live in draw.js)
   };
   for (const p of [a, b]) {
-    castShadow(c, p.x, p.y + 4, 8, 28);
+    postShadow(c, p.x, p.y + 4, 8, 28);
     rect(c, p.x - 7, p.y - 2, 14, 7, "#8d8d8d", "rgba(78,78,78,0.5)", 0.7);   // stone base
     const grad = c.createLinearGradient(p.x - 5, 0, p.x + 5, 0);
     grad.addColorStop(0, "#c4544a"); grad.addColorStop(0.5, "#a8382f"); grad.addColorStop(1, "#7a2420");
@@ -1197,7 +1186,7 @@ function drawMoorishGate(c, g) {
     dome(cx, cy - 22, 6);                                                   // a small dome crowns the arch
   }
   for (const p of [a, b]) {
-    castShadow(c, p.x, p.y + 4, 8, 28);
+    postShadow(c, p.x, p.y + 4, 8, 28);
     const gr = c.createLinearGradient(p.x - 7, 0, p.x + 7, 0); gr.addColorStop(0, "#f6ecd8"); gr.addColorStop(1, wallDark);
     rect(c, p.x - 7, p.y - 36, 14, 40, gr, edge, 1.2);                       // post
     rect(c, p.x - 9, p.y + 2, 18, 4, wall, edge, 1);                          // base
@@ -1278,7 +1267,7 @@ function drawPalace(c, x, y) {
 function drawPagoda(c, x, y) {
   const red = "#a8382f", redDark = "#7a2420", redEdge = "rgba(122,36,32,0.55)", redDeep = "#8e2f29", gold = "#e9c55a", goldDark = "#b8902a";
   const blue = "#2d4e9e", blueDark = "#1c3470", blueLight = "#4a6fc2";
-  // One shared contact-and-cast shadow, sized for the broad marble foundation.
+  // One shared shadow, sized for the broad marble foundation.
   shadow(c, x, y + 6, 60, 11, 70);
   // Marble terrace: three wide round tiers with balustrades, a stair up the middle
   for (const [hw, hh, ty] of [[56, 8, y + 3], [46, 7, y - 4], [36, 6, y - 10]]) {

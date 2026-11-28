@@ -53,12 +53,11 @@ export function line(c, x1, y1, x2, y2, color, lw = 2) {
 }
 
 // Shared shadow styling for units, scenery, buildings and flying companions.
-// A firmer core grounds each object; the edges fade toward the lower right.
+// Two soft-edged tones: a darker core under the object, inside a lighter ring that leans to the lower right, away from the sun.
 export const SHADOW_STYLE = {
   scale: 1.15,
-  cast: [[0, "rgba(10,25,5,0.2)"], [0.65, "rgba(10,25,5,0.13)"], [1, "rgba(10,25,5,0)"]],
-  contact: [[0, "rgba(5,15,0,0.42)"], [0.7, "rgba(5,15,0,0.27)"], [1, "rgba(5,15,0,0)"]],
-  projected: [[0, "rgba(10,30,5,0.29)"], [0.5, "rgba(10,30,5,0.17)"], [1, "rgba(10,30,5,0)"]],
+  ring: [[0, "rgba(12,30,6,0.2)"], [0.92, "rgba(12,30,6,0.2)"], [1, "rgba(12,30,6,0)"]],
+  core: [[0, "rgba(12,30,6,0.18)"], [0.82, "rgba(12,30,6,0.18)"], [1, "rgba(12,30,6,0)"]],
   airOpacity: 0.22,
 };
 // Cache unit radial gradients per canvas, then scale them into place.
@@ -74,15 +73,20 @@ function softBlob(c, x, y, rx, ry, key, stops) {
   c.beginPath(); c.arc(0, 0, 1, 0, Math.PI * 2); c.fill();
   c.restore();
 }
-export function shadow(c, x, y, rx, ry = rx * 0.4, h = 0) {   // h: how tall the thing is, which stretches the cast shadow
-  rx *= SHADOW_STYLE.scale; ry *= SHADOW_STYLE.scale; h *= SHADOW_STYLE.scale;
-  softBlob(c, x + rx * 0.55 + h * 0.55, y + ry * 0.3 + h * 0.1, rx * 1.45 + h * 0.55, ry * 1.05 + h * 0.06, "cast", SHADOW_STYLE.cast);
-  softBlob(c, x, y, rx * 0.95, ry * 1.05, "contact", SHADOW_STYLE.contact);
+function twoTone(c, x, y, rx, ry, reach = 0) {             // reach: taller things throw a slightly larger shadow
+  const a = rx * 0.88 + reach * 0.08, b = ry * 0.88 + reach * 0.02;
+  const cx = x + a * 0.26 + reach * 0.04, cy = y + b * 0.12;   // the core sits a touch to the lower right of the object
+  // The ring is the core enlarged and nudged further the same way; its solid part still contains the core.
+  softBlob(c, cx + a * 0.4, cy + b * 0.42, a * 1.78, b * 1.8, "ring", SHADOW_STYLE.ring);
+  softBlob(c, cx, cy, a, b, "core", SHADOW_STYLE.core);
+}
+export function shadow(c, x, y, rx, ry = rx * 0.4, h = 0) {   // h: how tall the thing is, which enlarges the shadow a little
+  const k = SHADOW_STYLE.scale;
+  twoTone(c, x, y, rx * k, ry * k, h * k);
 }
 
-// A compact ground patch follows the torso, with a distinct lighter cast to the lower right.
+// A compact ground patch follows the torso of four-legged bodies.
 export function bodyShadow(c, x, y, rx, ry) {
-  rx *= SHADOW_STYLE.scale; ry *= SHADOW_STYLE.scale;
-  softBlob(c, x + rx * 0.95, y + ry * 0.55, rx * 1.15, ry * 0.55, "cast", SHADOW_STYLE.cast);
-  softBlob(c, x, y, rx * 1.2, ry * 0.8, "contact", SHADOW_STYLE.contact);
+  const k = SHADOW_STYLE.scale;
+  twoTone(c, x, y, rx * 1.1 * k, ry * 0.7 * k);
 }

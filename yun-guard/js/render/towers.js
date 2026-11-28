@@ -1,4 +1,4 @@
-import { ctx, rect, circle, ellipse, poly, line, shadow, SHADOW_STYLE } from "./gfx.js";
+import { ctx, rect, circle, ellipse, poly, line, shadow } from "./gfx.js";
 import { TOWERS } from "../config.js";
 import { state } from "../state.js";
 import { drawArcherTower } from "./archer.js";
@@ -20,17 +20,9 @@ export function drawTower(t) {
     ctx.translate(x, y); ctx.scale(BARRACKS_ART_SCALE, BARRACKS_ART_SCALE); ctx.translate(-x, -y);
   }
   const lv = visLevel(t);                                      // specializations supply their own buildings; legacy abilities add ornaments
-  // Taller towers cast longer shadows toward the lower right.
+  // Taller towers get a slightly larger shadow.
   const tall = t.def === TOWERS.archer ? archerHeight(lv) : t.def === TOWERS.mage ? mageHeight(lv) : t.def === TOWERS.tesla ? teslaHeight(lv) : t.def === TOWERS.ballista ? ballistaHeight(lv) + 8 : 30;
-  ctx.save();
-  ctx.translate(x + 10, y + 10);
-  ctx.transform(1, 0, -0.6, 0.35, 0, 0);
-  const reach = tall * 1.1 * SHADOW_STYLE.scale;
-  const sg = ctx.createRadialGradient(0, -tall * 0.4, 2, 0, -tall * 0.4, reach);
-  for (const [at, color] of SHADOW_STYLE.projected) sg.addColorStop(at, color);
-  ctx.fillStyle = sg; ctx.beginPath(); ctx.ellipse(0, -tall * 0.4, 20 * SHADOW_STYLE.scale, reach, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-  shadow(ctx, x, y + 10, 22, 8, 40);
+  shadow(ctx, x, y + 10, 22, 8, tall);
   if (t.def === TOWERS.archer) drawArcherTower(t, x, y, lv);
   else if (t.def === TOWERS.mage) drawMage(t, x, y, lv);
   else if (t.def === TOWERS.barracks) drawBarracks(t, x, y, lv);
