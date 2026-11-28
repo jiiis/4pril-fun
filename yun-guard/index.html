@@ -70,11 +70,11 @@
 
     <div id="overlay" class="game-overlay">
       <h1 id="overlayTitle"></h1>
-      <p id="overlayText"></p>
       <div class="overlay-actions">
-        <button id="restart"><span data-i18n="Play again">Play again</span></button>
-        <button id="changeLegend" class="ghost" style="display:none"><span data-i18n="Change legend">Change legend</span></button>
+        <button id="restart" class="overlay-choice" type="button"><span id="restartIcon" class="overlay-choice-icon" data-icon="restart"></span><small id="restartLabel" class="overlay-button-label"><span data-i18n="Play again">Play again</span></small></button>
+        <button id="changeLegend" class="overlay-choice alt" type="button" hidden><span class="overlay-choice-icon" data-icon="people"></span><small class="overlay-button-label"><span data-i18n="Change legend">Change legend</span></small></button>
       </div>
+      <small id="overlayText" class="overlay-caption"></small>
     </div>
 
     <div id="rotate"><span data-icon="restart"></span><span data-i18n="Turn your phone sideways for the best view">Turn your phone sideways for the best view</span></div>

@@ -128,25 +128,27 @@ export function endGame(won) {
   const carry = won && !last ? saveCarry(L + 1, state.gold, state.lives) : null;   // 75% of the gold left + 10 per villager, capped, travels on
   $("overlayTitle").textContent = won ? (last ? t("Kingdom saved!") : t("Level {level} complete!", { level: L })) : t("Game Over");
   $("overlayText").textContent = won
-    ? (last ? t("You held every one of the {levels} levels. Legendary!", { levels: MAX_LEVEL }) : t("All {waves} waves beaten. {gold} gold goes with you to level {level}: {purse} from your purse and {bonus} for the {lives} villagers you kept safe{cap}.", { waves: state.totalWaves, gold: carry.gold, level: L + 1, purse: carry.fromGold, bonus: carry.fromLives, lives: state.lives, cap: carry.capped ? t(" (capped at 600)") : "" }))
-    : t("The monsters broke through on wave {wave} of level {level}. Try a different tower mix!", { wave: state.wave, level: L });
+    ? (last ? t("You held every one of the {levels} levels. Legendary!", { levels: MAX_LEVEL }) : t("{gold} gold carries over to level {level}", { gold: carry.gold, level: L + 1 }))
+    : t("Defeated on wave {wave} of level {level}", { wave: state.wave, level: L });
   setOverlayVisible("overlay", true);
   sfx(won ? "victory" : "gameOver");
   // Won: the next level is unlocked and starts by itself in a few seconds (or at a click). Lost: try this level again.
-  const btn = $("restart"), alt = $("changeLegend");
+  const btn = $("restart"), alt = $("changeLegend"), label = $("restartLabel"), next = won && !last;
+  btn.classList.toggle("next", next);
+  $("restartIcon").innerHTML = icon(next ? "play" : "restart");
   if (won && !last) {
     saveLevel(L + 1);
     const hero = state.hero ? state.hero.kind : "none";
     let left = 8;
     const go = () => startLevel({ level: L + 1, hero });               // straight in, same legend
-    const tick = () => { btn.textContent = t("Next level  ·  {seconds}s", { seconds: left }); if (left-- <= 0) go(); else endTimer = setTimeout(tick, 1000); };
+    const tick = () => { label.textContent = t("Next level  ·  {seconds}s", { seconds: left }); if (left-- <= 0) go(); else endTimer = setTimeout(tick, 1000); };
     tick();
     btn.onclick = go;
-    alt.style.display = "";
+    alt.hidden = false;
     alt.onclick = () => { clearTimeout(endTimer); startLevel({ level: L + 1, hero: "pick" }); };   // pick a legend first
   } else {
-    alt.style.display = "none";
-    btn.textContent = t(won ? "Play again from level 1" : "Try again");
+    alt.hidden = true;
+    label.textContent = t(won ? "Play again from level 1" : "Try again");
     btn.onclick = () => startLevel(won ? { level: 1, hero: "pick" } : { level: L, seed: map.seed, hero: state.hero ? state.hero.kind : "none" });
   }
 }
