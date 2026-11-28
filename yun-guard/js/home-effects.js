@@ -1,5 +1,5 @@
 // Home screen flourishes: hovering a legend's card plays that legend's own effect across the screen, behind the cards.
-// So far: snow, icicles and drifts for Hán, embers over a low flame for Candice, leaves on a breeze under vines and maple boughs for Willow, golden light, banners and rising motes for Adrien, and a starry night with Saturn and frost arrows for Avril. Each effect is a set of particles with its own spawn,
+// So far: snow, icicles and drifts for Hán, embers over a low flame for Candice, leaves on a breeze under vines and maple boughs for Willow, golden light, banners and rising motes for Adrien, a starry night with Saturn and frost arrows for Avril, and a campfire at dusk with Max, her sword and her shield for April. Each effect is a set of particles with its own spawn,
 // step and draw, and may paint a backdrop behind them.
 // These are for a mouse or trackpad only: no legend's effect ever plays on a touch device or from a touch.
 import { isPerformanceOption } from "./power.js";
@@ -489,7 +489,146 @@ const night = {
     c.lineTo(p.x, p.y + long); c.lineTo(p.x - thin, p.y + thin); c.lineTo(p.x - long, p.y); c.lineTo(p.x - thin, p.y - thin); c.closePath(); c.fill();
   },
 };
-const EFFECTS = { meilin: snow, ember: embers, willow: leaves, adrien: radiance, avril: night };  // by legend
+// One tongue of flame standing on (x, y): a teardrop that leans at its tip.
+function tongue(c, x, y, width, height, lean, color) {
+  c.fillStyle = color; c.beginPath(); c.moveTo(x, y);
+  c.bezierCurveTo(x - width * 0.85, y - height * 0.22, x - width * 0.32, y - height * 0.68, x + lean, y - height);
+  c.bezierCurveTo(x + width * 0.32, y - height * 0.68, x + width * 0.85, y - height * 0.22, x, y);
+  c.fill();
+}
+// April's sword planted point-down in the ground at (x, y), with her shield leaning against it. u is the scale.
+function swordAndShield(c, x, y, u) {
+  c.save(); c.translate(x, y); c.rotate(0.05);
+  const steelBlade = c.createLinearGradient(-1.7 * u, 0, 1.7 * u, 0);
+  steelBlade.addColorStop(0, "#8e9bb2"); steelBlade.addColorStop(0.45, "#e3eaf5"); steelBlade.addColorStop(1, "#a6b2c8");
+  c.fillStyle = steelBlade; c.fillRect(-1.7 * u, -25 * u, 3.4 * u, 25 * u);
+  c.fillStyle = "rgba(90,104,130,0.55)"; c.fillRect(-0.3 * u, -24 * u, 0.6 * u, 22 * u);                 // the groove down the blade
+  c.fillStyle = "#d9b24c"; c.fillRect(-6 * u, -26.6 * u, 12 * u, 1.9 * u);                              // crossguard
+  c.fillStyle = "#4a3324"; c.fillRect(-1.1 * u, -33 * u, 2.2 * u, 6.6 * u);                            // grip
+  c.fillStyle = "#d9b24c"; c.beginPath(); c.arc(0, -34.2 * u, 1.7 * u, 0, Math.PI * 2); c.fill();        // pommel
+  c.restore();
+  c.save(); c.translate(x + 8.5 * u, y); c.rotate(-0.3);                        // the shield, tipped back against the blade
+  const outline = () => { c.beginPath(); c.moveTo(-7 * u, -19 * u); c.lineTo(7 * u, -19 * u); c.lineTo(7 * u, -9 * u); c.quadraticCurveTo(7 * u, -2.5 * u, 0, 0); c.quadraticCurveTo(-7 * u, -2.5 * u, -7 * u, -9 * u); c.closePath(); };
+  const face = c.createLinearGradient(-7 * u, -19 * u, 7 * u, 0);
+  face.addColorStop(0, "#5a78cc"); face.addColorStop(1, "#27407f");              // sapphire, like her cape
+  c.fillStyle = face; outline(); c.fill();
+  c.strokeStyle = "#d9b24c"; c.lineWidth = 1.1 * u; c.lineJoin = "round"; outline(); c.stroke();
+  c.fillStyle = "#d9b24c"; c.fillRect(-0.9 * u, -16 * u, 1.8 * u, 12 * u); c.fillRect(-4.2 * u, -12.4 * u, 8.4 * u, 1.8 * u);   // a gold cross
+  c.restore();
+}
+// Max, April's German Shepherd, sitting on (x, y) and facing right, drawn at u pixels to the unit (he is about 59 tall):
+// a black saddle over a tan coat, a dark mask and ears, a pale bib, a bushy tail laid out behind him and a red collar.
+// He wags his tail, flicks an ear now and then, and blinks.
+const COAT = { tan: "#c9995c", pale: "#e6cb9a", shade: "#a47a46", saddle: "#2b2724", black: "#191715" };
+function sittingShepherd(c, x, y, u, time) {
+  const wag = Math.sin(time * 5.2) * 0.2 + Math.sin(time * 1.3) * 0.08, breath = Math.sin(time * 1.6) * 0.25;
+  const flick = Math.max(0, Math.sin(time * 0.9) - 0.93) * 4, blink = (time % 4.3) < 0.13;     // an ear flick and a blink every few seconds
+  const shape = (color, draw) => { c.fillStyle = color; c.beginPath(); draw(); c.fill(); };
+  c.save(); c.translate(x, y); c.scale(u, u);
+  shape("rgba(0,0,0,0.35)", () => c.ellipse(-2, 0.6, 21, 2.8, 0, 0, Math.PI * 2));                   // the ground under him
+  c.save(); c.translate(-13, -5); c.rotate(wag);                                // his tail, swinging from where it joins
+  shape(COAT.saddle, () => { c.moveTo(1, -3.4); c.bezierCurveTo(-8, -6.5, -16, -3.5, -19.5, 3); c.bezierCurveTo(-14, 5.4, -6, 5.2, 1.5, 3); });
+  shape(COAT.shade, () => { c.moveTo(0, 2.2); c.bezierCurveTo(-6, 4.4, -13, 4.4, -18.5, 3.1); c.bezierCurveTo(-13, 1.6, -7, 1.2, 0, 0.2); });
+  c.restore();
+  shape(COAT.shade, () => c.rect(13.2, -17, 3.4, 16.4));                        // the far foreleg, a step behind the near one
+  shape(COAT.shade, () => c.ellipse(15.6, -0.9, 2.9, 1.4, 0, 0, Math.PI * 2));
+  shape(COAT.tan, () => {                                                       // body: rump, sloping back, neck, chest, near foreleg and hind foot
+    c.moveTo(-15, -3); c.bezierCurveTo(-18.5, -12, -13.5, -20, -6, -22); c.bezierCurveTo(-1, -27, 2, -31, 5, -33 - breath);
+    c.bezierCurveTo(8, -36, 9, -39, 9, -41); c.lineTo(15.4, -37); c.bezierCurveTo(15.6, -32, 16.4, -27, 15.2, -22 - breath);
+    c.bezierCurveTo(15, -14, 14.2, -6, 14.2, 0); c.lineTo(8, 0); c.bezierCurveTo(8.2, -6, 8, -10, 7, -13.5);
+    c.bezierCurveTo(5.5, -11, 5, -7, 5.6, -3.4); c.lineTo(6.4, 0); c.lineTo(-4, 0); c.bezierCurveTo(-9, -0.6, -13, -1.2, -15, -3);
+  });
+  shape(COAT.saddle, () => {                                                    // the saddle: down his neck and back, and well down his flank
+    c.moveTo(-15.6, -8); c.bezierCurveTo(-17.6, -14, -12.6, -20, -6, -22); c.bezierCurveTo(-1, -27, 2, -31, 5, -33 - breath);
+    c.bezierCurveTo(7, -35.2, 8.2, -37.4, 9, -40.4); c.lineTo(11.4, -36); c.bezierCurveTo(9.6, -30, 8.4, -25, 5.4, -21);
+    c.bezierCurveTo(1.4, -16.4, -4, -13, -9, -10.2); c.bezierCurveTo(-11.4, -9, -13.6, -8.2, -15.6, -8);
+  });
+  shape(COAT.tan, () => c.ellipse(-4.6, -8, 8.6, 7.8, -0.25, 0, Math.PI * 2));   // his thigh, folded under him
+  c.strokeStyle = COAT.shade; c.lineWidth = 0.7; c.lineCap = "round";
+  c.beginPath(); c.arc(-4.6, -8, 8.2, -1.1, 0.9); c.stroke();                    // the crease along its front
+  shape(COAT.pale, () => c.ellipse(1.2, -1, 5.4, 1.8, 0, 0, Math.PI * 2));       // hind paw
+  shape(COAT.pale, () => c.ellipse(11.2, -0.9, 3.7, 1.6, 0, 0, Math.PI * 2));    // near forepaw
+  c.strokeStyle = COAT.shade; c.lineWidth = 0.4;
+  for (const toe of [9.9, 11.4, 12.9, 0, 2.2, 4.2]) { c.beginPath(); c.moveTo(toe, -0.3); c.lineTo(toe, -1.5); c.stroke(); }
+  shape(COAT.pale, () => { c.moveTo(13, -35.6); c.bezierCurveTo(16.2, -30.6, 16.6, -25.6, 15.2, -21); c.bezierCurveTo(12.8, -22.4, 11, -26.4, 11, -31.4); });   // his bib
+  shape("#c62828", () => { c.moveTo(8.2, -38.9); c.lineTo(15.5, -34.6); c.lineTo(15.3, -32.2); c.lineTo(7.5, -36.4); });   // collar
+  shape("#e0b64a", () => c.arc(13.8, -31.4, 1.35, 0, Math.PI * 2));              // and its tag
+  c.save(); c.translate(11, -38.5 - breath * 0.6); c.scale(1.22, 1.22); c.translate(-11, 38.5);   // his head, a little large for his body, rising with each breath
+  shape(COAT.saddle, () => { c.moveTo(12.4, -47.4); c.lineTo(15.4, -58.6); c.lineTo(17.8, -47.8); });   // far ear
+  shape(COAT.tan, () => c.ellipse(13, -43, 6.7, 6.1, 0, 0, Math.PI * 2));        // skull
+  shape(COAT.pale, () => c.ellipse(13.4, -39.5, 4.1, 2.6, 0.2, 0, Math.PI * 2)); // the ruff of his cheek
+  // His muzzle, a little shorter: a wedge that narrows gently to a blunt, rounded nose, over a slim lower jaw. His mouth
+  // hangs slightly open as he pants, with his tongue lolling out, which is what keeps the muzzle from reading as a point.
+  const pant = 0.25 + 0.2 * Math.sin(time * 6.5);
+  shape(COAT.tan, () => { c.moveTo(14.8, -40.3); c.lineTo(17, -40.4); c.lineTo(22.9, -39 + pant); c.bezierCurveTo(23.4, -38.5 + pant, 23.2, -37.8 + pant, 22.5, -37.7 + pant);
+    c.bezierCurveTo(20, -37.3 + pant * 0.6, 17.4, -37.3, 14.8, -37.9); });         // lower jaw, hinged at the cheek
+  shape(COAT.black, () => { c.moveTo(16.8, -40.7); c.lineTo(24.3, -41.4); c.lineTo(22.9, -39 + pant); c.lineTo(17, -40.3); });   // the dark of his open mouth
+  shape("#e98a9a", () => { c.moveTo(18.6, -40.3); c.bezierCurveTo(20.2, -39.4, 22, -38.8 + pant, 22.9, -37.3 + pant); c.bezierCurveTo(23, -36.2 + pant, 21.6, -36 + pant, 20.6, -37 + pant);
+    c.bezierCurveTo(19.6, -38.2, 18.7, -39.3, 18.6, -40.3); });                     // tongue
+  shape(COAT.tan, () => { c.moveTo(15.5, -46.4); c.bezierCurveTo(18.5, -46.2, 21.6, -45.5, 23.6, -44.7); c.bezierCurveTo(25, -44.1, 25.4, -42.9, 24.9, -41.9);
+    c.bezierCurveTo(24.7, -41.5, 24.4, -41.3, 24.1, -41.3); c.bezierCurveTo(21.5, -40.7, 18, -40.5, 14.6, -40.2); });   // upper jaw
+  shape(COAT.saddle, () => { c.moveTo(17, -46.3); c.bezierCurveTo(19.5, -46, 21.8, -45.4, 23.6, -44.7); c.bezierCurveTo(25, -44.1, 25.4, -42.9, 24.9, -41.9);
+    c.bezierCurveTo(22.6, -42.5, 20, -42.9, 17.3, -43.2); });                       // the dark mask over its top
+  shape(COAT.black, () => c.ellipse(24.6, -43.4, 1.5, 1.25, 0, 0, Math.PI * 2));    // nose
+  shape(COAT.saddle, () => c.ellipse(11.4, -47.3, 4.3, 2.2, -0.1, 0, Math.PI * 2));   // the dark blaze over his brow
+  shape(COAT.pale, () => c.ellipse(17, -46.3, 1.5, 0.7, 0.2, 0, Math.PI * 2));   // the pale spot above his eye
+  if (blink) { c.strokeStyle = COAT.black; c.lineWidth = 0.5; c.beginPath(); c.moveTo(16, -44.4); c.lineTo(18.4, -44.3); c.stroke(); }
+  else { shape("#2b1a10", () => c.ellipse(17.2, -44.4, 1.3, 1.1, 0, 0, Math.PI * 2)); shape("#fff", () => c.arc(17.6, -44.8, 0.36, 0, Math.PI * 2)); }
+  c.save(); c.translate(11, -47.4); c.rotate(-flick * 0.25);                      // near ear, flicking back from its root
+  shape(COAT.saddle, () => { c.moveTo(-3, 0.9); c.lineTo(-1, -11.4); c.lineTo(3, -0.8); });
+  shape("#b98a66", () => { c.moveTo(-1.2, -1.1); c.lineTo(-0.4, -8.6); c.lineTo(1.8, -1.6); });
+  c.restore();
+  c.restore();
+  c.restore();
+}
+// A campfire at dusk for April: the sky darkens and warms, and at the foot of the screen Max, her German Shepherd, sits by
+// a crackling fire beside her planted sword and shield, with sparks drifting up into the evening.
+const camp = {
+  count: 46,
+  // Where the fire stands, the ground it stands on, and the scale everything by it is drawn at.
+  site(w, h) { return { x: w * 0.5, y: h * 0.93, u: Math.max(2.2, Math.min(3.4, w * 0.0028)) }; },
+  backdrop(c, w, h, time, strength) {
+    const { x, y, u } = camp.site(w, h), flicker = 0.85 + 0.1 * Math.sin(time * 7.3) + 0.05 * Math.sin(time * 13.1);
+    const dusk = c.createLinearGradient(0, 0, 0, h);
+    dusk.addColorStop(0, "rgba(10,12,34,0.7)"); dusk.addColorStop(0.55, "rgba(34,22,44,0.5)"); dusk.addColorStop(1, "rgba(70,36,24,0.42)");   // night coming down on a warm horizon
+    c.globalAlpha = strength; c.fillStyle = dusk; c.fillRect(0, 0, w, h);
+    const glow = c.createRadialGradient(x, y - 8 * u, 0, x, y - 8 * u, h * 0.62);
+    glow.addColorStop(0, "rgba(255,150,60,0.42)"); glow.addColorStop(0.4, "rgba(255,120,40,0.16)"); glow.addColorStop(1, "rgba(255,120,40,0)");
+    c.globalAlpha = strength * flicker; c.fillStyle = glow; c.fillRect(0, 0, w, h);                    // firelight, wavering
+    c.globalAlpha = strength; c.fillStyle = "rgba(18,14,12,0.62)";                                     // the dark ground they rest on
+    c.beginPath(); c.moveTo(0, h);
+    for (let gx = 0; gx <= w + 12; gx += 12) c.lineTo(gx, y - 2 + 3 * Math.sin(gx * 0.012 + hash(1200) * 6) + 1.5 * Math.sin(gx * 0.041));
+    c.lineTo(w, h); c.closePath(); c.fill();
+    // Max on one side and the sword and shield on the other, the same clear distance from the fire: measured from the ends
+    // of the logs to the tip of his nose, and to the end of the sword's crossguard.
+    const gap = 22 * u, logs = 10.6 * u, nose = 16.5 * u, crossguard = 6.2 * u;
+    swordAndShield(c, x + logs + gap + crossguard, y + 1, u);
+    sittingShepherd(c, x - logs - gap - nose, y + 1, u * 0.56, time);            // sitting, facing the fire
+    c.lineCap = "round"; c.lineWidth = 3.2 * u;                                  // two logs, crossed
+    c.strokeStyle = "#4a3120"; c.beginPath(); c.moveTo(x - 9 * u, y - 1.2 * u); c.lineTo(x + 8 * u, y - 4 * u); c.stroke();
+    c.strokeStyle = "#5c3d27"; c.beginPath(); c.moveTo(x - 8 * u, y - 4 * u); c.lineTo(x + 9 * u, y - 1.2 * u); c.stroke();
+    for (const [dx, width, height, speed, color] of [[-3, 9, 19, 8.1, "rgba(214,60,20,0.9)"], [3.4, 8, 17, 9.7, "rgba(226,84,24,0.9)"], [0, 8.5, 23, 7.3, "rgba(255,150,40,0.92)"], [0.6, 5, 14, 11.3, "rgba(255,222,120,0.95)"]]) {   // red and orange behind, yellow at the heart
+      const tall = height * (0.8 + 0.2 * Math.sin(time * speed + dx) + 0.08 * Math.sin(time * speed * 2.3 + dx * 3));
+      tongue(c, x + dx * u, y - 3.4 * u, width * u, tall * u, Math.sin(time * speed * 0.6 + dx) * width * u * 0.22, color);
+    }
+  },
+  spawn(w, h) {                                                                 // every spark starts in the flames
+    const { x, y, u } = camp.site(w, h);
+    return { x: x + (Math.random() - 0.5) * 9 * u, y: y - (8 + Math.random() * 12) * u, r: 0.7 + Math.random() * 1.2, rise: 26 + Math.random() * 46, sway: Math.random() * 6.3, drift: 10 + Math.random() * 20,
+      flicker: 5 + Math.random() * 6, span: 2 + Math.random() * 3.2, age: Math.random() * 2, color: EMBER_COLORS[Math.floor(Math.random() * EMBER_COLORS.length)], alpha: 0 };
+  },
+  step(p, dt, time) {
+    p.age += dt; p.y -= p.rise * dt; p.x += Math.sin(time * 0.9 + p.sway) * p.drift * dt;
+    p.alpha = Math.max(0, 1 - p.age / p.span) * (0.65 + 0.35 * Math.sin(time * p.flicker + p.sway));
+    return p.age < p.span;
+  },
+  draw(c, p, strength) {
+    c.fillStyle = p.color;
+    c.globalAlpha = p.alpha * strength * 0.22; c.beginPath(); c.arc(p.x, p.y, p.r * 3.2, 0, Math.PI * 2); c.fill();   // its glow
+    c.globalAlpha = p.alpha * strength; c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI * 2); c.fill();
+  },
+};
+const EFFECTS = { april: camp, meilin: snow, ember: embers, willow: leaves, adrien: radiance, avril: night };  // by legend
 
 export function initHomeEffects(home) {
   if (!window.matchMedia("(hover: hover)").matches) return;                  // nothing to hover with: set nothing up
