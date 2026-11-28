@@ -1,5 +1,5 @@
 // Home screen flourishes: hovering a legend's card plays that legend's own effect across the screen, behind the cards.
-// So far: snow for Hán, and embers over a low flame for Candice. Each effect is a set of particles with its own spawn,
+// So far: snow for Hán, embers over a low flame for Candice, and leaves on a breeze for Willow. Each effect is a set of particles with its own spawn,
 // step and draw, and may paint a backdrop behind them.
 // These are for a mouse or trackpad only: no legend's effect ever plays on a touch device or from a touch.
 import { isPerformanceOption } from "./power.js";
@@ -59,7 +59,32 @@ const embers = {
     c.globalAlpha = p.alpha * strength; c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI * 2); c.fill();
   },
 };
-const EFFECTS = { meilin: snow, ember: embers };  // by legend
+// Leaves carried across on a breeze, tumbling as they fall.
+const LEAF_COLORS = ["#8bc34a", "#689f38", "#aed581", "#558b2f", "#c5e1a5"];
+const leaves = {
+  count: 42,
+  spawn(w, h, anywhere) {
+    const fromTop = Math.random() < 0.7;                                      // the rest blow in from the left edge
+    return { x: anywhere ? Math.random() * w : fromTop ? Math.random() * w : -12, y: anywhere ? Math.random() * h : fromTop ? -12 : Math.random() * h * 0.7,
+      size: 5 + Math.random() * 6, fall: 22 + Math.random() * 30, wind: 26 + Math.random() * 34, sway: Math.random() * 6.3, spin: (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 1.4),
+      angle: Math.random() * 6.3, flip: 1.5 + Math.random() * 2, color: LEAF_COLORS[Math.floor(Math.random() * LEAF_COLORS.length)], alpha: 0.55 + Math.random() * 0.4 };
+  },
+  step(p, dt, time, w, h) {
+    const gust = 0.7 + 0.5 * Math.sin(time * 0.6 + p.sway);                   // the breeze swells and drops
+    p.x += p.wind * gust * dt; p.y += (p.fall + Math.sin(time * 1.8 + p.sway) * 14) * dt; p.angle += p.spin * dt;
+    return p.y < h + 14 && p.x < w + 14;
+  },
+  draw(c, p, strength, time) {
+    const s = p.size;
+    c.save(); c.translate(p.x, p.y); c.rotate(p.angle); c.scale(1, Math.cos(time * p.flip + p.sway));   // turning over as it tumbles
+    c.globalAlpha = p.alpha * strength; c.fillStyle = p.color;
+    c.beginPath(); c.moveTo(-s, 0); c.quadraticCurveTo(0, -s * 0.62, s, 0); c.quadraticCurveTo(0, s * 0.62, -s, 0); c.fill();
+    c.globalAlpha *= 0.5; c.strokeStyle = "#33691e"; c.lineWidth = 0.7;
+    c.beginPath(); c.moveTo(-s * 0.85, 0); c.lineTo(s * 0.85, 0); c.stroke();                        // its midrib
+    c.restore();
+  },
+};
+const EFFECTS = { meilin: snow, ember: embers, willow: leaves };  // by legend
 
 export function initHomeEffects(home) {
   if (!window.matchMedia("(hover: hover)").matches) return;                  // nothing to hover with: set nothing up
@@ -81,7 +106,7 @@ export function initHomeEffects(home) {
     effect.backdrop?.(c, w, h, now / 1000, strength);
     for (let i = 0; i < particles.length; i++) {
       if (!effect.step(particles[i], dt, now / 1000, w, h)) particles[i] = effect.spawn(w, h, false);
-      effect.draw(c, particles[i], strength);
+      effect.draw(c, particles[i], strength, now / 1000);
     }
     c.globalAlpha = 1;
     requestAnimationFrame(frame);
