@@ -1,4 +1,4 @@
-import { ctx, withCtx, rect as rect0, circle as circle0, ellipse as ellipse0, poly as poly0, line, shadow } from "./gfx.js";
+import { ctx, withCtx, rect as rect0, circle as circle0, ellipse as ellipse0, poly as poly0, line, shadow, airShadow } from "./gfx.js";
 import { drawArmorRend } from "./archer.js";
 
 // Tinting (hit flash, frost, fresh corpses) used ctx.filter, which drops the whole canvas onto a slow software
@@ -45,9 +45,8 @@ export function drawEnemy(e) {
   const flying = !!e.def.flying;
   const lift = flying ? 18 + Math.sin(e.phase * 0.7) * 3 : 0;   // flyers hover above the road
   const bob = Math.sin(e.phase) * 1.5;
-  ctx.globalAlpha = flying ? 0.6 : 1;
-  shadow(ctx, e.x, e.y + e.def.size * 0.45, e.def.size * (flying ? 0.3 : 0.45), e.def.size * 0.16, flying ? 0 : e.def.size * 0.9);
-  ctx.globalAlpha = 1;
+  if (flying) airShadow(ctx, e.x, e.y + e.def.size * 0.45, e.def.size * 0.3, e.def.size * 0.16);
+  else shadow(ctx, e.x, e.y + e.def.size * 0.45, e.def.size * 0.45, e.def.size * 0.16, e.def.size * 0.9);
 
   ctx.save();
   ctx.translate(e.x, e.y - lift);

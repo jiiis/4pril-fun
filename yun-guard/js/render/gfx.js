@@ -58,7 +58,6 @@ export const SHADOW_STYLE = {
   scale: 1.15,
   ring: [[0, "rgba(12,30,6,0.2)"], [0.92, "rgba(12,30,6,0.2)"], [1, "rgba(12,30,6,0)"]],
   core: [[0, "rgba(12,30,6,0.18)"], [0.82, "rgba(12,30,6,0.18)"], [1, "rgba(12,30,6,0)"]],
-  airOpacity: 0.22,
 };
 // Cache unit radial gradients per canvas, then scale them into place.
 const unitGrads = new WeakMap();
@@ -83,6 +82,12 @@ function twoTone(c, x, y, rx, ry, reach = 0) {             // reach: taller thin
 export function shadow(c, x, y, rx, ry = rx * 0.4, h = 0) {   // h: how tall the thing is, which enlarges the shadow a little
   const k = SHADOW_STYLE.scale;
   twoTone(c, x, y, rx * k, ry * k, h * k);
+}
+
+// Flying things touch nothing, so they throw only the ring tone, with no core.
+export function airShadow(c, x, y, rx, ry = rx * 0.4) {
+  const k = SHADOW_STYLE.scale;
+  softBlob(c, x, y, rx * 1.4 * k, ry * 1.4 * k, "ring", SHADOW_STYLE.ring);
 }
 
 // A compact ground patch follows the torso of four-legged bodies.

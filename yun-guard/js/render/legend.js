@@ -1,4 +1,4 @@
-import { ctx, rect, circle, ellipse, poly, line, shadow, bodyShadow, SHADOW_STYLE } from "./gfx.js";
+import { ctx, rect, circle, ellipse, poly, line, shadow, bodyShadow, airShadow } from "./gfx.js";
 import { state } from "../state.js";
 import { xpToNext } from "../legend.js";
 import { addLight } from "./lights.js";
@@ -487,9 +487,10 @@ export function drawEagle() {
   if (!g) return;
   const groundY = g.owner.hp > 0 ? g.owner.y : g.owner.spawn.y;
   const height = Math.max(0, groundY - g.y);
-  const scale = LEGEND_SCALE * SHADOW_STYLE.scale;
-  ctx.globalAlpha = SHADOW_STYLE.airOpacity * Math.max(0.3, 1 - height / 80);
-  ellipse(ctx, g.x, groundY + 10, (g.def.kind === "loong" ? 16 : 9) * Math.max(0.5, 1 - height / 120) * scale, 2.5 * scale, "#000");
+  // The higher it flies, the smaller and fainter its shadow, and the further it falls to the lower right.
+  const width = (g.def.kind === "loong" ? 16 : g.def.kind === "dragon" ? 13 : 9) * Math.max(0.5, 1 - height / 120) * LEGEND_SCALE;
+  ctx.globalAlpha = Math.max(0.6, 1 - height / 80);
+  airShadow(ctx, g.x + height * 0.2, groundY + 10 + height * 0.04, width, 3.2 * LEGEND_SCALE);
   ctx.globalAlpha = 1;
   scaleLegendAt(g.x, g.y);
   if (g.def.kind === "dragon") drawDragon(g); else if (g.def.kind === "loong") drawLoong(g); else drawBird(g);
