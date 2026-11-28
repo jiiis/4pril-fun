@@ -1,10 +1,16 @@
-// Battery saver: a saved preference to draw at about 30 FPS, for less heat and battery use.
-const BATTERY_SAVER_KEY = "yunguard.batterySaver";
-let batterySaver = false;
-try { batterySaver = localStorage.getItem(BATTERY_SAVER_KEY) === "1"; } catch { /* unavailable storage: keep the default */ }
+// Performance preferences, saved in the browser: draw at about 30 FPS, and cap the render resolution.
+// Both trade a little smoothness or sharpness for less heat and battery use.
+const KEYS = { limitFps: "yunguard.limitFps", reducedResolution: "yunguard.reducedResolution" };
+const LEGACY_KEY = "yunguard.batterySaver";           // the earlier single switch only limited the frame rate
+const enabled = { limitFps: false, reducedResolution: false };
+try {
+  const legacy = localStorage.getItem(LEGACY_KEY) === "1";
+  for (const name of Object.keys(KEYS)) enabled[name] = (localStorage.getItem(KEYS[name]) ?? (legacy && name === "limitFps" ? "1" : "0")) === "1";
+} catch { /* unavailable storage: keep the defaults */ }
 
-export const isBatterySaver = () => batterySaver;
-export function setBatterySaver(enabled) {
-  batterySaver = enabled;
-  try { localStorage.setItem(BATTERY_SAVER_KEY, enabled ? "1" : "0"); } catch { /* keep the choice for this session */ }
+export const isPerformanceOption = (name) => enabled[name] === true;
+export function setPerformanceOption(name, on) {
+  if (!Object.prototype.hasOwnProperty.call(KEYS, name)) return;
+  enabled[name] = on;
+  try { localStorage.setItem(KEYS[name], on ? "1" : "0"); } catch { /* keep the choice for this session */ }
 }

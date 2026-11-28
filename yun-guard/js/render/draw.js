@@ -16,6 +16,7 @@ import { drawWeather, drawSnowCover } from "../weather.js";
 import { addLight, beginLights } from "./lights.js";
 import { requestBackground } from "../map-loader.js";
 import { depthScale } from "./scenery.js";
+import { isPerformanceOption } from "../power.js";
 export { depthScale } from "./scenery.js";
 
 let background = null;   // received from the worker along with the generated map
@@ -57,7 +58,8 @@ function inView(left, top, right, bottom) {
   return right >= drawBounds.left && bottom >= drawBounds.top && left <= drawBounds.right && top <= drawBounds.bottom;
 }
 const MAX_RES = 2.2;                                      // cap pixel-buffer cost while supporting larger fitted views
-export const backgroundResolution = () => Math.min(MAX_RES, Math.ceil((window.devicePixelRatio || 1) * view.k * 4) / 4);
+const REDUCED_MAX_RES = 1.5;                              // fewer pixels to fill each frame, at some cost in sharpness
+export const backgroundResolution = () => Math.min(isPerformanceOption("reducedResolution") ? REDUCED_MAX_RES : MAX_RES, Math.ceil((window.devicePixelRatio || 1) * view.k * 4) / 4);
 export function setBackground(image, resolution, scenery = null) {
   backgroundRequest++; requestedRes = null;
   background?.close?.();
