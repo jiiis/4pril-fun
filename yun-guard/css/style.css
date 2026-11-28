@@ -151,6 +151,10 @@ button:disabled { background: #3a3f4d; color: #8a8f9c; cursor: default; filter: 
 }
 #hud .round .ico { width: 22px; height: 22px; display: block; }
 #hud .round:hover { background: var(--control-glass-hover); filter: none; }
+/* On the home screen the controls sit on a dark backdrop, so they match the outlined buttons there: no fill and muted icons,
+   brightening with a faint fill on hover. In a round they keep their dark backing, to stay readable over the map. */
+body.home #hud .round { background: transparent; color: var(--muted); transition: color 0.15s, border-color 0.15s, background 0.15s; }
+body.home #hud .round:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.4); background: rgba(255, 255, 255, 0.06); }
 #hud .round.big { width: var(--primary-control-size); height: var(--primary-control-size); background: var(--accent); color: #1b1400; border-color: #ffe08a; }
 #hud .round.big .ico { width: 30px; height: 30px; }
 #hud .round.big .face { display: inline-flex; }
