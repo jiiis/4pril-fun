@@ -518,15 +518,21 @@ function swordAndShield(c, x, y, u) {
 }
 // Max, April's German Shepherd, sitting on (x, y) and facing right, drawn at u pixels to the unit (he is about 59 tall):
 // a black saddle over a tan coat, a dark mask and ears, a pale bib, a bushy tail laid out behind him and a red collar.
-// He wags his tail, flicks an ear now and then, and blinks.
+// He wags his tail, flicks an ear now and then, blinks, and pants for a few seconds every so often.
 const COAT = { tan: "#c9995c", pale: "#e6cb9a", shade: "#a47a46", saddle: "#2b2724", black: "#191715" };
 function sittingShepherd(c, x, y, u, time) {
-  const wag = Math.sin(time * 5.2) * 0.2 + Math.sin(time * 1.3) * 0.08, breath = Math.sin(time * 1.6) * 0.25;
+  // His tail wags in spells: eagerly for a while, then slower, then not at all, never at one steady rate; sometimes
+  // thumping up and down, sometimes sweeping from side to side, usually a mix of the two.
+  const eager = Math.max(0, Math.min(1, Math.sin(time * 0.37) + 0.7 * Math.sin(time * 0.83 + 1.3)));   // 0 while it lies still, up to 1 at its liveliest
+  const beat = Math.sin(time * 4.6 + 1.6 * Math.sin(time * 0.5)) * eager, sideways = 0.5 + 0.5 * Math.sin(time * 0.21 + 0.8);   // which way it is wagging just now: 0 up and down, 1 side to side
+  const wag = beat * 0.24 * (1 - sideways);                                     // thumping up and down
+  const sweep = beat * 1.05 * sideways;                                         // sweeping across the ground, toward us and away: the angle it has swung through
+  const breath = Math.sin(time * 1.6) * 0.25;
   const flick = Math.max(0, Math.sin(time * 0.9) - 0.93) * 4, blink = (time % 4.3) < 0.13;     // an ear flick and a blink every few seconds
   const shape = (color, draw) => { c.fillStyle = color; c.beginPath(); draw(); c.fill(); };
   c.save(); c.translate(x, y); c.scale(u, u);
-  shape("rgba(0,0,0,0.35)", () => c.ellipse(-2, 0.6, 21, 2.8, 0, 0, Math.PI * 2));                   // the ground under him
-  c.save(); c.translate(-13, -5); c.rotate(wag);                                // his tail, swinging from where it joins
+  shape("rgba(0,0,0,0.35)", () => c.ellipse(-8, 0.6, 27, 2.9, 0, 0, Math.PI * 2));                   // the ground under him
+  c.save(); c.translate(-13, -5); c.rotate(wag + Math.sin(sweep) * 0.07); c.scale(1.6 * Math.cos(sweep), 1.3);   // his tail, long and swinging from where it joins; seen side-on, a sweep toward or away from us shortens it
   shape(COAT.saddle, () => { c.moveTo(1, -3.4); c.bezierCurveTo(-8, -6.5, -16, -3.5, -19.5, 3); c.bezierCurveTo(-14, 5.4, -6, 5.2, 1.5, 3); });
   shape(COAT.shade, () => { c.moveTo(0, 2.2); c.bezierCurveTo(-6, 4.4, -13, 4.4, -18.5, 3.1); c.bezierCurveTo(-13, 1.6, -7, 1.2, 0, 0.2); });
   c.restore();
@@ -558,18 +564,24 @@ function sittingShepherd(c, x, y, u, time) {
   shape(COAT.tan, () => c.ellipse(13, -43, 6.7, 6.1, 0, 0, Math.PI * 2));        // skull
   shape(COAT.pale, () => c.ellipse(13.4, -39.5, 4.1, 2.6, 0.2, 0, Math.PI * 2)); // the ruff of his cheek
   // His muzzle, a little shorter: a wedge that narrows gently to a blunt, rounded nose, over a slim lower jaw. His mouth
-  // hangs slightly open as he pants, with his tongue lolling out, which is what keeps the muzzle from reading as a point.
-  const pant = 0.25 + 0.2 * Math.sin(time * 6.5);
-  shape(COAT.tan, () => { c.moveTo(14.8, -40.3); c.lineTo(17, -40.4); c.lineTo(22.9, -39 + pant); c.bezierCurveTo(23.4, -38.5 + pant, 23.2, -37.8 + pant, 22.5, -37.7 + pant);
-    c.bezierCurveTo(20, -37.3 + pant * 0.6, 17.4, -37.3, 14.8, -37.9); });         // lower jaw, hinged at the cheek
-  shape(COAT.black, () => { c.moveTo(16.8, -40.7); c.lineTo(24.3, -41.4); c.lineTo(22.9, -39 + pant); c.lineTo(17, -40.3); });   // the dark of his open mouth
-  shape("#e98a9a", () => { c.moveTo(18.6, -40.3); c.bezierCurveTo(20.2, -39.4, 22, -38.8 + pant, 22.9, -37.3 + pant); c.bezierCurveTo(23, -36.2 + pant, 21.6, -36 + pant, 20.6, -37 + pant);
-    c.bezierCurveTo(19.6, -38.2, 18.7, -39.3, 18.6, -40.3); });                     // tongue
+  // is shut most of the time; every so often he pants for a few seconds, jaw dropped and tongue lolling out.
+  const bout = (time % 9.5) / 9.5, open = Math.max(0, Math.min(1, (bout - 0.7) / 0.04, (1 - bout) / 0.04));   // 0 shut, 1 fully open
+  const drop = open * (1.9 + 0.3 * Math.sin(time * 6.5));                       // how far his jaw hangs, bobbing as he pants
+  shape(COAT.tan, () => { c.moveTo(14.8, -40.3); c.lineTo(17, -40.4); c.lineTo(22.9, -40.9 + drop); c.bezierCurveTo(23.4, -40.4 + drop, 23.2, -39.7 + drop, 22.5, -39.6 + drop);
+    c.bezierCurveTo(20, -39.1 + drop * 0.6, 17.4, -38.5, 14.8, -38.4); });         // lower jaw, hinged at the cheek
+  if (open > 0) {
+    shape(COAT.black, () => { c.moveTo(16.8, -40.7); c.lineTo(24.3, -41.4); c.lineTo(22.9, -40.9 + drop); c.lineTo(17, -40.4); });   // the dark of his open mouth
+    c.save(); c.translate(18.6, -40.3); c.scale(0.6 + 0.4 * open, open);          // his tongue, sliding out as the jaw drops
+    shape("#e98a9a", () => { c.moveTo(0, 0); c.bezierCurveTo(1.6, 0.9, 3.4, 1.9, 4.3, 3.4); c.bezierCurveTo(4.4, 4.5, 3, 4.7, 2, 3.7); c.bezierCurveTo(1, 2.5, 0.1, 1.2, 0, 0); });
+    c.restore();
+  }
   shape(COAT.tan, () => { c.moveTo(15.5, -46.4); c.bezierCurveTo(18.5, -46.2, 21.6, -45.5, 23.6, -44.7); c.bezierCurveTo(25, -44.1, 25.4, -42.9, 24.9, -41.9);
     c.bezierCurveTo(24.7, -41.5, 24.4, -41.3, 24.1, -41.3); c.bezierCurveTo(21.5, -40.7, 18, -40.5, 14.6, -40.2); });   // upper jaw
   shape(COAT.saddle, () => { c.moveTo(17, -46.3); c.bezierCurveTo(19.5, -46, 21.8, -45.4, 23.6, -44.7); c.bezierCurveTo(25, -44.1, 25.4, -42.9, 24.9, -41.9);
     c.bezierCurveTo(22.6, -42.5, 20, -42.9, 17.3, -43.2); });                       // the dark mask over its top
   shape(COAT.black, () => c.ellipse(24.6, -43.4, 1.5, 1.25, 0, 0, Math.PI * 2));    // nose
+  if (open < 1) { c.globalAlpha *= 1 - open; c.strokeStyle = COAT.black; c.lineWidth = 0.45; c.lineCap = "round";   // the line of his lips, when shut
+    c.beginPath(); c.moveTo(24.3, -41.2); c.quadraticCurveTo(21.5, -40.6, 18.4, -40.5); c.stroke(); c.globalAlpha /= 1 - open; }
   shape(COAT.saddle, () => c.ellipse(11.4, -47.3, 4.3, 2.2, -0.1, 0, Math.PI * 2));   // the dark blaze over his brow
   shape(COAT.pale, () => c.ellipse(17, -46.3, 1.5, 0.7, 0.2, 0, Math.PI * 2));   // the pale spot above his eye
   if (blink) { c.strokeStyle = COAT.black; c.lineWidth = 0.5; c.beginPath(); c.moveTo(16, -44.4); c.lineTo(18.4, -44.3); c.stroke(); }
