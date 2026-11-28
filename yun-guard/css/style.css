@@ -614,6 +614,7 @@ canvas { display: block; }
 #legendPick .ghost .ico { width: 22px; height: 22px; vertical-align: 0; }
 #legendPick .ghost kbd { margin-left: 8px; padding: 1px 6px; border-radius: 5px; line-height: 1.4; font: 600 11px/1.4 ui-monospace, Menlo, monospace; display: inline-flex; align-items: center; color: inherit; background: transparent; border: 1px solid var(--outline-color); transition: border-color 0.15s; }   /* follows its button, hover included */
 #legendPick .ghost:not(:disabled, .armed):hover { color: var(--text); border-color: rgba(255, 255, 255, 0.4); background: rgba(255, 255, 255, 0.06); filter: none; }
+#legendPick #noLegend:not(:disabled):hover { transform: scale(1.04); }   /* grows as the legend cards do */
 #legendPick .ghost:not(:disabled, .armed):hover kbd { border-color: rgba(255, 255, 255, 0.4); }   /* the badge outline brightens with its button */
 #legendPick .card:disabled, #legendPick #noLegend:disabled {
   opacity: 0.4;
