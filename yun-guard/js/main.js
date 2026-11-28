@@ -32,9 +32,8 @@ const seedParam = Number(params.get("seed")) || Number(location.hash.replace(/^#
 let loadingMap = true, mapFailed = false, mapRequest = 0, cancelLevelWait = null;
 const LEVEL_DEBOUNCE_MS = 300;
 // The address bar always shows the level and map being played, so a browser refresh or bookmark brings back exactly this game
-function showInUrl(legendKind) {
+function showInUrl() {
   const q = new URLSearchParams({ level, seed: map.seed });
-  if (legendKind) q.set("legend", legendKind);
   history.replaceState(null, "", `${location.pathname}?${q}`);
 }
 
@@ -95,9 +94,9 @@ async function startLevel({ level: L, seed, legend, debounce = false }) {
     setHomeVisible(true);
     showLegendBadge(null);
     document.getElementById("next").disabled = true; document.getElementById("pause").disabled = true;
-    showInUrl(null);
-  } else if (legend === "none") { startSolo(); showInUrl("none"); }
-  else { chooseLegend(legend); showInUrl(legend); }
+  } else if (legend === "none") startSolo();
+  else chooseLegend(legend);
+  showInUrl();
 }
 window.addEventListener("startLevel", (ev) => startLevel(ev.detail));
 // Editing the #seed in the address bar doesn't reload the page by itself; do it when it means a different map
@@ -118,7 +117,6 @@ function setHomeVisible(visible) {
   document.body.classList.toggle("home", visible);
   if (!visible) setOverlayVisible("settings", false);
 }
-const preset = new URLSearchParams(location.search).get("legend");
 const LEGEND_ICON = { april: "sword", avril: "bow", adrien: "shieldCheck", ember: "flame", willow: "leaf", meilin: "snowflake" };
 const LEGEND_TINT = { april: "#7986cb", avril: "#f06292", adrien: "#ffd54f", ember: "#ff7043", willow: "#8bc34a", meilin: "#80deea" };
 const legendBadge = document.getElementById("legendBadge");
@@ -398,4 +396,4 @@ function checkOrientation() {
 window.addEventListener("resize", checkOrientation);
 checkOrientation();
 
-startLevel({ level, seed: seedParam, legend: ["none", "april", "avril", "ember", "willow", "meilin", "adrien"].includes(preset) ? preset : "pick" });
+startLevel({ level, seed: seedParam, legend: "pick" });
