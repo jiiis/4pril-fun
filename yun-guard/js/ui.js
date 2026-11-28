@@ -30,11 +30,26 @@ function initSettings() {
     input.addEventListener("change", () => setWeatherEnabled(input.dataset.weather, input.checked));
   }
   const applyBlur = () => document.body.classList.toggle("no-blur", isPerformanceOption("noBlur"));   // styled in CSS
-  for (const input of dialog.querySelectorAll("input[data-performance]")) {
+  // "All options" switches every battery saver option at once: on when all are on, half-way when only some are.
+  const performanceInputs = [...dialog.querySelectorAll("input[data-performance]")], performanceAll = $("performanceAll");
+  const showPerformanceAll = () => {
+    const on = performanceInputs.filter((input) => input.checked).length;
+    performanceAll.checked = on === performanceInputs.length;
+    performanceAll.indeterminate = on > 0 && on < performanceInputs.length;
+  };
+  performanceAll.addEventListener("change", () => {
+    const on = performanceAll.checked;
+    for (const input of performanceInputs) {
+      if (input.checked === on) continue;
+      input.checked = on;
+      input.dispatchEvent(new Event("change", { bubbles: true }));   // each option applies itself as if tapped
+    }
+  });
+  for (const input of performanceInputs) {
     input.checked = isPerformanceOption(input.dataset.performance);
-    input.addEventListener("change", () => { setPerformanceOption(input.dataset.performance, input.checked); applyBlur(); });
+    input.addEventListener("change", () => { setPerformanceOption(input.dataset.performance, input.checked); applyBlur(); showPerformanceAll(); });
   }
-  applyBlur();
+  applyBlur(); showPerformanceAll();
   const toggleSettings = () => {
     if (!document.body.classList.contains("home")) return;
     const visible = !isOverlayVisible("settings");

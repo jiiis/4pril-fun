@@ -517,6 +517,8 @@ canvas { display: block; }
 .settingsToggle input::before { content: ""; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: #b8c3b9; transition: transform 0.15s, background 0.15s; }
 .settingsToggle input:checked { background: #6a5730; border-color: var(--accent); }
 .settingsToggle input:checked::before { transform: translateX(16px); background: var(--accent); }
+.settingsToggle input:indeterminate::before { transform: translateX(8px); background: var(--accent); }   /* only some of the options it controls are on */
+.settingsToggleAll { margin-bottom: 6px; padding-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); font-weight: 500; }
 .settingsIcon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 6px; background: transparent; color: var(--muted); }
 .settingsIcon .ico { width: 18px; height: 18px; }
 #settings-toggle { font-size: inherit; }

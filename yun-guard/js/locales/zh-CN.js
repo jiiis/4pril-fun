@@ -7,6 +7,7 @@ export default {
   "Snow": "下雪",
   "Nighttime": "夜晚",
   "Battery saver": "省电",
+  "All options": "全部选项",
   "Limit to 30 FPS": "限制为 30 帧",
   "Reduced resolution": "降低分辨率",
   "Stop animation when idle": "空闲时停止动画",
