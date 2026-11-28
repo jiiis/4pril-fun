@@ -295,7 +295,6 @@ export default {
   "+{gold} gold: wave cleared early!": "提前清场奖励 +{gold} 金币！",
   "+{gold} gold early bonus!": "提前开波奖励 +{gold} 金币！",
   "{seconds}s": "{seconds} 秒",
-  "{name}  Lv {level}": "{name}  {level} 级",
   "Falcon Roost": "隼巢",
   "Veteran fire archers keep firing while falcons hunt ground or air targets. Quarry hunts support enemies; Talon Rend helps physical allies. Falcon travel time limits burst frequency.": "资深火箭手持续射击，猎隼同时追击地面或空中目标。猎踪针对支援敌人，裂甲利爪帮助物理输出伙伴。猎隼往返时间限制爆发频率。",
   "Quarry": "猎踪",

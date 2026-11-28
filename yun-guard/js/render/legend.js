@@ -93,10 +93,6 @@ export function drawLegend(h) {
   circle(ctx, x - 6, y + 3, 6, "#263238", "#80deea", 1.2);
   ctx.fillStyle = "#e0f7fa"; ctx.font = "bold 8px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.fillText(h.level, x - 6, y + 3.5);
-  if (h.selected) {
-    ctx.fillStyle = "#fff"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
-    ctx.fillText(t("{name}  Lv {level}", { name: h.def.name, level: h.level }), h.x, y - 2);
-  }
 }
 
 // Aim angle toward h.aim in the legend's local (flipped) space, clamped so arms stay sensible
