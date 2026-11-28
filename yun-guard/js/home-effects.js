@@ -355,9 +355,11 @@ const radiance = {
     light.addColorStop(0, "rgba(255,230,160,0.42)"); light.addColorStop(0.5, "rgba(255,226,150,0.17)"); light.addColorStop(1, "rgba(255,226,150,0)");
     c.fillStyle = light;
     for (let i = 0; i < rays; i++) {
-      const angle = Math.PI * (0.05 + 0.4 * (i + 0.5 + (hash(i + 810) - 0.5) * 0.5) / rays) + Math.sin(time * 0.12 + i) * 0.008;   // spread across the screen, from along the top to down the side, drifting very slightly
+      // Spread across the screen, from along the top to down the side. The whole fan turns slowly about the sun: each ray
+      // creeps round, fades out as it leaves one edge of the fan and fades back in at the other.
+      const across = ((i + 0.5 + (hash(i + 810) - 0.5) * 0.5) / rays + time * 0.012) % 1, angle = Math.PI * (0.05 + 0.4 * across);
       const half = 0.018 + hash(i + 820) * 0.03;                                // some slender, some broad
-      c.globalAlpha = strength * (0.55 + 0.45 * Math.sin(time * (0.35 + hash(i + 840) * 0.3) + i * 1.9));   // each brightens and dims in its own time
+      c.globalAlpha = strength * (0.55 + 0.45 * Math.sin(time * (0.35 + hash(i + 840) * 0.3) + i * 1.9)) * Math.min(1, across * 8, (1 - across) * 8);   // each brightens and dims in its own time
       c.beginPath(); c.moveTo(sunX, sunY);
       c.lineTo(sunX + Math.cos(angle - half) * reach, sunY + Math.sin(angle - half) * reach);
       c.lineTo(sunX + Math.cos(angle + half) * reach, sunY + Math.sin(angle + half) * reach);
