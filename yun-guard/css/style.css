@@ -627,6 +627,22 @@ canvas { display: block; }
   animation: none;
   transition-duration: 0s;
 }
+/* With a mouse, on screens roomy enough for descriptions: a card at rest shows only its portrait, name and role, centred,
+   spaced well apart and with a larger portrait and name. Hovering (or focusing by keyboard) opens the description, which pushes the rest up into
+   place. The card itself never changes size. Touch screens have no hover, so there the description always shows. */
+@media (hover: hover) and (min-width: 601px) and (min-height: 541px) {
+  #legendPick .card { --portrait: 84px; --name: 20px; --rest-gap: 18px; justify-content: center; transition: transform 0.18s ease, border-color 0.18s, box-shadow 0.18s, opacity 0.28s ease-out, filter 0.28s ease-out, gap 0.18s ease; }
+  #legendPick .card strong { transition: font-size 0.18s ease; }
+  #legendPick .card:not(:hover, :focus-visible) { gap: var(--rest-gap); }
+  #legendPick .card:not(:hover, :focus-visible) strong { font-size: calc(var(--name) * 1.15); }
+  #legendPick .card .portrait, #legendPick .card .portrait .ico { transition: width 0.18s ease, height 0.18s ease; }
+  #legendPick .card small { flex-basis: 0; overflow: hidden; transition: flex-grow 0.18s ease, opacity 0.18s ease, margin-top 0.18s ease; }
+  #legendPick .card:not(:hover, :focus-visible) .portrait { width: calc(var(--portrait) * 1.25); height: calc(var(--portrait) * 1.25); }
+  #legendPick .card:not(:hover, :focus-visible) .portrait .ico { width: calc(var(--portrait) * 0.625); height: calc(var(--portrait) * 0.625); }
+  #legendPick .card:not(:hover, :focus-visible) small { flex-grow: 0; opacity: 0; margin-top: calc(0px - var(--rest-gap)); }   /* the gap before it closes up too */
+}
+@media (hover: hover) and (min-width: 601px) and (max-width: 1040px) and (min-height: 541px) { #legendPick .card { --portrait: 56px; --name: 15px; --rest-gap: 12px; } }
+@media (hover: hover) and (min-width: 1700px) and (min-height: 541px) { #legendPick .card { --portrait: 96px; --name: 22px; } }
 #legendPick .card[data-legend="april"] { --tint: #7986cb; }   /* sapphire, like her cape */
 #legendPick .card[data-legend="avril"] { --tint: #f06292; }
 #legendPick .card[data-legend="ember"] { --tint: #ff7043; }
