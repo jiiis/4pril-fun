@@ -197,7 +197,7 @@ function startSolo(animate = false) {
   if (loadingMap) return;
   state.legends = []; state.legend = null; state.dog = null; state.eagle = null;
   showLegendBadge(null);
-  if (animate) leaveHome(null); else setHomeVisible(false);
+  if (animate) leaveHome(document.getElementById("noLegend")); else setHomeVisible(false);   // the button takes the stage as a card would
   document.getElementById("next").disabled = false;
   document.getElementById("pause").disabled = false;
   sfx("select");
