@@ -2,10 +2,12 @@
 // behind the home, pause and end screens, drop the blur behind panels, and leave out the wildlife. Each trades a little polish for less heat and battery use.
 const KEYS = { limitFps: "yunguard.limitFps", reducedResolution: "yunguard.reducedResolution", stillWhenIdle: "yunguard.stillWhenIdle", noBlur: "yunguard.noBlur", lessAmbientLife: "yunguard.lessAmbientLife" };
 const LEGACY_KEY = "yunguard.batterySaver";           // the earlier single switch only limited the frame rate
-// A device that has saved nothing yet starts with these: phones and tablets with the two options that save the most, anything else with none.
-const MOBILE_DEFAULTS = ["limitFps", "reducedResolution"];
-const mobile = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;   // touch is the main input: not a laptop that also has a touchscreen
-const enabled = Object.fromEntries(Object.keys(KEYS).map((name) => [name, mobile && MOBILE_DEFAULTS.includes(name)]));
+// A device that has saved nothing yet starts with these: a touch-first device with the two options that save the most, anything else with none.
+const TOUCH_FIRST_DEFAULTS = ["limitFps", "reducedResolution"];
+// Touch is the main input. That is usually a phone or tablet, though the check reads how the device is used, not what it is;
+// a laptop that merely has a touchscreen does not count.
+const touchFirst = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+const enabled = Object.fromEntries(Object.keys(KEYS).map((name) => [name, touchFirst && TOUCH_FIRST_DEFAULTS.includes(name)]));
 try {
   const saved = Object.fromEntries(Object.keys(KEYS).map((name) => [name, localStorage.getItem(KEYS[name])])), legacy = localStorage.getItem(LEGACY_KEY);
   // Once anything has been saved, the saved choices stand and an option never touched is off.
