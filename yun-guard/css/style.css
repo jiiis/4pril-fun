@@ -560,27 +560,38 @@ canvas { display: block; }
   border: 1px solid var(--outline-color);
   border-radius: 18px;
   box-shadow: var(--button-shadow);
-  transform-origin: center bottom; /* keep the original footprint inside the enlarged hover area */
   transition: transform 0.18s ease, border-color 0.18s, box-shadow 0.18s, opacity 0.28s ease-out, filter 0.28s ease-out;
   overflow: hidden;
 }
-#legendPick .card::before {                                     /* soft tinted glow in the top corner, shown on hover */
-  content: ""; position: absolute; inset: -40% 40% 60% -40%;
-  background: radial-gradient(circle, var(--tint) 0%, transparent 60%);
+@keyframes cardIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+#legendPick .card::before {                                     /* soft tinted glow spreading from the top-left corner, shown on hover */
+  content: ""; position: absolute; inset: 0;
+  /* Full colour right at the corner, where it meets the outline; it eases away gradually, with no hard step. */
+  background: radial-gradient(circle at 0 0, var(--tint) 0%, color-mix(in srgb, var(--tint) 72%, transparent) 8%, color-mix(in srgb, var(--tint) 48%, transparent) 18%,
+    color-mix(in srgb, var(--tint) 28%, transparent) 30%, color-mix(in srgb, var(--tint) 12%, transparent) 46%, transparent 65%);
   opacity: 0; pointer-events: none; transition: opacity 0.18s;
 }
-@keyframes cardIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-#legendPick .card:not(:disabled):hover { transform: scale(1.015); border-color: var(--tint); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--tint), 0 0 30px color-mix(in srgb, var(--tint) 35%, transparent); filter: none; }
-#legendPick .card:not(:disabled):hover::before { opacity: 0.45; }
+/* The hovered outline: a ring in the legend's colour that is brightest where the corner glow sits and fades away from it,
+   so the glow and the outline read as one light. It lies just inside the border, which turns clear while hovered. */
+#legendPick .card::after {
+  content: ""; position: absolute; inset: 0; padding: 1px; border-radius: 17px;
+  background: radial-gradient(circle at 0 0, var(--tint), color-mix(in srgb, var(--tint) 30%, transparent) 75%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  opacity: 0; pointer-events: none; transition: opacity 0.18s;
+}
+#legendPick .card:not(:disabled):hover { transform: scale(1.04); border-color: transparent; filter: none; }
+#legendPick .card:not(:disabled):hover::before { opacity: 1; }
+#legendPick .card:not(:disabled):hover::after { opacity: 1; }
 #legendPick .card:not(:disabled):hover kbd { color: var(--text); border-color: rgba(255, 255, 255, 0.4); }   /* the badge brightens with its card, as on the outlined buttons */
 #legendPick .card .portrait {
   display: inline-flex; align-items: center; justify-content: center;
   width: 84px; height: 84px; border-radius: 50%;
-  background: color-mix(in srgb, var(--tint) 18%, transparent);
+  background: transparent;                                       /* fills only while its card is hovered */
   border: 1.5px solid color-mix(in srgb, var(--tint) 55%, transparent);
   color: var(--tint);
-  box-shadow: 0 0 24px color-mix(in srgb, var(--tint) 30%, transparent);
+  transition: background 0.18s;
 }
+#legendPick .card:not(:disabled):hover .portrait { background: color-mix(in srgb, var(--tint) 18%, transparent); }
 #legendPick .card > * { flex-shrink: 0; }
 #legendPick .card .portrait .ico { width: 42px; height: 42px; }
 #legendPick .card kbd { position: absolute; top: 10px; right: 10px; padding: 1px 6px; border-radius: 5px; font: 600 11px/1.4 ui-monospace, Menlo, monospace; color: var(--muted); background: transparent; border: 1px solid var(--outline-color); transition: color 0.15s, border-color 0.15s; }
