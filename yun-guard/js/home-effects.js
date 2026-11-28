@@ -1,5 +1,5 @@
 // Home screen flourishes: hovering a legend's card plays that legend's own effect across the screen, behind the cards.
-// So far: snow for Hán, embers over a low flame for Candice, and leaves on a breeze under vines and maple boughs for Willow. Each effect is a set of particles with its own spawn,
+// So far: snow, icicles and drifts for Hán, embers over a low flame for Candice, and leaves on a breeze under vines and maple boughs for Willow. Each effect is a set of particles with its own spawn,
 // step and draw, and may paint a backdrop behind them.
 // These are for a mouse or trackpad only: no legend's effect ever plays on a touch device or from a touch.
 import { isPerformanceOption } from "./power.js";
@@ -7,18 +7,84 @@ import { isPerformanceOption } from "./power.js";
 const FADE = 0.45;                 // seconds for an effect to fade in or out
 const MAX_RES = 1.5;               // pixel density cap: these are soft shapes, and it keeps the layer cheap
 
+// Four kinds of snow crystal, each drawn around the origin with six-fold symmetry, out to the given reach.
+const CRYSTALS = [
+  (c, reach) => {                                                              // a fern: six arms, each with a barb either side
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3, x = Math.cos(a), y = Math.sin(a);
+      c.moveTo(0, 0); c.lineTo(x * reach, y * reach);
+      for (const side of [1, -1]) { const b = a + side * 0.9; c.moveTo(x * reach * 0.55, y * reach * 0.55); c.lineTo(x * reach * 0.55 + Math.cos(b) * reach * 0.3, y * reach * 0.55 + Math.sin(b) * reach * 0.3); }
+    }
+  },
+  (c, reach) => {                                                              // a plate: a hexagon with a smaller one inside, joined corner to corner
+    for (const size of [1, 0.48]) {
+      for (let i = 0; i <= 6; i++) { const a = i * Math.PI / 3, x = Math.cos(a) * reach * size, y = Math.sin(a) * reach * size; if (i) c.lineTo(x, y); else c.moveTo(x, y); }
+    }
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, x = Math.cos(a) * reach, y = Math.sin(a) * reach; c.moveTo(x * 0.48, y * 0.48); c.lineTo(x, y); }
+  },
+  (c, reach) => {                                                              // a star: six arms ending in arrowheads, with short spurs between them
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3, x = Math.cos(a), y = Math.sin(a), between = a + Math.PI / 6;
+      c.moveTo(0, 0); c.lineTo(x * reach, y * reach);
+      for (const side of [1, -1]) { const b = a + Math.PI + side * 0.6; c.moveTo(x * reach, y * reach); c.lineTo(x * reach + Math.cos(b) * reach * 0.32, y * reach + Math.sin(b) * reach * 0.32); }
+      c.moveTo(0, 0); c.lineTo(Math.cos(between) * reach * 0.34, Math.sin(between) * reach * 0.34);
+    }
+  },
+  (c, reach) => {                                                              // petals: six slender diamonds meeting at the centre
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3, across = a + Math.PI / 2, x = Math.cos(a), y = Math.sin(a), wide = reach * 0.17;
+      c.moveTo(0, 0); c.lineTo(x * reach * 0.55 + Math.cos(across) * wide, y * reach * 0.55 + Math.sin(across) * wide);
+      c.lineTo(x * reach, y * reach); c.lineTo(x * reach * 0.55 - Math.cos(across) * wide, y * reach * 0.55 - Math.sin(across) * wide); c.closePath();
+    }
+  },
+];
+// Snow at every distance: the farthest flakes are small, slow, faint dots; all the rest are crystals of one of four kinds,
+// larger and quicker the nearer they are, turning as they fall. A wind that swells and drops carries them all sideways together.
 const snow = {
-  count: 90,
+  count: 130,
+  // Behind the flakes: cold light from above, icicles along the top edge, and drifts along the bottom.
+  backdrop(c, w, h, time, strength) {
+    const light = c.createLinearGradient(0, 0, 0, h * 0.5);
+    light.addColorStop(0, "rgba(150,200,255,0.2)"); light.addColorStop(1, "rgba(150,200,255,0)");
+    c.globalAlpha = strength; c.fillStyle = light; c.fillRect(0, 0, w, h * 0.5);
+    for (const drift of [{ height: Math.min(96, h * 0.15), phase: 1.7, color: "rgba(170,200,235,0.3)" }, { height: Math.min(62, h * 0.1), phase: 0, color: "rgba(236,244,255,0.5)" }]) {
+      const crest = (x) => drift.height * (0.6 + 0.26 * Math.sin(x * 0.006 + drift.phase + hash(1) * 6) + 0.14 * Math.sin(x * 0.017 + drift.phase * 2.1));   // a far drift, then a nearer, brighter one
+      const fill = c.createLinearGradient(0, h - drift.height, 0, h);
+      fill.addColorStop(0, drift.color); fill.addColorStop(1, drift.color.replace(/[\d.]+\)$/, "0.08)"));   // brightest along its crest
+      c.fillStyle = fill; c.beginPath(); c.moveTo(0, h);
+      for (let x = 0; x <= w + 10; x += 10) c.lineTo(x, h - crest(x));
+      c.lineTo(w, h); c.closePath(); c.fill();
+    }
+    const icicles = Math.round(w / 24);                                       // hanging straight from the top edge, bunched in places and absent in others
+    for (let i = 0; i < icicles; i++) {
+      const bunch = hash(700 + Math.floor(hash(i + 600) * 6) * 3.7);             // one of six places they gather
+      const x = (hash(i + 610) < 0.7 ? bunch + (hash(i + 615) - 0.5) * 0.11 : hash(i + 618)) * w;
+      const length = h * (0.012 + hash(i + 620) ** 2.4 * 0.11), half = 2 + hash(i + 640) * 3 + length * 0.035;   // mostly short, a few long
+      const ice = c.createLinearGradient(0, 0, 0, length);
+      ice.addColorStop(0, "rgba(214,234,255,0.75)"); ice.addColorStop(1, "rgba(255,255,255,0.2)");
+      c.fillStyle = ice; c.beginPath(); c.moveTo(x - half, 0); c.lineTo(x + half, 0); c.lineTo(x + half * 0.15, length); c.closePath(); c.fill();
+      c.strokeStyle = `rgba(255,255,255,${0.35 + 0.3 * Math.sin(time * 1.8 + i * 2.3)})`; c.lineWidth = 0.8;   // a glint running down one side
+      c.beginPath(); c.moveTo(x - half * 0.45, 2); c.lineTo(x, length * 0.8); c.stroke();
+    }
+  },
   spawn(w, h, anywhere) {
-    return { x: Math.random() * w, y: anywhere ? Math.random() * h : -6, r: 1 + Math.random() * 1.8, fall: 28 + Math.random() * 46, sway: Math.random() * 6.3, drift: 6 + Math.random() * 12, alpha: 0.45 + Math.random() * 0.45 };
+    const depth = Math.random() ** 1.6;                                        // 0 far to 1 near; most are far
+    return { x: Math.random() * (w + 160) - 80, y: anywhere ? Math.random() * h : -10, depth, r: 0.8 + depth * 2.6, fall: 22 + depth * 62 + Math.random() * 14, sway: Math.random() * 6.3,
+      drift: 5 + depth * 14, alpha: 0.3 + depth * 0.55, crystal: depth < 0.14 ? null : CRYSTALS[Math.floor(Math.random() * CRYSTALS.length)], spin: (Math.random() - 0.5) * 1.6 };   // only the farthest are plain dots
   },
   step(p, dt, time, w, h) {
-    p.y += p.fall * dt; p.x += Math.sin(time * 1.3 + p.sway) * p.drift * dt;
-    return p.y < h + 6;                                                      // false once it has left the screen
+    const wind = (18 + 26 * Math.sin(time * 0.35) + 10 * Math.sin(time * 0.9 + 1.3)) * (0.4 + p.depth);   // nearer flakes are carried further
+    p.y += p.fall * dt; p.x += (wind + Math.sin(time * 1.3 + p.sway) * p.drift) * dt;
+    if (p.x > w + 80) p.x -= w + 160; else if (p.x < -80) p.x += w + 160;                    // blown off one side, it comes round the other
+    return p.y < h + 10;                                                     // false once it has left the screen
   },
-  draw(c, p, strength) {
-    c.fillStyle = "#eef6ff"; c.globalAlpha = p.alpha * strength;
-    c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI * 2); c.fill();
+  draw(c, p, strength, time) {
+    c.globalAlpha = p.alpha * strength;
+    if (!p.crystal) { c.fillStyle = "#eef6ff"; c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI * 2); c.fill(); return; }
+    c.save(); c.translate(p.x, p.y); c.rotate(time * p.spin + p.sway);
+    c.strokeStyle = "#f4f9ff"; c.lineWidth = 0.55 + p.depth * 0.5; c.lineCap = "round"; c.lineJoin = "round";
+    c.beginPath(); p.crystal(c, 2.6 + p.depth * 6.2);
+    c.stroke(); c.restore();
   },
 };
 // Sparks drifting up from below the screen, flickering and dying away as they climb.
