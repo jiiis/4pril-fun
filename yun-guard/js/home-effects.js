@@ -1,5 +1,5 @@
 // Home screen flourishes: hovering a legend's card plays that legend's own effect across the screen, behind the cards.
-// So far: snow for Hán, embers over a low flame for Candice, and leaves on a breeze under hanging willow strands for Willow. Each effect is a set of particles with its own spawn,
+// So far: snow for Hán, embers over a low flame for Candice, and leaves on a breeze under two kinds of vine for Willow. Each effect is a set of particles with its own spawn,
 // step and draw, and may paint a backdrop behind them.
 // These are for a mouse or trackpad only: no legend's effect ever plays on a touch device or from a touch.
 import { isPerformanceOption } from "./power.js";
@@ -61,34 +61,84 @@ const embers = {
 };
 // Leaves carried across on a breeze, tumbling as they fall.
 const LEAF_COLORS = ["#8bc34a", "#689f38", "#aed581", "#558b2f", "#c5e1a5"];
-const hash = (n) => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };   // a steady 0..1 for each index
-function leaf(c, x, y, size, angle, color) {
+const SHUFFLE = Math.random() * 1000;   // drawn once per page load, so fixed scenery is arranged afresh on each visit and then holds still
+const hash = (n) => { const v = Math.sin((n + SHUFFLE) * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };   // a steady 0..1 for each index
+function leaf(c, x, y, size, angle, color, width = 0.45) {      // width: how plump it is, as a share of its length
   c.save(); c.translate(x, y); c.rotate(angle); c.fillStyle = color;
-  c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(size * 0.5, -size * 0.45, size, 0); c.quadraticCurveTo(size * 0.5, size * 0.45, 0, 0); c.fill();
+  c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(size * 0.5, -size * width, size, 0); c.quadraticCurveTo(size * 0.5, size * width, 0, 0); c.fill();
   c.restore();
+}
+// Where a vine hangs along the top: most gather in a few loose clumps and the rest fall anywhere, leaving uneven gaps.
+function scatter(k, seed, w) {
+  const clump = hash(seed + Math.floor(hash(k + 300) * 5) * 7.3);              // one of five clump centres for this row
+  const x = hash(k + 310) < 0.65 ? clump + (hash(k + 320) - 0.5) * 0.16 : hash(k + 330);
+  return Math.max(0.01, Math.min(0.99, x)) * w;
+}
+// Willow strands hanging from the top edge, swaying more toward their tips, with leaves paired off alternately down each.
+function hangingVines(c, w, h, time, { count, seed, shortest, longest, colors, stem, leafSize, sway }) {
+  for (let i = 0; i < count; i++) {
+    const k = i + seed, x0 = scatter(k, seed, w), length = h * (shortest + hash(k + 40) * (longest - shortest)), joints = 5 + Math.round(length / 22);
+    const at = (t) => [x0 + Math.sin(time * sway + k * 1.7) * 11 * t * t + Math.sin(time * sway * 2.4 + k * 2.9) * 3 * t, 6 + length * t];
+    c.strokeStyle = stem; c.lineWidth = 1.3; c.lineCap = "round";
+    c.beginPath(); c.moveTo(...at(0));
+    for (let j = 1; j <= joints; j++) c.lineTo(...at(j / joints));
+    c.stroke();
+    for (let j = 1; j <= joints; j++) {
+      const [x, y] = at(j / joints), [px, py] = at((j - 1) / joints), down = Math.atan2(y - py, x - px), side = j % 2 ? 1 : -1;
+      leaf(c, x, y, leafSize * (0.8 + hash(k * 31 + j) * 0.45), down + side * 0.75, colors[(i + j) % colors.length]);
+    }
+  }
+}
+// A second kind of vine: ivy winding down from the top in lazy bends, with heart-shaped leaves on short stalks and
+// the odd curling tendril.
+function heartLeaf(c, x, y, size, angle, color) {
+  c.save(); c.translate(x, y); c.rotate(angle);
+  c.fillStyle = color;
+  c.beginPath(); c.moveTo(0, 0);
+  c.bezierCurveTo(-size * 0.75, -size * 0.25, -size * 0.6, size * 0.75, 0, size);          // one lobe down to the tip
+  c.bezierCurveTo(size * 0.6, size * 0.75, size * 0.75, -size * 0.25, 0, 0);               // and back up the other
+  c.fill();
+  c.strokeStyle = "rgba(210,235,170,0.35)"; c.lineWidth = 0.6;
+  c.beginPath(); c.moveTo(0, size * 0.12); c.lineTo(0, size * 0.85); c.stroke();           // its midrib
+  c.restore();
+}
+function ivyVines(c, w, h, time, { count, seed, colors, stem }) {
+  for (let i = 0; i < count; i++) {
+    const k = i + seed, x0 = scatter(k, seed, w), length = h * (0.14 + hash(k + 40) * 0.2), joints = 7 + Math.round(length / 16);
+    const bend = 9 + hash(k + 60) * 8, turns = 2.2 + hash(k + 70) * 1.6;
+    const at = (t) => [x0 + Math.sin(t * turns * Math.PI + k) * bend * (0.4 + 0.6 * t) + Math.sin(time * 0.7 + k * 1.3) * 9 * t * t, 5 + length * t];
+    c.strokeStyle = stem; c.lineCap = "round"; c.lineJoin = "round"; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(...at(0));
+    for (let j = 1; j <= joints; j++) c.lineTo(...at(j / joints));
+    c.stroke();
+    for (let j = 1; j <= joints; j++) {
+      const [x, y] = at(j / joints), side = j % 2 ? 1 : -1, size = 8 + hash(k * 29 + j) * 5 - 3 * (j / joints);
+      const sx = x + side * 5, sy = y + 1;                                                  // a short stalk out to the side
+      c.strokeStyle = stem; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y); c.lineTo(sx, sy); c.stroke();
+      heartLeaf(c, sx, sy, size, side * -0.55 + Math.sin(time * 1.4 + k + j) * 0.12, colors[(i + j) % colors.length]);
+      if (hash(k * 53 + j) > 0.82) {                                                        // a tendril curling away on the other side
+        c.strokeStyle = stem; c.lineWidth = 0.9; c.beginPath();
+        for (let a = 0; a <= 9; a++) { const turn = a * 0.75, r = 6 - a * 0.55; c.lineTo(x - side * (4 + a * 0.9) + Math.cos(turn) * r * -side, y + 3 + Math.sin(turn) * r); }
+        c.stroke();
+      }
+    }
+  }
 }
 const leaves = {
   count: 42,
-  // Behind the falling leaves: a bough along the top edge with willow strands hanging from it, swaying in the same breeze.
+  // Behind the falling leaves, far to near: a dim row of strands, the bough, the ivy, then the near strands.
   backdrop(c, w, h, time, strength) {
+    c.globalAlpha = strength * 0.5;
+    hangingVines(c, w, h, time, { count: Math.max(5, Math.round(w / 78)), seed: 200, shortest: 0.06, longest: 0.22, colors: ["#3f6b2a", "#4f7d33", "#35591f"], stem: "#3d5524", leafSize: 6.5, sway: 0.6 });
     c.globalAlpha = strength;
     c.fillStyle = "#4b3b24";
     c.beginPath(); c.moveTo(0, 0);
     for (let x = 0; x <= w + 12; x += 12) c.lineTo(x, 7 + 4 * Math.sin(x * 0.011) + 2.5 * Math.sin(x * 0.037 + 1.3));
     c.lineTo(w, 0); c.closePath(); c.fill();
-    const strands = Math.max(6, Math.round(w / 58));
-    for (let i = 0; i < strands; i++) {
-      const x0 = (i + 0.15 + hash(i) * 0.7) * (w / strands), length = h * (0.1 + hash(i + 40) * 0.2), joints = 5 + Math.round(length / 22);
-      const at = (t) => [x0 + Math.sin(time * 0.8 + i * 1.7) * 11 * t * t + Math.sin(time * 1.9 + i * 2.9) * 3 * t, 6 + length * t];   // sways more toward its tip
-      c.strokeStyle = "#5d7a35"; c.lineWidth = 1.3; c.lineCap = "round";
-      c.beginPath(); c.moveTo(...at(0));
-      for (let j = 1; j <= joints; j++) c.lineTo(...at(j / joints));
-      c.stroke();
-      for (let j = 1; j <= joints; j++) {
-        const [x, y] = at(j / joints), [px, py] = at((j - 1) / joints), down = Math.atan2(y - py, x - px), side = j % 2 ? 1 : -1;
-        leaf(c, x, y, 7 + hash(i * 31 + j) * 4, down + side * 0.75, LEAF_COLORS[(i + j) % LEAF_COLORS.length]);   // paired off alternately down the strand
-      }
-    }
+    c.globalAlpha = strength * 0.9;
+    ivyVines(c, w, h, time, { count: Math.max(3, Math.round(w / 170)), seed: 700, colors: ["#3f7a34", "#2f6a2c", "#4f8f3e", "#2a5a26"], stem: "#5a4a2a" });
+    c.globalAlpha = strength;
+    hangingVines(c, w, h, time, { count: Math.max(6, Math.round(w / 58)), seed: 0, shortest: 0.1, longest: 0.3, colors: LEAF_COLORS, stem: "#5d7a35", leafSize: 8.5, sway: 0.8 });
   },
   spawn(w, h, anywhere) {
     const fromTop = Math.random() < 0.7;                                      // the rest blow in from the left edge
