@@ -4,6 +4,7 @@ import { W, H, ROAD_EDGE, critterSizeFactor } from "./config.js";
 import { dist } from "./util.js";
 import { addFloater, addBurst, addBlood, makeCorpse } from "./combat.js";
 import { sfx } from "./audio.js";
+import { isPerformanceOption } from "./power.js";
 
 // How each animal behaves: how fast it moves, how far it wanders from home,
 // and how long it stands around (grazing) between walks.
@@ -21,6 +22,8 @@ const POOPERS = { sheep: 1.2, cow: 1.8, deer: 1.3, bunny: 0.9 };   // who poops,
 const REAR = { sheep: 10, cow: 17, deer: 13, bunny: 7 };            // how far behind the animal's centre its rump is
 
 export function initCritters() {
+  state.poops = []; state.fish = [];
+  if (isPerformanceOption("lessAmbientLife")) { state.critters = []; return; }   // battery saver: no animals this round
   state.critters = map.critters.map((c) => ({
     type: c.type, home: { x: c.x, y: c.y }, x: c.x, y: c.y,
     dir: Math.random() < 0.5 ? 1 : -1, phase: Math.random() * 6,

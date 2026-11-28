@@ -369,6 +369,8 @@ let last = performance.now(), lastTick = last, displayInterval = 1000 / 60, skip
 const redrawWhenIdle = () => { idleDirty = true; };
 window.addEventListener("languagechange", redrawWhenIdle);
 document.getElementById("settings").addEventListener("change", redrawWhenIdle);
+// Settings open from the home screen only, before a round starts, so the wildlife can simply be set up again.
+document.getElementById("settings").addEventListener("change", (ev) => { if (ev.target.dataset.performance === "lessAmbientLife" && map.paths.length) initCritters(); });
 function frame(now) {
   const tick = now - lastTick;
   lastTick = now;

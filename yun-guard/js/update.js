@@ -6,6 +6,7 @@ import { beginWave, spawnEnemy, spawnEnemyAt, waveFinished, canCallWave } from "
 import { updateSoldiers } from "./soldiers.js";
 import { updateArcher, updateMoonShot } from "./archer.js";
 import { updateCritters } from "./critters.js";
+import { isPerformanceOption } from "./power.js";
 import { updateLegend } from "./legend.js";
 import { slayCritter } from "./critters.js";
 import { updateWeather } from "./weather.js";
@@ -124,6 +125,7 @@ function cannonImpact(s) {
 
 // Now and then a fish leaps out of a river in a little arc and splashes back in.
 function updateFish(dt) {
+  if (isPerformanceOption("lessAmbientLife")) return;
   for (const r of map.rivers) {
     if (Math.random() < dt * 0.35) {
       const i = Math.floor(Math.random() * (r.points.length - 1));

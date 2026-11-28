@@ -129,6 +129,7 @@ function fitResolution() {
 
 // Living water: glints drifting along the current, and fish leaping out
 function drawWater() {
+  if (isPerformanceOption("lessAmbientLife")) return;
   const T = state.time;
   for (const r of map.rivers) {
     const pts = r.points;

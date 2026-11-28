@@ -1,8 +1,8 @@
 // Battery saver preferences, saved in the browser: draw at about 30 FPS, cap the render resolution, hold the map still
-// behind the home, pause and end screens, and drop the blur behind panels. Each trades a little polish for less heat and battery use.
-const KEYS = { limitFps: "yunguard.limitFps", reducedResolution: "yunguard.reducedResolution", stillWhenIdle: "yunguard.stillWhenIdle", noBlur: "yunguard.noBlur" };
+// behind the home, pause and end screens, drop the blur behind panels, and leave out the wildlife. Each trades a little polish for less heat and battery use.
+const KEYS = { limitFps: "yunguard.limitFps", reducedResolution: "yunguard.reducedResolution", stillWhenIdle: "yunguard.stillWhenIdle", noBlur: "yunguard.noBlur", lessAmbientLife: "yunguard.lessAmbientLife" };
 const LEGACY_KEY = "yunguard.batterySaver";           // the earlier single switch only limited the frame rate
-const enabled = { limitFps: false, reducedResolution: false, stillWhenIdle: false, noBlur: false };
+const enabled = { limitFps: false, reducedResolution: false, stillWhenIdle: false, noBlur: false, lessAmbientLife: false };
 try {
   const legacy = localStorage.getItem(LEGACY_KEY) === "1";
   for (const name of Object.keys(KEYS)) enabled[name] = (localStorage.getItem(KEYS[name]) ?? (legacy && name === "limitFps" ? "1" : "0")) === "1";
