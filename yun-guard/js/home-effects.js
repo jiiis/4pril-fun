@@ -1,5 +1,6 @@
 // Home screen flourishes: hovering a legend's card plays that legend's own effect across the screen, behind the cards.
-// So far: snow for Hán and embers for Candice. Each effect is a set of particles with its own spawn, step and draw.
+// So far: snow for Hán, and embers over a low flame for Candice. Each effect is a set of particles with its own spawn,
+// step and draw, and may paint a backdrop behind them.
 // These are for a mouse or trackpad only: no legend's effect ever plays on a touch device or from a touch.
 import { isPerformanceOption } from "./power.js";
 
@@ -22,8 +23,26 @@ const snow = {
 };
 // Sparks drifting up from below the screen, flickering and dying away as they climb.
 const EMBER_COLORS = ["#ff5722", "#ff7043", "#ffa726", "#ffcc80"];
+// One layer of flame along the bottom edge: a wavering crest, filled from a hot base up to nothing at its tips.
+function flames(c, w, h, time, strength, { height, speed, phase, base, tip }) {
+  const top = (x) => height * (0.55 + 0.25 * Math.sin(x * 0.021 + time * speed + phase) + 0.14 * Math.sin(x * 0.057 - time * speed * 1.7 + phase * 2) + 0.06 * Math.sin(x * 0.13 + time * speed * 2.6));
+  const fill = c.createLinearGradient(0, h, 0, h - height);
+  fill.addColorStop(0, base); fill.addColorStop(1, tip);
+  c.fillStyle = fill; c.globalAlpha = strength;
+  c.beginPath(); c.moveTo(0, h);
+  for (let x = 0; x <= w + 8; x += 8) c.lineTo(x, h - top(x));
+  c.lineTo(w, h); c.closePath(); c.fill();
+}
 const embers = {
   count: 70,
+  // Behind the sparks: a low glow, then a deep red flame with a brighter, quicker one in front of it.
+  backdrop(c, w, h, time, strength) {
+    const glow = c.createLinearGradient(0, h, 0, h * 0.62);
+    glow.addColorStop(0, "rgba(255,98,0,0.3)"); glow.addColorStop(1, "rgba(255,98,0,0)");
+    c.fillStyle = glow; c.globalAlpha = strength; c.fillRect(0, h * 0.62, w, h * 0.38);
+    flames(c, w, h, time, strength, { height: Math.min(150, h * 0.24), speed: 1.3, phase: 0, base: "rgba(214,48,10,0.7)", tip: "rgba(214,48,10,0)" });
+    flames(c, w, h, time, strength, { height: Math.min(100, h * 0.16), speed: 2.1, phase: 2.4, base: "rgba(255,170,40,0.75)", tip: "rgba(255,120,20,0)" });
+  },
   spawn(w, h, anywhere) {
     return { x: Math.random() * w, y: anywhere ? h * (0.25 + Math.random() * 0.75) : h + 6, r: 0.9 + Math.random() * 1.7, rise: 26 + Math.random() * 52, sway: Math.random() * 6.3, drift: 10 + Math.random() * 18,
       flicker: 5 + Math.random() * 6, reach: h * (0.45 + Math.random() * 0.5), color: EMBER_COLORS[Math.floor(Math.random() * EMBER_COLORS.length)], alpha: 0 };
@@ -59,6 +78,7 @@ export function initHomeEffects(home) {
     c.setTransform(res, 0, 0, res, 0, 0);
     c.clearRect(0, 0, w, h);
     if (strength <= 0 && !wanted) { running = false; particles = []; return; }   // faded out: stop until the next hover
+    effect.backdrop?.(c, w, h, now / 1000, strength);
     for (let i = 0; i < particles.length; i++) {
       if (!effect.step(particles[i], dt, now / 1000, w, h)) particles[i] = effect.spawn(w, h, false);
       effect.draw(c, particles[i], strength);
