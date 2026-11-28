@@ -1,8 +1,8 @@
-// Performance preferences, saved in the browser: draw at about 30 FPS, and cap the render resolution.
-// Both trade a little smoothness or sharpness for less heat and battery use.
-const KEYS = { limitFps: "yunguard.limitFps", reducedResolution: "yunguard.reducedResolution" };
+// Battery saver preferences, saved in the browser: draw at about 30 FPS, cap the render resolution,
+// and hold the map still behind the home, pause and end screens. Each trades a little polish for less heat and battery use.
+const KEYS = { limitFps: "yunguard.limitFps", reducedResolution: "yunguard.reducedResolution", stillWhenIdle: "yunguard.stillWhenIdle" };
 const LEGACY_KEY = "yunguard.batterySaver";           // the earlier single switch only limited the frame rate
-const enabled = { limitFps: false, reducedResolution: false };
+const enabled = { limitFps: false, reducedResolution: false, stillWhenIdle: false };
 try {
   const legacy = localStorage.getItem(LEGACY_KEY) === "1";
   for (const name of Object.keys(KEYS)) enabled[name] = (localStorage.getItem(KEYS[name]) ?? (legacy && name === "limitFps" ? "1" : "0")) === "1";

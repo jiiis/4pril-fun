@@ -6,7 +6,7 @@ import { map } from "./map.js";
 import { requestMap } from "./map-loader.js";
 import { update } from "./update.js";
 import { draw, SPOT_SQUASH, depthScale, backgroundResolution, setBackground } from "./render/draw.js";
-import { initUi, openMenu, openEnemyInfo, closeMenu, resetUiForLevel, centerOn, updateCamera } from "./ui.js";
+import { initUi, openMenu, openEnemyInfo, closeMenu, resetUiForLevel, centerOn, updateCamera, view } from "./ui.js";
 import { startWave, spawnEnemy } from "./waves.js";
 import { createTower, setRally, archerHeight, mageHeight, teslaHeight, ballistaHeight, visLevel } from "./towers.js";
 import { initCritters } from "./critters.js";
@@ -359,13 +359,32 @@ window.addEventListener("languagechange", () => {
 // The 30 FPS limit draws every Nth display frame, about 30 FPS, so pacing stays even at any refresh rate.
 // Rounding up from a quarter keeps N steady on displays between multiples, such as 75 Hz.
 const LIMITED_FRAME_INTERVAL_MS = 1000 / 30;
-let last = performance.now(), lastTick = last, displayInterval = 1000 / 60, skipped = 0;
+// With "Stop animation when idle" on, the world behind the home, pause and end screens holds still. The camera keeps
+// moving, and the map is redrawn at once when the view, its resolution, the language or a setting changes; a redraw
+// once a second picks up anything else, such as a sharper background arriving from the worker.
+const IDLE_REDRAW_MS = 1000;
+const isIdle = () => isPerformanceOption("stillWhenIdle") && (state.paused || state.over || legendPick.style.display !== "none");
+const viewKey = () => `${backgroundResolution()}|${view.k}|${view.panX}|${view.panY}|${window.innerWidth}|${window.innerHeight}`;
+let last = performance.now(), lastTick = last, displayInterval = 1000 / 60, skipped = 0, lastIdleDraw = 0, idleView = "", idleDirty = false;
+const redrawWhenIdle = () => { idleDirty = true; };
+window.addEventListener("languagechange", redrawWhenIdle);
+document.getElementById("settings").addEventListener("change", redrawWhenIdle);
 function frame(now) {
   const tick = now - lastTick;
   lastTick = now;
   if (tick > 2 && tick < 50) displayInterval += (tick - displayInterval) * 0.1;      // smoothed refresh interval
   if (isPerformanceOption("limitFps") && ++skipped < Math.ceil(LIMITED_FRAME_INTERVAL_MS / displayInterval - 0.25)) { requestAnimationFrame(frame); return; }
   skipped = 0;
+  if (isIdle()) {
+    last = now;                                                  // no time passes in the world while it holds still
+    if (map.paths.length) {
+      updateCamera(now);
+      const key = viewKey();
+      if (idleDirty || key !== idleView || now - lastIdleDraw >= IDLE_REDRAW_MS) { idleDirty = false; idleView = key; lastIdleDraw = now; draw(); }
+    }
+    requestAnimationFrame(frame);
+    return;
+  }
   // Long frames advance the game in steps of at most 0.05s, so a slow device keeps real-time speed down to 10 FPS.
   const elapsed = Math.min((now - last) / 1000, 0.1), steps = Math.max(1, Math.ceil(elapsed / 0.05));
   last = now;
