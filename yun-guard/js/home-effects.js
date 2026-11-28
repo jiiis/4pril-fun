@@ -1,5 +1,5 @@
 // Home screen flourishes: hovering a legend's card plays that legend's own effect across the screen, behind the cards.
-// So far: snow for Hán, embers over a low flame for Candice, and leaves on a breeze under vines and a maple bough for Willow. Each effect is a set of particles with its own spawn,
+// So far: snow for Hán, embers over a low flame for Candice, and leaves on a breeze under vines and maple boughs for Willow. Each effect is a set of particles with its own spawn,
 // step and draw, and may paint a backdrop behind them.
 // These are for a mouse or trackpad only: no legend's effect ever plays on a touch device or from a touch.
 import { isPerformanceOption } from "./power.js";
@@ -124,7 +124,7 @@ function ivyVines(c, w, h, time, { count, seed, colors, stem }) {
     }
   }
 }
-// Among the vines, turned for autumn: a maple bough reaching in from the top, forking into twigs hung with lobed leaves
+// Among the vines, turned for autumn: maple boughs reaching in from the top, forking into twigs hung with lobed leaves
 // in reds, oranges and golds.
 const AUTUMN_COLORS = ["#d9642a", "#e8962e", "#c0392b", "#f0c13c", "#a9451f", "#e07b39"];
 const MAPLE = [[90, 0.2], [166, 0.8], [192, 0.42], [218, 1], [244, 0.48], [270, 1.08], [296, 0.48], [322, 1], [348, 0.42], [14, 0.8]]   // angle, reach: base, then lobe tips and the notches between
@@ -143,7 +143,8 @@ function mapleLeafOn(c, x, y, heading, size, color, wood) {                    /
 // One limb: a tapering, slightly curved stroke that sends out smaller limbs along its length and ends in leaves.
 // fullness: how leafy it is, from 0 to 1; limbs near the root of the bough are sparser than those toward its tip.
 function mapleLimb(c, time, x, y, heading, length, width, depth, k, wood, fullness = 1) {
-  const steps = depth === 2 ? 8 : 6, curve = (hash(k + 5) - 0.5) * 0.7, sway = Math.sin(time * 0.6 + k) * 0.05 + Math.sin(time * 1.5 + k * 1.7) * 0.02;
+  // Joints are spaced evenly, so a shorter limb has fewer of them, and with them fewer twigs and leaves.
+  const steps = depth === 2 ? Math.max(3, Math.min(9, Math.round(length / 17))) : Math.max(2, Math.min(6, Math.round(length / 10))), curve = (hash(k + 5) - 0.5) * 0.7, sway = Math.sin(time * 0.6 + k) * 0.05 + Math.sin(time * 1.5 + k * 1.7) * 0.02;
   const points = [[x, y, heading]];
   for (let j = 1; j <= steps; j++) {
     const t = j / steps, turn = heading + curve * t + sway * t * (3 - depth), [px, py] = points[j - 1];
@@ -167,16 +168,33 @@ function mapleLimb(c, time, x, y, heading, length, width, depth, k, wood, fullne
     }
   }
 }
-// Where the one maple bough hangs: anywhere along the top, leaning to one side, among the vines.
-function planMapleBough(w, h, seed) {
-  const side = hash(seed + 20) < 0.5 ? -1 : 1;                                // 1 leans it left, -1 right
-  return { x: w * (0.06 + hash(seed) * 0.88), length: h * (0.13 + hash(seed + 40) * 0.09), heading: Math.PI / 2 + side * (0.45 + hash(seed + 30) * 0.55) };
+// Where the maple boughs hang, among the vines, each leaning to one side: one to three, and only ever one big one. Screens
+// with room for it add a much smaller one, and a wide screen sometimes a third small one, more often the wider it is. Each
+// lands anywhere along the top that keeps it from overlapping the others, so they may sit close together or far apart.
+// A smaller bough is shorter, thinner and more thinly leafed, so its full-size leaves do not crowd it.
+function planMapleBoughs(w, h, seed) {
+  const count = w < 640 ? 1 : hash(seed + 5) < Math.max(0, Math.min(0.75, (w - 900) / 900)) ? 3 : 2;   // a third: never under 900px wide, 3 in 5 at 1440px, 3 in 4 from 1575px
+  const boughs = [];
+  [1, 0.5, 0.6].slice(0, count).forEach((scale, i) => {
+    const k = seed + i, side = hash(k + 20) < 0.5 ? -1 : 1, big = scale === 1;   // side: 1 leans it left, -1 right
+    const length = h * (0.13 + hash(k + 40) * 0.09) * (big ? 1.3 : scale);    // the big one is longer and reaches out more sideways than down
+    const lean = big ? 0.85 + hash(k + 30) * 0.4 : 0.45 + hash(k + 30) * 0.55;
+    const ahead = length + 26, behind = 36;                                    // how far its twigs and leaves spread, the way it leans and the other way
+    const span = (x) => (side > 0 ? [x - ahead, x + behind] : [x - behind, x + ahead]);
+    const clearance = (x) => Math.min(...boughs.map((other) => { const [from, to] = span(x); return Math.max(other.span[0] - to, from - other.span[1]); }), Infinity);
+    let x = 0, best = -Infinity;
+    for (let attempt = 0; attempt < 30 && best < 12; attempt++) {              // the first spot clear of the others, else the clearest one tried
+      const candidate = w * (0.06 + hash(k * 7 + attempt * 13) * 0.88), room = clearance(candidate);
+      if (room > best) { best = room; x = candidate; }
+    }
+    boughs.push({ x, length, k: k * 101, fullness: scale < 1 ? 0.5 : 1, width: 4.5 * (0.4 + 0.6 * scale), heading: Math.PI / 2 + side * lean, span: span(x) });
+  });
+  return boughs;
 }
 const leaves = {
   count: 48,
-  // Behind the falling leaves, far to near: a dim row of strands, the bough, the ivy and the maple bough, then the near strands.
+  // Behind the falling leaves, far to near: a dim row of strands, the bough, the ivy and the maple boughs, then the near strands.
   backdrop(c, w, h, time, strength) {
-    const bough = planMapleBough(w, h, 900);
     c.globalAlpha = strength * 0.5;
     hangingVines(c, w, h, time, { count: Math.max(5, Math.round(w / 82)), seed: 200, shortest: 0.06, longest: 0.16, colors: ["#3f6b2a", "#4f7d33", "#35591f"], stem: "#3d5524", leafSize: 6.5, sway: 0.6 });
     c.globalAlpha = strength;
@@ -186,7 +204,9 @@ const leaves = {
     c.lineTo(w, 0); c.closePath(); c.fill();
     c.globalAlpha = strength * 0.9;
     ivyVines(c, w, h, time, { count: Math.max(3, Math.round(w / 180)), seed: 700, colors: ["#3f7a34", "#2f6a2c", "#4f8f3e", "#2a5a26"], stem: "#5a4a2a" });
-    mapleLimb(c, time, bough.x, 2, bough.heading, bough.length, 4.5, 2, 90900, "#5b3d24");
+    for (const bough of planMapleBoughs(w, h, 900)) {
+      mapleLimb(c, time, bough.x, 2, bough.heading, bough.length, bough.width, 2, bough.k, "#5b3d24", bough.fullness);
+    }
     c.globalAlpha = strength;
     hangingVines(c, w, h, time, { count: Math.max(6, Math.round(w / 60)), seed: 0, shortest: 0.1, longest: 0.21, colors: LEAF_COLORS, stem: "#5d7a35", leafSize: 8.5, sway: 0.8 });
   },
@@ -195,7 +215,7 @@ const leaves = {
     return { x: anywhere ? Math.random() * w : fromTop ? Math.random() * w : -12, y: anywhere ? Math.random() * h : fromTop ? -12 : Math.random() * h * 0.7,
       size: 5 + Math.random() * 6, fall: 22 + Math.random() * 30, wind: 26 + Math.random() * 34, sway: Math.random() * 6.3, spin: (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 1.4),
       angle: Math.random() * 6.3, flip: 1.5 + Math.random() * 2, alpha: 0.55 + Math.random() * 0.4,
-      ...(Math.random() < 0.35 ? { maple: true, color: AUTUMN_COLORS[Math.floor(Math.random() * AUTUMN_COLORS.length)] }      // about a third are shed by the maple bough
+      ...(Math.random() < 0.35 ? { maple: true, color: AUTUMN_COLORS[Math.floor(Math.random() * AUTUMN_COLORS.length)] }      // about a third are shed by the maple boughs
         : { maple: false, color: LEAF_COLORS[Math.floor(Math.random() * LEAF_COLORS.length)] }) };
   },
   step(p, dt, time, w, h) {
