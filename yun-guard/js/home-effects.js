@@ -417,9 +417,9 @@ function saturn(c, x, y, radius, time) {
   const tilt = 0.27;                                                          // how open the ring looks: its height against its width
   c.save(); c.translate(x + Math.sin(time * 0.31) * 4, y + Math.sin(time * 0.47) * 6.8);   // floating gently
   c.scale(-1, 1); c.rotate(-0.36 + Math.sin(time * 0.23) * 0.03);              // mirrored, so it tips the other way
-  const halo = c.createRadialGradient(0, 0, radius * 0.8, 0, 0, radius * 3.2);
-  halo.addColorStop(0, "rgba(240,220,170,0.16)"); halo.addColorStop(1, "rgba(240,220,170,0)");
-  c.fillStyle = halo; c.beginPath(); c.arc(0, 0, radius * 3.2, 0, Math.PI * 2); c.fill();
+  const reach = radius * 11, halo = c.createRadialGradient(0, 0, radius * 0.8, 0, 0, reach);
+  for (let i = 0; i <= 8; i++) halo.addColorStop(i / 8, `rgba(240,220,170,${(0.2 * (1 - i / 8) ** 1.8).toFixed(4)})`);   // falling away ever more gently, so it has no edge
+  c.fillStyle = halo; c.beginPath(); c.arc(0, 0, reach, 0, Math.PI * 2); c.fill();
   const ring = (from, to, shade) => {                                           // half of the ring at a time, band by band; shade paints it dark instead
     c.lineCap = "butt"; c.lineWidth = radius * 0.078;                           // just over the gap between bands, so they merge
     for (const [reach, opacity, color] of RING_BANDS) {
@@ -460,7 +460,9 @@ const night = {
     const dark = c.createLinearGradient(0, 0, 0, h);
     dark.addColorStop(0, "rgba(3,7,18,0.88)"); dark.addColorStop(0.55, "rgba(6,14,30,0.72)"); dark.addColorStop(1, "rgba(10,24,42,0.5)");   // blue-black overhead, a little lighter and bluer toward the horizon
     c.globalAlpha = strength; c.fillStyle = dark; c.fillRect(0, 0, w, h);
+    if ("filter" in c) c.filter = `blur(${0.9 * c.getTransform().a}px)`;       // a little soft, as it is through the air; left sharp where the canvas can't blur
     saturn(c, w * 0.2, h * 0.16, Math.max(19, Math.min(46, w * 0.033)), time);
+    if ("filter" in c) c.filter = "none";
     for (let i = 0; i < 3; i++) {                                               // three arrows, each loosed again and again on its own count
       const period = 3.6 + i * 1.3, shot = Math.floor(time / period + i * 0.37), flight = (time / period + i * 0.37) % 1;
       if (flight > 0.34) continue;                                              // in the air for the first third of its count
