@@ -7,7 +7,7 @@ import { isPerformanceOption } from "./power.js";
 const FADE = 0.45;                 // seconds for an effect to fade in or out
 const MAX_RES = 1.5;               // pixel density cap: these are soft shapes, and it keeps the layer cheap
 
-// Four kinds of snow crystal, each drawn around the origin with six-fold symmetry, out to the given reach.
+// Five kinds of snow crystal, each drawn around the origin with six-fold symmetry, out to the given reach.
 const CRYSTALS = [
   (c, reach) => {                                                              // a fern: six arms, each with a barb either side
     for (let i = 0; i < 6; i++) {
@@ -37,6 +37,14 @@ const CRYSTALS = [
       c.lineTo(x * reach, y * reach); c.lineTo(x * reach * 0.55 - Math.cos(across) * wide, y * reach * 0.55 - Math.sin(across) * wide); c.closePath();
     }
   },
+  (c, reach) => {                                                              // a capped wheel: a small hexagon at the hub, and six spokes each ending in a crossbar
+    for (let i = 0; i <= 6; i++) { const a = i * Math.PI / 3, x = Math.cos(a) * reach * 0.3, y = Math.sin(a) * reach * 0.3; if (i) c.lineTo(x, y); else c.moveTo(x, y); }
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3, across = a + Math.PI / 2, x = Math.cos(a), y = Math.sin(a), cap = reach * 0.2;
+      c.moveTo(x * reach * 0.3, y * reach * 0.3); c.lineTo(x * reach, y * reach);
+      c.moveTo(x * reach * 0.86 + Math.cos(across) * cap, y * reach * 0.86 + Math.sin(across) * cap); c.lineTo(x * reach * 0.86 - Math.cos(across) * cap, y * reach * 0.86 - Math.sin(across) * cap);
+    }
+  },
 ];
 // One icicle hanging from the top edge at x: fat at the top and narrowing fast, like a carrot, with ridges down its sides,
 // a slight lean, and a blunt tip. No two are alike.
@@ -56,6 +64,11 @@ function icicle(c, x, length, half, k, time) {
 }
 // Snow at every distance: the farthest flakes are small, slow, faint dots; all the rest are crystals of one of four kinds,
 // larger and quicker the nearer they are, turning as they fall. A wind that swells and drops carries them all sideways together.
+// The two drifts along the bottom: a far one, then a nearer, brighter one. Flakes land on them.
+const DRIFTS = [{ max: 96, share: 0.15, phase: 1.7, color: "rgba(170,200,235,0.3)" }, { max: 62, share: 0.1, phase: 0, color: "rgba(236,244,255,0.5)" }];
+const driftHeight = (drift, h) => Math.min(drift.max, h * drift.share);
+const driftCrest = (drift, x, h) => driftHeight(drift, h) * (0.6 + 0.26 * Math.sin(x * 0.006 + drift.phase + hash(1) * 6) + 0.14 * Math.sin(x * 0.017 + drift.phase * 2.1));
+const SPLASH = 0.7;               // seconds a landed flake takes to puff and vanish
 const snow = {
   count: 130,
   // Behind the flakes: cold light from above, icicles along the top edge, and drifts along the bottom.
@@ -63,12 +76,11 @@ const snow = {
     const light = c.createLinearGradient(0, 0, 0, h * 0.5);
     light.addColorStop(0, "rgba(150,200,255,0.2)"); light.addColorStop(1, "rgba(150,200,255,0)");
     c.globalAlpha = strength; c.fillStyle = light; c.fillRect(0, 0, w, h * 0.5);
-    for (const drift of [{ height: Math.min(96, h * 0.15), phase: 1.7, color: "rgba(170,200,235,0.3)" }, { height: Math.min(62, h * 0.1), phase: 0, color: "rgba(236,244,255,0.5)" }]) {
-      const crest = (x) => drift.height * (0.6 + 0.26 * Math.sin(x * 0.006 + drift.phase + hash(1) * 6) + 0.14 * Math.sin(x * 0.017 + drift.phase * 2.1));   // a far drift, then a nearer, brighter one
-      const fill = c.createLinearGradient(0, h - drift.height, 0, h);
+    for (const drift of DRIFTS) {
+      const fill = c.createLinearGradient(0, h - driftHeight(drift, h), 0, h);
       fill.addColorStop(0, drift.color); fill.addColorStop(1, drift.color.replace(/[\d.]+\)$/, "0.08)"));   // brightest along its crest
       c.fillStyle = fill; c.beginPath(); c.moveTo(0, h);
-      for (let x = 0; x <= w + 10; x += 10) c.lineTo(x, h - crest(x));
+      for (let x = 0; x <= w + 10; x += 10) c.lineTo(x, h - driftCrest(drift, x, h));
       c.lineTo(w, h); c.closePath(); c.fill();
     }
     const icicles = Math.round(w / 24);                                       // hanging straight from the top edge, bunched in places and absent in others
@@ -89,21 +101,35 @@ const snow = {
   },
   spawn(w, h, anywhere) {
     const depth = Math.random() ** 1.6;                                        // 0 far to 1 near; most are far
-    return { x: Math.random() * (w + 160) - 80, y: anywhere ? Math.random() * h : -10, depth, r: 0.8 + depth * 2.6, fall: 22 + depth * 62 + Math.random() * 14, sway: Math.random() * 6.3,
+    return { x: Math.random() * (w + 160) - 80, y: anywhere ? Math.random() * h * 0.9 : -10, depth, sink: Math.random() * 0.55, r: 0.8 + depth * 2.6, fall: 22 + depth * 62 + Math.random() * 14, sway: Math.random() * 6.3,
       drift: 5 + depth * 14, alpha: 0.3 + depth * 0.55, crystal: depth < 0.14 ? null : CRYSTALS[Math.floor(Math.random() * CRYSTALS.length)], spin: (Math.random() - 0.5) * 1.6 };   // only the farthest are plain dots
   },
   step(p, dt, time, w, h) {
+    if (p.landed !== undefined) { p.landed += dt; return p.landed < SPLASH; }   // down: it puffs where it lies, then a new flake takes its place
     const wind = (18 + 26 * Math.sin(time * 0.35) + 10 * Math.sin(time * 0.9 + 1.3)) * (0.4 + p.depth);   // nearer flakes are carried further
     p.y += p.fall * dt; p.x += (wind + Math.sin(time * 1.3 + p.sway) * p.drift) * dt;
     if (p.x > w + 80) p.x -= w + 160; else if (p.x < -80) p.x += w + 160;                    // blown off one side, it comes round the other
-    return p.y < h + 10;                                                     // false once it has left the screen
+    const ground = h - driftCrest(DRIFTS[p.depth < 0.45 ? 0 : 1], p.x, h) * (1 - p.sink);   // far flakes land on the far drift, somewhere down its face
+    if (p.y >= ground) { p.y = ground; p.landed = 0; p.rest = time * p.spin + p.sway; }   // it stops turning where it lands
+    return true;
   },
   draw(c, p, strength, time) {
-    c.globalAlpha = p.alpha * strength;
+    if (p.landed !== undefined) {                                             // powder: soft puffs lifting off the snow, swelling and thinning as they drift, with no drops thrown
+      const t = p.landed / SPLASH, ease = 1 - (1 - t) ** 2, fade = p.alpha * strength * (1 - t) ** 1.5;
+      for (let j = 0; j < 3; j++) {
+        const side = (j - 1) * (1.2 + p.depth * 3.2) + (hash(p.sway * 31 + j) - 0.5) * 2, lift = (1 + p.depth * 4.5) * (0.5 + hash(p.sway * 17 + j) * 0.8);
+        const x = p.x + side * (0.4 + ease * 0.9) + ease * (1 + p.depth * 3), y = p.y - lift * ease, r = (1.2 + p.depth * 3.2) * (0.5 + ease * 0.9);
+        const puff = c.createRadialGradient(x, y, 0, x, y, r);
+        puff.addColorStop(0, "rgba(244,249,255,0.5)"); puff.addColorStop(1, "rgba(244,249,255,0)");
+        c.globalAlpha = fade; c.fillStyle = puff; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+      }
+      c.globalAlpha = p.alpha * strength * Math.max(0, 1 - t * 2.2);            // the flake itself lies still and melts into the drift
+      if (!c.globalAlpha) return;
+    } else c.globalAlpha = p.alpha * strength;
     if (!p.crystal) { c.fillStyle = "#eef6ff"; c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI * 2); c.fill(); return; }
-    c.save(); c.translate(p.x, p.y); c.rotate(time * p.spin + p.sway);
+    c.save(); c.translate(p.x, p.y); c.rotate(p.rest ?? time * p.spin + p.sway);
     c.strokeStyle = "#f4f9ff"; c.lineWidth = 0.55 + p.depth * 0.5; c.lineCap = "round"; c.lineJoin = "round";
-    c.beginPath(); p.crystal(c, 2.6 + p.depth * 6.2);
+    c.beginPath(); p.crystal(c, 2.6 + p.depth * 5);
     c.stroke(); c.restore();
   },
 };
