@@ -23,7 +23,18 @@ export function saveCarry(forLevel, goldLeft, livesLeft = 0) {
 export function carryFor(level) {                                   // the bonus waiting for this level, if any
   try { const c = JSON.parse(localStorage.getItem(CARRY_KEY) || "null"); return c && c.level === level ? Math.max(0, Math.floor(c.gold)) : 0; } catch (e) { return 0; }
 }
-export function clearProgress() { try { localStorage.removeItem(KEY); localStorage.removeItem(CARRY_KEY); } catch (e) { /* fine */ } }
+export function clearProgress() { try { localStorage.removeItem(KEY); localStorage.removeItem(CARRY_KEY); localStorage.removeItem(LEGENDS_KEY); } catch (e) { /* fine */ } }
+
+// Each legend's level and experience are kept on this device, from round to round, until progress is reset.
+const LEGENDS_KEY = "yunguard.legends";
+const savedLegends = () => { try { const all = JSON.parse(localStorage.getItem(LEGENDS_KEY) || "{}"); return all && typeof all === "object" ? all : {}; } catch (e) { return {}; } };
+export function savedLegend(kind, maxLevel) {
+  const saved = savedLegends()[kind] || {};
+  return { level: Math.max(1, Math.min(maxLevel, Math.floor(Number(saved.level)) || 1)), xp: Math.max(0, Math.floor(Number(saved.xp)) || 0) };
+}
+export function saveLegend(kind, level, xp) {
+  try { localStorage.setItem(LEGENDS_KEY, JSON.stringify({ ...savedLegends(), [kind]: { level, xp: Math.floor(xp) } })); } catch (e) { /* fine */ }
+}
 export const clampLevel = (n) => Math.max(1, Math.min(MAX_LEVEL, Math.floor(Number(n) || 1)));
 
 // A level always plays on the same map... until progress is reset, which reshuffles every level's map.

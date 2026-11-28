@@ -176,6 +176,23 @@ At most **three ricochet arrows are in flight per tower**, each with a 4s lifeti
 
 Total build + upgrades + specialization + all skills: Falcon **2,366**, Thorn **2,196**, Moon **1,656**. More towers versus trained skills remains a choice: Quarry is specialized for support enemies, Seed Drift adds coverage without raising the pulse cap, and Lunar Marks requires enough suitably spaced targets. Talon Rend helps other Piercing/Steel/Siege attacks without replacing the Arcane counter to Plated or the Siege counter to Fortified. All three paths remain Piercing and resistances still apply. No monster health, movement speed, waves, income, other tower family, or legend stats were retuned.
 
+## Implemented: legends
+
+One legend per round, each with a companion. All six are meant to be about equally useful, through different strengths and weaknesses. Base values at legend level 1:
+
+| Legend | HP / armor | Attack | Signature | Companion | Strength | Weakness |
+| --- | --- | --- | --- | --- | --- | --- |
+| April | 400 / 0.4 | 23 Steel × 1.3/s | — | Max the dog: 200 HP, 13 × 1.6/s | Toughest pair; highest single-target damage | One target at a time; cannot reach flyers |
+| Adrien | 380 / 0.4 | 21 Steel × 1.0/s | Lance charge every 5s: 2.2× damage to all in a 130 path, 1.3s stun | Leon the lion: 280 HP, 18 × 1.1/s | Burst and stun on a line | Slow swings between charges; cannot reach flyers |
+| 寒 Hán | 330 / 0.25 | 19 Steel × 1.25/s | Cleave: up to 3 more within 38 for 75% | Yun the loong: 18 along a sweep every ~3s, reaches flyers | Best against crowds | Middling toughness; little against a lone big monster; no control |
+| Willow | 320 / 0.2 | 16 Steel × 1.1/s | Vines every 5s: root 2.8s within 110 | Bramble the bear: 440 HP, armor 0.3, 20 × 0.9/s | Control, and the sturdiest companion | Lowest personal damage; cannot reach flyers |
+| Avril | 240 / 0.1 | Bow 24 Piercing × 1.2/s at 175; melee 10 | Frost 35% slow for 2.4s (+0.4 points per level, 70% at 90); heals friends within 100 by 6/s | Sky the eagle: 13 × 0.9/s, reaches flyers | Range, slowing, healing, flyers | Fragile; frost-immune monsters ignore her slow |
+| Candice | 210 / 0.05 | Fireball 28 Arcane × 0.8/s at 155, splash 40, burn 9/s for 3s; melee 9 | — | Cinder the dragon: 10 splash 26, burn 7/s for 2s, reaches flyers | Area damage and burning | Most fragile; warded and fortified monsters resist |
+
+Resting regeneration is 7–9 HP/s; every legend returns 12s after falling.
+
+**Levels.** A legend's level and XP are saved on the device per legend and carry from round to round; "Reset progress" clears them. The cap is 90. A kill by the legend or companion earns 2.5× the monster's base gold in XP; level n → n+1 costs 100 × n XP (400,500 XP in total to reach 90). Each level adds 2% of base damage and 1.5% of base health, to the legend and companion alike: ×1.58 damage and ×1.44 health at level 30, ×2.78 and ×2.34 at level 90. Rough expectation, not measured: about level 4 after the first round, level 10 after eight or so, and level 90 only after most of the 100 game levels, so the legend's level roughly tracks the game level.
+
 ## Visual and upgrade quality contract
 
 - Simple structural geometry with shaded material faces, grain, joints, roof tiles, inset openings and restrained wear. Avoid heavy silhouette borders and floating decorative mockups.
@@ -233,6 +250,12 @@ The three Archer and three Barracks designs are now playable as specified above.
 Future control mechanics require resistance, cooldowns, and stacking limits; summons require population caps. Skills must reinforce identities without removing every weakness. Candidate combinations: Colossus + Faultline; Rift + Ember Orchard; Skyhook + Prism. Eight new monster designs are a later workstream; none are added by this pass.
 
 ## Change record
+
+### 2026-11-29 — Stronger legends with lasting levels
+
+- Raised every legend and companion: about +45% base damage and +30–50% health, with larger gains to each one's signature (Hán cleaves 3 at 75%, Adrien's charge 2.2× every 5s with a 1.3s stun, Willow's vines every 5s for 2.8s over 110, Avril's bow 24 at 175 with 6/s healing, Candice's fireball 28 with splash 40 and 9/s burn, April's armor 0.4). Previous level-1 values: April 260 HP/16, Avril 190/bow 14, Candice 170/fireball 20, Willow 230/11, Hán 240/13, Adrien 280/14.
+- Legend levels now persist per legend on the device, capped at 90 (was 10, reset every round). XP per level is 100 × n (was 40 × n); growth per level is 2% damage and 1.5% health (was 8% and 6%). Companions now grow with their legend. Avril's frost gains 0.4 points of slow per level (was 3).
+- Reason: legends felt weak next to towers, and in-round levelling gave no lasting progress. The new level-1 values sit near the old mid-round strength, so a fresh legend is useful from the first wave, and slow permanent growth keeps pace with larger crowds on later levels. Values are estimates pending playtesting; legend parity is judged from the numbers, not measured.
 
 ### 2026-10-31 — Artwork refinement and upgrade continuity
 

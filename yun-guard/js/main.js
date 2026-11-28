@@ -166,7 +166,7 @@ function startSolo() {
   sfx("select");
 }
 document.getElementById("noLegend").addEventListener("click", startSolo);
-// Reset: wipe the saved level and carried gold and start from level 1 (two taps, so a slip doesn't do it)
+// Reset: wipe the saved level, carried gold and legend levels and start from level 1 (two taps, so a slip doesn't do it)
 const resetBtn = document.getElementById("resetProgress");
 let resetArmed = null;
 const resetLbl = resetBtn.querySelector(".lbl");

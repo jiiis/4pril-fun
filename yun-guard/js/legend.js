@@ -6,6 +6,7 @@ import { slayCritter } from "./critters.js";
 import { dist, clamp, closestPointOnPath } from "./util.js";
 import { sfx } from "./audio.js";
 import { t } from "./i18n.js";
+import { savedLegend, saveLegend } from "./levels.js";
 
 const ACCEL = 9;          // how quickly legends get up to speed (higher = snappier)
 const TURN = 10;          // how quickly they turn to face a new direction
@@ -13,9 +14,11 @@ const ARRIVE = 35;        // start slowing down this many pixels from the goal
 
 // ---------- Setup ----------
 function makeLegend(def, kind, spawn, dir) {
+  const { level, xp } = savedLegend(kind, def.maxLevel);     // she keeps what she earned in earlier rounds
+  const hp = Math.round(def.hp * levelGrowth(def.hpGrowth, level));
   return {
     def, kind, x: spawn.x, y: spawn.y, spawn,
-    hp: def.hp, maxHp: def.hp,
+    hp, maxHp: hp,
     moveTo: null, target: null, selected: false,
     vx: 0, vy: 0, speedNow: 0,
     dir, face: dir,
@@ -24,7 +27,7 @@ function makeLegend(def, kind, spawn, dir) {
     rootCd: 1.5, cast: 0,               // Willow's vines
     chargeCd: 2, charge: null,          // Adrien's lance charge
     hunt: null,                         // an animal they have been told to chase
-    level: 1, xp: 0, xpPending: 0, levelFlash: 0,
+    level, xp, xpPending: 0, levelFlash: 0,
   };
 }
 
@@ -46,9 +49,10 @@ export function initLegend(kind = "april") {
   } else {
     // A four-legged companion that fights at her side
     const pdef = kind === "willow" ? BEAR : kind === "adrien" ? LION : DOG;
+    const hp = companionMaxHp(pdef, legend);
     state.dog = {
       def: pdef, x: legend.x + 26, y: legend.y + 6,
-      hp: pdef.hp, maxHp: pdef.hp,
+      hp, maxHp: hp,
       target: null, vx: 0, vy: 0, speedNow: 0,
       dir: -1, face: -1, phase: 0, cd: 0, bite: 0, respawn: 0, moving: false,
     };
@@ -74,9 +78,13 @@ export function sendLegend(p, h = selectedLegend()) {
 }
 
 // ---------- Stats that grow with level ----------
-export const legendDamage = (h) => Math.round(h.def.damage * (1 + h.def.damageGrowth * (h.level - 1)));
-export const legendRangedDamage = (h) => Math.round(h.def.ranged.damage * (1 + h.def.damageGrowth * (h.level - 1)));
-export const legendMaxHp = (h) => Math.round(h.def.hp * (1 + h.def.hpGrowth * (h.level - 1)));
+const levelGrowth = (perLevel, level) => 1 + perLevel * (level - 1);
+export const legendDamage = (h) => Math.round(h.def.damage * levelGrowth(h.def.damageGrowth, h.level));
+export const legendRangedDamage = (h) => Math.round(h.def.ranged.damage * levelGrowth(h.def.damageGrowth, h.level));
+export const legendMaxHp = (h) => Math.round(h.def.hp * levelGrowth(h.def.hpGrowth, h.level));
+// A companion grows with its legend, at the same rates
+const companionDamage = (def, h) => Math.round(def.damage * levelGrowth(h.def.damageGrowth, h.level));
+const companionMaxHp = (def, h) => Math.round(def.hp * levelGrowth(h.def.hpGrowth, h.level));
 export const xpToNext = (h) => h.def.xpPerLevel * h.level;
 export const frostSlow = (h) => Math.min(0.8, h.def.frost.slow + h.def.frost.slowPerLevel * (h.level - 1));
 
@@ -90,12 +98,15 @@ function gainXp(h, dt) {
     h.level++;
     h.maxHp = legendMaxHp(h);
     h.hp = h.maxHp;                                          // levelling up heals fully
+    const pet = state.dog;
+    if (pet) { pet.maxHp = companionMaxHp(pet.def, h); if (pet.hp > 0) pet.hp = pet.maxHp; }
     h.levelFlash = 1.2;
     addFloater(h.x, h.y - 40, t("{name} reached level {level}!", { name: h.def.name, level: h.level }), "#80deea", 16);
     addBurst(h.x, h.y - 5, 30, "rgba(128,222,234,0.9)");
     sfx("upgrade");
   }
   if (h.level >= h.def.maxLevel) h.xp = Math.min(h.xp, xpToNext(h));
+  saveLegend(h.kind, h.level, h.xp);
 }
 
 // ---------- Per-frame update ----------
@@ -354,7 +365,7 @@ function updatePet(dt) {
     d.target.blocked = true;
     d.dir = d.target.x >= d.x ? 1 : -1;
     d.cd -= dt;
-    if (d.cd <= 0) { hurt(d.target, P.damage, "physical", true, h); d.cd = 1 / P.rate; d.bite = 0.2; sfx("clash", 0.15); }
+    if (d.cd <= 0) { hurt(d.target, companionDamage(P, h), "physical", true, h); d.cd = 1 / P.rate; d.bite = 0.2; sfx("clash", 0.15); }
     d.target.atkCd = (d.target.atkCd ?? 0.5) - dt;
     if (d.target.atkCd <= 0) {
       d.hp -= d.target.def.attack * (1 - P.armor);
@@ -409,7 +420,7 @@ function updateFlyer(dt) {
       for (const e of state.enemies) if (dist(e, owner) <= F.engage && (!best || e.travelled > best.travelled)) best = e;
       if (best) {
         g.dir = best.x >= g.x ? 1 : -1;
-        state.shots.push({ x: g.x + g.dir * 14, y: g.y, z: 0, total: dist(g, best), target: best, tx: best.x, ty: best.y, dmg: F.damage, def: BOLT, trail: [], legend: owner, fireball: { splash: F.splash, burnTime: F.burnTime, burnDps: F.burnDps } });
+        state.shots.push({ x: g.x + g.dir * 14, y: g.y, z: 0, total: dist(g, best), target: best, tx: best.x, ty: best.y, dmg: companionDamage(F, owner), def: BOLT, trail: [], legend: owner, fireball: { splash: F.splash, burnTime: F.burnTime, burnDps: F.burnDps } });
         g.cd = 1 / F.rate; g.breath = 0.3;
         sfx("magic", 0.1);
       }
@@ -425,7 +436,7 @@ function updateFlyer(dt) {
     const s = g.sweep;
     goal = s.stage === 0 ? s.via : s.stage === 1 ? s.to : { x: home.x, y: home.y - hover };
     if (s.stage < 2) {                                       // low pass: anything the head brushes gets struck once
-      for (const e of state.enemies) if (!e.dead && !s.hit.has(e) && dist(e, { x: g.x, y: g.y + 6 }) <= 24) { s.hit.add(e); hurt(e, F.damage, "physical", true, owner); addBurst(e.x, e.y, 14, "rgba(255,235,59,0.8)"); sfx("clash", 0.1); }
+      for (const e of state.enemies) if (!e.dead && !s.hit.has(e) && dist(e, { x: g.x, y: g.y + 6 }) <= 24) { s.hit.add(e); hurt(e, companionDamage(F, owner), "physical", true, owner); addBurst(e.x, e.y, 14, "rgba(255,235,59,0.8)"); sfx("clash", 0.1); }
     }
     if (dist(g, goal) < 8) { s.stage++; if (s.stage > 2) { g.sweep = null; g.cd = 1 / F.rate; } }
   } else if (g.dive) {
@@ -433,7 +444,7 @@ function updateFlyer(dt) {
     if (e.dead || e.reached) { g.dive = null; }
     else if (!g.dive.struck) {
       goal = { x: e.x, y: e.y - (e.def.flying ? 16 : 4) };
-      if (dist(g, goal) < 8) { hurt(e, F.damage, "physical", true, owner); g.dive.struck = true; sfx("clash", 0.15); }
+      if (dist(g, goal) < 8) { hurt(e, companionDamage(F, owner), "physical", true, owner); g.dive.struck = true; sfx("clash", 0.15); }
     } else {
       goal = { x: home.x, y: home.y - hover };
       if (dist(g, goal) < 10) { g.dive = null; g.cd = 1 / F.rate; }

@@ -99,12 +99,13 @@ export const CORPSE_TIME = 7;             // seconds a fallen monster stays on t
 // April: click her, then click anywhere to send her there. She fights whatever comes close.
 export const APRIL = {
   name: "April",
-  hp: 260, damage: 16, rate: 1.3,   // hits per second
-  speed: 115, armor: 0.3,
+  hp: 400, damage: 23, rate: 1.3,   // hits per second
+  speed: 115, armor: 0.4,
   engage: 70,                       // how far she will chase a monster from where she stands (sword only)
-  // Levelling: kills she (or Max) lands earn XP. Each level adds damage and health.
-  xpPerLevel: 40, maxLevel: 10, damageGrowth: 0.08, hpGrowth: 0.06,
-  regen: 5,                         // HP healed per second while resting
+  // Levelling: kills she (or Max) lands earn XP. Each level adds a little damage and health, to her and her companion
+  // alike. Levels are kept between rounds, so they come slowly: level n takes 100 × n XP, up to level 90.
+  xpPerLevel: 100, maxLevel: 90, damageGrowth: 0.02, hpGrowth: 0.015,
+  regen: 8,                         // HP healed per second while resting
   respawn: 12,                      // seconds to return after falling
 };
 
@@ -112,21 +113,21 @@ export const APRIL = {
 // shoots frost arrows that slow monsters and slowly heals friends near her.
 export const AVRIL = {
   name: "Avril",
-  hp: 190, damage: 8, rate: 1.1,
-  speed: 110, armor: 0.1,
+  hp: 240, damage: 10, rate: 1.1,
+  speed: 118, armor: 0.1,
   engage: 40,
-  ranged: { kind: "bow", range: 160, damage: 14, rate: 1.15 },   // she shoots at anything further away than melee reach
-  frost: { slow: 0.35, slowPerLevel: 0.03, time: 2.2 },          // hit monsters are slowed; colder with her level
-  healRange: 90, healPerSecond: 3,                   // soothes soldiers, April and Max nearby
-  regen: 6,
+  ranged: { kind: "bow", range: 175, damage: 24, rate: 1.2 },    // she shoots at anything further away than melee reach
+  frost: { slow: 0.35, slowPerLevel: 0.004, time: 2.4 },         // hit monsters are slowed; colder with her level (70% at level 90)
+  healRange: 100, healPerSecond: 6,                  // soothes soldiers, April and Max nearby
+  regen: 8,
   respawn: 12,
-  xpPerLevel: 40, maxLevel: 10, damageGrowth: 0.08, hpGrowth: 0.06,
+  xpPerLevel: 100, maxLevel: 90, damageGrowth: 0.02, hpGrowth: 0.015,
 };
 
 // Her eagle. He circles above her and dives on monsters near her. Being airborne, he can even strike flying monsters.
 export const EAGLE = {
   name: "Sky",
-  damage: 7, rate: 0.9,             // a dive every so often
+  damage: 13, rate: 0.9,            // a dive every so often
   engage: 110,                      // attacks monsters this close to Avril
   speed: 220,
   kind: "eagle",
@@ -135,50 +136,50 @@ export const EAGLE = {
 // Candice: a young fire mage. Fragile, but her fireballs splash and set monsters ablaze. Her baby dragon breathes fire from above.
 export const EMBER = {
   name: "Candice",
-  hp: 170, damage: 7, rate: 1.0,
+  hp: 210, damage: 9, rate: 1.0,
   speed: 100, armor: 0.05,
   engage: 36,
-  ranged: { kind: "fire", range: 150, damage: 20, rate: 0.8, splash: 34, burnTime: 2.5, burnDps: 6 },
-  regen: 6,
+  ranged: { kind: "fire", range: 155, damage: 28, rate: 0.8, splash: 40, burnTime: 3, burnDps: 9 },
+  regen: 8,
   respawn: 12,
-  xpPerLevel: 40, maxLevel: 10, damageGrowth: 0.08, hpGrowth: 0.06,
+  xpPerLevel: 100, maxLevel: 90, damageGrowth: 0.02, hpGrowth: 0.015,
 };
 
 // Willow: a forest druid. Every few seconds her vines root every monster near her, and her bear holds the line.
 export const WILLOW = {
   name: "Willow",
-  hp: 230, damage: 11, rate: 1.1,
+  hp: 320, damage: 16, rate: 1.1,
   speed: 108, armor: 0.2,
   engage: 55,
-  root: { range: 95, every: 6, duration: 2.4 },     // vines burst from the ground and hold monsters still
-  regen: 7,
+  root: { range: 110, every: 5, duration: 2.8 },    // vines burst from the ground and hold monsters still
+  regen: 9,
   respawn: 12,
-  xpPerLevel: 40, maxLevel: 10, damageGrowth: 0.08, hpGrowth: 0.06,
+  xpPerLevel: 100, maxLevel: 90, damageGrowth: 0.02, hpGrowth: 0.015,
 };
 
 // 寒 (Hán): a cool, elegant warrior in frost-white hanfu. Her sword sweeps through several monsters at once, and her loong rides the wind above her.
 export const MEILIN = {
   name: "寒 Hán",
-  hp: 240, damage: 13, rate: 1.2,
-  speed: 112, armor: 0.25,
+  hp: 330, damage: 19, rate: 1.25,
+  speed: 116, armor: 0.25,
   engage: 65,
-  cleave: { extra: 2, reach: 34, factor: 0.7 },     // each strike also hits up to 2 more monsters nearby for 70% damage
-  regen: 5,
+  cleave: { extra: 3, reach: 38, factor: 0.75 },    // each strike also hits up to 3 more monsters nearby for 75% damage
+  regen: 7,
   respawn: 12,
-  xpPerLevel: 40, maxLevel: 10, damageGrowth: 0.08, hpGrowth: 0.06,
+  xpPerLevel: 100, maxLevel: 90, damageGrowth: 0.02, hpGrowth: 0.015,
 };
 
 // Adrien: a gallant paladin in white and gold. When a monster is near but not yet at his lance's point he
 // lowers it and charges, running every monster in his path through and leaving them reeling. His lion Leon fights beside him.
 export const ADRIEN = {
   name: "Adrien",
-  hp: 280, damage: 14, rate: 1.1,
-  speed: 112, armor: 0.35,
+  hp: 380, damage: 21, rate: 1.0,
+  speed: 112, armor: 0.4,
   engage: 75,
-  charge: { every: 6, range: 120, min: 40, speed: 460, factor: 1.8, stun: 1.0, width: 24 },   // the lance charge
-  regen: 5,
+  charge: { every: 5, range: 130, min: 40, speed: 460, factor: 2.2, stun: 1.3, width: 26 },   // the lance charge
+  regen: 7,
   respawn: 12,
-  xpPerLevel: 40, maxLevel: 10, damageGrowth: 0.08, hpGrowth: 0.06,
+  xpPerLevel: 100, maxLevel: 90, damageGrowth: 0.02, hpGrowth: 0.015,
 };
 
 export const LEGEND_KINDS = { april: APRIL, avril: AVRIL, ember: EMBER, willow: WILLOW, meilin: MEILIN, adrien: ADRIEN };
@@ -186,7 +187,7 @@ export const LEGEND_KINDS = { april: APRIL, avril: AVRIL, ember: EMBER, willow: 
 // Leon, Adrien's lion. Proud and fierce: slower than the dog but hits harder and takes more.
 export const LION = {
   name: "Leon",
-  hp: 210, damage: 13, rate: 1.1,
+  hp: 280, damage: 18, rate: 1.1,
   speed: 150, armor: 0.2,
   follow: 30,
   engage: 75,
@@ -199,7 +200,7 @@ export const LION = {
 // sweeps along the road, striking every monster in its path. It can reach flying monsters.
 export const LOONG = {
   name: "Yun",
-  damage: 10, rate: 0.35,           // one sweep every ~3 seconds
+  damage: 18, rate: 0.35,           // one sweep every ~3 seconds
   engage: 130,
   speed: 260,
   kind: "loong",
@@ -208,7 +209,7 @@ export const LOONG = {
 // Cinder, Candice's baby dragon. Circles above her and spits little fireballs at monsters near her (flying ones too).
 export const DRAGON = {
   name: "Cinder",
-  damage: 6, rate: 0.7, splash: 22, burnTime: 1.5, burnDps: 5,
+  damage: 10, rate: 0.7, splash: 26, burnTime: 2, burnDps: 7,
   engage: 120,
   speed: 170,
 };
@@ -216,8 +217,8 @@ export const DRAGON = {
 // Bramble, Willow's bear. Big, slow and very hard to move: he holds monsters in place while she works.
 export const BEAR = {
   name: "Bramble",
-  hp: 300, damage: 15, rate: 0.9,
-  speed: 125, armor: 0.25,
+  hp: 440, damage: 20, rate: 0.9,
+  speed: 125, armor: 0.3,
   follow: 30,
   engage: 80,
   regen: 7,
@@ -227,8 +228,8 @@ export const BEAR = {
 // Her German Shepherd. He follows her around and bites anything that comes close to her.
 export const DOG = {
   name: "Max",
-  hp: 130, damage: 9, rate: 1.6,
-  speed: 160, armor: 0.1,
+  hp: 200, damage: 13, rate: 1.6,
+  speed: 160, armor: 0.15,
   follow: 26,                       // how far behind her he trots
   engage: 70,                       // attacks monsters this close to April
   regen: 6,
