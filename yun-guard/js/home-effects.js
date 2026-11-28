@@ -1,5 +1,5 @@
 // Home screen flourishes: hovering a legend's card plays that legend's own effect across the screen, behind the cards.
-// A trial with one so far: snow for Hán. Each effect is a set of particles with its own spawn, step and draw.
+// So far: snow for Hán and embers for Candice. Each effect is a set of particles with its own spawn, step and draw.
 // These are for a mouse or trackpad only: no legend's effect ever plays on a touch device or from a touch.
 import { isPerformanceOption } from "./power.js";
 
@@ -16,12 +16,31 @@ const snow = {
     return p.y < h + 6;                                                      // false once it has left the screen
   },
   draw(c, p, strength) {
-    c.globalAlpha = p.alpha * strength;
+    c.fillStyle = "#eef6ff"; c.globalAlpha = p.alpha * strength;
     c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI * 2); c.fill();
   },
-  color: "#eef6ff",
 };
-const EFFECTS = { meilin: snow };  // by legend
+// Sparks drifting up from below the screen, flickering and dying away as they climb.
+const EMBER_COLORS = ["#ff5722", "#ff7043", "#ffa726", "#ffcc80"];
+const embers = {
+  count: 70,
+  spawn(w, h, anywhere) {
+    return { x: Math.random() * w, y: anywhere ? h * (0.25 + Math.random() * 0.75) : h + 6, r: 0.9 + Math.random() * 1.7, rise: 26 + Math.random() * 52, sway: Math.random() * 6.3, drift: 10 + Math.random() * 18,
+      flicker: 5 + Math.random() * 6, reach: h * (0.45 + Math.random() * 0.5), color: EMBER_COLORS[Math.floor(Math.random() * EMBER_COLORS.length)], alpha: 0 };
+  },
+  step(p, dt, time, w, h) {
+    p.y -= p.rise * dt; p.x += Math.sin(time * 0.9 + p.sway) * p.drift * dt;
+    const climbed = (h - p.y) / p.reach;                                      // 0 at the bottom edge, 1 where this spark burns out
+    p.alpha = Math.max(0, 1 - climbed) * (0.65 + 0.35 * Math.sin(time * p.flicker + p.sway));
+    return climbed < 1;
+  },
+  draw(c, p, strength) {
+    c.fillStyle = p.color;
+    c.globalAlpha = p.alpha * strength * 0.22; c.beginPath(); c.arc(p.x, p.y, p.r * 3.2, 0, Math.PI * 2); c.fill();   // its glow
+    c.globalAlpha = p.alpha * strength; c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI * 2); c.fill();
+  },
+};
+const EFFECTS = { meilin: snow, ember: embers };  // by legend
 
 export function initHomeEffects(home) {
   if (!window.matchMedia("(hover: hover)").matches) return;                  // nothing to hover with: set nothing up
@@ -40,7 +59,6 @@ export function initHomeEffects(home) {
     c.setTransform(res, 0, 0, res, 0, 0);
     c.clearRect(0, 0, w, h);
     if (strength <= 0 && !wanted) { running = false; particles = []; return; }   // faded out: stop until the next hover
-    c.fillStyle = effect.color;
     for (let i = 0; i < particles.length; i++) {
       if (!effect.step(particles[i], dt, now / 1000, w, h)) particles[i] = effect.spawn(w, h, false);
       effect.draw(c, particles[i], strength);
