@@ -1,5 +1,5 @@
 // Home screen flourishes: hovering a legend's card plays that legend's own effect across the screen, behind the cards.
-// So far: snow, icicles and drifts for Hán, embers over a low flame for Candice, leaves on a breeze under vines and maple boughs for Willow, and golden light, banners and rising motes for Adrien. Each effect is a set of particles with its own spawn,
+// So far: snow, icicles and drifts for Hán, embers over a low flame for Candice, leaves on a breeze under vines and maple boughs for Willow, golden light, banners and rising motes for Adrien, and a starry night with Saturn and frost arrows for Avril. Each effect is a set of particles with its own spawn,
 // step and draw, and may paint a backdrop behind them.
 // These are for a mouse or trackpad only: no legend's effect ever plays on a touch device or from a touch.
 import { isPerformanceOption } from "./power.js";
@@ -388,7 +388,108 @@ const radiance = {
     c.lineTo(p.x, p.y + long); c.lineTo(p.x - thin, p.y + thin); c.lineTo(p.x - long, p.y); c.lineTo(p.x - thin, p.y - thin); c.closePath(); c.fill();
   },
 };
-const EFFECTS = { meilin: snow, ember: embers, willow: leaves, adrien: radiance };  // by legend
+// A frost arrow in flight, its head at (x, y) and heading along the angle: a pale shaft fading out behind it, a bright head,
+// and a few ice glints strung along its wake.
+function frostArrow(c, x, y, angle, length, glitter) {
+  const dx = Math.cos(angle), dy = Math.sin(angle), tailX = x - dx * length, tailY = y - dy * length;
+  const shaft = c.createLinearGradient(tailX, tailY, x, y);
+  shaft.addColorStop(0, "rgba(190,225,255,0)"); shaft.addColorStop(1, "rgba(225,242,255,0.95)");
+  c.strokeStyle = shaft; c.lineWidth = 1.6; c.lineCap = "round";
+  c.beginPath(); c.moveTo(tailX, tailY); c.lineTo(x, y); c.stroke();
+  c.fillStyle = "#f2f9ff"; c.beginPath(); c.moveTo(x + dx * 7, y + dy * 7);
+  c.lineTo(x - dx * 3 - dy * 3.2, y - dy * 3 + dx * 3.2); c.lineTo(x - dx * 3 + dy * 3.2, y - dy * 3 - dx * 3.2); c.closePath(); c.fill();
+  for (let i = 0; i < 6; i++) {
+    const back = length * (0.12 + i * 0.15), off = (hash(glitter + i) - 0.5) * 9, r = 0.7 + hash(glitter + i + 20) * 1.1;
+    c.globalAlpha *= 0.82; c.beginPath(); c.arc(x - dx * back - dy * off, y - dy * back + dx * off, r, 0, Math.PI * 2); c.fill();
+  }
+}
+// Saturn's rings from the inside out, as [reach in globe radii, opacity, colour]: the faint C ring, the broad bright B ring,
+// the dark Cassini division, then the A ring with its thin Encke gap near the rim.
+const RING_BANDS = [
+  [1.24, 0.1, "190,170,140"], [1.31, 0.16, "196,176,144"], [1.38, 0.22, "200,180,146"], [1.45, 0.3, "206,186,150"],
+  [1.52, 0.62, "222,202,160"], [1.59, 0.8, "232,212,168"], [1.66, 0.7, "226,205,160"], [1.73, 0.86, "238,218,174"], [1.8, 0.78, "230,208,164"], [1.87, 0.66, "222,200,158"],
+  [1.94, 0.07, "120,104,88"],
+  [2.01, 0.5, "214,194,156"], [2.08, 0.58, "220,200,160"], [2.15, 0.48, "210,190,152"], [2.2, 0.12, "150,132,108"], [2.25, 0.36, "204,184,148"], [2.31, 0.12, "196,176,142"],
+];
+// Saturn hanging in the sky at (x, y): a banded globe lit from the upper left, inside a tilted ring that passes behind it
+// and then in front. The globe throws its shadow across the far side of the ring, and the ring a thin one across the globe.
+function saturn(c, x, y, radius, time) {
+  const tilt = 0.27;                                                          // how open the ring looks: its height against its width
+  c.save(); c.translate(x + Math.sin(time * 0.31) * 4, y + Math.sin(time * 0.47) * 6.8);   // floating gently
+  c.scale(-1, 1); c.rotate(-0.36 + Math.sin(time * 0.23) * 0.03);              // mirrored, so it tips the other way
+  const halo = c.createRadialGradient(0, 0, radius * 0.8, 0, 0, radius * 3.2);
+  halo.addColorStop(0, "rgba(240,220,170,0.16)"); halo.addColorStop(1, "rgba(240,220,170,0)");
+  c.fillStyle = halo; c.beginPath(); c.arc(0, 0, radius * 3.2, 0, Math.PI * 2); c.fill();
+  const ring = (from, to, shade) => {                                           // half of the ring at a time, band by band; shade paints it dark instead
+    c.lineCap = "butt"; c.lineWidth = radius * 0.078;                           // just over the gap between bands, so they merge
+    for (const [reach, opacity, color] of RING_BANDS) {
+      c.strokeStyle = shade ? `rgba(5,9,20,${opacity * shade})` : `rgba(${color},${opacity})`;
+      c.beginPath(); c.ellipse(0, 0, radius * reach, radius * reach * tilt, 0, from, to); c.stroke();
+    }
+  };
+  ring(Math.PI, Math.PI * 2);                                                   // the far half, behind the globe
+  // The globe's shadow on it: a band as wide as the globe, lying in the plane of the ring and running straight away from
+  // the light, so it crosses the ring at a slant. A wider, fainter pass gives it a soft edge.
+  for (const [width, shade] of [[1.12, 0.4], [0.9, 0.55]]) {
+    c.save();
+    c.save(); c.scale(1, tilt); c.rotate(-0.62);                                // into the ring's plane, turned to face away from the light
+    c.beginPath(); c.rect(0, -radius * width, radius * 3, radius * width * 2);
+    c.restore();
+    c.clip(); ring(Math.PI, Math.PI * 2, shade);
+    c.restore();
+  }
+  const globe = c.createRadialGradient(-radius * 0.4, -radius * 0.45, radius * 0.1, 0, 0, radius * 1.05);
+  globe.addColorStop(0, "#f6e7bf"); globe.addColorStop(0.55, "#d3b276"); globe.addColorStop(1, "#6f5937");
+  c.fillStyle = globe; c.beginPath(); c.arc(0, 0, radius, 0, Math.PI * 2); c.fill();
+  c.save(); c.clip();                                                           // cloud bands and the ring's shadow, kept inside the globe
+  for (const [at, width, color] of [[-0.5, 0.16, "rgba(150,112,70,0.3)"], [-0.12, 0.1, "rgba(255,240,205,0.28)"], [0.2, 0.2, "rgba(140,104,64,0.28)"], [0.6, 0.12, "rgba(110,84,54,0.3)"]]) {
+    c.fillStyle = color; c.fillRect(-radius, radius * (at - width / 2) + Math.sin(time * 0.2 + at * 9) * radius * 0.012, radius * 2, radius * width);
+  }
+  c.strokeStyle = "rgba(40,30,22,0.38)"; c.lineWidth = radius * 0.16;
+  c.beginPath(); c.ellipse(0, -radius * 0.12, radius * 1.7, radius * 1.7 * tilt, 0, 0, Math.PI); c.stroke();
+  c.restore();
+  ring(0, Math.PI);                                                             // the near half, across its face
+  c.restore();
+}
+// Night for Avril: a dark sky of twinkling stars with Saturn hanging in it, and her frost arrows streaking across like
+// shooting stars.
+const STAR_COLORS = ["#ffffff", "#dcebff", "#fff1dc", "#ffe3ee", "#cfe0ff"];
+const night = {
+  count: 150,
+  backdrop(c, w, h, time, strength) {
+    const dark = c.createLinearGradient(0, 0, 0, h);
+    dark.addColorStop(0, "rgba(3,7,18,0.88)"); dark.addColorStop(0.55, "rgba(6,14,30,0.72)"); dark.addColorStop(1, "rgba(10,24,42,0.5)");   // blue-black overhead, a little lighter and bluer toward the horizon
+    c.globalAlpha = strength; c.fillStyle = dark; c.fillRect(0, 0, w, h);
+    saturn(c, w * 0.2, h * 0.16, Math.max(19, Math.min(46, w * 0.033)), time);
+    for (let i = 0; i < 3; i++) {                                               // three arrows, each loosed again and again on its own count
+      const period = 3.6 + i * 1.3, shot = Math.floor(time / period + i * 0.37), flight = (time / period + i * 0.37) % 1;
+      if (flight > 0.34) continue;                                              // in the air for the first third of its count
+      const along = flight / 0.34, angle = 0.1 + hash(shot * 3 + i + 1000) * 0.32, startY = h * (0.04 + hash(shot * 5 + i + 1010) * 0.3);
+      const x = -40 + along * (w + 260), y = startY + Math.tan(angle) * (x + 40);
+      c.globalAlpha = strength * Math.min(1, along * 6, (1 - along) * 6);
+      frostArrow(c, x, y, angle, 150, shot * 11 + i);
+    }
+  },
+  spawn(w, h) {
+    const size = Math.random() ** 2.4;                                          // nearly all are pinpricks
+    return { x: Math.random() * w, y: Math.random() ** 1.35 * h, r: 0.5 + size * 1.5, twinkle: 0.6 + Math.random() * 2.4, sway: Math.random() * 6.3, glint: size > 0.5,
+      color: STAR_COLORS[Math.floor(Math.random() * STAR_COLORS.length)], alpha: 0 };   // thicker toward the top of the sky
+  },
+  step(p, dt, time, w) {
+    p.x -= (0.6 + p.r) * dt; if (p.x < -4) p.x += w + 8;                          // the whole sky wheels very slowly
+    p.alpha = 0.3 + 0.7 * Math.abs(Math.sin(time * p.twinkle + p.sway));
+    return true;                                                               // stars never leave
+  },
+  draw(c, p, strength) {
+    c.fillStyle = p.color; c.globalAlpha = p.alpha * strength;
+    c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI * 2); c.fill();
+    if (!p.glint) return;
+    const long = p.r * 3.6, thin = p.r * 0.45;                                   // the brightest have four fine points
+    c.beginPath(); c.moveTo(p.x, p.y - long); c.lineTo(p.x + thin, p.y - thin); c.lineTo(p.x + long, p.y); c.lineTo(p.x + thin, p.y + thin);
+    c.lineTo(p.x, p.y + long); c.lineTo(p.x - thin, p.y + thin); c.lineTo(p.x - long, p.y); c.lineTo(p.x - thin, p.y - thin); c.closePath(); c.fill();
+  },
+};
+const EFFECTS = { meilin: snow, ember: embers, willow: leaves, adrien: radiance, avril: night };  // by legend
 
 export function initHomeEffects(home) {
   if (!window.matchMedia("(hover: hover)").matches) return;                  // nothing to hover with: set nothing up
