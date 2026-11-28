@@ -586,12 +586,10 @@ canvas { display: block; }
 #legendPick .card .portrait {
   display: inline-flex; align-items: center; justify-content: center;
   width: 84px; height: 84px; border-radius: 50%;
-  background: transparent;                                       /* fills only while its card is hovered */
+  background: transparent;
   border: 1.5px solid color-mix(in srgb, var(--tint) 55%, transparent);
   color: var(--tint);
-  transition: background 0.18s;
 }
-#legendPick .card:not(:disabled):hover .portrait { background: color-mix(in srgb, var(--tint) 18%, transparent); }
 #legendPick .card > * { flex-shrink: 0; }
 #legendPick .card .portrait .ico { width: 42px; height: 42px; }
 #legendPick .card kbd { position: absolute; top: 10px; right: 10px; padding: 1px 6px; border-radius: 5px; font: 600 11px/1.4 ui-monospace, Menlo, monospace; color: var(--muted); background: transparent; border: 1px solid var(--outline-color); transition: color 0.15s, border-color 0.15s; }
