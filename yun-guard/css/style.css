@@ -1,9 +1,9 @@
 :root {
   --ui-min-width: 360px;
   --home-heading-size: 32px;
-  --control-glass-bg: rgba(22, 25, 33, 0.72);
+  --control-glass-bg: rgba(22, 25, 33, 0.5);
   --outline-color: rgba(255, 255, 255, 0.22);   /* every grey outlined button and badge; thickness varies with size */
-  --control-glass-hover: rgba(255, 255, 255, 0.18);
+  --control-glass-hover: rgba(22, 25, 33, 0.72);      /* the same dark glass, more solid */
   --button-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);   /* every free-standing button and text field at rest: controls, overlay choices, legend cards, outlined pills */
   --bg: #0f1115;
   --panel: #1b1e26;
