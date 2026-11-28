@@ -73,8 +73,8 @@ function softBlob(c, x, y, rx, ry, key, stops) {
   c.restore();
 }
 function twoTone(c, x, y, rx, ry, reach = 0) {             // reach: taller things throw a slightly larger shadow
-  const a = rx * 0.88 + reach * 0.08, b = ry * 0.88 + reach * 0.02;
-  const cx = x + a * 0.26 + reach * 0.04, cy = y + b * 0.12;   // the core sits a touch to the lower right of the object
+  const a = rx + reach * 0.08, b = ry + reach * 0.02;
+  const cx = x + a * 0.11 + reach * 0.04, cy = y + b * 0.12;   // the core sits a touch to the lower right of the object
   // The ring is the core enlarged and nudged further the same way; its solid part still contains the core.
   softBlob(c, cx + a * 0.4, cy + b * 0.42, a * 1.78, b * 1.8, "ring", SHADOW_STYLE.ring);
   softBlob(c, cx, cy, a, b, "core", SHADOW_STYLE.core);
