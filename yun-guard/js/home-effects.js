@@ -352,14 +352,14 @@ const radiance = {
     glow.addColorStop(0, "rgba(255,214,120,0.34)"); glow.addColorStop(1, "rgba(255,214,120,0)");
     c.globalAlpha = strength; c.fillStyle = glow; c.fillRect(0, 0, w, h);
     const light = c.createRadialGradient(sunX, sunY, 0, sunX, sunY, reach);
-    light.addColorStop(0, "rgba(255,230,160,0.42)"); light.addColorStop(0.5, "rgba(255,226,150,0.17)"); light.addColorStop(1, "rgba(255,226,150,0)");
+    light.addColorStop(0, "rgba(255,230,160,0.34)"); light.addColorStop(0.5, "rgba(255,226,150,0.13)"); light.addColorStop(1, "rgba(255,226,150,0)");
     c.fillStyle = light;
     for (let i = 0; i < rays; i++) {
       // Spread across the screen, from along the top to down the side. The whole fan turns slowly about the sun: each ray
       // creeps round, fades out as it leaves one edge of the fan and fades back in at the other.
       const across = ((i + 0.5 + (hash(i + 810) - 0.5) * 0.5) / rays + time * 0.012) % 1, angle = Math.PI * (0.05 + 0.4 * across);
       const half = 0.032 + hash(i + 820) * 0.02;                                // some broader than others, none thin
-      c.globalAlpha = strength * (0.55 + 0.45 * Math.sin(time * (0.35 + hash(i + 840) * 0.3) + i * 1.9)) * Math.min(1, across * 8, (1 - across) * 8);   // each brightens and dims in its own time
+      c.globalAlpha = strength * (0.5 + 0.22 * Math.sin(time * (0.35 + hash(i + 840) * 0.3) + i * 1.9)) * Math.min(1, across * 8, (1 - across) * 8);   // each brightens and dims a little in its own time, none standing out
       c.beginPath(); c.moveTo(sunX, sunY);
       c.lineTo(sunX + Math.cos(angle - half) * reach, sunY + Math.sin(angle - half) * reach);
       c.lineTo(sunX + Math.cos(angle + half) * reach, sunY + Math.sin(angle + half) * reach);
