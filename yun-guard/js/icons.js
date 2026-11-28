@@ -1,5 +1,5 @@
 // A small set of clean line icons (inline SVG, stroke follows the text colour). Used instead of emoji
-// in the HUD, hero cards and build menus so everything looks consistent on every device.
+// in the HUD, legend cards and build menus so everything looks consistent on every device.
 const P = {
   falcon: '<path d="M3 5l8 6 2-1 8-5-5 9-4 2-5-2z"/><path d="M10 16l-2 5 4-2 4 2-2-5M12 10V7l3 2"/>',
   thorns: '<path d="M4 20c0-9 7-15 16-16-1 9-7 16-16 16zM4 20L16 8M7 14l-3-3M10 11l-1-4M10 16l5 2M14 12l5 1"/>',

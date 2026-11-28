@@ -1,6 +1,6 @@
 import { ctx, rect, circle, ellipse, poly, line, shadow, bodyShadow, SHADOW_STYLE } from "./gfx.js";
 import { state } from "../state.js";
-import { xpToNext } from "../hero.js";
+import { xpToNext } from "../legend.js";
 import { addLight } from "./lights.js";
 import { t } from "../i18n.js";
 
@@ -17,8 +17,8 @@ function scaleLegendAt(x, y) {
   ctx.translate(-x, -y);
 }
 
-// Draws whichever hero is in play. Shared: selection ring, movement animation, bars and badges.
-export function drawHero(h) {
+// Draws whichever legend is in play. Shared: selection ring, movement animation, bars and badges.
+export function drawLegend(h) {
   if (h.hp <= 0) {
     ctx.globalAlpha = 0.6;
     circle(ctx, h.spawn.x, h.spawn.y, 12, null, "#90caf9", 2);
@@ -98,7 +98,7 @@ export function drawHero(h) {
   }
 }
 
-// Aim angle toward h.aim in the hero's local (flipped) space, clamped so arms stay sensible
+// Aim angle toward h.aim in the legend's local (flipped) space, clamped so arms stay sensible
 function aimAngle(h) {
   const dx = (h.aim.x - h.x) * Math.sign(h.face || 1), dy = h.aim.y - h.y;
   return Math.max(-0.7, Math.min(0.7, Math.atan2(dy, Math.abs(dx))));
@@ -389,7 +389,7 @@ function drawMeiLin(h, a) {
   // Back of the head is covered in hair: a dark mass behind and slightly left of the face, running down into the ponytail
   ellipse(ctx, -1, fy - 0.2, 5.3, 6, "#1b1b1b");
   poly(ctx, [[-5.5, fy - 1], [-5.3, fy + 3.2], [-4.3, fy + 4.2], [-4.1, fy + 1]], "#1b1b1b");
-  // Face: fair porcelain skin, simple and clean like the other heroes
+  // Face: fair porcelain skin, simple and clean like the other legends
   circle(ctx, 0, fy, 5, "#ffeadb");                                                                               // same round face size as April, Candice and Willow
   ctx.fillStyle = "#1b1b1b"; ctx.beginPath(); ctx.arc(0, fy - 0.5, 5.2, Math.PI * 1.03, Math.PI * 1.97); ctx.fill(); // hairline
   line(ctx, -4.3, fy - 1.1, -1.1, fy - 4.2, "#546e7a", 0.8);                                                       // a glossy sweep in the fringe
@@ -652,7 +652,7 @@ function drawGroundPet(d) {
   bodyShadow(ctx, d.x, d.y + 8, 12 * 0.82, 6 * 0.82);
   ctx.save();
   ctx.translate(d.x + lungeBite * Math.sign(d.face || 1), d.y - bob);
-  ctx.scale(Math.sign(d.face || 1) * Math.max(0.2, Math.abs(d.face)) * 0.82, 0.82);                      // a little smaller than the heroes
+  ctx.scale(Math.sign(d.face || 1) * Math.max(0.2, Math.abs(d.face)) * 0.82, 0.82);                      // a little smaller than the legends
   if (sit) {
     ellipse(ctx, -5, 0, 7, 5, "#5d4037");
     line(ctx, 3, 0, 3, 7, "#8d6e63", 2.5); line(ctx, 6, 0, 6, 7, "#8d6e63", 2.5);

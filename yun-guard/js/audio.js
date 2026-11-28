@@ -103,10 +103,10 @@ const SFX = {
   upgrade:   () => notes([523, 659, 784, 1047], { type: "triangle", dur: 0.18, vol: 0.15 }, 0.07),
   sell:      () => notes([784, 659, 523], { type: "triangle", dur: 0.15, vol: 0.12 }, 0.07),
   click:     () => tone({ freq: 500, type: "square", dur: 0.05, vol: 0.06 }),
-  // Hero
+  // Legend
   select:    () => tone({ freq: 880, end: 1320, dur: 0.12, vol: 0.12 }),
   order:     () => tone({ freq: 660, type: "triangle", dur: 0.08, vol: 0.1 }),
-  heroDown:  () => notes([440, 370, 311, 262], { type: "triangle", dur: 0.3, vol: 0.15 }, 0.12),
+  legendDown:  () => notes([440, 370, 311, 262], { type: "triangle", dur: 0.3, vol: 0.15 }, 0.12),
   // Game flow
   wave:      () => { notes([262, 330, 392], { type: "sawtooth", dur: 0.6, vol: 0.1 }, 0); tone({ freq: 523, type: "sawtooth", dur: 0.8, vol: 0.12, delay: 0.3 }); },
   gameOver:  () => notes([392, 349, 311, 262], { type: "sawtooth", dur: 0.6, vol: 0.18 }, 0.3),

@@ -29,7 +29,7 @@ export function initCritters() {
   }));
 }
 
-// A hero caught one. It vanishes in a puff, leaves a small splash, and earns a little gold.
+// A legend caught one. It vanishes in a puff, leaves a small splash, and earns a little gold.
 export function slayCritter(c) {
   if (!state.critters.includes(c)) return;
   state.critters = state.critters.filter((x) => x !== c);
@@ -46,7 +46,7 @@ export function slayCritter(c) {
 const offRoad = (p) => roadDistance(p) > ROAD_EDGE + 12;
 
 export function updateCritters(dt) {
-  const hunters = state.heroes.filter((h) => h.hp > 0 && h.hunt);
+  const hunters = state.legends.filter((h) => h.hp > 0 && h.hunt);
   const huntedBy = (c) => hunters.find((h) => h.hunt === c);
   for (const p of state.poops) { p.life -= dt; p.age += dt; }
   state.poops = state.poops.filter((p) => p.life > 0);
@@ -69,7 +69,7 @@ export function updateCritters(dt) {
     const b = BEHAVIOUR[c.type];
     const hunter = huntedBy(c);
     c.hunted = !!hunter;
-    // Being chased by a hero: run away (heroes are faster, but it's a chase)
+    // Being chased by a legend: run away (legends are faster, but it's a chase)
     if (hunter && dist(c, hunter) < 90) {
       // Run away, but never onto the road: try straight away first, then angles off to either side
       const dx = c.x - hunter.x, dy = c.y - hunter.y, d = Math.hypot(dx, dy) || 1, a0 = Math.atan2(dy, dx);

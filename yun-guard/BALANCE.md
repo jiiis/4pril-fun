@@ -46,13 +46,13 @@ Armor amount is clamped to 0–100%. Penetration does not remove class resistanc
 
 | Attack profile | Internal type | Armor factor | Current sources |
 |---|---|---:|---|
-| Steel | `physical` | 1 | Barracks, hero melee/cleaves/charges, companions' physical attacks |
+| Steel | `physical` | 1 | Barracks, legend melee/cleaves/charges, companions' physical attacks |
 | Piercing | `arrow` | 1 | Archer arrows, falcons, bramble pulses, Moonbow arrows, Avril's arrows |
 | Impaling | `pierce` | 0.5 | Ballista bolts, including Executioner and Harpoons |
 | Siege | `siege` | 0.25 | Cannon shells and Cluster Bomb bomblets |
-| Arcane | `magic` | 0 | Mage bolts, lightning, Static Field, hero fireballs, fire/burn, poison, Napalm |
+| Arcane | `magic` | 0 | Mage bolts, lightning, Static Field, legend fireballs, fire/burn, poison, Napalm |
 
-Burning and the shared poison status retain their Arcane damage profile; neither bypasses class resistance. Archer no longer offers the old Venom Arrows path. Changing that is a separate design decision. Soldier and hero defenses still use their existing numeric armor; armor-class matchups currently resolve attacks against monsters.
+Burning and the shared poison status retain their Arcane damage profile; neither bypasses class resistance. Archer no longer offers the old Venom Arrows path. Changing that is a separate design decision. Soldier and legend defenses still use their existing numeric armor; armor-class matchups currently resolve attacks against monsters.
 
 Examples per 100 raw damage: arrows deal 48 to an Orc (80% class × 60% after armor); Arcane deals 140. Siege deals 123.75 to a Golem (150% × 82.5%); Arcane deals 65. Against a Shaman, Steel deals 108 (120% × 90%) and Arcane deals 60.
 
@@ -76,7 +76,7 @@ Stats are constant across levels. Waves change counts and composition; gold rewa
 | Necromancer | Warded | 10% | 1450 | 18 | 62 | Raises a 70%-HP Skeleton from a nearby corpse every 5s when available; physical focus |
 | Wyvern | Plated | 20% | 2538 | 27 | 82 | Armored flyer; anti-air Arcane damage |
 
-Tap/click a monster to inspect its armor class, amount, base health, speed, and class counterplay. The information panel is a snapshot, without continuous DOM updates. Hero movement and rally orders take precedence over inspection.
+Tap/click a monster to inspect its armor class, amount, base health, speed, and class counterplay. The information panel is a snapshot, without continuous DOM updates. Legend movement and rally orders take precedence over inspection.
 
 ## Implemented: current tower progression
 
@@ -157,7 +157,7 @@ Talon Rend applies **after** the strike, to that enemy instance only. It subtrac
 
 **Bramble placement and limits.** The first patch grows at the nearest road point in range. Seed Drift chooses a second reachable road section furthest from that first point, sampled every 24 world units and separated by more than 48. Locations remain fixed. The second patch also matures for 1.5s; buying further Seed Drift ranks enlarges it without restarting growth. A tower has at most two patches and one shared pulse timer. Both patches share the same **5-target total cap**, prioritize progress, and never double-hit one enemy in a pulse; Seed Drift buys coverage, not a higher damage ceiling. Selling removes the patches.
 
-Untrained brambles root for 0.35s. Root procs share one **3s cooldown per enemy across all Thornweavers**, and do not stack durations. Golems and Trolls have `brambleResistance: 0.5`, halving only these bramble roots; their other properties and existing hero control remain unchanged. The inspector exposes this resistance. Even at maximum Deep Roots, brambles cannot continuously immobilize an enemy (0.8s maximum, or 0.4s for those heavy enemies). Barbed Growth's bonus applies on every pulse, including against blocked/rooted enemies. Deep Roots cannot reduce the value of another purchased branch; the damage remains Piercing.
+Untrained brambles root for 0.35s. Root procs share one **3s cooldown per enemy across all Thornweavers**, and do not stack durations. Golems and Trolls have `brambleResistance: 0.5`, halving only these bramble roots; their other properties and existing legend control remain unchanged. The inspector exposes this resistance. Even at maximum Deep Roots, brambles cannot continuously immobilize an enemy (0.8s maximum, or 0.4s for those heavy enemies). Barbed Growth's bonus applies on every pulse, including against blocked/rooted enemies. Deep Roots cannot reduce the value of another purchased branch; the damage remains Piercing.
 
 **Moon marks and limits.** At each launch, select the most advanced enemy in range, then mark a connected chain by repeatedly choosing the nearest unmarked enemy 24–110 from the previous target, still inside the tower's acquisition range. An arrow may hit only its own launch's marked set, once per enemy. It chooses the next eligible marked target at impact, so moving targets can break a chain. Marks last at most 4s and break beyond range + 80 (radius 295). A dead/escaped target can be skipped only when another eligible mark is close enough; otherwise the arrow ends. Marks from other Moonbows do not extend its route. Crescents show marks; a silver trail shows the ricochet.
 
@@ -205,7 +205,7 @@ Starting gold = 360 + 7× level. Kill reward multiplier = 1 + 0.012× (level −
 
 Potential starting gold plus all scheduled kill rewards, including Slimelings but excluding carryover, early calls, hunting, and resurrected monsters: level 1 ≈2,375; level 30 ≈12,485; level 100 ≈49,526. Actual earned gold depends on kills and escapes. Before specialization work, twenty fully upgraded towers cost 5,600–13,600; the other four families still have that original spending ceiling. This mismatch is a major candidate explanation for reaching full development long before a level ends.
 
-Other concerns: specialization power spikes; insufficiently distinct roles; map routes with very different lengths/exposure; concentration at shared entrances; opening overload; and long late-wave cleanup. Browser observations are a small sample, not proof of global tower or hero rankings. Economy, waves, enemy HP, costs, and skills have not been retuned in this armor pass.
+Other concerns: specialization power spikes; insufficiently distinct roles; map routes with very different lengths/exposure; concentration at shared entrances; opening overload; and long late-wave cleanup. Browser observations are a small sample, not proof of global tower or legend rankings. Economy, waves, enemy HP, costs, and skills have not been retuned in this armor pass.
 
 ## Proposed: specialization roadmap
 
@@ -259,7 +259,7 @@ Future control mechanics require resistance, cooldowns, and stacking limits; sum
 ### 2026-10-27 — Armor foundation
 
 - Added Light, Plated, Fortified, and Warded classes with explicit matchups and attack penetration profiles.
-- Split arrows from Steel and Cannon from ordinary physical damage. Routed hero arrows through the same rules; existing damage sources, including status damage, use shared resolution.
+- Split arrows from Steel and Cannon from ordinary physical damage. Routed legend arrows through the same rules; existing damage sources, including status damage, use shared resolution.
 - Assigned current enemies to classes. Replaced Skeleton/Golem's isolated `magicWeak` multipliers with class rules; Golem now has a Siege counter, while Shaman/Necromancer resist Arcane.
 - Added monster inspection and updated tower descriptions so the new counters are discoverable.
 - Preserved existing HP, speed, economy, upgrade costs, waves, and playable ability system to isolate this iteration. Complete-game difficulty still needs playtesting after the armor changes.

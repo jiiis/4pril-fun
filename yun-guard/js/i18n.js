@@ -1,5 +1,5 @@
 import chinese from "./locales/zh-CN.js";
-import { DAMAGE_TYPES, ARMOR_CLASSES, TOWERS, ABILITIES, HERO_KINDS, DOG, EAGLE, DRAGON, BEAR, LOONG, LION } from "./config.js";
+import { DAMAGE_TYPES, ARMOR_CLASSES, TOWERS, ABILITIES, LEGEND_KINDS, DOG, EAGLE, DRAGON, BEAR, LOONG, LION } from "./config.js";
 import { SPECIALIZATIONS } from "./specializations.js";
 
 const LANGUAGE_KEY = "yunguard.language";
@@ -91,7 +91,7 @@ export function setLanguage(next) {
 }
 export function initLocalization() {
   // Keep localization in the UI process; map workers need only the original gameplay configuration.
-  for (const definitions of [DAMAGE_TYPES, ARMOR_CLASSES, TOWERS, ABILITIES, HERO_KINDS, DOG, EAGLE, DRAGON, BEAR, LOONG, LION, SPECIALIZATIONS]) localizeDefinitions(definitions);
+  for (const definitions of [DAMAGE_TYPES, ARMOR_CLASSES, TOWERS, ABILITIES, LEGEND_KINDS, DOG, EAGLE, DRAGON, BEAR, LOONG, LION, SPECIALIZATIONS]) localizeDefinitions(definitions);
   translatePage();
   for (const button of document.querySelectorAll("[data-language]")) {
     button.addEventListener("click", () => setLanguage(button.dataset.language));

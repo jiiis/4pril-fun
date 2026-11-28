@@ -180,7 +180,7 @@ export const ADRIEN = {
   xpPerLevel: 40, maxLevel: 10, damageGrowth: 0.08, hpGrowth: 0.06,
 };
 
-export const HERO_KINDS = { april: APRIL, avril: AVRIL, ember: EMBER, willow: WILLOW, meilin: MEILIN, adrien: ADRIEN };
+export const LEGEND_KINDS = { april: APRIL, avril: AVRIL, ember: EMBER, willow: WILLOW, meilin: MEILIN, adrien: ADRIEN };
 
 // Leon, Adrien's lion. Proud and fierce: slower than the dog but hits harder and takes more.
 export const LION = {
@@ -240,7 +240,7 @@ DRAGON.kind = "dragon";
 // Monster types. armor is mitigation amount before attack penetration; armorClass supplies the matchup multiplier.
 // attack = damage to soldiers per hit.
 // Special traits:
-//   flying      - soars over soldiers and heroes; cannon and ground melee cannot reach it
+//   flying      - soars over soldiers and legends; cannon and ground melee cannot reach it
 //   armorClass  - class matchup, separate from armor amount; frostImmune - cannot be chilled
 //   healAura    - heals other monsters within healRange by that much per second
 export const ENEMIES = {

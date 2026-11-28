@@ -7,7 +7,7 @@ import { critterSizeFactor } from "../config.js";
 export function drawCritter(c) {
   const moving = !!c.target;
   if (c.hunted) circle(ctx, c.x, c.y + 1, 11, "rgba(229,57,53,0.2)", "#e53935", 1.5);   // being hunted
-  else if (c === state.hoverCritter) {                                                   // mouse over it with a hero selected: show the target
+  else if (c === state.hoverCritter) {                                                   // mouse over it with a legend selected: show the target
     const pulse = 11 + Math.sin(state.time * 8) * 1.5;
     ctx.setLineDash([3, 3]);
     circle(ctx, c.x, c.y + 1, pulse, "rgba(255,213,79,0.18)", "#ffd54f", 1.5);

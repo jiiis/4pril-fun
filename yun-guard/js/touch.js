@@ -8,7 +8,7 @@ const touchMid = (ev) => ({ x: (ev.touches[0].clientX + ev.touches[1].clientX) /
 const DRAG = 8;   // pixels of movement before a press counts as a drag
 
 export function initTouch() {
-  const interactive = (ev) => ev.target.closest && ev.target.closest("input, button, a, select, textarea, #menu, #heroPick, #settings, #overlay, #confirm, #rotate");
+  const interactive = (ev) => ev.target.closest && ev.target.closest("input, button, a, select, textarea, #menu, #legendPick, #settings, #overlay, #confirm, #rotate");
   window.addEventListener("touchstart", (ev) => {
     if (interactive(ev) || hasPageOverflow()) { start = null; pinch = null; return; } // narrow pages use native scrolling and taps
     ev.preventDefault();
@@ -53,11 +53,11 @@ export function initTouch() {
   // Scrolling pans too: two-finger swipes on a trackpad or Magic Mouse glide the view in any direction
   window.addEventListener("wheel", (ev) => {
     if (!ev.ctrlKey && ev.target.closest?.("#menu, #settings")) return;       // long menus and settings scroll instead of panning the map
-    const picker = ev.target.closest?.("#heroPick");
+    const picker = ev.target.closest?.("#legendPick");
     if (!ev.ctrlKey && !ev.deltaX && picker && picker.scrollHeight > picker.clientHeight) return;
     const k = ev.deltaMode === 1 ? 16 : 1;
     if (hasPageOverflow() && !ev.ctrlKey) {
-      const picker = ev.target.closest?.("#heroPick");
+      const picker = ev.target.closest?.("#legendPick");
       if (!ev.deltaX && picker && picker.scrollHeight > picker.clientHeight) return;
       ev.preventDefault();
       window.scrollBy((ev.deltaX || ev.deltaY) * k, 0);
@@ -78,7 +78,7 @@ export function initTouch() {
   // Mouse dragging on the board (buttons and menus are left alone)
   let mouse = null, mouseDragged = false;
   window.addEventListener("mousedown", (ev) => {
-    if (ev.button !== 0 || ev.target.closest("button, #menu, #overlay, #heroPick")) return;
+    if (ev.button !== 0 || ev.target.closest("button, #menu, #overlay, #legendPick")) return;
     ev.preventDefault();                                         // a drag pans the board; it must not start a text selection
     if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) document.activeElement.blur();   // (preventDefault would otherwise keep the focus where it was)
     mouse = { x: ev.clientX, y: ev.clientY, sx: ev.clientX, sy: ev.clientY }; mouseDragged = false;

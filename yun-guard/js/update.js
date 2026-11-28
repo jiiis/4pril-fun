@@ -6,7 +6,7 @@ import { beginWave, spawnEnemy, spawnEnemyAt, waveFinished, canCallWave } from "
 import { updateSoldiers } from "./soldiers.js";
 import { updateArcher, updateMoonShot } from "./archer.js";
 import { updateCritters } from "./critters.js";
-import { updateHero } from "./hero.js";
+import { updateLegend } from "./legend.js";
 import { slayCritter } from "./critters.js";
 import { updateWeather } from "./weather.js";
 import { hurt, addFloater, addBurst, addSmoke, addScorch } from "./combat.js";
@@ -172,8 +172,8 @@ export function update(dt) {
     setWaveButton(canCallWave() ? "ready" : "busy");       // lights up once enough of this wave has entered
   }
 
-  // --- The hero and the soldiers from barracks move, block and fight ---
-  updateHero(dt);
+  // --- The legend and the soldiers from barracks move, block and fight ---
+  updateLegend(dt);
   for (const t of state.towers) if (t.def.soldiers) updateSoldiers(t, dt);
 
   // --- Monsters walk (unless a soldier is blocking them) ---
@@ -359,7 +359,7 @@ export function update(dt) {
       if (s.fireball) {                                      // fireball: splash of fire, everything caught starts burning
         const fb = s.fireball;
         for (const e of state.enemies) if (!e.dead && Math.hypot(e.x - s.tx, e.y - s.ty) <= fb.splash) {
-          hurt(e, e === s.target ? s.dmg : s.dmg * 0.6, "magic", true, s.hero || null);
+          hurt(e, e === s.target ? s.dmg : s.dmg * 0.6, "magic", true, s.legend || null);
           if (!e.dead) e.burn = { time: fb.burnTime, dps: fb.burnDps };
         }
         addBurst(s.tx, s.ty, fb.splash, "rgba(255,152,0,0.85)");
@@ -368,7 +368,7 @@ export function update(dt) {
         sfx("explosion", 0.12);
         continue;
       }
-      hurt(s.target, s.dmg, s.def.type, true, s.hero || null);
+      hurt(s.target, s.dmg, s.def.type, true, s.legend || null);
       if (s.splash) {                                        // arcane storm: the bolt bursts over the crowd
         for (const e of state.enemies) if (e !== s.target && !e.dead && Math.hypot(e.x - s.tx, e.y - s.ty) <= s.splash) hurt(e, s.dmg * 0.6, "magic");
         addBurst(s.tx, s.ty, s.splash, "rgba(126,87,194,0.8)");

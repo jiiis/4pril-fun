@@ -21,10 +21,10 @@ export const state = {
   blood: [],         // small splashes where monsters fell
   critters: [],      // wandering animals (see critters.js)
   corpses: [],       // fallen monsters that fade into skeletons
-  heroes: [],        // all hero units (see hero.js)
-  hero: null,        // the chosen legend
-  dog: null,         // ground companion: Max, Bramble or Leon (see hero.js)
-  eagle: null,       // flying companion: Sky, Cinder or Yun (see hero.js)
+  legends: [],        // all legend units (see legend.js)
+  legend: null,        // the chosen legend
+  dog: null,         // ground companion: Max, Bramble or Leon (see legend.js)
+  eagle: null,       // flying companion: Sky, Cinder or Yun (see legend.js)
   preview: null,     // tower type being considered in the build menu (hover, or first tap on a phone)
   previewUpgrade: false,   // hovering Upgrade (or a level-4 ability): show the range the tower would gain
   spawnQueue: [],
@@ -35,7 +35,7 @@ export const state = {
   inspectedEnemy: null, // snapshot of the enemy whose armor information is open
   hover: null,       // spot index under the mouse
   rallyFor: null,    // barracks waiting for the player to click a new rally point
-  hoverCritter: null,// animal under the mouse while a hero is selected
+  hoverCritter: null,// animal under the mouse while a legend is selected
   weather: null,     // rain / snow (see weather.js)
   fish: [],          // fish mid-leap out of a river
   poops: [],         // little droppings animals leave behind (they fade away)

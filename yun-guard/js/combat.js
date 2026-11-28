@@ -4,7 +4,7 @@ import { sfx } from "./audio.js";
 import { damageMultiplier } from "./damage.js";
 
 // Deal damage through the shared armor-class and penetration rules.
-// source = the hero who struck the blow (or whose dog did); kills earn that hero XP.
+// source = the legend who struck the blow (or whose dog did); kills earn that legend XP.
 export function hurt(e, dmg, type, flash = true, source = null) {
   if (e.dead) return;
   dmg *= damageMultiplier(e.def, type, e.armorRend?.amount || 0);

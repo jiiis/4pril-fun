@@ -11,7 +11,7 @@ import { drawBramblePatches, drawArcherAir, drawMoonShot } from "./archer.js";
 import { drawEnemy, drawCorpse } from "./creatures.js";
 import { drawSoldier } from "./soldiers.js";
 import { drawCritter, drawWaterBird } from "./critters.js";
-import { drawHero, drawDog, drawEagle } from "./hero.js";
+import { drawLegend, drawDog, drawEagle } from "./legend.js";
 import { drawWeather, drawSnowCover } from "../weather.js";
 import { addLight, beginLights } from "./lights.js";
 import { requestBackground } from "../map-loader.js";
@@ -476,9 +476,9 @@ export function draw() {
   for (const t of state.towers) for (const s of t.soldiers) if (s.hp > 0) addActor(s, s.x, s.y, s.y, drawSoldier);
   for (const e of state.enemies) addActor(e, e.x, e.y, e.y, drawEnemy);
   for (const c of state.critters) addActor(c, c.x, c.y, c.y, drawCritter);
-  for (const h of state.heroes) {
+  for (const h of state.legends) {
     const x = h.hp > 0 ? h.x : h.spawn.x, y = h.hp > 0 ? h.y : h.spawn.y;
-    addActor(h, x, y, y, drawHero);
+    addActor(h, x, y, y, drawLegend);
   }
   if (state.dog && state.dog.hp > 0) addActor(state.dog, state.dog.x, state.dog.y, state.dog.y, drawDog);
   actors.sort(byDepth);

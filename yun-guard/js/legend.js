@@ -1,5 +1,5 @@
 import { state } from "./state.js";
-import { HERO_KINDS, DOG, EAGLE, DRAGON, BEAR, LOONG, LION, W, H } from "./config.js";
+import { LEGEND_KINDS, DOG, EAGLE, DRAGON, BEAR, LOONG, LION, W, H } from "./config.js";
 import { map } from "./map.js";
 import { hurt, addFloater, addBurst, addSmoke } from "./combat.js";
 import { slayCritter } from "./critters.js";
@@ -7,12 +7,12 @@ import { dist, clamp, closestPointOnPath } from "./util.js";
 import { sfx } from "./audio.js";
 import { t } from "./i18n.js";
 
-const ACCEL = 9;          // how quickly heroes get up to speed (higher = snappier)
+const ACCEL = 9;          // how quickly legends get up to speed (higher = snappier)
 const TURN = 10;          // how quickly they turn to face a new direction
 const ARRIVE = 35;        // start slowing down this many pixels from the goal
 
 // ---------- Setup ----------
-function makeHero(def, kind, spawn, dir) {
+function makeLegend(def, kind, spawn, dir) {
   return {
     def, kind, x: spawn.x, y: spawn.y, spawn,
     hp: def.hp, maxHp: def.hp,
@@ -28,26 +28,26 @@ function makeHero(def, kind, spawn, dir) {
   };
 }
 
-// One legend per game, chosen from HERO_KINDS. Each brings a companion.
-export function initHero(kind = "april") {
-  const def = HERO_KINDS[kind] || HERO_KINDS.april;
+// One legend per game, chosen from LEGEND_KINDS. Each brings a companion.
+export function initLegend(kind = "april") {
+  const def = LEGEND_KINDS[kind] || LEGEND_KINDS.april;
   // She starts on the road just inside the first gate, facing the way the monsters come
   const g = map.exits[0];
   const spawn = { x: clamp(g.x - g.out.x * 80, 30, W - 30), y: clamp(g.y - g.out.y * 80, 30, H - 30) };
-  const hero = makeHero(def, kind, spawn, -1);
-  state.heroes = [hero];
-  state.hero = hero;
+  const legend = makeLegend(def, kind, spawn, -1);
+  state.legends = [legend];
+  state.legend = legend;
   state.dog = null;
   state.eagle = null;
   if (kind === "avril" || kind === "ember" || kind === "meilin") {
     // A flying companion that circles above her
     const fdef = { avril: EAGLE, ember: DRAGON, meilin: LOONG }[kind];
-    state.eagle = { def: fdef, x: hero.x, y: hero.y - (kind === "avril" ? 58 : kind === "meilin" ? 170 : 34), angle: 0, cd: 0, dive: null, phase: 0, dir: 1, owner: hero, breath: 0, trail: [], sweep: null };
+    state.eagle = { def: fdef, x: legend.x, y: legend.y - (kind === "avril" ? 58 : kind === "meilin" ? 170 : 34), angle: 0, cd: 0, dive: null, phase: 0, dir: 1, owner: legend, breath: 0, trail: [], sweep: null };
   } else {
     // A four-legged companion that fights at her side
     const pdef = kind === "willow" ? BEAR : kind === "adrien" ? LION : DOG;
     state.dog = {
-      def: pdef, x: hero.x + 26, y: hero.y + 6,
+      def: pdef, x: legend.x + 26, y: legend.y + 6,
       hp: pdef.hp, maxHp: pdef.hp,
       target: null, vx: 0, vy: 0, speedNow: 0,
       dir: -1, face: -1, phase: 0, cd: 0, bite: 0, respawn: 0, moving: false,
@@ -55,16 +55,16 @@ export function initHero(kind = "april") {
   }
 }
 
-export const selectedHero = () => state.heroes.find((h) => h.selected) || null;
-export function selectHero(h) {
-  for (const o of state.heroes) o.selected = o === h && o.hp > 0 ? !o.selected : false;
+export const selectedLegend = () => state.legends.find((h) => h.selected) || null;
+export function selectLegend(h) {
+  for (const o of state.legends) o.selected = o === h && o.hp > 0 ? !o.selected : false;
 }
-export function deselectHeroes() { for (const o of state.heroes) o.selected = false; }
-// Which hero is under the mouse?
-export const heroAt = (p) => state.heroes.find((h) => h.hp > 0 && dist(p, { x: h.x, y: h.y - 8 }) <= 20) || null;
+export function deselectLegends() { for (const o of state.legends) o.selected = false; }
+// Which legend is under the mouse?
+export const legendAt = (p) => state.legends.find((h) => h.hp > 0 && dist(p, { x: h.x, y: h.y - 8 }) <= 20) || null;
 
-// Player clicked somewhere while a hero is selected
-export function sendHero(p, h = selectedHero()) {
+// Player clicked somewhere while a legend is selected
+export function sendLegend(p, h = selectedLegend()) {
   if (!h || h.hp <= 0) return;
   h.target = null;
   const prey = state.critters.find((c) => dist(c, { x: p.x, y: p.y + 6 }) <= 16);
@@ -74,9 +74,9 @@ export function sendHero(p, h = selectedHero()) {
 }
 
 // ---------- Stats that grow with level ----------
-export const heroDamage = (h) => Math.round(h.def.damage * (1 + h.def.damageGrowth * (h.level - 1)));
-export const heroRangedDamage = (h) => Math.round(h.def.ranged.damage * (1 + h.def.damageGrowth * (h.level - 1)));
-export const heroMaxHp = (h) => Math.round(h.def.hp * (1 + h.def.hpGrowth * (h.level - 1)));
+export const legendDamage = (h) => Math.round(h.def.damage * (1 + h.def.damageGrowth * (h.level - 1)));
+export const legendRangedDamage = (h) => Math.round(h.def.ranged.damage * (1 + h.def.damageGrowth * (h.level - 1)));
+export const legendMaxHp = (h) => Math.round(h.def.hp * (1 + h.def.hpGrowth * (h.level - 1)));
 export const xpToNext = (h) => h.def.xpPerLevel * h.level;
 export const frostSlow = (h) => Math.min(0.8, h.def.frost.slow + h.def.frost.slowPerLevel * (h.level - 1));
 
@@ -88,7 +88,7 @@ function gainXp(h, dt) {
   while (h.level < h.def.maxLevel && h.xp >= xpToNext(h)) {
     h.xp -= xpToNext(h);
     h.level++;
-    h.maxHp = heroMaxHp(h);
+    h.maxHp = legendMaxHp(h);
     h.hp = h.maxHp;                                          // levelling up heals fully
     h.levelFlash = 1.2;
     addFloater(h.x, h.y - 40, t("{name} reached level {level}!", { name: h.def.name, level: h.level }), "#80deea", 16);
@@ -99,8 +99,8 @@ function gainXp(h, dt) {
 }
 
 // ---------- Per-frame update ----------
-export function updateHero(dt) {
-  for (const h of state.heroes) updateOne(h, dt);
+export function updateLegend(dt) {
+  for (const h of state.legends) updateOne(h, dt);
   updatePet(dt);
   updateFlyer(dt);
 }
@@ -134,20 +134,20 @@ function updateOne(h, dt) {
     if (dist(h, h.moveTo) < 2) h.moveTo = null;
   } else if (h.hunt) {                                       // hunting an animal
     const prey = h.hunt;
-    if (def.ranged) {                                        // ranged heroes keep their distance and shoot it
+    if (def.ranged) {                                        // ranged legends keep their distance and shoot it
       goal = prey; stopAt = def.ranged.range * 0.55;
       if (dist(h, prey) <= stopAt + 12) {
         h.dir = prey.x >= h.x ? 1 : -1;
         h.aim = prey;
         if (h.bowCd <= 0) { fireAt(h, prey, true); }
       }
-    } else {                                                 // melee heroes run it down
+    } else {                                                 // melee legends run it down
       goal = prey; stopAt = 14;
       if (dist(h, prey) <= stopAt + 8) {
         h.dir = prey.x >= h.x ? 1 : -1;
         if (h.cd <= 0) {
           h.cd = 1 / def.rate; h.swing = 0.25; sfx("clash", 0.12);
-          prey.hp -= heroDamage(h);
+          prey.hp -= legendDamage(h);
           if (prey.hp <= 0) { slayCritter(prey); h.hunt = null; }
         }
       }
@@ -194,12 +194,12 @@ function updateOne(h, dt) {
     h.target.blocked = true;
     h.dir = h.target.x >= h.x ? 1 : -1;
     if (h.cd <= 0) {
-      hurt(h.target, heroDamage(h), "physical", true, h);
+      hurt(h.target, legendDamage(h), "physical", true, h);
       if (def.cleave) {                                      // Mei Lin's spear sweeps through the monsters beside her target
         let extra = 0;
         for (const e of state.enemies) {
           if (extra >= def.cleave.extra) break;
-          if (e !== h.target && !e.dead && !e.def.flying && dist(e, h.target) <= def.cleave.reach) { hurt(e, heroDamage(h) * def.cleave.factor, "physical", true, h); extra++; }
+          if (e !== h.target && !e.dead && !e.def.flying && dist(e, h.target) <= def.cleave.reach) { hurt(e, legendDamage(h) * def.cleave.factor, "physical", true, h); extra++; }
         }
       }
       h.cd = 1 / def.rate; h.swing = 0.25; sfx("clash", 0.12);
@@ -211,7 +211,7 @@ function updateOne(h, dt) {
       if (h.hp <= 0) {
         h.hp = 0; h.respawn = def.respawn; h.target = null; h.selected = false;
         addFloater(h.x, h.y - 30, t("{name} has fallen!", { name: def.name }), "#ef5350", 16);
-        sfx("heroDown");
+        sfx("legendDown");
       }
     }
   } else if (!goal && h.hp < h.maxHp) {
@@ -242,7 +242,7 @@ function updateCharge(h, dt) {
     const rx = e.x - h.x, ry = e.y - h.y;
     if (Math.abs(rx * c.uy - ry * c.ux) <= C.width && rx * c.ux + ry * c.uy > -10 && Math.hypot(rx, ry) < 40) {
       c.hit.add(e);
-      hurt(e, heroDamage(h) * C.factor, "physical", true, h);
+      hurt(e, legendDamage(h) * C.factor, "physical", true, h);
       e.rooted = Math.max(e.rooted || 0, C.stun);
       addBurst(e.x, e.y - e.def.size * 0.3, e.def.size * 0.5, "rgba(255,224,130,0.9)");
       sfx("clash", 0.2);
@@ -267,7 +267,7 @@ function rangedAttack(h) {
 function fireAt(h, target, prey) {
   const r = h.def.ranged;
   const o = { x: h.x + h.dir * 10, y: h.y - (r.kind === "fire" ? 26 : 14) };
-  const shot = { x: o.x, y: o.y, z: 0, total: dist(o, target), target, tx: target.x, ty: target.y, dmg: heroRangedDamage(h), trail: [], hero: h, prey };
+  const shot = { x: o.x, y: o.y, z: 0, total: dist(o, target), target, tx: target.x, ty: target.y, dmg: legendRangedDamage(h), trail: [], legend: h, prey };
   if (r.kind === "bow") {
     shot.def = ARROW;
     shot.frost = { slow: frostSlow(h), time: h.def.frost.time };
@@ -299,13 +299,13 @@ function rootNearby(h, dt) {
 // Avril's gift: friends near her slowly recover
 function healNearby(h, dt) {
   const amount = h.def.healPerSecond * dt, r = h.def.healRange;
-  const friends = [...state.heroes.filter((o) => o !== h), state.dog, ...state.towers.flatMap((t) => t.soldiers)];
+  const friends = [...state.legends.filter((o) => o !== h), state.dog, ...state.towers.flatMap((t) => t.soldiers)];
   for (const f of friends) if (f && f.hp > 0 && f.hp < f.maxHp && dist(f, h) <= r) f.hp = Math.min(f.maxHp, f.hp + amount);
 }
 
 // ---------- Four-legged companions: Max the dog, Bramble the bear ----------
 function updatePet(dt) {
-  const d = state.dog, h = state.hero;
+  const d = state.dog, h = state.legend;
   if (!d || !h) return;
   const P = d.def;
   if (d.bite > 0) d.bite -= dt;
@@ -409,7 +409,7 @@ function updateFlyer(dt) {
       for (const e of state.enemies) if (dist(e, owner) <= F.engage && (!best || e.travelled > best.travelled)) best = e;
       if (best) {
         g.dir = best.x >= g.x ? 1 : -1;
-        state.shots.push({ x: g.x + g.dir * 14, y: g.y, z: 0, total: dist(g, best), target: best, tx: best.x, ty: best.y, dmg: F.damage, def: BOLT, trail: [], hero: owner, fireball: { splash: F.splash, burnTime: F.burnTime, burnDps: F.burnDps } });
+        state.shots.push({ x: g.x + g.dir * 14, y: g.y, z: 0, total: dist(g, best), target: best, tx: best.x, ty: best.y, dmg: F.damage, def: BOLT, trail: [], legend: owner, fireball: { splash: F.splash, burnTime: F.burnTime, burnDps: F.burnDps } });
         g.cd = 1 / F.rate; g.breath = 0.3;
         sfx("magic", 0.1);
       }

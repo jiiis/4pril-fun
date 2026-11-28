@@ -1,6 +1,6 @@
 import { canvas } from "./render/gfx.js";
 import { state } from "./state.js";
-import { W, H, SPOT_RADIUS, ENEMY_SCALE, TOWERS, HERO_KINDS } from "./config.js";
+import { W, H, SPOT_RADIUS, ENEMY_SCALE, TOWERS, LEGEND_KINDS } from "./config.js";
 import { dist } from "./util.js";
 import { map } from "./map.js";
 import { requestMap } from "./map-loader.js";
@@ -10,7 +10,7 @@ import { initUi, openMenu, openEnemyInfo, closeMenu, resetUiForLevel, centerOn, 
 import { startWave, spawnEnemy } from "./waves.js";
 import { createTower, setRally, archerHeight, mageHeight, teslaHeight, ballistaHeight, visLevel } from "./towers.js";
 import { initCritters } from "./critters.js";
-import { initHero, sendHero, selectedHero, selectHero, deselectHeroes, heroAt } from "./hero.js";
+import { initLegend, sendLegend, selectedLegend, selectLegend, deselectLegends, legendAt } from "./legend.js";
 import { initTouch } from "./touch.js";
 import { icon } from "./icons.js";
 import { unlockAudio, toggleMute, isMuted, sfx } from "./audio.js";
@@ -32,15 +32,15 @@ const seedParam = Number(params.get("seed")) || Number(location.hash.replace(/^#
 let loadingMap = true, mapFailed = false, mapRequest = 0, cancelLevelWait = null;
 const LEVEL_DEBOUNCE_MS = 300;
 // The address bar always shows the level and map being played, so a browser refresh or bookmark brings back exactly this game
-function showInUrl(heroKind) {
+function showInUrl(legendKind) {
   const q = new URLSearchParams({ level, seed: map.seed });
-  if (heroKind) q.set("hero", heroKind);
+  if (legendKind) q.set("legend", legendKind);
   history.replaceState(null, "", `${location.pathname}?${q}`);
 }
 
 // Start a level in this same page (no reload, so full screen and the audio stay as they are):
 // rebuild the world, reset everything that changes while playing, then choose a legend or jump straight in.
-async function startLevel({ level: L, seed, hero, debounce = false }) {
+async function startLevel({ level: L, seed, legend, debounce = false }) {
   cancelLevelWait?.(); cancelLevelWait = null;
   level = clampLevel(L); saveLevel(level);
   const request = ++mapRequest;
@@ -49,12 +49,12 @@ async function startLevel({ level: L, seed, hero, debounce = false }) {
   state.paused = true;                                           // idle scenery can animate, but the old game cannot advance
   resetUiForLevel();
   lvInput.value = level; document.getElementById("lvPrev").disabled = level <= 1; document.getElementById("lvNext").disabled = level >= MAX_LEVEL;
-  if (map.paths.length) heroPick.classList.add("again");
+  if (map.paths.length) legendPick.classList.add("again");
   setHomeVisible(true);
   document.getElementById("totalWaves").textContent = levelConfig(level).waves;
-  heroPick.setAttribute("aria-busy", "true");
-  heroPick.querySelector("h1").innerHTML = `${icon("hourglass")}<span>${t("Generating map")}</span>`;
-  for (const button of heroPick.querySelectorAll(".card, #noLegend")) button.disabled = true;
+  legendPick.setAttribute("aria-busy", "true");
+  legendPick.querySelector("h1").innerHTML = `${icon("hourglass")}<span>${t("Generating map")}</span>`;
+  for (const button of legendPick.querySelectorAll(".card, #noLegend")) button.disabled = true;
   document.getElementById("next").disabled = true; pauseBtn.disabled = true;
   if (debounce) {
     await new Promise((resolve) => {
@@ -70,8 +70,8 @@ async function startLevel({ level: L, seed, hero, debounce = false }) {
     if (request !== mapRequest) return;
     console.error("Map generation failed", error);
     mapFailed = true;
-    heroPick.setAttribute("aria-busy", "false");
-    heroPick.querySelector("h1").textContent = t("Map generation failed. Try another level.");
+    legendPick.setAttribute("aria-busy", "false");
+    legendPick.querySelector("h1").textContent = t("Map generation failed. Try another level.");
     return;
   }
   if (request !== mapRequest) { generated.background?.close(); generated.scenery?.image.close(); return; } // a newer selection owns the preview now
@@ -79,8 +79,8 @@ async function startLevel({ level: L, seed, hero, debounce = false }) {
   const d = levelConfig(level);
   state.level = level; state.diff = d; state.totalWaves = d.waves; state.gold = d.gold + carryFor(level); state.lives = d.lives;
   state.wave = 0; state.over = false; state.paused = false; state.countdown = null; state.spawnTimer = 0; state.waveTotal = 0;
-  for (const k of ["enemies", "towers", "shots", "floaters", "bursts", "bolts", "fires", "smoke", "scorches", "blood", "corpses", "spawnQueue", "fish", "poops", "heroes"]) state[k] = [];
-  state.hero = null; state.dog = null; state.eagle = null;
+  for (const k of ["enemies", "towers", "shots", "floaters", "bursts", "bolts", "fires", "smoke", "scorches", "blood", "corpses", "spawnQueue", "fish", "poops", "legends"]) state[k] = [];
+  state.legend = null; state.dog = null; state.eagle = null;
   state.selected = null; state.hover = null; state.rallyFor = null; state.hoverCritter = null; state.preview = null;
   setBackground(generated.background, generated.res, generated.scenery);
   initCritters(); initWeather();
@@ -88,16 +88,16 @@ async function startLevel({ level: L, seed, hero, debounce = false }) {
   pauseBtn.innerHTML = icon("pause"); pauseBtn.title = shortcutLabel("Pause", "P");
   draw();                                                       // paint the new preview before enabling the level's controls
   loadingMap = false;
-  heroPick.setAttribute("aria-busy", "false");
-  heroPick.querySelector("h1").textContent = t("Choose your legend");
-  for (const button of heroPick.querySelectorAll(".card, #noLegend")) button.disabled = false;
-  if (hero === "pick" || !hero) {                                     // the legend screen again (no entrance animation this time)
+  legendPick.setAttribute("aria-busy", "false");
+  legendPick.querySelector("h1").textContent = t("Choose your legend");
+  for (const button of legendPick.querySelectorAll(".card, #noLegend")) button.disabled = false;
+  if (legend === "pick" || !legend) {                                     // the legend screen again (no entrance animation this time)
     setHomeVisible(true);
     showLegendBadge(null);
     document.getElementById("next").disabled = true; document.getElementById("pause").disabled = true;
     showInUrl(null);
-  } else if (hero === "none") { startSolo(); showInUrl("none"); }
-  else { chooseHero(hero); showInUrl(hero); }
+  } else if (legend === "none") { startSolo(); showInUrl("none"); }
+  else { chooseLegend(legend); showInUrl(legend); }
 }
 window.addEventListener("startLevel", (ev) => startLevel(ev.detail));
 // Editing the #seed in the address bar doesn't reload the page by itself; do it when it means a different map
@@ -111,14 +111,14 @@ initInputHints();
 initUi();
 initTouch();
 
-// Pick a hero before the round starts (or pass ?hero=april / ?hero=avril in the URL)
-const heroPick = document.getElementById("heroPick");
+// Pick a legend before the round starts (or pass ?legend=april / ?legend=avril in the URL)
+const legendPick = document.getElementById("legendPick");
 function setHomeVisible(visible) {
-  heroPick.style.display = visible ? "flex" : "none";
+  legendPick.style.display = visible ? "flex" : "none";
   document.body.classList.toggle("home", visible);
   if (!visible) setOverlayVisible("settings", false);
 }
-const preset = new URLSearchParams(location.search).get("hero");
+const preset = new URLSearchParams(location.search).get("legend");
 const LEGEND_ICON = { april: "sword", avril: "bow", adrien: "shieldCheck", ember: "flame", willow: "leaf", meilin: "snowflake" };
 const LEGEND_TINT = { april: "#7986cb", avril: "#f06292", adrien: "#ffd54f", ember: "#ff7043", willow: "#8bc34a", meilin: "#80deea" };
 const legendBadge = document.getElementById("legendBadge");
@@ -128,37 +128,37 @@ function showLegendBadge(kind) {
   lastLegendClick = -Infinity;
   if (!kind || !LEGEND_ICON[kind]) { legendBadge.classList.remove("on"); return; }
   legendBadge.innerHTML = icon(LEGEND_ICON[kind]); legendBadge.style.setProperty("--tint", LEGEND_TINT[kind]);
-  legendBadge.title = t("{name}: click to select; double-click or double-tap to center", { name: HERO_KINDS[kind].name });
+  legendBadge.title = t("{name}: click to select; double-click or double-tap to center", { name: LEGEND_KINDS[kind].name });
   legendBadge.setAttribute("aria-label", legendBadge.title);
   legendBadge.classList.add("on");
 }
 // Keep single-click selection immediate. Timing also recognizes touch clicks without native dblclick events.
 legendBadge.addEventListener("click", () => {
-  const h = state.hero;
-  if (!h || heroPick.style.display !== "none") return;
-  if (h.hp > 0 && !h.selected) selectHero(h);
+  const h = state.legend;
+  if (!h || legendPick.style.display !== "none") return;
+  if (h.hp > 0 && !h.selected) selectLegend(h);
   closeMenu();
   const now = performance.now();
   if (now - lastLegendClick <= 350) {
     centerOn(h.hp > 0 ? h : h.spawn);
     lastLegendClick = -Infinity;
   } else lastLegendClick = now;
-  canvas.style.cursor = selectedHero() ? "crosshair" : "default";
+  canvas.style.cursor = selectedLegend() ? "crosshair" : "default";
   sfx("select");
 });
-function chooseHero(kind) {
+function chooseLegend(kind) {
   if (loadingMap) return;
-  initHero(kind);
+  initLegend(kind);
   showLegendBadge(kind);
   setHomeVisible(false);
-  document.getElementById("next").disabled = false;   // hero chosen: the wave and pause buttons come alive
+  document.getElementById("next").disabled = false;   // legend chosen: the wave and pause buttons come alive
   document.getElementById("pause").disabled = false;
   sfx("select");
 }
 // Or go it alone: towers only, no legend on the field
 function startSolo() {
   if (loadingMap) return;
-  state.heroes = []; state.hero = null; state.dog = null; state.eagle = null;
+  state.legends = []; state.legend = null; state.dog = null; state.eagle = null;
   showLegendBadge(null);
   setHomeVisible(false);
   document.getElementById("next").disabled = false;
@@ -175,12 +175,12 @@ resetBtn.addEventListener("click", () => {
   if (!resetArmed) { resetArmed = setTimeout(disarmReset, 3500); resetBtn.classList.add("armed"); resetLbl.textContent = t("Tap again to reset"); return; }
   disarmReset();
   clearProgress(); reshuffleMaps();
-  startLevel({ level: 1, hero: "pick" });                           // a fresh start on fresh maps
+  startLevel({ level: 1, legend: "pick" });                           // a fresh start on fresh maps
 });
 // Level picker on the legend screen: arrows or type a number, and the chosen level loads
 const lvInput = document.getElementById("lvInput");
 lvInput.value = level; lvInput.max = MAX_LEVEL;
-const goLevel = (n) => { n = clampLevel(n); if (n !== level || mapFailed) startLevel({ level: n, hero: "pick", debounce: true }); else lvInput.value = n; };
+const goLevel = (n) => { n = clampLevel(n); if (n !== level || mapFailed) startLevel({ level: n, legend: "pick", debounce: true }); else lvInput.value = n; };
 document.getElementById("lvPrev").addEventListener("click", () => goLevel(level - 1));
 document.getElementById("lvNext").addEventListener("click", () => goLevel(level + 1));
 lvInput.addEventListener("change", () => goLevel(lvInput.value));
@@ -189,12 +189,12 @@ lvInput.addEventListener("keydown", (ev) => { ev.stopPropagation(); if (ev.key =
 document.getElementById("lvPrev").disabled = level <= 1; document.getElementById("lvNext").disabled = level >= MAX_LEVEL;
 window.addEventListener("keydown", (ev) => {
   const n = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6"].indexOf(ev.code);
-  if (n >= 0 && !ev.metaKey && !ev.ctrlKey && heroPick.style.display !== "none") chooseHero(["april", "avril", "adrien", "ember", "willow", "meilin"][n]);
+  if (n >= 0 && !ev.metaKey && !ev.ctrlKey && legendPick.style.display !== "none") chooseLegend(["april", "avril", "adrien", "ember", "willow", "meilin"][n]);
 });
-window.addEventListener("keydown", (ev) => { if (ev.code === "KeyW" && !ev.metaKey && !ev.ctrlKey && heroPick.style.display !== "none") startSolo(); });
+window.addEventListener("keydown", (ev) => { if (ev.code === "KeyW" && !ev.metaKey && !ev.ctrlKey && legendPick.style.display !== "none") startSolo(); });
 document.getElementById("next").disabled = true;          // until a legend is chosen
 document.getElementById("pause").disabled = true;
-for (const card of heroPick.querySelectorAll(".card")) card.addEventListener("click", () => chooseHero(card.dataset.hero));
+for (const card of legendPick.querySelectorAll(".card")) card.addEventListener("click", () => chooseLegend(card.dataset.legend));
 
 // Which build spot is under the point? An empty pad is its foreshortened disc; a tower counts over its
 // whole body, from the pad up to the roof. Where towers overlap, the one in front (lower on screen) wins.
@@ -214,23 +214,23 @@ function spotAt(p) {
   return best;
 }
 
-// Click the hero to select her, then click anywhere to send her there.
+// Click the legend to select her, then click anywhere to send her there.
 // Click a build spot to open its menu; click empty ground to close it.
 canvas.addEventListener("click", (ev) => {
   const r = canvas.getBoundingClientRect();
   const p = { x: (ev.clientX - r.left) * (W / r.width), y: (ev.clientY - r.top) * (H / r.height) };
-  const clicked = heroAt(p), active = selectedHero();
+  const clicked = legendAt(p), active = selectedLegend();
   if (state.rallyFor) {                                   // placing a barracks rally flag
     if (state.towers.includes(state.rallyFor)) setRally(state.rallyFor, p);
     state.rallyFor = null;
     sfx("order");
-  } else if (clicked) {                                   // click a hero to select (or deselect) them
-    selectHero(clicked);
+  } else if (clicked) {                                   // click a legend to select (or deselect) them
+    selectLegend(clicked);
     sfx(clicked.selected ? "select" : "click");
     closeMenu();
   } else if (active) {
-    sendHero(p, active);                                   // one order per selection: deselected after the click
-    deselectHeroes();
+    sendLegend(p, active);                                   // one order per selection: deselected after the click
+    deselectLegends();
     sfx("order");
   } else {
     const i = spotAt(p);
@@ -242,7 +242,7 @@ canvas.addEventListener("click", (ev) => {
       else closeMenu();
     }
   }
-  canvas.style.cursor = selectedHero() || state.rallyFor ? "crosshair" : state.hover !== null ? "pointer" : "default";
+  canvas.style.cursor = selectedLegend() || state.rallyFor ? "crosshair" : state.hover !== null ? "pointer" : "default";
 });
 
 // Highlight the build spot under the mouse
@@ -251,9 +251,9 @@ canvas.addEventListener("mousemove", (ev) => {
   const p = { x: (ev.clientX - r.left) * (W / r.width), y: (ev.clientY - r.top) * (H / r.height) };
   const i = spotAt(p);
   state.hover = i >= 0 ? i : null;
-  // With a hero selected, an animal under the mouse is marked as the would-be target
-  state.hoverCritter = selectedHero() ? state.critters.find((c) => dist(c, { x: p.x, y: p.y + 6 }) <= 16) || null : null;
-  if (!selectedHero() && !state.rallyFor) canvas.style.cursor = state.hover !== null ? "pointer" : "default";
+  // With a legend selected, an animal under the mouse is marked as the would-be target
+  state.hoverCritter = selectedLegend() ? state.critters.find((c) => dist(c, { x: p.x, y: p.y + 6 }) <= 16) || null : null;
+  if (!selectedLegend() && !state.rallyFor) canvas.style.cursor = state.hover !== null ? "pointer" : "default";
 });
 canvas.addEventListener("mouseleave", () => { state.hover = null; state.hoverCritter = null; });
 
@@ -264,30 +264,30 @@ muteBtn.innerHTML = icon(isMuted() ? "volumeOff" : "volume");
 const flipMute = () => { muteBtn.innerHTML = icon(toggleMute() ? "volumeOff" : "volume"); };
 muteBtn.addEventListener("click", flipMute);
 window.addEventListener("keydown", (ev) => { if (ev.code === "KeyM" && !ev.metaKey && !ev.ctrlKey) flipMute(); });
-// Keyboard: 1 selects the hero (press again to deselect), Escape deselects everything
+// Keyboard: 1 selects the legend (press again to deselect), Escape deselects everything
 window.addEventListener("keydown", (ev) => {
-  const hero = state.heroes[0];
-  if (ev.key === "1" && hero && hero.hp > 0) {
-    selectHero(hero);
-    sfx(hero.selected ? "select" : "click");
+  const legend = state.legends[0];
+  if (ev.key === "1" && legend && legend.hp > 0) {
+    selectLegend(legend);
+    sfx(legend.selected ? "select" : "click");
     closeMenu();
   } else if (ev.key === "Escape") {
-    deselectHeroes();
+    deselectLegends();
     state.rallyFor = null;
     closeMenu();
   }
-  canvas.style.cursor = selectedHero() || state.rallyFor ? "crosshair" : state.hover !== null ? "pointer" : "default";
+  canvas.style.cursor = selectedLegend() || state.rallyFor ? "crosshair" : state.hover !== null ? "pointer" : "default";
 });
 
 document.getElementById("next").addEventListener("click", startWave);
-window.addEventListener("keydown", (ev) => { if (ev.code === "KeyN" && !ev.metaKey && !ev.ctrlKey && heroPick.style.display === "none" && !document.getElementById("next").disabled && !state.paused) startWave(); });   // N: next wave
+window.addEventListener("keydown", (ev) => { if (ev.code === "KeyN" && !ev.metaKey && !ev.ctrlKey && legendPick.style.display === "none" && !document.getElementById("next").disabled && !state.paused) startWave(); });   // N: next wave
 
 // Restart: home generates a fresh preview; gameplay offers the same map or a new one (R).
 const confirmBox = document.getElementById("confirm");
-const startNewMap = () => startLevel({ level, seed: 1 + Math.floor(Math.random() * 999999), hero: "pick" });
+const startNewMap = () => startLevel({ level, seed: 1 + Math.floor(Math.random() * 999999), legend: "pick" });
 function restartLevel() {
   if (loadingMap || state.over || isOverlayVisible("confirm")) return;
-  if (heroPick.style.display !== "none") { startNewMap(); return; }
+  if (legendPick.style.display !== "none") { startNewMap(); return; }
   document.getElementById("confirmLevel").textContent = level;
   setOverlayVisible("confirm", true);
   setOverlayVisible("paused", false);                                  // the restart prompt takes the pause screen's place
@@ -296,10 +296,10 @@ function restartLevel() {
 const closeConfirm = () => {
   setOverlayVisible("confirm", false);
   if (state.paused) setOverlayVisible("paused", true);
-  pauseBtn.disabled = loadingMap || state.over || heroPick.style.display !== "none";
+  pauseBtn.disabled = loadingMap || state.over || legendPick.style.display !== "none";
 };
 // Either way the legend screen comes back first
-document.getElementById("confirmSame").addEventListener("click", () => { closeConfirm(); startLevel({ level, seed: map.seed, hero: "pick" }); });
+document.getElementById("confirmSame").addEventListener("click", () => { closeConfirm(); startLevel({ level, seed: map.seed, legend: "pick" }); });
 document.getElementById("confirmNew").addEventListener("click", () => { closeConfirm(); startNewMap(); });
 confirmBox.addEventListener("click", (ev) => { if (ev.target === confirmBox) closeConfirm(); });
 window.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && isOverlayVisible("confirm")) closeConfirm(); });
@@ -345,14 +345,14 @@ function setPaused(on) {
 }
 pauseBtn.addEventListener("click", () => setPaused(!state.paused));
 document.getElementById("resume").addEventListener("click", () => setPaused(false));   // the big play button resumes
-window.addEventListener("keydown", (ev) => { if ((ev.code === "KeyP" || ev.code === "Space") && heroPick.style.display === "none" && !state.over && !pauseBtn.disabled) { ev.preventDefault(); setPaused(!state.paused); } });
+window.addEventListener("keydown", (ev) => { if ((ev.code === "KeyP" || ev.code === "Space") && legendPick.style.display === "none" && !state.over && !pauseBtn.disabled) { ev.preventDefault(); setPaused(!state.paused); } });
 
 window.addEventListener("languagechange", () => {
-  heroPick.querySelector("h1").innerHTML = loadingMap
+  legendPick.querySelector("h1").innerHTML = loadingMap
     ? `${icon("hourglass")}<span>${t("Generating map")}</span>`
     : t(mapFailed ? "Map generation failed. Try another level." : "Choose your legend");
   resetLbl.textContent = t(resetArmed ? "Tap again to reset" : "Reset progress");
-  showLegendBadge(state.hero?.kind);
+  showLegendBadge(state.legend?.kind);
   pauseBtn.title = shortcutLabel(state.paused ? "Resume" : "Pause", "P");
   fsBtn.title = shortcutLabel(fsOn() ? "Exit full screen" : "Full screen", "F");
 });
@@ -374,7 +374,7 @@ function frame(now) {
   if (map.paths.length) {
     updateCamera(now);
     for (let i = 0; i < steps; i++) update(elapsed / steps);
-    const selected = !!(state.hero?.selected && state.hero.hp > 0);
+    const selected = !!(state.legend?.selected && state.legend.hp > 0);
     if (selected !== legendBadgeSelected) {
       legendBadgeSelected = selected;
       legendBadge.setAttribute("aria-pressed", String(selected));
@@ -386,7 +386,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // Handy for poking at the game from the browser console.
-window.game = { state, map, update, draw, spawnEnemy, startWave, createTower, sendHero };
+window.game = { state, map, update, draw, spawnEnemy, startWave, createTower, sendLegend };
 
 // Phones held upright: a gentle nudge to turn sideways, where the map fits far better
 const rotateHint = document.getElementById("rotate");
@@ -398,4 +398,4 @@ function checkOrientation() {
 window.addEventListener("resize", checkOrientation);
 checkOrientation();
 
-startLevel({ level, seed: seedParam, hero: ["none", "april", "avril", "ember", "willow", "meilin", "adrien"].includes(preset) ? preset : "pick" });
+startLevel({ level, seed: seedParam, legend: ["none", "april", "avril", "ember", "willow", "meilin", "adrien"].includes(preset) ? preset : "pick" });

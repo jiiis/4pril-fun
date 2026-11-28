@@ -138,18 +138,18 @@ export function endGame(won) {
   $("restartIcon").innerHTML = icon(next ? "play" : "restart");
   if (won && !last) {
     saveLevel(L + 1);
-    const hero = state.hero ? state.hero.kind : "none";
+    const legend = state.legend ? state.legend.kind : "none";
     let left = 8;
-    const go = () => startLevel({ level: L + 1, hero });               // straight in, same legend
+    const go = () => startLevel({ level: L + 1, legend });               // straight in, same legend
     const tick = () => { label.textContent = t("Next level  ·  {seconds}s", { seconds: left }); if (left-- <= 0) go(); else endTimer = setTimeout(tick, 1000); };
     tick();
     btn.onclick = go;
     alt.hidden = false;
-    alt.onclick = () => { clearTimeout(endTimer); startLevel({ level: L + 1, hero: "pick" }); };   // pick a legend first
+    alt.onclick = () => { clearTimeout(endTimer); startLevel({ level: L + 1, legend: "pick" }); };   // pick a legend first
   } else {
     alt.hidden = true;
     label.textContent = t(won ? "Play again from level 1" : "Try again");
-    btn.onclick = () => startLevel(won ? { level: 1, hero: "pick" } : { level: L, seed: map.seed, hero: state.hero ? state.hero.kind : "none" });
+    btn.onclick = () => startLevel(won ? { level: 1, legend: "pick" } : { level: L, seed: map.seed, legend: state.legend ? state.legend.kind : "none" });
   }
 }
 let endTimer = null;
