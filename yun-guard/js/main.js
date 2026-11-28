@@ -121,9 +121,10 @@ function setHomeVisible(visible) {
   if (!visible) setOverlayVisible("settings", false);
 }
 // Leaving the home screen for the battlefield, in two beats. First the stage empties: everything fades away except the
-// chosen card, which glides to the middle and swells. Then the screen itself clears to the map behind it, which settles
-// from a slight zoom while the in-game controls fade in. Any key or press cuts it short.
-const LEAVE_STAGE_MS = 650, LEAVE_CLEAR_MS = 620;
+// chosen card, which glides to the middle and swells. Meanwhile the map behind pushes in a little toward where the
+// legend stands. Then the screen itself clears and the map settles back, landing on the legend, while the in-game controls
+// fade in. Any key or press cuts it short.
+const LEAVE_STAGE_MS = 550, LEAVE_CLEAR_MS = 620;
 let leaveTimers = [];
 function endLeaving() {
   if (!leaveTimers.length) return;
@@ -132,7 +133,8 @@ function endLeaving() {
   legendPick.classList.remove("leaving", "clearing");
   const chosen = legendPick.querySelector(".chosen");
   if (chosen) { chosen.classList.remove("chosen"); chosen.style.removeProperty("--to-x"); chosen.style.removeProperty("--to-y"); }
-  document.body.classList.remove("entering");
+  document.body.classList.remove("leaving-home", "entering");
+  canvas.style.removeProperty("transform-origin");
   window.removeEventListener("pointerdown", skipLeaving, true); window.removeEventListener("keydown", skipLeaving, true);
 }
 function skipLeaving(ev) { ev.preventDefault(); ev.stopPropagation(); setHomeVisible(false); }
@@ -145,7 +147,9 @@ function leaveHome(card) {
     card.style.setProperty("--to-y", `${Math.round(window.innerHeight / 2 - box.top - box.height / 2)}px`);
     card.classList.add("chosen");
   }
-  legendPick.classList.add("leaving");
+  const h = state.legend;                                      // the map zooms about the legend's place on it (its middle when there is none)
+  canvas.style.transformOrigin = h ? `${Math.round(h.x / W * canvas.offsetWidth)}px ${Math.round(h.y / H * canvas.offsetHeight)}px` : "50% 50%";
+  legendPick.classList.add("leaving"); document.body.classList.add("leaving-home");
   leaveTimers = [
     setTimeout(() => { legendPick.classList.add("clearing"); document.body.classList.remove("home"); document.body.classList.add("entering"); }, LEAVE_STAGE_MS),
     setTimeout(() => setHomeVisible(false), LEAVE_STAGE_MS + LEAVE_CLEAR_MS),

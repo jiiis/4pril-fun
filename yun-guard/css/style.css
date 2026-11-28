@@ -651,15 +651,15 @@ canvas { display: block; }
 }
 #legendPick.leaving .card.chosen {
   animation: none; z-index: 1; border-color: transparent; filter: none;
-  transform: translate(var(--to-x), var(--to-y)) scale(1.12); transition: transform 0.65s cubic-bezier(0.45, 0, 0.2, 1), border-color 0.18s;   /* eases away from its place and into the middle */
+  transform: translate(var(--to-x), var(--to-y)) scale(1.12); transition: transform 0.55s cubic-bezier(0.45, 0, 0.2, 1), border-color 0.18s;   /* eases away from its place and into the middle */
 }
 #legendPick.leaving .card.chosen::before, #legendPick.leaving .card.chosen::after { opacity: 1; }
 #legendPick.leaving .card.chosen kbd { opacity: 0; transition: opacity 0.22s ease; }   /* the hotkey badge has done its job */
 #legendPick.clearing { opacity: 0; transition: opacity 0.38s ease 0.24s; }   /* holds until the card has grown some way, then clears */
 #legendPick.clearing .card.chosen { transform: translate(var(--to-x), var(--to-y)) scale(4); transition: transform 0.62s ease-in; }
-body.entering #c { animation: stageIn 0.38s cubic-bezier(0.2, 0.7, 0.2, 1) 0.24s both; }
+body.leaving-home #c { transform: scale(1.1); transition: transform 0.55s cubic-bezier(0.45, 0, 0.2, 1); }   /* pushes in about the legend during the glide (origin set in leaveHome) */
+body.leaving-home.entering #c { transform: none; transition: transform 0.62s cubic-bezier(0.2, 0.7, 0.2, 1); }   /* and settles back as the screen clears */
 body.entering #hud > * { animation: hudIn 0.38s ease 0.24s both; }
-@keyframes stageIn { from { transform: scale(1.06); } to { transform: none; } }
 @keyframes hudIn { from { opacity: 0; } to { opacity: 1; } }
 #legendPick .card[data-legend="april"] { --tint: #7986cb; }   /* sapphire, like her cape */
 #legendPick .card[data-legend="avril"] { --tint: #f06292; }
