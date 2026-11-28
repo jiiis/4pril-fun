@@ -37,13 +37,9 @@ const CRYSTALS = [
       c.lineTo(x * reach, y * reach); c.lineTo(x * reach * 0.55 - Math.cos(across) * wide, y * reach * 0.55 - Math.sin(across) * wide); c.closePath();
     }
   },
-  (c, reach) => {                                                              // a capped wheel: a small hexagon at the hub, and six spokes each ending in a crossbar
-    for (let i = 0; i <= 6; i++) { const a = i * Math.PI / 3, x = Math.cos(a) * reach * 0.3, y = Math.sin(a) * reach * 0.3; if (i) c.lineTo(x, y); else c.moveTo(x, y); }
-    for (let i = 0; i < 6; i++) {
-      const a = i * Math.PI / 3, across = a + Math.PI / 2, x = Math.cos(a), y = Math.sin(a), cap = reach * 0.2;
-      c.moveTo(x * reach * 0.3, y * reach * 0.3); c.lineTo(x * reach, y * reach);
-      c.moveTo(x * reach * 0.86 + Math.cos(across) * cap, y * reach * 0.86 + Math.sin(across) * cap); c.lineTo(x * reach * 0.86 - Math.cos(across) * cap, y * reach * 0.86 - Math.sin(across) * cap);
-    }
+  (c, reach) => {                                                              // a stellar plate: the outline of a six-pointed star, with a rib from the centre to each point
+    for (let i = 0; i <= 12; i++) { const a = i * Math.PI / 6, size = i % 2 ? 0.46 : 1, x = Math.cos(a) * reach * size, y = Math.sin(a) * reach * size; if (i) c.lineTo(x, y); else c.moveTo(x, y); }
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; c.moveTo(0, 0); c.lineTo(Math.cos(a) * reach, Math.sin(a) * reach); }
   },
 ];
 // One icicle hanging from the top edge at x: fat at the top and narrowing fast, like a carrot, with ridges down its sides,
