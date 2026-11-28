@@ -115,9 +115,42 @@ initTouch();
 const legendPick = document.getElementById("legendPick");
 initHomeEffects(legendPick);
 function setHomeVisible(visible) {
+  endLeaving();
   legendPick.style.display = visible ? "flex" : "none";
   document.body.classList.toggle("home", visible);
   if (!visible) setOverlayVisible("settings", false);
+}
+// Leaving the home screen for the battlefield, in two beats. First the stage empties: everything fades away except the
+// chosen card, which glides to the middle and swells. Then the screen itself clears to the map behind it, which settles
+// from a slight zoom while the in-game controls fade in. Any key or press cuts it short.
+const LEAVE_STAGE_MS = 650, LEAVE_CLEAR_MS = 620;
+let leaveTimers = [];
+function endLeaving() {
+  if (!leaveTimers.length) return;
+  for (const timer of leaveTimers) clearTimeout(timer);
+  leaveTimers = [];
+  legendPick.classList.remove("leaving", "clearing");
+  const chosen = legendPick.querySelector(".chosen");
+  if (chosen) { chosen.classList.remove("chosen"); chosen.style.removeProperty("--to-x"); chosen.style.removeProperty("--to-y"); }
+  document.body.classList.remove("entering");
+  window.removeEventListener("pointerdown", skipLeaving, true); window.removeEventListener("keydown", skipLeaving, true);
+}
+function skipLeaving(ev) { ev.preventDefault(); ev.stopPropagation(); setHomeVisible(false); }
+function leaveHome(card) {
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches || isPerformanceOption("stillWhenIdle");
+  if (still || legendPick.style.display === "none") { setHomeVisible(false); return; }
+  if (card) {                                                  // where the card must travel to sit in the middle of the screen
+    const box = card.getBoundingClientRect();
+    card.style.setProperty("--to-x", `${Math.round(window.innerWidth / 2 - box.left - box.width / 2)}px`);
+    card.style.setProperty("--to-y", `${Math.round(window.innerHeight / 2 - box.top - box.height / 2)}px`);
+    card.classList.add("chosen");
+  }
+  legendPick.classList.add("leaving");
+  leaveTimers = [
+    setTimeout(() => { legendPick.classList.add("clearing"); document.body.classList.remove("home"); document.body.classList.add("entering"); }, LEAVE_STAGE_MS),
+    setTimeout(() => setHomeVisible(false), LEAVE_STAGE_MS + LEAVE_CLEAR_MS),
+  ];
+  window.addEventListener("pointerdown", skipLeaving, true); window.addEventListener("keydown", skipLeaving, true);
 }
 const LEGEND_ICON = { april: "sword", avril: "bow", adrien: "shieldCheck", ember: "flame", willow: "leaf", meilin: "snowflake" };
 const LEGEND_TINT = { april: "#7986cb", avril: "#f06292", adrien: "#ffd54f", ember: "#ff7043", willow: "#8bc34a", meilin: "#80deea" };
@@ -146,26 +179,26 @@ legendBadge.addEventListener("click", () => {
   canvas.style.cursor = selectedLegend() ? "crosshair" : "default";
   sfx("select");
 });
-function chooseLegend(kind) {
+function chooseLegend(kind, animate = false) {
   if (loadingMap) return;
   initLegend(kind);
   showLegendBadge(kind);
-  setHomeVisible(false);
+  if (animate) leaveHome(legendPick.querySelector(`.card[data-legend="${kind}"]`)); else setHomeVisible(false);
   document.getElementById("next").disabled = false;   // legend chosen: the wave and pause buttons come alive
   document.getElementById("pause").disabled = false;
   sfx("select");
 }
 // Or go it alone: towers only, no legend on the field
-function startSolo() {
+function startSolo(animate = false) {
   if (loadingMap) return;
   state.legends = []; state.legend = null; state.dog = null; state.eagle = null;
   showLegendBadge(null);
-  setHomeVisible(false);
+  if (animate) leaveHome(null); else setHomeVisible(false);
   document.getElementById("next").disabled = false;
   document.getElementById("pause").disabled = false;
   sfx("select");
 }
-document.getElementById("noLegend").addEventListener("click", startSolo);
+document.getElementById("noLegend").addEventListener("click", () => startSolo(true));
 // Reset: wipe the saved level, carried gold and legend levels and start from level 1 (two taps, so a slip doesn't do it)
 const resetBtn = document.getElementById("resetProgress");
 let resetArmed = null;
@@ -189,12 +222,12 @@ lvInput.addEventListener("keydown", (ev) => { ev.stopPropagation(); if (ev.key =
 document.getElementById("lvPrev").disabled = level <= 1; document.getElementById("lvNext").disabled = level >= MAX_LEVEL;
 window.addEventListener("keydown", (ev) => {
   const n = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6"].indexOf(ev.code);
-  if (n >= 0 && !ev.metaKey && !ev.ctrlKey && legendPick.style.display !== "none") chooseLegend(["april", "avril", "adrien", "ember", "willow", "meilin"][n]);
+  if (n >= 0 && !ev.metaKey && !ev.ctrlKey && legendPick.style.display !== "none") chooseLegend(["april", "avril", "adrien", "ember", "willow", "meilin"][n], true);
 });
-window.addEventListener("keydown", (ev) => { if (ev.code === "KeyW" && !ev.metaKey && !ev.ctrlKey && legendPick.style.display !== "none") startSolo(); });
+window.addEventListener("keydown", (ev) => { if (ev.code === "KeyW" && !ev.metaKey && !ev.ctrlKey && legendPick.style.display !== "none") startSolo(true); });
 document.getElementById("next").disabled = true;          // until a legend is chosen
 document.getElementById("pause").disabled = true;
-for (const card of legendPick.querySelectorAll(".card")) card.addEventListener("click", () => chooseLegend(card.dataset.legend));
+for (const card of legendPick.querySelectorAll(".card")) card.addEventListener("click", () => chooseLegend(card.dataset.legend, true));
 
 // Which build spot is under the point? An empty pad is its foreshortened disc; a tower counts over its
 // whole body, from the pad up to the roof. Where towers overlap, the one in front (lower on screen) wins.
