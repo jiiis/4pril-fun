@@ -38,6 +38,22 @@ const CRYSTALS = [
     }
   },
 ];
+// One icicle hanging from the top edge at x: fat at the top and narrowing fast, like a carrot, with ridges down its sides,
+// a slight lean, and a blunt tip. No two are alike.
+function icicle(c, x, length, half, k, time) {
+  const lean = (hash(k + 690) - 0.5) * length * 0.14, ridges = 2 + hash(k + 700) * 3, offset = hash(k + 710) * 6, blunt = 0.5 + hash(k + 720) * 1.1, steps = 9;
+  const centre = (t) => x + lean * t * t;
+  const girth = (t, side) => Math.max(blunt, half * (1 - t) ** 0.62 * (1 + 0.13 * Math.sin(t * ridges * 6.3 + offset + side)));   // the two sides ripple out of step
+  const ice = c.createLinearGradient(0, 0, 0, length);
+  ice.addColorStop(0, "rgba(214,234,255,0.75)"); ice.addColorStop(1, "rgba(255,255,255,0.22)");
+  c.fillStyle = ice; c.beginPath(); c.moveTo(x - half, 0);
+  for (let j = 1; j <= steps; j++) { const t = j / steps; c.lineTo(centre(t) - girth(t, 0), length * t); }
+  c.arc(centre(1), length, blunt, Math.PI, 0, true);                          // rounded off underneath
+  for (let j = steps; j >= 1; j--) { const t = j / steps; c.lineTo(centre(t) + girth(t, 1.9), length * t); }
+  c.lineTo(x + half, 0); c.closePath(); c.fill();
+  c.strokeStyle = `rgba(255,255,255,${0.35 + 0.3 * Math.sin(time * 1.8 + k * 2.3)})`; c.lineWidth = 0.8;   // a glint running down one side
+  c.beginPath(); c.moveTo(x - half * 0.45, 2); c.lineTo(centre(0.8) - girth(0.8, 0) * 0.3, length * 0.8); c.stroke();
+}
 // Snow at every distance: the farthest flakes are small, slow, faint dots; all the rest are crystals of one of four kinds,
 // larger and quicker the nearer they are, turning as they fall. A wind that swells and drops carries them all sideways together.
 const snow = {
@@ -60,11 +76,15 @@ const snow = {
       const bunch = hash(700 + Math.floor(hash(i + 600) * 6) * 3.7);             // one of six places they gather
       const x = (hash(i + 610) < 0.7 ? bunch + (hash(i + 615) - 0.5) * 0.11 : hash(i + 618)) * w;
       const length = h * (0.012 + hash(i + 620) ** 2.4 * 0.11), half = 2 + hash(i + 640) * 3 + length * 0.035;   // mostly short, a few long
-      const ice = c.createLinearGradient(0, 0, 0, length);
-      ice.addColorStop(0, "rgba(214,234,255,0.75)"); ice.addColorStop(1, "rgba(255,255,255,0.2)");
-      c.fillStyle = ice; c.beginPath(); c.moveTo(x - half, 0); c.lineTo(x + half, 0); c.lineTo(x + half * 0.15, length); c.closePath(); c.fill();
-      c.strokeStyle = `rgba(255,255,255,${0.35 + 0.3 * Math.sin(time * 1.8 + i * 2.3)})`; c.lineWidth = 0.8;   // a glint running down one side
-      c.beginPath(); c.moveTo(x - half * 0.45, 2); c.lineTo(x, length * 0.8); c.stroke();
+      icicle(c, x, length, half, i, time);
+      if (hash(i + 650) < 0.22) icicle(c, x + half * (hash(i + 655) < 0.5 ? -1.25 : 1.25), length * (0.5 + hash(i + 660) * 0.3), half * 0.8, i + 3000, time);   // one grown onto its side
+      if (length > h * 0.055 && hash(i + 670) < 0.4) {                          // some of the long ones drip
+        const cycle = (time * (0.16 + hash(i + 675) * 0.1) + hash(i + 680)) % 1, tipX = x + (hash(i + 690) - 0.5) * length * 0.14;
+        const falling = Math.max(0, cycle - 0.7) / 0.3;                         // swells at the tip for most of the cycle, then lets go
+        c.globalAlpha = strength * (1 - falling) * 0.8; c.fillStyle = "#e6f2ff";
+        c.beginPath(); c.arc(tipX, length + 1 + falling * falling * h * 0.5, 0.6 + Math.min(1, cycle / 0.7) * 1.3, 0, Math.PI * 2); c.fill();
+        c.globalAlpha = strength;
+      }
     }
   },
   spawn(w, h, anywhere) {
