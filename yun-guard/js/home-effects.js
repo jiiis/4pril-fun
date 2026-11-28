@@ -1,5 +1,5 @@
 // Home screen flourishes: hovering a legend's card plays that legend's own effect across the screen, behind the cards.
-// So far: snow, icicles and drifts for Hán, embers over a low flame for Candice, and leaves on a breeze under vines and maple boughs for Willow. Each effect is a set of particles with its own spawn,
+// So far: snow, icicles and drifts for Hán, embers over a low flame for Candice, leaves on a breeze under vines and maple boughs for Willow, and golden light, banners and rising motes for Adrien. Each effect is a set of particles with its own spawn,
 // step and draw, and may paint a backdrop behind them.
 // These are for a mouse or trackpad only: no legend's effect ever plays on a touch device or from a touch.
 import { isPerformanceOption } from "./power.js";
@@ -322,7 +322,71 @@ const leaves = {
     c.restore();
   },
 };
-const EFFECTS = { meilin: snow, ember: embers, willow: leaves };  // by legend
+// A banner hanging from the top edge at x: a cream field with a gold border and a gold cross, swallow-tailed at the bottom,
+// stirring a little as if in a draught.
+function banner(c, x, width, height, time, k) {
+  const sway = Math.sin(time * 0.9 + k) * 0.035 + Math.sin(time * 2.1 + k * 1.7) * 0.012, half = width / 2, notch = height * 0.16;
+  c.save(); c.translate(x, 0); c.transform(1, 0, sway, 1, 0, 0);                // sheared from where it hangs, so only the foot moves
+  const shape = (inset) => {
+    c.beginPath(); c.moveTo(-half + inset, 0); c.lineTo(half - inset, 0); c.lineTo(half - inset, height - inset * 1.6);
+    c.lineTo(0, height - notch - inset * 0.6); c.lineTo(-half + inset, height - inset * 1.6); c.closePath();
+  };
+  c.fillStyle = "#d9b24c"; shape(0); c.fill();                                   // the gold showing round the edge
+  const cloth = c.createLinearGradient(-half, 0, half, 0);
+  cloth.addColorStop(0, "#f4ead2"); cloth.addColorStop(0.5, "#fffaf0"); cloth.addColorStop(1, "#e9dcc0");   // a soft fold across it
+  c.fillStyle = cloth; shape(3.5); c.fill();
+  const arm = width * 0.26, bar = width * 0.085, cy = height * 0.4;
+  c.fillStyle = "#d9b24c"; c.fillRect(-bar / 2, cy - arm, bar, arm * 2.3); c.fillRect(-arm * 0.8, cy - arm * 0.35 - bar / 2, arm * 1.6, bar);
+  c.fillStyle = "#8a6a2a"; c.fillRect(-half - 5, -1, width + 10, 4);             // the rod it hangs from
+  c.restore();
+}
+// Light for Adrien: golden rays fanning from one sun beyond the top-left corner and a pair of banners, with motes of gold rising through them, the larger ones
+// catching the light as four-pointed glints.
+const MOTE_COLORS = ["#ffe9a8", "#ffd766", "#fff4d0", "#f5c84c"];
+const radiance = {
+  count: 80,
+  backdrop(c, w, h, time, strength) {
+    // Everything is lit by one sun, just beyond the top-left corner: a warm glow around it, and every ray fanning out from it.
+    const sunX = -w * 0.05, sunY = -h * 0.12, reach = Math.hypot(w, h) * 1.1, rays = 9;
+    const glow = c.createRadialGradient(sunX, sunY, 0, sunX, sunY, reach * 0.62);
+    glow.addColorStop(0, "rgba(255,214,120,0.34)"); glow.addColorStop(1, "rgba(255,214,120,0)");
+    c.globalAlpha = strength; c.fillStyle = glow; c.fillRect(0, 0, w, h);
+    const light = c.createRadialGradient(sunX, sunY, 0, sunX, sunY, reach);
+    light.addColorStop(0, "rgba(255,230,160,0.42)"); light.addColorStop(0.5, "rgba(255,226,150,0.17)"); light.addColorStop(1, "rgba(255,226,150,0)");
+    c.fillStyle = light;
+    for (let i = 0; i < rays; i++) {
+      const angle = Math.PI * (0.05 + 0.4 * (i + 0.5 + (hash(i + 810) - 0.5) * 0.5) / rays) + Math.sin(time * 0.12 + i) * 0.008;   // spread across the screen, from along the top to down the side, drifting very slightly
+      const half = 0.018 + hash(i + 820) * 0.03;                                // some slender, some broad
+      c.globalAlpha = strength * (0.55 + 0.45 * Math.sin(time * (0.35 + hash(i + 840) * 0.3) + i * 1.9));   // each brightens and dims in its own time
+      c.beginPath(); c.moveTo(sunX, sunY);
+      c.lineTo(sunX + Math.cos(angle - half) * reach, sunY + Math.sin(angle - half) * reach);
+      c.lineTo(sunX + Math.cos(angle + half) * reach, sunY + Math.sin(angle + half) * reach);
+      c.closePath(); c.fill();
+    }
+    c.globalAlpha = strength * 0.92;
+    const size = Math.max(34, Math.min(56, w * 0.045));
+    banner(c, w * 0.17, size, size * 2.9, time, 1); banner(c, w * 0.83, size, size * 2.9, time, 2.6);
+  },
+  spawn(w, h, anywhere) {
+    const size = Math.random() ** 2;                                           // most are specks
+    return { x: Math.random() * w, y: anywhere ? Math.random() * h : h + 8, r: 0.8 + size * 2, rise: 9 + Math.random() * 20, sway: Math.random() * 6.3, drift: 5 + Math.random() * 9,
+      twinkle: 1.2 + Math.random() * 2.6, glint: size > 0.42, color: MOTE_COLORS[Math.floor(Math.random() * MOTE_COLORS.length)], alpha: 0 };
+  },
+  step(p, dt, time, w, h) {
+    p.y -= p.rise * dt; p.x += Math.sin(time * 0.7 + p.sway) * p.drift * dt;
+    p.alpha = (0.35 + 0.65 * Math.abs(Math.sin(time * p.twinkle + p.sway))) * Math.min(1, (h - p.y) / 60, (p.y + 40) / 120);   // fading in from the foot of the screen and out at its head
+    return p.y > -12;
+  },
+  draw(c, p, strength) {
+    c.fillStyle = p.color; c.globalAlpha = Math.max(0, p.alpha) * strength;
+    c.beginPath(); c.arc(p.x, p.y, p.r, 0, Math.PI * 2); c.fill();
+    if (!p.glint) return;
+    const long = p.r * 4.2, thin = p.r * 0.5;                                    // four points: a long cross with pinched arms
+    c.beginPath(); c.moveTo(p.x, p.y - long); c.lineTo(p.x + thin, p.y - thin); c.lineTo(p.x + long, p.y); c.lineTo(p.x + thin, p.y + thin);
+    c.lineTo(p.x, p.y + long); c.lineTo(p.x - thin, p.y + thin); c.lineTo(p.x - long, p.y); c.lineTo(p.x - thin, p.y - thin); c.closePath(); c.fill();
+  },
+};
+const EFFECTS = { meilin: snow, ember: embers, willow: leaves, adrien: radiance };  // by legend
 
 export function initHomeEffects(home) {
   if (!window.matchMedia("(hover: hover)").matches) return;                  // nothing to hover with: set nothing up
