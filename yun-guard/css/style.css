@@ -533,7 +533,15 @@ canvas { display: block; }
 .languagePicker button[data-language="zh-CN"] { margin-left: -0.13em; }
 .languagePicker button[aria-pressed="true"] { color: #ead5a6; }
 :lang(zh-CN) :is(#legendPick, #settings, #overlay) h1 { font-family: "PingFang SC", "Microsoft YaHei", sans-serif; letter-spacing: 1px; }
-@media (max-height: 540px) { #legendPick { padding-bottom: 108px; } }
+/* Short screens keep the content clear of the corner logo and buttons. A spacer at the top makes up the difference from
+   the top padding there (14px), so the content sits in the true centre while there is room, and gives way first when
+   there is not. Upright phones set their own top and bottom padding, so they take no spacer. */
+@media (max-height: 540px) {
+  #legendPick { --corner-reserve: 108px; padding-bottom: var(--corner-reserve); }
+}
+@media (max-height: 540px) and (min-width: 601px) {
+  #legendPick::before { content: ""; flex: 0 1 calc(var(--corner-reserve) - 14px); min-height: 0; }
+}
 #legendPick .card {
   --tint: var(--accent);
   position: relative;
