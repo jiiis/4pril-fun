@@ -20,6 +20,7 @@ import { t, initLocalization } from "./i18n.js";
 import { initInputHints, shortcutLabel } from "./input-hints.js";
 import { isOverlayVisible, setOverlayVisible } from "./overlays.js";
 import { isPerformanceOption } from "./power.js";
+import { initHomeEffects } from "./home-effects.js";
 
 // Which level? ?level=N in the URL, else the last one played on this device. Each level has its own map
 // (add ?seed=1234 to force a particular map instead).
@@ -112,6 +113,7 @@ initTouch();
 
 // Pick a legend before the round starts (or pass ?legend=april / ?legend=avril in the URL)
 const legendPick = document.getElementById("legendPick");
+initHomeEffects(legendPick);
 function setHomeVisible(visible) {
   legendPick.style.display = visible ? "flex" : "none";
   document.body.classList.toggle("home", visible);
