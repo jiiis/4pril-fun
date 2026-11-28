@@ -8,7 +8,7 @@ const touchMid = (ev) => ({ x: (ev.touches[0].clientX + ev.touches[1].clientX) /
 const DRAG = 8;   // pixels of movement before a press counts as a drag
 
 export function initTouch() {
-  const interactive = (ev) => ev.target.closest && ev.target.closest("input, button, a, select, textarea, #menu, #heroPick, #overlay, #confirm, #rotate");
+  const interactive = (ev) => ev.target.closest && ev.target.closest("input, button, a, select, textarea, #menu, #heroPick, #settings, #overlay, #confirm, #rotate");
   window.addEventListener("touchstart", (ev) => {
     if (interactive(ev) || hasPageOverflow()) { start = null; pinch = null; return; } // narrow pages use native scrolling and taps
     ev.preventDefault();
@@ -52,7 +52,7 @@ export function initTouch() {
 
   // Scrolling pans too: two-finger swipes on a trackpad or Magic Mouse glide the view in any direction
   window.addEventListener("wheel", (ev) => {
-    if (!ev.ctrlKey && ev.target.closest?.("#menu")) return;       // long upgrade menus scroll instead of panning the map
+    if (!ev.ctrlKey && ev.target.closest?.("#menu, #settings")) return;       // long menus and settings scroll instead of panning the map
     const picker = ev.target.closest?.("#heroPick");
     if (!ev.ctrlKey && !ev.deltaX && picker && picker.scrollHeight > picker.clientHeight) return;
     const k = ev.deltaMode === 1 ? 16 : 1;
