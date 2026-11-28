@@ -1,5 +1,5 @@
 // Home screen flourishes: hovering a legend's card plays that legend's own effect across the screen, behind the cards.
-// So far: snow for Hán, embers over a low flame for Candice, and leaves on a breeze for Willow. Each effect is a set of particles with its own spawn,
+// So far: snow for Hán, embers over a low flame for Candice, and leaves on a breeze under hanging willow strands for Willow. Each effect is a set of particles with its own spawn,
 // step and draw, and may paint a backdrop behind them.
 // These are for a mouse or trackpad only: no legend's effect ever plays on a touch device or from a touch.
 import { isPerformanceOption } from "./power.js";
@@ -61,8 +61,35 @@ const embers = {
 };
 // Leaves carried across on a breeze, tumbling as they fall.
 const LEAF_COLORS = ["#8bc34a", "#689f38", "#aed581", "#558b2f", "#c5e1a5"];
+const hash = (n) => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };   // a steady 0..1 for each index
+function leaf(c, x, y, size, angle, color) {
+  c.save(); c.translate(x, y); c.rotate(angle); c.fillStyle = color;
+  c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(size * 0.5, -size * 0.45, size, 0); c.quadraticCurveTo(size * 0.5, size * 0.45, 0, 0); c.fill();
+  c.restore();
+}
 const leaves = {
   count: 42,
+  // Behind the falling leaves: a bough along the top edge with willow strands hanging from it, swaying in the same breeze.
+  backdrop(c, w, h, time, strength) {
+    c.globalAlpha = strength;
+    c.fillStyle = "#4b3b24";
+    c.beginPath(); c.moveTo(0, 0);
+    for (let x = 0; x <= w + 12; x += 12) c.lineTo(x, 7 + 4 * Math.sin(x * 0.011) + 2.5 * Math.sin(x * 0.037 + 1.3));
+    c.lineTo(w, 0); c.closePath(); c.fill();
+    const strands = Math.max(6, Math.round(w / 58));
+    for (let i = 0; i < strands; i++) {
+      const x0 = (i + 0.15 + hash(i) * 0.7) * (w / strands), length = h * (0.1 + hash(i + 40) * 0.2), joints = 5 + Math.round(length / 22);
+      const at = (t) => [x0 + Math.sin(time * 0.8 + i * 1.7) * 11 * t * t + Math.sin(time * 1.9 + i * 2.9) * 3 * t, 6 + length * t];   // sways more toward its tip
+      c.strokeStyle = "#5d7a35"; c.lineWidth = 1.3; c.lineCap = "round";
+      c.beginPath(); c.moveTo(...at(0));
+      for (let j = 1; j <= joints; j++) c.lineTo(...at(j / joints));
+      c.stroke();
+      for (let j = 1; j <= joints; j++) {
+        const [x, y] = at(j / joints), [px, py] = at((j - 1) / joints), down = Math.atan2(y - py, x - px), side = j % 2 ? 1 : -1;
+        leaf(c, x, y, 7 + hash(i * 31 + j) * 4, down + side * 0.75, LEAF_COLORS[(i + j) % LEAF_COLORS.length]);   // paired off alternately down the strand
+      }
+    }
+  },
   spawn(w, h, anywhere) {
     const fromTop = Math.random() < 0.7;                                      // the rest blow in from the left edge
     return { x: anywhere ? Math.random() * w : fromTop ? Math.random() * w : -12, y: anywhere ? Math.random() * h : fromTop ? -12 : Math.random() * h * 0.7,
