@@ -18,12 +18,6 @@ export function unlockAudio() {
   if (ac.state === "suspended") ac.resume();
 }
 
-// Rest the audio engine while the page is hidden; it picks up again when the page returns.
-export function setAudioSuspended(on) {
-  if (!ac) return;
-  if (on) ac.suspend(); else ac.resume();
-}
-
 export const isMuted = () => muted;
 export function toggleMute() {
   muted = !muted;

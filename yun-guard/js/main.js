@@ -13,7 +13,7 @@ import { initCritters } from "./critters.js";
 import { initLegend, sendLegend, selectedLegend, selectLegend, deselectLegends, legendAt } from "./legend.js";
 import { initTouch } from "./touch.js";
 import { icon } from "./icons.js";
-import { unlockAudio, toggleMute, isMuted, sfx, setAudioSuspended } from "./audio.js";
+import { unlockAudio, toggleMute, isMuted, sfx } from "./audio.js";
 import { initWeather } from "./weather.js";
 import { MAX_LEVEL, clampLevel, savedLevel, saveLevel, levelConfig, levelSeed, carryFor, clearProgress, reshuffleMaps, mapOptionsFor } from "./levels.js";
 import { t, initLocalization } from "./i18n.js";
@@ -370,27 +370,19 @@ window.addEventListener("keydown", (ev) => { if (ev.code === "KeyF" && !ev.metaK
 
 // Pause: the round button, or P / Space
 const pauseBtn = document.getElementById("pause");
-function setPaused(on, quiet = false) {
+function setPaused(on) {
   state.paused = on;
   pauseBtn.innerHTML = icon(on ? "play" : "pause");
   pauseBtn.title = shortcutLabel(on ? "Resume" : "Pause", "P");
-  setOverlayVisible("paused", on && !isOverlayVisible("confirm"));   // the restart prompt stands in for the pause screen while it is open
+  setOverlayVisible("paused", on);
   const next = document.getElementById("next");
   if (on) { next.dataset.wasDisabled = next.disabled ? "1" : ""; next.disabled = true; }     // no calling waves while paused
   else next.disabled = next.dataset.wasDisabled === "1";
-  if (!quiet) sfx("click");
+  sfx("click");
 }
-const roundRunning = () => legendPick.style.display === "none" && !state.over && !loadingMap;
-const canPause = () => roundRunning() && !pauseBtn.disabled;
 pauseBtn.addEventListener("click", () => setPaused(!state.paused));
 document.getElementById("resume").addEventListener("click", () => setPaused(false));   // the big play button resumes
-window.addEventListener("keydown", (ev) => { if ((ev.code === "KeyP" || ev.code === "Space") && canPause()) { ev.preventDefault(); setPaused(!state.paused); } });
-// Switching tabs or apps, minimising the window or locking the phone pauses a round in progress and rests the audio.
-// The player resumes when they are back.
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden && roundRunning() && !state.paused) setPaused(true, true);   // even behind the restart prompt
-  setAudioSuspended(document.hidden);
-});
+window.addEventListener("keydown", (ev) => { if ((ev.code === "KeyP" || ev.code === "Space") && legendPick.style.display === "none" && !state.over && !pauseBtn.disabled) { ev.preventDefault(); setPaused(!state.paused); } });
 
 window.addEventListener("languagechange", () => {
   legendPick.querySelector("h1").innerHTML = loadingMap
