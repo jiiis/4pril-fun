@@ -29,10 +29,12 @@ function initSettings() {
     input.checked = isWeatherEnabled(input.dataset.weather);
     input.addEventListener("change", () => setWeatherEnabled(input.dataset.weather, input.checked));
   }
+  const applyBlur = () => document.body.classList.toggle("no-blur", isPerformanceOption("noBlur"));   // styled in CSS
   for (const input of dialog.querySelectorAll("input[data-performance]")) {
     input.checked = isPerformanceOption(input.dataset.performance);
-    input.addEventListener("change", () => setPerformanceOption(input.dataset.performance, input.checked));
+    input.addEventListener("change", () => { setPerformanceOption(input.dataset.performance, input.checked); applyBlur(); });
   }
+  applyBlur();
   const toggleSettings = () => {
     if (!document.body.classList.contains("home")) return;
     const visible = !isOverlayVisible("settings");

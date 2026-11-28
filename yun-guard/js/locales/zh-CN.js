@@ -10,6 +10,7 @@ export default {
   "Limit to 30 FPS": "限制为 30 帧",
   "Reduced resolution": "降低分辨率",
   "Stop animation when idle": "空闲时停止动画",
+  "No blur behind panels": "关闭面板背景模糊",
   "English (US)": "英语（美国）",
   "Simplified Chinese": "简体中文",
   "Lv": "等级",

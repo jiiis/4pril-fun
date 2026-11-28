@@ -26,6 +26,12 @@
   font-size: var(--home-heading-size);
   font-weight: 500;
 }
+/* Battery saver "No blur behind panels": the map behind stays sharp, so panels turn more opaque to keep text readable. */
+body.no-blur :is(#legendPick, .game-overlay, #menu, #legendPick .card) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.no-blur .game-overlay:not(#settings) { --overlay-shade: 0.94; }   /* outranks the per-overlay shades; Settings is already solid */
+body.no-blur #legendPick { background: radial-gradient(ellipse at 50% 40%, rgba(20, 24, 34, 0.84), rgba(8, 10, 14, 0.94) 75%); }
+body.no-blur #legendPick .card { background: linear-gradient(160deg, rgba(48, 52, 60, 0.92), rgba(30, 33, 40, 0.92)); }
+body.no-blur #menu:not(.radial) { background: linear-gradient(150deg, rgba(39, 44, 46, 0.94), rgba(17, 22, 27, 0.94)); }
 .overlay-caption {
   max-width: 100%;
   padding-inline: 18px;
@@ -500,7 +506,7 @@ canvas { display: block; }
 #legendPick .cards { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; max-width: 100%; }
 #legendPick > * { flex-shrink: 0; }                            /* overflow scrolls instead of compressing the picker sections */
 #legendPick { touch-action: pan-x pan-y; }
-#settings { --overlay-shade: 0.82; width: 100%; min-width: var(--ui-min-width); height: 100%; max-width: none; max-height: none; margin: 0; padding: 48px 18px; border: 0; justify-content: flex-start; overflow-y: auto; touch-action: pan-y; }
+#settings { --overlay-shade: 1; -webkit-backdrop-filter: none; backdrop-filter: none; width: 100%; min-width: var(--ui-min-width); height: 100%; max-width: none; max-height: none; margin: 0; padding: 48px 18px; border: 0; justify-content: flex-start; overflow-y: auto; touch-action: pan-y; }
 #settings::backdrop { background: transparent; }
 #settings .settings-content { width: 100%; max-width: 480px; flex-shrink: 0; margin-block: auto; text-align: center; }
 #settings h1 { margin: 0 0 36px; }
