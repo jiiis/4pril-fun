@@ -1,11 +1,11 @@
 import { canvas } from "./render/gfx.js";
 import { state } from "./state.js";
-import { W, H, SPOT_RADIUS, ENEMY_SCALE, TOWERS, LEGEND_KINDS } from "./config.js";
+import { W, H, SPOT_RADIUS, SPOT_SQUASH, ENEMY_SCALE, TOWERS, LEGEND_KINDS } from "./config.js";
 import { dist } from "./util.js";
 import { map } from "./map.js";
 import { requestMap } from "./map-loader.js";
 import { update } from "./update.js";
-import { draw, SPOT_SQUASH, depthScale, backgroundResolution, setBackground } from "./render/draw.js";
+import { draw, depthScale, backgroundResolution, setBackground } from "./render/draw.js";
 import { initUi, openMenu, openEnemyInfo, closeMenu, resetUiForLevel, centerOn, updateCamera, view } from "./ui.js";
 import { startWave, spawnEnemy } from "./waves.js";
 import { createTower, setRally, archerHeight, mageHeight, teslaHeight, ballistaHeight, visLevel } from "./towers.js";

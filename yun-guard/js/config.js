@@ -21,6 +21,7 @@ export function critterSizeFactor(type) {
   return type === "deer" || type === "cow" ? 0.9 : 0.8;
 }
 export const SPOT_RADIUS = 19;          // size of the stone build pads
+export const SPOT_SQUASH = 0.62;        // how much circles on the ground are foreshortened (1 = seen straight from above)
 
 // The world is generated randomly on a grid every time the game starts (see map.js).
 // The road, build spots, scenery and animals all come from that generator.

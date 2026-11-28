@@ -2,7 +2,7 @@ import { canvas, ctx, circle, ellipse, rect, line, poly } from "./gfx.js";
 import { state } from "../state.js";
 import { view, viewport } from "../ui.js";
 import { map } from "../map.js";
-import { SPOT_RADIUS, W, H, TOWERS } from "../config.js";
+import { SPOT_RADIUS, SPOT_SQUASH, W, H, TOWERS } from "../config.js";
 import { towerRange, abilityDef } from "../towers.js";
 import { buildBackground, drawSign, CASTLE_STYLES, gatePillars, lairStakes, drawDecoItem, drawCastleAt, drawCastleDamage, drawGateStructure, gateAnchorY, drawLairStructure, lairAnchorY, lairParts, cherryToneOf } from "./background.js";
 import { drawTower, flag } from "./towers.js";
@@ -200,7 +200,6 @@ function drawRallyFlag(p, moving) {
 
 // An empty build spot: a weathered stone pad half-sunk in the grass, kept muted so it reads as
 // scenery until the mouse is over it. Once a tower stands there, the pad is gone.
-export const SPOT_SQUASH = 0.62;   // how much the build pads are foreshortened (1 = seen straight from above)
 function drawSpot(s, i, occupied, hovered) {
   if (occupied) return;
   const { x, y } = s, R = SPOT_RADIUS;

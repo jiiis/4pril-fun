@@ -1,5 +1,6 @@
 import { ctx, rect, circle, ellipse, poly, line, shadow, bodyShadow, airShadow } from "./gfx.js";
 import { state } from "../state.js";
+import { SPOT_SQUASH } from "../config.js";
 import { xpToNext } from "../legend.js";
 import { addLight } from "./lights.js";
 import { t } from "../i18n.js";
@@ -30,7 +31,7 @@ export function drawLegend(h) {
 
   const accent = ACCENT[h.kind] || "#90caf9";
   if (h.selected) {
-    circle(ctx, h.x, h.y + 10, 16, RING[h.kind] || RING.april, accent, 2);
+    ellipse(ctx, h.x, h.y + 10, 16, 16 * SPOT_SQUASH, RING[h.kind] || RING.april, accent, 2);   // lies on the ground like the build pads
     if (h.moveTo) {
       const pulse = 4 + Math.sin((state.time * 1000) / 150) * 2;
       circle(ctx, h.moveTo.x, h.moveTo.y, pulse, null, accent, 1.5);
