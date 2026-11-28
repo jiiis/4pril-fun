@@ -593,8 +593,100 @@ function sittingShepherd(c, x, y, u, time) {
   c.restore();
   c.restore();
 }
+// One firework from a series let off every `period` seconds: a rocket climbs from the ground on a fading trail, then bursts
+// into a shell of sparks that spread, slow, sink and twinkle out, or now and then into a willow, whose few golden sparks
+// arc over and droop on long trails, or into a tilted ring around a small heart of another colour, or into a
+// crossette, whose few stars fly out and then each split four ways. Each in the series has its own place, height and colour.
+const FIREWORK_COLORS = ["255,214,120", "255,150,110", "160,200,255", "190,255,190", "255,170,220", "235,235,255"];
+function firework(c, w, h, time, strength, series, period, delay) {
+  const n = Math.floor((time + delay) / period), t = (time + delay) - n * period, k = n * 7 + series * 400 + 1300;   // seconds since this one was lit
+  const kind = hash(k + 7), willow = kind < 0.25, ring = !willow && kind < 0.5, crossette = kind >= 0.5 && kind < 0.72, climb = 0.9 + hash(k) * 0.3, fade = willow ? 2.9 : 2.1;
+  if (t > climb + fade) return;                                                 // spent: the sky is dark until the next
+  const x = w * (0.12 + hash(k + 1) * 0.76), top = h * (0.04 + hash(k + 2) * 0.15), color = willow ? "255,206,120" : FIREWORK_COLORS[Math.floor(hash(k + 3) * FIREWORK_COLORS.length)];
+  if (t < climb) {
+    const up = 1 - (1 - t / climb) ** 2.2, y = h * 0.9 + (top - h * 0.9) * up, lean = (hash(k + 4) - 0.5) * 50 * (1 - up);   // quick off the ground, slowing as it tops out
+    const trail = c.createLinearGradient(0, y, 0, y + 46);
+    trail.addColorStop(0, "rgba(255,235,190,0.9)"); trail.addColorStop(1, "rgba(255,200,120,0)");
+    c.globalAlpha = strength; c.strokeStyle = trail; c.lineWidth = 1.6; c.lineCap = "round";
+    c.beginPath(); c.moveTo(x + lean, y); c.lineTo(x + lean * 1.25, y + 46); c.stroke();
+    return;
+  }
+  const b = t - climb, left = 1 - b / fade, sparks = 34 + Math.floor(hash(k + 5) * 20), size = Math.min(w, h) * (0.11 + hash(k + 6) * 0.08);
+  if (b < 0.18) {                                                               // the flash as it bursts
+    const flash = c.createRadialGradient(x, top, 0, x, top, size * 1.5);
+    flash.addColorStop(0, `rgba(${color},0.5)`); flash.addColorStop(1, `rgba(${color},0)`);
+    c.globalAlpha = strength * (1 - b / 0.18); c.fillStyle = flash; c.beginPath(); c.arc(x, top, size * 1.5, 0, Math.PI * 2); c.fill();
+  }
+  if (willow) {
+    const arms = 16 + Math.floor(hash(k + 5) * 7);
+    c.strokeStyle = `rgb(${color})`; c.fillStyle = "rgb(255,240,200)"; c.lineCap = "round"; c.lineWidth = 1.2;
+    for (let i = 0; i < arms; i++) {
+      const angle = i / arms * Math.PI * 2 + hash(k + 20 + i) * 0.35, far = size * (0.8 + hash(k + 80 + i) * 0.5);
+      const at = (s) => { const out = far * (1 - Math.exp(-s * 2.4)); return [x + Math.cos(angle) * out, top + Math.sin(angle) * out * 0.8 + s * s * 13]; };   // out, then over and down
+      let [px, py] = at(b);
+      for (let j = 1; j <= 9; j++) {                                            // the trail it leaves, fading back along its path
+        const s = b - j * 0.085; if (s < 0) break;
+        const [qx, qy] = at(s);
+        c.globalAlpha = strength * Math.max(0, left) ** 1.2 * (1 - j / 10) * 0.75;
+        c.beginPath(); c.moveTo(px, py); c.lineTo(qx, qy); c.stroke(); px = qx; py = qy;
+      }
+      [px, py] = at(b);
+      c.globalAlpha = strength * Math.max(0, left) * (0.6 + 0.4 * Math.sin(time * 26 + i * 2.3));
+      c.beginPath(); c.arc(px, py, 1.1, 0, Math.PI * 2); c.fill();
+    }
+    return;
+  }
+  if (ring) {
+    const tilt = (hash(k + 8) - 0.5) * 1.3, squash = 0.3 + hash(k + 9) * 0.4, open = 1 - Math.exp(-b * 3.4), sink = b * b * 18;
+    const heart = FIREWORK_COLORS[Math.floor(hash(k + 10) * FIREWORK_COLORS.length)], dim = Math.max(0, left) ** 1.3;
+    const dot = (dx, dy, r, i) => {                                             // a spark at this offset in the ring's own tilted plane
+      c.globalAlpha = strength * dim * (b > fade * 0.4 ? 0.5 + 0.5 * Math.sin(time * 24 + i * 1.9) : 1);
+      c.beginPath(); c.arc(x + dx * Math.cos(tilt) - dy * Math.sin(tilt), top + dx * Math.sin(tilt) + dy * Math.cos(tilt) + sink, r, 0, Math.PI * 2); c.fill();
+    };
+    c.fillStyle = `rgb(${color})`;
+    for (let i = 0; i < 32; i++) { const a = i / 32 * Math.PI * 2; dot(Math.cos(a) * size * open, Math.sin(a) * size * squash * open, 1.35, i); }
+    c.fillStyle = `rgb(${heart})`;
+    for (let i = 0; i < 12; i++) { const a = hash(k + 20 + i) * Math.PI * 2, far = size * 0.32 * hash(k + 80 + i) * open; dot(Math.cos(a) * far, Math.sin(a) * far * squash, 1.1, i + 40); }
+    return;
+  }
+  if (crossette) {
+    const stars = 6 + Math.floor(hash(k + 5) * 3), split = 0.55, turn = hash(k + 8) * Math.PI * 2, dim = Math.max(0, left) ** 1.2;
+    c.fillStyle = `rgb(${color})`; c.strokeStyle = `rgb(${color})`; c.lineCap = "round"; c.lineWidth = 1.4;
+    for (let i = 0; i < stars; i++) {
+      const angle = turn + i / stars * Math.PI * 2, far = size * (0.7 + hash(k + 80 + i) * 0.2);
+      const out = far * (1 - Math.exp(-Math.min(b, split) * 3.4)), sx = x + Math.cos(angle) * out, sy = top + Math.sin(angle) * out;
+      if (b < split) {                                                          // the star on its way out, with a short tail
+        c.globalAlpha = strength;
+        c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx - Math.cos(angle) * out * 0.3, sy - Math.sin(angle) * out * 0.3); c.stroke();
+        c.beginPath(); c.arc(sx, sy, 1.6, 0, Math.PI * 2); c.fill();
+        continue;
+      }
+      const since = b - split, burst = size * 0.34 * (1 - Math.exp(-since * 4.2)), sink = since * since * 22;
+      if (since < 0.12) { c.globalAlpha = strength * (1 - since / 0.12) * 0.8; c.beginPath(); c.arc(sx, sy, 3.2, 0, Math.PI * 2); c.fill(); }   // the pop as it splits
+      for (let j = 0; j < 4; j++) {                                             // four ways, square to the way it came
+        const a = angle + Math.PI / 4 + j * Math.PI / 2, qx = sx + Math.cos(a) * burst, qy = sy + Math.sin(a) * burst + sink;
+        c.globalAlpha = strength * dim * (since > 0.8 ? 0.55 + 0.45 * Math.sin(time * 23 + i * 2.1 + j) : 1);
+        c.beginPath(); c.moveTo(qx, qy); c.lineTo(qx - Math.cos(a) * burst * 0.3 * Math.exp(-since * 2), qy - Math.sin(a) * burst * 0.3 * Math.exp(-since * 2)); c.stroke();
+        c.beginPath(); c.arc(qx, qy, 1.15, 0, Math.PI * 2); c.fill();
+      }
+    }
+    return;
+  }
+  const spread = 1 - Math.exp(-b * 3.2);                                        // out fast, then drag holds them
+  c.fillStyle = `rgb(${color})`; c.strokeStyle = `rgb(${color})`; c.lineCap = "round";
+  for (let i = 0; i < sparks; i++) {
+    const angle = i / sparks * Math.PI * 2 + hash(k + 20 + i) * 0.3, reach = size * (0.55 + hash(k + 80 + i) * 0.45) * spread;
+    const sx = x + Math.cos(angle) * reach, sy = top + Math.sin(angle) * reach + b * b * 26;   // sinking as they burn
+    const twinkle = b > fade * 0.45 ? 0.55 + 0.45 * Math.sin(time * 22 + i * 1.7) : 1;
+    c.globalAlpha = strength * Math.max(0, left) ** 1.3 * twinkle;
+    c.lineWidth = 1.3; c.beginPath(); c.moveTo(sx, sy);                           // a short streak back toward where it burst
+    c.lineTo(sx - Math.cos(angle) * reach * 0.16 * (1 - spread * 0.7), sy - Math.sin(angle) * reach * 0.16 * (1 - spread * 0.7) - b * 5); c.stroke();
+    c.beginPath(); c.arc(sx, sy, 1.15, 0, Math.PI * 2); c.fill();
+  }
+}
 // A campfire at dusk for April: the sky darkens and warms, and at the foot of the screen Max, her German Shepherd, sits by
-// a crackling fire beside her planted sword and shield, with sparks drifting up into the evening.
+// a crackling fire beside her planted sword and shield, with sparks drifting up into the evening and, now and then, a
+// firework in the sky.
 const camp = {
   count: 46,
   // Where the fire stands, the ground it stands on, and the scale everything by it is drawn at.
@@ -607,6 +699,7 @@ const camp = {
     const glow = c.createRadialGradient(x, y - 8 * u, 0, x, y - 8 * u, h * 0.62);
     glow.addColorStop(0, "rgba(255,150,60,0.42)"); glow.addColorStop(0.4, "rgba(255,120,40,0.16)"); glow.addColorStop(1, "rgba(255,120,40,0)");
     c.globalAlpha = strength * flicker; c.fillStyle = glow; c.fillRect(0, 0, w, h);                    // firelight, wavering
+    firework(c, w, h, time, strength, 0, 7.5, 0); firework(c, w, h, time, strength, 1, 12.5, 5);     // now and then, in the sky behind them: two series, out of step
     c.globalAlpha = strength; c.fillStyle = "rgba(18,14,12,0.62)";                                     // the dark ground they rest on
     c.beginPath(); c.moveTo(0, h);
     for (let gx = 0; gx <= w + 12; gx += 12) c.lineTo(gx, y - 2 + 3 * Math.sin(gx * 0.012 + hash(1200) * 6) + 1.5 * Math.sin(gx * 0.041));
