@@ -356,12 +356,17 @@ async function toggleFullscreen() {
   try { if (fsOn()) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); lockLandscape(); } catch (e) { /* not allowed here */ }
 }
 if (!document.documentElement.requestFullscreen) fsBtn.style.display = "none";
-// Touch devices that support it (iPad, Android) go full screen on the first tap, so no button is needed.
+// Touch devices that support it (iPad, Android) go full screen on the first tap, so no button is needed. An iPad keeps
+// the button all the same, as the way back in after leaving full screen (iPadOS puts its own close button on the screen).
 // Browsers only allow this from a real user gesture, which is why it can't happen on load.
 const touchDevice = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 1;
+const iPad = /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);   // an iPad calls itself a Mac
 if (touchDevice && document.documentElement.requestFullscreen) {
-  fsBtn.style.display = "none";
-  const enter = () => { if (!fsOn()) toggleFullscreen(); window.removeEventListener("touchend", enter); window.removeEventListener("pointerup", enter); };
+  if (!iPad) fsBtn.style.display = "none";
+  const enter = (ev) => {
+    if (!fsOn() && !ev.target.closest?.("#fullscreen")) toggleFullscreen();   // a tap on the button itself is left to the button
+    window.removeEventListener("touchend", enter); window.removeEventListener("pointerup", enter);
+  };
   window.addEventListener("touchend", enter); window.addEventListener("pointerup", enter);
 }
 fsBtn.addEventListener("click", toggleFullscreen);
