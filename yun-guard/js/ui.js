@@ -402,16 +402,20 @@ const hudH = () => 0;                                           // the HUD float
 export const pageW = () => document.body.clientWidth || window.innerWidth;
 export const pageH = () => document.body.clientHeight || window.innerHeight;
 // An app on an iPhone's or iPad's home screen often launches reporting a height short by the status bar, though it
-// fills the screen. Size the page by the screen instead. An iPhone app always fills it; an iPad app can be a smaller
-// window, so there this applies only while the window is as wide as the screen and at most a status bar short of its height.
-const STATUS_BAR_MAX = 60;
-function sizeHomeScreenApp() {
-  if (!isHomeScreenApp || !(isIPhone || isIPad)) return;
+// fills the screen. Two things answer that: the page is sized by the screen instead, and (below) is started again.
+// An iPhone app always fills the screen; an iPad app can be a smaller window, so there the sizing applies only while
+// the window is as wide as the screen and at most a status bar short of its height.
+const STATUS_BAR_MAX = 72;
+function screenSides() {
   // iOS reports the screen unrotated, so pick the sides by how it is held. The window's own shape can't say which:
   // at launch it is briefly reported square.
   const upright = screen.orientation ? screen.orientation.type.startsWith("portrait") : window.matchMedia("(orientation: portrait)").matches;
   const long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height);
-  const height = upright ? long : short, width = upright ? short : long, missing = height - window.innerHeight;
+  return { height: upright ? long : short, width: upright ? short : long };
+}
+function sizeHomeScreenApp() {
+  if (!isHomeScreenApp || !(isIPhone || isIPad)) return;
+  const { height, width } = screenSides(), missing = height - window.innerHeight;
   const fills = isIPhone || (window.innerWidth === width && missing >= 0 && missing <= STATUS_BAR_MAX);
   const root = document.documentElement;
   root.classList.toggle("sized-by-screen", fills);
@@ -420,6 +424,18 @@ function sizeHomeScreenApp() {
 sizeHomeScreenApp();
 for (const signal of ["resize", "orientationchange", "pageshow"]) window.addEventListener(signal, sizeHomeScreenApp);
 screen.orientation?.addEventListener?.("change", sizeHomeScreenApp);
+// Such a launch also registers touches about a status bar's height above where they land, which no styling can mend
+// (a tap on "Go without a legend" chose the card above it). Starting the page again, now that the app has settled,
+// gives iOS another go at measuring it. Once per launch at most, so a launch that stays short can't loop.
+const RELAUNCHED = "yunguard.relaunched";
+function restartShortLaunch() {
+  if (!isHomeScreenApp || !(isIPhone || isIPad) || sessionStorage.getItem(RELAUNCHED)) return;
+  const { height, width } = screenSides(), missing = height - window.innerHeight;
+  if (window.innerWidth !== width || missing < 20 || missing > STATUS_BAR_MAX) return;
+  sessionStorage.setItem(RELAUNCHED, "1");
+  location.reload();
+}
+window.addEventListener("load", () => setTimeout(restartShortLaunch, 300));
 export const hasPageOverflow = () => pageW() > document.documentElement.clientWidth;
 export function fitToWindow() {
   cameraMove = null;
