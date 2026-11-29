@@ -65,8 +65,8 @@ body { position: fixed; inset: 0; }
    every viewport height (100%, dvh, vh) short by the status bar, leaving a dark strip at the bottom until the phone is
    turned. On iPhones the page is sized by the screen itself (see sizeHomeScreenApp in ui.js). The body frames its fixed layers
    so they fill it too. */
-html.home-screen-app, html.home-screen-app body { height: var(--screen-height); }
-html.home-screen-app body { bottom: auto; contain: layout; }
+html.iphone-home-screen-app, html.iphone-home-screen-app body { height: var(--screen-height); }
+html.iphone-home-screen-app body { bottom: auto; contain: layout; }
 /* A game, not a document: dragging or long-pressing never selects text (typing in the level box still works) */
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea { -webkit-user-select: text; user-select: text; }   /* pinned to the viewport so iOS can't scroll a blank strip into view */
