@@ -366,6 +366,8 @@ if (!canFullscreen) fsBtn.style.display = "none";
 // Browsers only allow this from a real user gesture, which is why it can't happen on load.
 const touchDevice = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 1;
 const iPad = /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);   // an iPad calls itself a Mac
+// An iPad's home-screen app runs under the status bar but reports no height for it, so the page is told (see --safe-top).
+if (iPad && navigator.standalone) document.documentElement.classList.add("ipad-home-screen-app");
 if (touchDevice && canFullscreen) {
   if (!iPad) fsBtn.style.display = "none";
   const enter = (ev) => {
