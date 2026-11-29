@@ -355,15 +355,17 @@ const fsOn = () => !!document.fullscreenElement;
 async function toggleFullscreen() {
   // On phones that allow it (Android), full screen also locks the view sideways
   const lockLandscape = () => screen.orientation?.lock?.("landscape").catch(() => {});
-  try { if (fsOn()) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); lockLandscape(); } catch (e) { /* not allowed here */ }
+  // TEMPORARY: also tries the webkit name
+  try { if (fsOn()) await document.exitFullscreen(); else await (document.documentElement.requestFullscreen ?? document.documentElement.webkitRequestFullscreen).call(document.documentElement); lockLandscape(); } catch (e) { /* not allowed here */ }
 }
-if (!canFullscreen) fsBtn.style.display = "none";
+// TEMPORARY: the button shows everywhere, to try full screen in Safari on an iPhone. Restore the two hides below afterwards.
+// if (!canFullscreen) fsBtn.style.display = "none";
 // Touch devices that support it (iPad, Android) go full screen on the first tap, so no button is needed. An iPad keeps
 // the button all the same, as the way back in after leaving full screen (iPadOS puts its own close button on the screen).
 // Browsers only allow this from a real user gesture, which is why it can't happen on load.
 const touchDevice = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 1;
 if (touchDevice && canFullscreen) {
-  if (!isIPad) fsBtn.style.display = "none";
+  // if (!isIPad) fsBtn.style.display = "none";   // TEMPORARY, see above
   const enter = (ev) => {
     if (!fsOn() && !ev.target.closest?.("#fullscreen")) toggleFullscreen();   // a tap on the button itself is left to the button
     window.removeEventListener("touchend", enter); window.removeEventListener("pointerup", enter);
