@@ -139,7 +139,7 @@ function endLeaving() {
 }
 function skipLeaving(ev) { ev.preventDefault(); ev.stopPropagation(); setHomeVisible(false); }
 function leaveHome(card) {
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches || isPerformanceOption("stillWhenIdle");
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (still || legendPick.style.display === "none") { setHomeVisible(false); return; }
   if (card) {                                                  // where the card must travel to sit in the middle of the screen
     const box = card.getBoundingClientRect();
