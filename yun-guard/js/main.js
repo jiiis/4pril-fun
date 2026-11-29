@@ -147,8 +147,12 @@ function leaveHome(card) {
     card.style.setProperty("--to-y", `${Math.round(window.innerHeight / 2 - box.top - box.height / 2)}px`);
     card.classList.add("chosen");
   }
-  const h = state.legend;                                      // the map zooms about the legend's place on it (its middle when there is none)
-  canvas.style.transformOrigin = h ? `${Math.round(h.x / W * canvas.offsetWidth)}px ${Math.round(h.y / H * canvas.offsetHeight)}px` : "50% 50%";
+  // The map zooms about the legend's place on it, or about the middle of the screen when there is none. On a phone the
+  // legend is often off the screen: then it zooms about the nearest point that is on it, so the map still pushes in, not sideways.
+  const h = state.legend, board = canvas.getBoundingClientRect(), clamp = (v, max) => Math.max(0, Math.min(max, v));
+  const aimX = h ? clamp(board.left + h.x / W * board.width, window.innerWidth) : window.innerWidth / 2;
+  const aimY = h ? clamp(board.top + h.y / H * board.height, window.innerHeight) : window.innerHeight / 2;
+  canvas.style.transformOrigin = `${Math.round((aimX - board.left) / board.width * canvas.offsetWidth)}px ${Math.round((aimY - board.top) / board.height * canvas.offsetHeight)}px`;
   legendPick.classList.add("leaving"); document.body.classList.add("leaving-home");
   leaveTimers = [
     setTimeout(() => { legendPick.classList.add("clearing"); document.body.classList.remove("home"); document.body.classList.add("entering"); }, LEAVE_STAGE_MS),

@@ -655,7 +655,8 @@ canvas { display: block; }
 #legendPick.leaving > :not(.cards, .home-effect, .chosen), #legendPick.leaving .card:not(.chosen) {
   animation: none; opacity: 0; transform: translateY(12px) scale(0.97); transition: opacity 0.22s ease, transform 0.22s ease;
 }
-#legendPick.leaving .chosen {
+/* :is() lifts these above the card's :hover rule, which a touch screen leaves applied to the card after a tap. */
+#legendPick.leaving :is(.card, .ghost).chosen {
   animation: none; z-index: 1; border-color: transparent; filter: none;
   transform: translate(var(--to-x), var(--to-y)) scale(1.12); transition: transform 0.55s cubic-bezier(0.45, 0, 0.2, 1), border-color 0.18s;   /* eases away from its place and into the middle */
 }
@@ -663,7 +664,7 @@ canvas { display: block; }
 #legendPick.leaving .ghost.chosen { color: var(--text); border-color: rgba(255, 255, 255, 0.4); background: rgba(255, 255, 255, 0.06); }   /* the button has no glow: it keeps its hovered look */
 #legendPick.leaving .chosen kbd { opacity: 0; transition: opacity 0.22s ease; }   /* the hotkey badge has done its job */
 #legendPick.clearing { opacity: 0; transition: opacity 0.38s ease 0.24s; }   /* holds until the card has grown some way, then clears */
-#legendPick.clearing .chosen { transform: translate(var(--to-x), var(--to-y)) scale(4); transition: transform 0.62s ease-in; }
+#legendPick.clearing :is(.card, .ghost).chosen { transform: translate(var(--to-x), var(--to-y)) scale(4); transition: transform 0.62s ease-in; }
 body.leaving-home #c { transform: scale(1.1); transition: transform 0.55s cubic-bezier(0.45, 0, 0.2, 1); }   /* pushes in about the legend during the glide (origin set in leaveHome) */
 body.leaving-home.entering #c { transform: none; transition: transform 0.62s cubic-bezier(0.2, 0.7, 0.2, 1); }   /* and settles back as the screen clears */
 body.entering #hud > * { animation: hudIn 0.38s ease 0.24s both; }
