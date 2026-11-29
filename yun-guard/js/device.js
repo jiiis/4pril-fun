@@ -7,9 +7,7 @@ const appleTouch = /iPhone|iPad/.test(agent) || (/Macintosh/.test(agent) && navi
 const PHONE_SCREEN = 600;                                       // the widest iPhone is 440 across its short side; the narrowest iPad is 744
 export const isIPhone = /iPhone/.test(agent) || (appleTouch && !/iPad/.test(agent) && Math.min(screen.width, screen.height) < PHONE_SCREEN);
 export const isIPad = appleTouch && !isIPhone;
-// Launched from the home screen, not opened in a browser tab. iOS and iPadOS say so themselves; the display mode is asked
-// as well in case they don't. Read once, at load, before the page could have gone full screen by itself.
-export const isHomeScreenApp = !!navigator.standalone || ["standalone", "fullscreen"].some((mode) => window.matchMedia(`(display-mode: ${mode})`).matches);
+export const isHomeScreenApp = !!navigator.standalone;         // launched from the home screen, not opened in a browser tab: only iOS and iPadOS set this
 
 // An iPad's home-screen app runs under the status bar but reports no height for it, so the styles allow for one (see --safe-top).
 if (isIPad && isHomeScreenApp) document.documentElement.classList.add("ipad-home-screen-app");

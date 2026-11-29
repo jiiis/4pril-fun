@@ -13,7 +13,6 @@ export default {
   "Stop animation when idle": "空闲时停止动画",
   "No blur behind panels": "关闭面板背景模糊",
   "Less ambient life": "减少环境生物",
-  "Diagnostics": "诊断",
   "English (US)": "英语（美国）",
   "Simplified Chinese": "简体中文",
   "Lv": "等级",
