@@ -8,6 +8,3 @@ const PHONE_SCREEN = 600;                                       // the widest iP
 export const isIPhone = /iPhone/.test(agent) || (appleTouch && !/iPad/.test(agent) && Math.min(screen.width, screen.height) < PHONE_SCREEN);
 export const isIPad = appleTouch && !isIPhone;
 export const isHomeScreenApp = !!navigator.standalone;         // launched from the home screen, not opened in a browser tab: only iOS and iPadOS set this
-
-// An iPad's home-screen app runs under the status bar but reports no height for it, so the styles allow for one (see --safe-top).
-if (isIPad && isHomeScreenApp) document.documentElement.classList.add("ipad-home-screen-app");

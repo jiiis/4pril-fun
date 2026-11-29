@@ -16,7 +16,6 @@
   --overlay-blur: 12px;
   --overlay-action-gap: clamp(64px, 6vw, 88px);
 }
-html.ipad-home-screen-app { --safe-top: max(env(safe-area-inset-top, 0px), 30px); }   /* an iPad's home-screen app reports no status bar: allow for it anyway */
 
 #legendPick, .game-overlay {
   -webkit-backdrop-filter: blur(var(--overlay-blur));
