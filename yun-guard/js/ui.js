@@ -449,7 +449,7 @@ export function fitToWindow() {
 }
 // Zoom so the board point under the screen position (sx, sy) stays put: pinch on a phone, ctrl+wheel on a trackpad
 export function zoomTo(k, sx, sy) {
-  if (document.fullscreenElement) return;                        // full screen is the fixed, fitted view: no zooming
+  if (document.fullscreenElement || document.webkitFullscreenElement) return;                        // full screen is the fixed, fitted view: no zooming
   cameraMove = null;
   const origin = document.body.getBoundingClientRect();
   sx -= origin.left; sy -= origin.top;                          // pointer coordinates stay correct when the wider page is scrolled

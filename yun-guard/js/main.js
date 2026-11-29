@@ -349,19 +349,24 @@ window.addEventListener("keydown", (ev) => { if (ev.code === "KeyR" && !ev.metaK
 
 // Full screen: the round button, or F (hidden where the browser doesn't allow it, e.g. iPhone)
 const fsBtn = document.getElementById("fullscreen");
-const fsOn = () => !!document.fullscreenElement;
+// Older Safari, and an iPad's home-screen app, only know full screen by its webkit names.
+const fsRoot = document.documentElement;
+const canFullscreen = !!fsRoot.requestFullscreen || !!(fsRoot.webkitRequestFullscreen && document.webkitFullscreenEnabled);
+const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const enterFullscreen = () => fsRoot.requestFullscreen ? fsRoot.requestFullscreen() : fsRoot.webkitRequestFullscreen();
+const exitFullscreen = () => document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
 async function toggleFullscreen() {
   // On phones that allow it (Android), full screen also locks the view sideways
   const lockLandscape = () => screen.orientation?.lock?.("landscape").catch(() => {});
-  try { if (fsOn()) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); lockLandscape(); } catch (e) { /* not allowed here */ }
+  try { if (fsOn()) await exitFullscreen(); else await enterFullscreen(); lockLandscape(); } catch (e) { /* not allowed here */ }
 }
-if (!document.documentElement.requestFullscreen) fsBtn.style.display = "none";
+if (!canFullscreen) fsBtn.style.display = "none";
 // Touch devices that support it (iPad, Android) go full screen on the first tap, so no button is needed. An iPad keeps
 // the button all the same, as the way back in after leaving full screen (iPadOS puts its own close button on the screen).
 // Browsers only allow this from a real user gesture, which is why it can't happen on load.
 const touchDevice = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 1;
 const iPad = /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);   // an iPad calls itself a Mac
-if (touchDevice && document.documentElement.requestFullscreen) {
+if (touchDevice && canFullscreen) {
   if (!iPad) fsBtn.style.display = "none";
   const enter = (ev) => {
     if (!fsOn() && !ev.target.closest?.("#fullscreen")) toggleFullscreen();   // a tap on the button itself is left to the button
@@ -370,7 +375,7 @@ if (touchDevice && document.documentElement.requestFullscreen) {
   window.addEventListener("touchend", enter); window.addEventListener("pointerup", enter);
 }
 fsBtn.addEventListener("click", toggleFullscreen);
-document.addEventListener("fullscreenchange", () => {
+for (const change of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(change, () => {
   fsBtn.innerHTML = icon(fsOn() ? "shrink" : "expand"); fsBtn.title = shortcutLabel(fsOn() ? "Exit full screen" : "Full screen", "F");
   // Keep Escape for closing menus instead of leaving full screen (Chromium only; Safari always exits on Escape)
   if (fsOn()) navigator.keyboard?.lock?.(["Escape"]).catch(() => {}); else navigator.keyboard?.unlock?.();
