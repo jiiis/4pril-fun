@@ -114,7 +114,32 @@ initTouch();
 
 // Pick a legend before the round starts (or pass ?legend=april / ?legend=avril in the URL)
 const legendPick = document.getElementById("legendPick");
-initHomeEffects(legendPick);
+const homeEffects = initHomeEffects(legendPick);
+// At most one legend card is open: lit, its description showing and its effect playing across the screen. A mouse opens a
+// card by hovering it. A touch screen has no hover, so there the first tap opens a card and the second chooses it, and a
+// tap anywhere else closes it. That holds where cards are large enough to carry a description; smaller cards have nothing
+// to open, and the first tap chooses them.
+const legendCards = [...legendPick.querySelectorAll(".card[data-legend]")];
+const cardsDescribed = window.matchMedia("(min-width: 601px) and (min-height: 541px)");
+function openCard(card) {
+  for (const other of legendCards) other.classList.toggle("open", other === card);
+  if (card) homeEffects.play(card.dataset.legend); else homeEffects.stop();
+}
+let cardPointer = null;                                        // what last pressed a card: "mouse", "touch", "pen", or null for the keyboard
+for (const card of legendCards) {
+  card.addEventListener("pointerenter", (ev) => { if (ev.pointerType === "mouse") openCard(card); });
+  card.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse") openCard(null); });
+  card.addEventListener("pointerdown", (ev) => { cardPointer = ev.pointerType; });
+  card.addEventListener("keydown", () => { cardPointer = null; });
+  card.addEventListener("click", () => {
+    const touched = cardPointer !== null && cardPointer !== "mouse";
+    cardPointer = null;
+    if (touched && cardsDescribed.matches && !card.classList.contains("open")) { openCard(card); return; }   // first tap: open it
+    openCard(null);
+    chooseLegend(card.dataset.legend, true);
+  });
+}
+window.addEventListener("pointerdown", (ev) => { if (ev.pointerType !== "mouse" && !ev.target.closest?.("#legendPick .card[data-legend]")) openCard(null); });
 function setHomeVisible(visible) {
   endLeaving();
   legendPick.style.display = visible ? "flex" : "none";
@@ -236,7 +261,6 @@ window.addEventListener("keydown", (ev) => {
 window.addEventListener("keydown", (ev) => { if (ev.code === "KeyW" && !ev.metaKey && !ev.ctrlKey && legendPick.style.display !== "none") startSolo(true); });
 document.getElementById("next").disabled = true;          // until a legend is chosen
 document.getElementById("pause").disabled = true;
-for (const card of legendPick.querySelectorAll(".card")) card.addEventListener("click", () => chooseLegend(card.dataset.legend, true));
 
 // Which build spot is under the point? An empty pad is its foreshortened disc; a tower counts over its
 // whole body, from the pad up to the roof. Where towers overlap, the one in front (lower on screen) wins.

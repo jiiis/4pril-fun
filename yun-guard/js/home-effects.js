@@ -1,7 +1,7 @@
-// Home screen flourishes: hovering a legend's card plays that legend's own effect across the screen, behind the cards.
+// Home screen flourishes: opening a legend's card (hovering it, or tapping it once on a touch screen) plays that legend's own effect across the screen, behind the cards.
 // So far: snow, icicles and drifts for Hán, embers over a low flame for Candice, leaves on a breeze under vines and maple boughs for Willow, golden light, banners and rising motes for Adrien, a starry night with Saturn and frost arrows for Avril, and a campfire at dusk with Max, her sword and her shield for April. Each effect is a set of particles with its own spawn,
 // step and draw, and may paint a backdrop behind them.
-// These are for a mouse or trackpad only: no legend's effect ever plays on a touch device or from a touch.
+// The home screen decides which card is open (see openCard in main.js) and starts and stops the effect to match.
 import { isPerformanceOption } from "./power.js";
 
 const FADE = 0.45;                 // seconds for an effect to fade in or out
@@ -758,7 +758,6 @@ const camp = {
 const EFFECTS = { april: camp, meilin: snow, ember: embers, willow: leaves, adrien: radiance, avril: night };  // by legend
 
 export function initHomeEffects(home) {
-  if (!window.matchMedia("(hover: hover)").matches) return;                  // nothing to hover with: set nothing up
   const canvas = document.createElement("canvas"), c = canvas.getContext("2d");
   canvas.className = "home-effect"; canvas.setAttribute("aria-hidden", "true");
   home.prepend(canvas);
@@ -773,7 +772,7 @@ export function initHomeEffects(home) {
     if (canvas.width !== Math.round(w * res) || canvas.height !== Math.round(h * res)) { canvas.width = Math.round(w * res); canvas.height = Math.round(h * res); }
     c.setTransform(res, 0, 0, res, 0, 0);
     c.clearRect(0, 0, w, h);
-    if (strength <= 0 && !wanted) { running = false; particles = []; return; }   // faded out: stop until the next hover
+    if (strength <= 0 && !wanted) { running = false; particles = []; return; }   // faded out: stop until a card is next opened
     effect.backdrop?.(c, w, h, now / 1000, strength);
     for (let i = 0; i < particles.length; i++) {
       if (!effect.step(particles[i], dt, now / 1000, w, h)) particles[i] = effect.spawn(w, h, false);
@@ -794,9 +793,5 @@ export function initHomeEffects(home) {
   }
   const stop = () => { wanted = false; };
 
-  for (const card of home.querySelectorAll(".card[data-legend]")) {
-    card.addEventListener("pointerenter", (ev) => { if (ev.pointerType === "mouse") play(card.dataset.legend); });   // not a finger or a pen
-    card.addEventListener("pointerleave", stop);
-    card.addEventListener("click", stop);
-  }
+  return { play, stop };
 }
