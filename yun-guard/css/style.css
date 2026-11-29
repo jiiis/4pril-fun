@@ -17,8 +17,6 @@
   --overlay-action-gap: clamp(64px, 6vw, 88px);
 }
 html.ipad-home-screen-app { --safe-top: max(env(safe-area-inset-top, 0px), 30px); }   /* an iPad's home-screen app reports no status bar: allow for it anyway */
-/* An iPhone hides its status bar when turned sideways, yet its home-screen app still reports a height for it. */
-@media (orientation: landscape) { html.iphone-home-screen-app { --safe-top: 0px; } }
 
 #legendPick, .game-overlay {
   -webkit-backdrop-filter: blur(var(--overlay-blur));

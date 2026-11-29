@@ -405,13 +405,16 @@ export const pageH = () => document.body.clientHeight || window.innerHeight;
 // bar. Size the page by the screen instead. iPhones only: an iPad app can be a window smaller than the screen.
 function sizeHomeScreenApp() {
   if (!isIPhone || !isHomeScreenApp) return;
-  const upright = window.innerHeight > window.innerWidth;         // iOS reports the screen unrotated, so pick the side that is now the height
+  // iOS reports the screen unrotated, so pick the side that is now the height. The window's own shape can't say which:
+  // at launch it is briefly reported square.
+  const upright = screen.orientation ? screen.orientation.type.startsWith("portrait") : window.matchMedia("(orientation: portrait)").matches;
   const root = document.documentElement;
   root.style.setProperty("--screen-height", `${upright ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height)}px`);
   root.classList.add("iphone-home-screen-app");
 }
 sizeHomeScreenApp();
 for (const signal of ["resize", "orientationchange", "pageshow"]) window.addEventListener(signal, sizeHomeScreenApp);
+screen.orientation?.addEventListener?.("change", sizeHomeScreenApp);
 export const hasPageOverflow = () => pageW() > document.documentElement.clientWidth;
 export function fitToWindow() {
   cameraMove = null;
