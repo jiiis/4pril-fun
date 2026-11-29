@@ -650,7 +650,7 @@ canvas { display: block; }
   #legendPick .card:not(:hover, :focus-visible) .portrait .ico { width: calc(var(--portrait) * 0.625); height: calc(var(--portrait) * 0.625); }
   #legendPick .card:not(:hover, :focus-visible) small { flex-grow: 0; opacity: 0; margin-top: calc(0px - var(--rest-gap)); }   /* the gap before it closes up too */
 }
-@media (hover: hover) and (min-width: 601px) and (max-width: 1040px) and (min-height: 541px) { #legendPick .card { --portrait: 56px; --name: 15px; --rest-gap: 12px; } }
+@media (hover: hover) and (min-width: 601px) and (max-width: 1199px) and (min-height: 541px) { #legendPick .card { --portrait: 56px; --name: 15px; --rest-gap: 12px; } }
 @media (hover: hover) and (min-width: 1700px) and (min-height: 541px) { #legendPick .card { --portrait: 96px; --name: 22px; } }
 /* Leaving for the battlefield (see leaveHome). Beat one: all but the chosen card (or the "no legend" button) fades and
    sinks, while the chosen one glides to the middle, lit as when hovered. Beat two: the whole screen clears and the card swells away with it. */
@@ -714,8 +714,13 @@ body.entering #hud > * { animation: hudIn 0.38s ease 0.24s both; }
   #overlay .overlay-choice { gap: 12px; }
 }
 
-/* Phones: the legend picker shrinks to fit. Short screens (landscape) drop the descriptions and tighten everything. */
-@media (max-width: 1040px) {
+/* The six legend cards sit in one row wherever they fit, each width chosen so they do at the narrowest screen it covers:
+   210px from 1372px wide, 180px from 1200px, 150px from 1012px. Narrower than that they go three to a row, never leaving one
+   card alone on a row. Phones: the picker shrinks to fit; short screens (landscape) drop the descriptions and tighten everything. */
+@media (min-width: 1200px) and (max-width: 1371px) { #legendPick .card { width: 180px; } }
+@media (min-width: 601px) and (max-width: 1011px) and (min-height: 541px) { #legendPick .cards { max-width: calc(3 * 150px + 2 * 16px); } }
+@media (max-width: 873px) and (max-height: 540px) { #legendPick .cards { max-width: calc(3 * 132px + 2 * 10px); } }
+@media (max-width: 1199px) {
   :root { --home-heading-size: 26px; }
   #legendPick h1 { margin-bottom: 20px; }
   #legendPick .card { width: 150px; height: 270px; padding: 18px 12px 14px; gap: 6px; }
