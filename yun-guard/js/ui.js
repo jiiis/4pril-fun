@@ -400,6 +400,17 @@ const hudH = () => 0;                                           // the HUD float
 // phones report late and inconsistently while their toolbars slide
 export const pageW = () => document.body.clientWidth || window.innerWidth;
 export const pageH = () => document.body.clientHeight || window.innerHeight;
+// An app on an iPhone's home screen always fills the screen, yet often launches reporting a height short by the status
+// bar. Size the page by the screen instead. iPhones only: an iPad app can be a window smaller than the screen.
+function sizeHomeScreenApp() {
+  if (!navigator.standalone || !/iPhone/.test(navigator.userAgent)) return;   // only iOS sets standalone, and only for a home-screen app
+  const upright = window.innerHeight > window.innerWidth;         // iOS reports the screen unrotated, so pick the side that is now the height
+  const root = document.documentElement;
+  root.style.setProperty("--screen-height", `${upright ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height)}px`);
+  root.classList.add("home-screen-app");
+}
+sizeHomeScreenApp();
+for (const signal of ["resize", "orientationchange", "pageshow"]) window.addEventListener(signal, sizeHomeScreenApp);
 export const hasPageOverflow = () => pageW() > document.documentElement.clientWidth;
 export function fitToWindow() {
   cameraMove = null;

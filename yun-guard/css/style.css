@@ -59,13 +59,12 @@ html, body {
   color: var(--text);
 }
 body { position: fixed; inset: 0; }
-/* Installed to the home screen, the page covers the whole screen, so it is sized by the full viewport height rather than
-   the dynamic one: an iPhone sometimes launches the app reporting a dynamic height that is short by the status bar, which
-   left a dark strip at the bottom until the phone was turned. The body frames its fixed layers so they fill it too. */
-@media (display-mode: standalone) {
-  html, body { height: 100vh; }
-  body { bottom: auto; contain: layout; }
-}
+/* Installed to an iPhone's home screen, the page covers the whole screen, but about half the time the app launches with
+   every viewport height (100%, dvh, vh) short by the status bar, leaving a dark strip at the bottom until the phone is
+   turned. On iPhones the page is sized by the screen itself (see sizeHomeScreenApp in ui.js). The body frames its fixed layers
+   so they fill it too. */
+html.home-screen-app, html.home-screen-app body { height: var(--screen-height); }
+html.home-screen-app body { bottom: auto; contain: layout; }
 /* A game, not a document: dragging or long-pressing never selects text (typing in the level box still works) */
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea { -webkit-user-select: text; user-select: text; }   /* pinned to the viewport so iOS can't scroll a blank strip into view */
