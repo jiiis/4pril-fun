@@ -1,10 +1,18 @@
 import { isIPhone, isIPad, isHomeScreenApp } from "./device.js";
-import { fixedViewportHeight } from "./ui.js";
 import { t } from "./i18n.js";
 
 // TEMPORARY, to diagnose how iPhones and iPads lay the page out: prints what the browser reports in a box near the top of
 // the screen, and where each touch is registered. It appears when the Diagnostics switch at the foot of Settings is
 // turned on. Remove this file, its import in main.js and the "Diagnostics" entry in locales/zh-CN.js once the causes are known.
+// The height iOS lays fixed layers out in: on a short launch this, not the window's reported height, is what falls short.
+function fixedViewportHeight() {
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:fixed;top:0;bottom:0;left:0;width:0;visibility:hidden;pointer-events:none";
+  document.documentElement.append(probe);
+  const height = Math.round(probe.getBoundingClientRect().height);
+  probe.remove();
+  return height;
+}
 const launchSize = `${window.innerWidth}x${window.innerHeight}`;
 const px = (value) => Math.round(parseFloat(value));
 function showViewportReadout() {

@@ -16,7 +16,6 @@ import { isOverlayVisible, setOverlayVisible } from "./overlays.js";
 import { depthScale } from "./render/scenery.js";
 import { isWeatherEnabled, setWeatherEnabled } from "./weather.js";
 import { isPerformanceOption, setPerformanceOption } from "./power.js";
-import { isIPhone, isIPad, isHomeScreenApp } from "./device.js";
 
 const $ = (id) => document.getElementById(id);
 const MENU_STYLE_KEY = "yunguard.menuStyle";
@@ -401,36 +400,6 @@ const hudH = () => 0;                                           // the HUD float
 // phones report late and inconsistently while their toolbars slide
 export const pageW = () => document.body.clientWidth || window.innerWidth;
 export const pageH = () => document.body.clientHeight || window.innerHeight;
-// An app on an iPhone's or iPad's home screen often launches laid out a status bar short of the screen it fills,
-// leaving a dark strip along the bottom until the device is turned. Starting the page again, now that the app has
-// settled, gives iOS another go at measuring it. Once per launch at most, so a launch that stays short can't loop.
-// (Stretching the page over the strip was tried instead; touches then seemed to register a status bar above where they landed.)
-const STATUS_BAR_MAX = 72;
-const RELAUNCHED = "yunguard.relaunched";
-function screenSides() {
-  // iOS reports the screen unrotated, so pick the sides by how it is held. The window's own shape can't say which:
-  // at launch it is briefly reported square.
-  const upright = screen.orientation ? screen.orientation.type.startsWith("portrait") : window.matchMedia("(orientation: portrait)").matches;
-  const long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height);
-  return { height: upright ? long : short, width: upright ? short : long };
-}
-// The height iOS lays fixed layers out in: on a short launch this, not the window's reported height, is what falls short.
-export function fixedViewportHeight() {
-  const probe = document.createElement("div");
-  probe.style.cssText = "position:fixed;top:0;bottom:0;left:0;width:0;visibility:hidden;pointer-events:none";
-  document.documentElement.append(probe);
-  const height = Math.round(probe.getBoundingClientRect().height);
-  probe.remove();
-  return height;
-}
-function restartShortLaunch() {
-  if (!isHomeScreenApp || !(isIPhone || isIPad) || sessionStorage.getItem(RELAUNCHED)) return;
-  const { height, width } = screenSides(), missing = height - Math.min(window.innerHeight, fixedViewportHeight());
-  if (window.innerWidth !== width || missing < 20 || missing > STATUS_BAR_MAX) return;
-  sessionStorage.setItem(RELAUNCHED, "1");
-  location.reload();
-}
-window.addEventListener("load", () => setTimeout(restartShortLaunch, 300));
 export const hasPageOverflow = () => pageW() > document.documentElement.clientWidth;
 export function fitToWindow() {
   cameraMove = null;
