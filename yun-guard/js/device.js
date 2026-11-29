@@ -5,6 +5,5 @@
 const agent = navigator.userAgent;
 const appleTouch = /iPhone|iPad/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1);
 const PHONE_SCREEN = 600;                                       // the widest iPhone is 440 across its short side; the narrowest iPad is 744
-export const isIPhone = /iPhone/.test(agent) || (appleTouch && !/iPad/.test(agent) && Math.min(screen.width, screen.height) < PHONE_SCREEN);
+const isIPhone = /iPhone/.test(agent) || (appleTouch && !/iPad/.test(agent) && Math.min(screen.width, screen.height) < PHONE_SCREEN);
 export const isIPad = appleTouch && !isIPhone;
-export const isHomeScreenApp = !!navigator.standalone;         // launched from the home screen, not opened in a browser tab: only iOS and iPadOS set this

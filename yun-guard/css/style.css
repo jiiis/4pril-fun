@@ -1,5 +1,5 @@
 :root {
-  --safe-top: env(safe-area-inset-top, 0px);   /* the device's status bar, where the page runs underneath it (home-screen apps): the map does, the controls sit below */
+  --safe-top: env(safe-area-inset-top, 0px);   /* whatever the device lays over the top of the page (a status bar in full screen on an iPad, a camera notch): the map runs under it, the controls sit below */
   --ui-min-width: 360px;
   --home-heading-size: 32px;
   --control-glass-bg: rgba(22, 25, 33, 0.5);
