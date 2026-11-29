@@ -1,4 +1,5 @@
 :root {
+  --safe-top: env(safe-area-inset-top, 0px);   /* the device's status bar, where the page runs underneath it (home-screen apps): the map does, the controls sit below */
   --ui-min-width: 360px;
   --home-heading-size: 32px;
   --control-glass-bg: rgba(22, 25, 33, 0.5);
@@ -86,8 +87,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }   /* pinned to
    buttons on the right. No bar, just readable text with a shadow. */
 #hud { --control-size: 46px; --primary-control-size: 62px; position: fixed; inset: 0; z-index: 4; pointer-events: none; font-size: 18px; }
 #hud > * { position: absolute; pointer-events: auto; display: flex; align-items: center; }
-.hud-left { top: 6px; left: 18px; gap: 18px; min-height: 36px; }        /* stats, top-left */
-.hud-topright { top: 6px; right: 18px; gap: calc(1em / 3); min-height: 36px; }              /* language and settings on home, map number in-game */
+.hud-left { top: calc(6px + var(--safe-top)); left: 18px; gap: 18px; min-height: 36px; }        /* stats, top-left */
+.hud-topright { top: calc(6px + var(--safe-top)); right: 18px; gap: calc(1em / 3); min-height: 36px; }              /* language and settings on home, map number in-game */
 .hud-left .stat, .hud-topright .stat { height: 24px; }
 body.home .hud-topright .seed, body:not(.home) .languagePicker { display: none; }
 body:not(.home) #settings-toggle { display: none; }
@@ -489,7 +490,7 @@ canvas { display: block; }
   background: radial-gradient(ellipse at 50% 40%, rgba(20, 24, 34, 0.55), rgba(8, 10, 14, 0.88) 75%);
   text-align: center;
   z-index: 3;
-  padding: 20px 16px;
+  padding: calc(20px + var(--safe-top)) 16px 20px;
   box-sizing: border-box;
   overflow: auto;
   justify-content: safe center;                                 /* centred when it fits, scrollable from the top when it doesn't */
@@ -516,7 +517,7 @@ canvas { display: block; }
 #legendPick .cards { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; max-width: 100%; }
 #legendPick > * { flex-shrink: 0; }                            /* overflow scrolls instead of compressing the picker sections */
 #legendPick { touch-action: pan-x pan-y; }
-#settings { --overlay-shade: 1; -webkit-backdrop-filter: none; backdrop-filter: none; width: 100%; min-width: var(--ui-min-width); height: 100%; max-width: none; max-height: none; margin: 0; padding: 48px 18px; border: 0; justify-content: flex-start; overflow-y: auto; touch-action: pan-y; }
+#settings { --overlay-shade: 1; -webkit-backdrop-filter: none; backdrop-filter: none; width: 100%; min-width: var(--ui-min-width); height: 100%; max-width: none; max-height: none; margin: 0; padding: calc(48px + var(--safe-top)) 18px 48px; border: 0; justify-content: flex-start; overflow-y: auto; touch-action: pan-y; }
 #settings::backdrop { background: transparent; }
 #settings .settings-content { width: 100%; max-width: 480px; flex-shrink: 0; margin-block: auto; text-align: center; }
 #settings h1 { margin: 0 0 36px; }
@@ -533,7 +534,7 @@ canvas { display: block; }
 .settingsIcon .ico { width: 18px; height: 18px; }
 #settings-toggle { font-size: inherit; }
 #settings-toggle .ico { width: 1em; height: 1em; }
-#settings-close { position: absolute; top: 6px; right: 18px; }
+#settings-close { position: absolute; top: calc(6px + var(--safe-top)); right: 18px; }
 .menuStylePicker { display: flex; justify-content: center; color: #b2b9bb; }
 .menuStyleOptions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .menuStyleOptions button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 6px 12px; border-radius: 0; border-bottom: 2px solid transparent; background: transparent; color: #aab5ba; font-size: 14px; font-weight: 400; text-transform: none; letter-spacing: 0; white-space: nowrap; }
@@ -724,7 +725,7 @@ body.entering #hud > * { animation: hudIn 0.38s ease 0.24s both; }
 }
 @media (max-height: 540px) {
   :root { --home-heading-size: 20px; }
-  #legendPick { justify-content: safe center; padding-top: 14px; }
+  #legendPick { justify-content: safe center; padding-top: calc(14px + var(--safe-top)); }
   #legendPick h1 { margin-bottom: 12px; }
   #legendPick .cards { gap: 10px; }
   #legendPick .card { width: 132px; height: 114px; padding: 12px 10px 10px; gap: 4px; }
@@ -738,7 +739,7 @@ body.entering #hud > * { animation: hudIn 0.38s ease 0.24s both; }
 }
 @media (max-width: 600px) {                                   /* phones held upright: two columns, no descriptions, clear of the HUD */
   :root { --home-heading-size: 19px; }
-  #legendPick { padding-top: 112px; padding-bottom: 104px; }   /* clear of the HUD stats and the rotate hint above, the buttons below */
+  #legendPick { padding-top: calc(112px + var(--safe-top)); padding-bottom: 104px; }   /* clear of the HUD stats and the rotate hint above, the buttons below */
   #legendPick h1 { margin-bottom: 12px; letter-spacing: 1px; }
   #legendPick .cards { gap: 9px; }
   #legendPick .card { width: 142px; height: 120px; padding: 11px 10px 10px; gap: 5px; }
@@ -761,7 +762,7 @@ body.entering #hud > * { animation: hudIn 0.38s ease 0.24s both; }
   body.home .hud-topright { right: 6px; }   /* account for the settings button's padding around its smaller icon */
 }
 #rotate {                                                      /* portrait phones: a soft nudge at the top */
-  position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
+  position: fixed; top: calc(60px + var(--safe-top)); left: 50%; transform: translateX(-50%);
   display: none; align-items: center; gap: 8px;
   padding: 8px 14px; border-radius: 999px;
   background: rgba(22, 25, 33, 0.75); color: var(--text); font-size: 13px; font-weight: 600;
