@@ -561,7 +561,7 @@ canvas { display: block; }
   --tint: var(--accent);
   position: relative;
   width: 210px;
-  height: 330px;
+  height: 312px;                 /* each size of card is just tall enough for its longest description, with a little room to spare */
   padding: 30px 18px 22px;
   display: flex;
   flex-direction: column;
@@ -717,13 +717,13 @@ body.entering #hud > * { animation: hudIn 0.38s ease 0.24s both; }
 /* The six legend cards sit in one row wherever they fit, each width chosen so they do at the narrowest screen it covers:
    210px from 1372px wide, 180px from 1200px, 150px from 1012px. Narrower than that they go three to a row, never leaving one
    card alone on a row. Phones: the picker shrinks to fit; short screens (landscape) drop the descriptions and tighten everything. */
-@media (min-width: 1200px) and (max-width: 1371px) { #legendPick .card { width: 180px; } }
+@media (min-width: 1200px) and (max-width: 1371px) { #legendPick .card { width: 180px; height: 330px; } }   /* narrower, so its descriptions run a line longer */
 @media (min-width: 601px) and (max-width: 1011px) and (min-height: 541px) { #legendPick .cards { max-width: calc(3 * 150px + 2 * 16px); } }
 @media (max-width: 873px) and (max-height: 540px) { #legendPick .cards { max-width: calc(3 * 132px + 2 * 10px); } }
 @media (max-width: 1199px) {
   :root { --home-heading-size: 26px; }
   #legendPick h1 { margin-bottom: 20px; }
-  #legendPick .card { width: 150px; height: 270px; padding: 18px 12px 14px; gap: 6px; }
+  #legendPick .card { width: 150px; height: 246px; padding: 18px 12px 14px; gap: 6px; }
   #legendPick .card .portrait { width: 56px; height: 56px; }
   #legendPick .card .portrait .ico { width: 28px; height: 28px; }
   #legendPick .card strong { font-size: 15px; }
