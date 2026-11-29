@@ -22,6 +22,7 @@ import { isOverlayVisible, setOverlayVisible } from "./overlays.js";
 import { isPerformanceOption } from "./power.js";
 import { initHomeEffects } from "./home-effects.js";
 import { isIPad } from "./device.js";
+import "./viewport-readout.js";   // temporary
 
 // Which level? ?level=N in the URL, else the last one played on this device. Each level has its own map
 // (add ?seed=1234 to force a particular map instead).

@@ -428,9 +428,18 @@ screen.orientation?.addEventListener?.("change", sizeHomeScreenApp);
 // (a tap on "Go without a legend" chose the card above it). Starting the page again, now that the app has settled,
 // gives iOS another go at measuring it. Once per launch at most, so a launch that stays short can't loop.
 const RELAUNCHED = "yunguard.relaunched";
+// The height iOS lays fixed layers out in: on a short launch this, not the window's reported height, is what falls short.
+export function fixedViewportHeight() {
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:fixed;top:0;bottom:0;left:0;width:0;visibility:hidden;pointer-events:none";
+  document.documentElement.append(probe);
+  const height = Math.round(probe.getBoundingClientRect().height);
+  probe.remove();
+  return height;
+}
 function restartShortLaunch() {
   if (!isHomeScreenApp || !(isIPhone || isIPad) || sessionStorage.getItem(RELAUNCHED)) return;
-  const { height, width } = screenSides(), missing = height - window.innerHeight;
+  const { height, width } = screenSides(), missing = height - Math.min(window.innerHeight, fixedViewportHeight());
   if (window.innerWidth !== width || missing < 20 || missing > STATUS_BAR_MAX) return;
   sessionStorage.setItem(RELAUNCHED, "1");
   location.reload();
