@@ -90,6 +90,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }   /* pinned to
 #hud > * { position: absolute; pointer-events: auto; display: flex; align-items: center; }
 .hud-left { top: calc(6px + var(--safe-top)); left: 18px; gap: 18px; min-height: 36px; }        /* stats, top-left */
 .hud-topright { top: calc(6px + var(--safe-top)); right: 18px; gap: calc(1em / 3); min-height: 36px; }              /* language and settings on home, map number in-game */
+html.ipad-fullscreen .hud-left { left: 84px; }   /* clear of the close button iPadOS puts in the top-left corner in full screen */
 .hud-left .stat, .hud-topright .stat { height: 24px; }
 body.home .hud-topright .seed, body:not(.home) .languagePicker { display: none; }
 body:not(.home) #settings-toggle { display: none; }

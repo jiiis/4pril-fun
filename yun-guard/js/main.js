@@ -378,6 +378,7 @@ if (touchDevice && canFullscreen) {
 }
 fsBtn.addEventListener("click", toggleFullscreen);
 for (const change of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(change, () => {
+  document.documentElement.classList.toggle("ipad-fullscreen", iPad && fsOn());   // iPadOS lays its own close button over the top-left corner: the stats step aside
   fsBtn.innerHTML = icon(fsOn() ? "shrink" : "expand"); fsBtn.title = shortcutLabel(fsOn() ? "Exit full screen" : "Full screen", "F");
   // Keep Escape for closing menus instead of leaving full screen (Chromium only; Safari always exits on Escape)
   if (fsOn()) navigator.keyboard?.lock?.(["Escape"]).catch(() => {}); else navigator.keyboard?.unlock?.();
