@@ -16,7 +16,7 @@ import { isOverlayVisible, setOverlayVisible } from "./overlays.js";
 import { depthScale } from "./render/scenery.js";
 import { isWeatherEnabled, setWeatherEnabled } from "./weather.js";
 import { isPerformanceOption, setPerformanceOption } from "./power.js";
-import { isIPhone, isHomeScreenApp } from "./device.js";
+import { isIPhone, isIPad, isHomeScreenApp } from "./device.js";
 
 const $ = (id) => document.getElementById(id);
 const MENU_STYLE_KEY = "yunguard.menuStyle";
@@ -401,16 +401,21 @@ const hudH = () => 0;                                           // the HUD float
 // phones report late and inconsistently while their toolbars slide
 export const pageW = () => document.body.clientWidth || window.innerWidth;
 export const pageH = () => document.body.clientHeight || window.innerHeight;
-// An app on an iPhone's home screen always fills the screen, yet often launches reporting a height short by the status
-// bar. Size the page by the screen instead. iPhones only: an iPad app can be a window smaller than the screen.
+// An app on an iPhone's or iPad's home screen often launches reporting a height short by the status bar, though it
+// fills the screen. Size the page by the screen instead. An iPhone app always fills it; an iPad app can be a smaller
+// window, so there this applies only while the window is as wide as the screen and at most a status bar short of its height.
+const STATUS_BAR_MAX = 60;
 function sizeHomeScreenApp() {
-  if (!isIPhone || !isHomeScreenApp) return;
-  // iOS reports the screen unrotated, so pick the side that is now the height. The window's own shape can't say which:
+  if (!isHomeScreenApp || !(isIPhone || isIPad)) return;
+  // iOS reports the screen unrotated, so pick the sides by how it is held. The window's own shape can't say which:
   // at launch it is briefly reported square.
   const upright = screen.orientation ? screen.orientation.type.startsWith("portrait") : window.matchMedia("(orientation: portrait)").matches;
+  const long = Math.max(screen.width, screen.height), short = Math.min(screen.width, screen.height);
+  const height = upright ? long : short, width = upright ? short : long, missing = height - window.innerHeight;
+  const fills = isIPhone || (window.innerWidth === width && missing >= 0 && missing <= STATUS_BAR_MAX);
   const root = document.documentElement;
-  root.style.setProperty("--screen-height", `${upright ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height)}px`);
-  root.classList.add("iphone-home-screen-app");
+  root.classList.toggle("sized-by-screen", fills);
+  if (fills) root.style.setProperty("--screen-height", `${height}px`);
 }
 sizeHomeScreenApp();
 for (const signal of ["resize", "orientationchange", "pageshow"]) window.addEventListener(signal, sizeHomeScreenApp);
