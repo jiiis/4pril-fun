@@ -184,6 +184,7 @@ export const ADRIEN = {
 };
 
 export const LEGEND_KINDS = { april: APRIL, avril: AVRIL, ember: EMBER, willow: WILLOW, meilin: MEILIN, adrien: ADRIEN };
+export const LEGEND_TINT = { april: "#7986cb", avril: "#f06292", adrien: "#ffd54f", ember: "#ff7043", willow: "#8bc34a", meilin: "#80deea" };   // each legend's colour on their badge and respawn marker
 
 // Leon, Adrien's lion. Proud and fierce: slower than the dog but hits harder and takes more.
 export const LION = {

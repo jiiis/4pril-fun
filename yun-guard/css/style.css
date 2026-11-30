@@ -830,6 +830,26 @@ body.entering #hud > * { animation: hudIn 0.38s ease 0.24s both; }
 #legendBadge.on:hover, #legendBadge.on[aria-pressed="true"] { background: color-mix(in srgb, var(--tint) 32%, rgba(22, 25, 33, 0.7)); }
 #legendBadge.on:active { transform: translateY(1px); }
 #legendBadge .ico { width: 24px; height: 24px; display: block; }
+/* While the legend is down: counting the seconds as a ring fills round the edge. */
+#legendBadge.down { position: relative; }
+#legendBadge.down .ico { display: none; }
+#legendBadge.down::after { content: attr(data-count); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#legendBadge.down::before { content: ""; position: absolute; inset: -1.5px; border-radius: 50%;
+  background: conic-gradient(var(--tint) calc(var(--returned, 0) * 1turn), transparent 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px)); }
+/* Going down, the badge is knocked back and the count pops in; coming back, it swells with a glow and the icon pops in. */
+@media (prefers-reduced-motion: no-preference) {
+  #legendBadge.fell { animation: legend-fell 0.45s ease-out; }
+  #legendBadge.fell::after, #legendBadge.returned .ico { animation: legend-pop-in 0.45s ease-out; }
+  #legendBadge.returned { animation: legend-returned 0.45s ease-out; }
+}
+@keyframes legend-fell { 30% { transform: scale(0.8); } 65% { transform: scale(1.06); } }
+@keyframes legend-pop-in { from { opacity: 0; transform: scale(0.4); } }
+@keyframes legend-returned {
+  0% { box-shadow: var(--button-shadow), 0 0 0 0 color-mix(in srgb, var(--tint) 70%, transparent); }
+  40% { transform: scale(1.18); }
+  100% { box-shadow: var(--button-shadow), 0 0 0 12px transparent; }
+}
 
 @media (width < 440px) {
   body:not(.home) #hud .hud-logo { display: none; }

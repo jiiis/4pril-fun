@@ -1,9 +1,8 @@
-import { ctx, rect, circle, ellipse, reachOval, poly, line, shadow, bodyShadow, airShadow } from "./gfx.js";
+import { ctx, withCtx, createCanvas, rect, circle, ellipse, reachOval, poly, line, shadow, bodyShadow, airShadow } from "./gfx.js";
 import { state } from "../state.js";
-import { SPOT_SQUASH, REACH_WIDE } from "../config.js";
-import { xpToNext } from "../legend.js";
-import { addLight } from "./lights.js";
-import { t } from "../i18n.js";
+import { SPOT_SQUASH, REACH_WIDE, LEGEND_TINT } from "../config.js";
+import { xpToNext, RETURN_TIME } from "../legend.js";
+import { addLight, lights } from "./lights.js";
 
 const ACCENT = { april: "#9fa8da", avril: "#f48fb1", ember: "#ffab91", willow: "#aed581", meilin: "#b2ebf2", adrien: "#ffe082" };
 const RING = { april: "rgba(159,168,218,0.28)", avril: "rgba(244,143,177,0.25)", ember: "rgba(255,171,145,0.25)", willow: "rgba(174,213,129,0.25)", meilin: "rgba(178,235,242,0.28)", adrien: "rgba(255,224,130,0.28)" };
@@ -18,14 +17,48 @@ function scaleLegendAt(x, y) {
   ctx.translate(-x, -y);
 }
 
+const RETURN_RX = 18, RETURN_DROP = 10;   // the return marker: half its width, and how far below the legend's position their feet stand in it
+
+// Light rising from the return marker's edge. The far half is drawn behind the legend and the near half in front.
+function returnGlow(h, tall, strength, near) {
+  const x = h.spawn.x, y = h.spawn.y + RETURN_DROP, rx = RETURN_RX, ry = rx * SPOT_SQUASH, tint = LEGEND_TINT[h.kind], from = near ? 0 : Math.PI;
+  const glow = ctx.createLinearGradient(0, y + ry, 0, y - ry - tall);
+  glow.addColorStop(0, tint); glow.addColorStop(1, tint + "00");
+  ctx.globalAlpha = strength; ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, from, from + Math.PI);
+  ctx.ellipse(x, y - tall, rx, ry, 0, from + Math.PI, from, true);
+  ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
+// A legend's art sets its own transparency as it draws, so to fade the whole figure it is drawn into a scratch
+// canvas and copied back faded. Lights it registers meanwhile are moved to where it really stands.
+const scratch = createCanvas(), sctx = scratch.getContext("2d");
+function drawFaded(alpha, drawFn) {
+  const m = ctx.getTransform(), half = Math.ceil(70 * Math.hypot(m.a, m.b)), full = half * 2, lit = lights.length;
+  if (scratch.width !== full || scratch.height !== full) { scratch.width = full; scratch.height = full; }
+  else { sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.clearRect(0, 0, full, full); }
+  sctx.setTransform(m.a, m.b, m.c, m.d, half, half);
+  withCtx(sctx, drawFn);
+  for (let i = lit; i < lights.length; i++) { lights[i].x += m.e - half; lights[i].y += m.f - half; }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = alpha;
+  ctx.drawImage(scratch, Math.round(m.e) - half, Math.round(m.f) - half);
+  ctx.restore();
+}
+
 // Draws whichever legend is in play. Shared: selection ring, movement animation, bars and badges.
 export function drawLegend(h) {
-  if (h.hp <= 0) {
-    ctx.globalAlpha = 0.6;
-    circle(ctx, h.spawn.x, h.spawn.y, 12, null, "#90caf9", 2);
-    ctx.fillStyle = "#e3f2fd"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(t("{seconds}s", { seconds: Math.ceil(h.respawn) }), h.spawn.x, h.spawn.y);
+  if (h.hp <= 0) {                                                            // where they will return: the HUD badge's countdown, lying on the ground
+    const x = h.spawn.x, y = h.spawn.y + RETURN_DROP, tint = LEGEND_TINT[h.kind], rx = RETURN_RX, ry = rx * SPOT_SQUASH;
+    ellipse(ctx, x, y, rx, ry, "rgba(22,25,33,0.7)");
+    ctx.globalAlpha = 0.18; ellipse(ctx, x, y, rx, ry, tint);
+    ctx.globalAlpha = 0.55; ellipse(ctx, x, y, rx, ry, null, tint, 1.5);
     ctx.globalAlpha = 1;
+    ctx.strokeStyle = tint; ctx.lineWidth = 2.5;                              // the clock: the edge fills clockwise from the top as the wait runs out
+    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, -Math.PI / 2, -Math.PI / 2 + (1 - h.respawn / h.def.respawn) * Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = tint; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(Math.ceil(h.respawn), x, y);
     return;
   }
 
@@ -65,6 +98,9 @@ export function drawLegend(h) {
     for (const p of h.charge.trail) { ctx.globalAlpha = (1 - p.t / 0.25) * 0.35; circle(ctx, p.x, p.y - 8, 9 * (1 - p.t / 0.25) + 2, "#ffe082"); }
     ctx.globalAlpha = 1;
   }
+  const arriving = h.arrive > 0 ? h.arrive / RETURN_TIME : 0;                 // 1 the moment they return, falling to 0
+  const glowTall = 64 * Math.min(1, (1 - arriving) / 0.35), glowStrength = Math.min(1, arriving * 1.6) * 0.6;   // the light shoots up, then fades
+  if (arriving) returnGlow(h, glowTall, glowStrength, false);
   scaleLegendAt(h.x, h.y + 12);
   const run = Math.min(1, h.speedNow / h.def.speed);
   const anim = {
@@ -87,10 +123,12 @@ export function drawLegend(h) {
   ctx.translate(h.x + h.face * anim.lunge, h.y - anim.bob);
   ctx.scale(Math.sign(h.face || 1) * Math.max(0.2, Math.abs(h.face)), 1);
   ctx.rotate(anim.lean);
-  ({ april: drawApril, avril: drawAvril, ember: drawEmber, willow: drawWillow, meilin: drawMeiLin, adrien: drawAdrien }[h.kind] || drawApril)(h, anim);
+  const body = () => ({ april: drawApril, avril: drawAvril, ember: drawEmber, willow: drawWillow, meilin: drawMeiLin, adrien: drawAdrien }[h.kind] || drawApril)(h, anim);
+  if (arriving) drawFaded(1 - arriving, body); else body();                   // a returning legend turns from translucent to solid
   ctx.restore();
   ctx.restore();
 
+  if (arriving) returnGlow(h, glowTall, glowStrength, true);
   if (h.levelFlash > 0) {
     ctx.globalAlpha = h.levelFlash / 1.2 * 0.6;
     circle(ctx, h.x, h.y - 5, 22 + (1.2 - h.levelFlash) * 20, null, "#80deea", 3);

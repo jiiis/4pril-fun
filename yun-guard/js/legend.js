@@ -27,7 +27,7 @@ function makeLegend(def, kind, spawn, dir) {
     rootCd: 1.5, cast: 0,               // Willow's vines
     chargeCd: 2, charge: null,          // Adrien's lance charge
     hunt: null,                         // an animal they have been told to chase
-    level, xp, xpPending: 0, levelFlash: 0,
+    level, xp, xpPending: 0, levelFlash: 0, arrive: 0,
   };
 }
 
@@ -65,6 +65,7 @@ export function selectLegend(h) {
 }
 export function deselectLegends() { for (const o of state.legends) o.selected = false; }
 // Which legend is under the mouse?
+export const RETURN_TIME = 0.9;   // seconds a returning legend takes to appear
 export const legendAt = (p) => state.legends.find((h) => h.hp > 0 && dist(p, { x: h.x, y: h.y - 8 }) <= 20) || null;
 
 // Player clicked somewhere while a legend is selected
@@ -90,6 +91,7 @@ export const frostSlow = (h) => Math.min(0.8, h.def.frost.slow + h.def.frost.slo
 
 function gainXp(h, dt) {
   if (h.levelFlash > 0) h.levelFlash -= dt;
+  if (h.arrive > 0) h.arrive -= dt;
   if (!h.xpPending) return;
   h.xp += h.xpPending;
   h.xpPending = 0;
@@ -130,7 +132,7 @@ function updateOne(h, dt) {
   // Fallen: wait, then return at the castle
   if (h.hp <= 0) {
     h.respawn -= dt;
-    if (h.respawn <= 0) { h.hp = h.maxHp; h.x = h.spawn.x; h.y = h.spawn.y; h.vx = h.vy = 0; h.moveTo = null; h.target = null; }
+    if (h.respawn <= 0) { h.hp = h.maxHp; h.x = h.spawn.x; h.y = h.spawn.y; h.vx = h.vy = 0; h.moveTo = null; h.target = null; h.arrive = RETURN_TIME; }
     return;
   }
 

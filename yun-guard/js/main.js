@@ -1,6 +1,6 @@
 import { canvas } from "./render/gfx.js";
 import { state } from "./state.js";
-import { W, H, SPOT_RADIUS, SPOT_SQUASH, ENEMY_SCALE, TOWERS, LEGEND_KINDS } from "./config.js";
+import { W, H, SPOT_RADIUS, SPOT_SQUASH, ENEMY_SCALE, TOWERS, LEGEND_KINDS, LEGEND_TINT } from "./config.js";
 import { dist } from "./util.js";
 import { map } from "./map.js";
 import { requestMap } from "./map-loader.js";
@@ -188,18 +188,36 @@ function leaveHome(card) {
   window.addEventListener("pointerdown", skipLeaving, true); window.addEventListener("keydown", skipLeaving, true);
 }
 const LEGEND_ICON = { april: "sword", avril: "bow", adrien: "shieldCheck", ember: "flame", willow: "leaf", meilin: "snowflake" };
-const LEGEND_TINT = { april: "#7986cb", avril: "#f06292", adrien: "#ffd54f", ember: "#ff7043", willow: "#8bc34a", meilin: "#80deea" };
 const legendBadge = document.getElementById("legendBadge");
 let lastLegendPress = -Infinity;
 let legendBadgeSelected = false;
+let legendBadgeCount = 0;   // the seconds the badge counts down while the legend is down; 0 while they are up
 function showLegendBadge(kind) {
   lastLegendPress = -Infinity;
+  legendBadgeCount = 0; legendBadge.classList.remove("down", "fell", "returned");
   if (!kind || !LEGEND_ICON[kind]) { legendBadge.classList.remove("on"); return; }
   legendBadge.innerHTML = icon(LEGEND_ICON[kind]); legendBadge.style.setProperty("--tint", LEGEND_TINT[kind]);
   legendBadge.title = t("{name}: click to select; double-click or double-tap to center", { name: LEGEND_KINDS[kind].name });
   legendBadge.setAttribute("aria-label", legendBadge.title);
   legendBadge.classList.add("on");
 }
+// Each frame: show whether the legend is selected and, while they are down, how long until they return
+function syncLegendBadge() {
+  const h = state.legend, selected = !!(h?.selected && h.hp > 0);
+  if (selected !== legendBadgeSelected) {
+    legendBadgeSelected = selected;
+    legendBadge.setAttribute("aria-pressed", String(selected));
+  }
+  const count = h && h.hp <= 0 ? Math.ceil(h.respawn) : 0;
+  if (count) legendBadge.style.setProperty("--returned", 1 - h.respawn / h.def.respawn);   // how far round the ring has filled
+  if (count === legendBadgeCount) return;
+  legendBadge.classList.toggle("down", count > 0);
+  legendBadge.classList.toggle("fell", count > 0 && !legendBadgeCount);                     // the moment they go down
+  legendBadge.classList.toggle("returned", !count);                                         // the moment they come back
+  legendBadge.dataset.count = count || "";
+  legendBadgeCount = count;
+}
+legendBadge.addEventListener("animationend", (ev) => { if (ev.target === legendBadge && !ev.pseudoElement) legendBadge.classList.remove("fell", "returned"); });
 // Keep single-click selection immediate. Timing also recognizes touch clicks without native dblclick events.
 legendBadge.addEventListener("click", () => {
   const h = state.legend;
@@ -287,6 +305,8 @@ canvas.addEventListener("click", (ev) => {
   const r = canvas.getBoundingClientRect();
   const p = { x: (ev.clientX - r.left) * (W / r.width), y: (ev.clientY - r.top) * (H / r.height) };
   const clicked = legendAt(p), active = selectedLegend();
+  // TEMPORARY: clicking the legend knocks them down, to try the badge countdown
+  if (clicked) { clicked.hp = 0; clicked.respawn = clicked.def.respawn; clicked.target = null; clicked.selected = false; return; }
   if (state.rallyFor) {                                   // placing a barracks rally flag
     if (state.towers.includes(state.rallyFor)) setRally(state.rallyFor, p);
     state.rallyFor = null;
@@ -334,15 +354,14 @@ window.addEventListener("keydown", (ev) => { if (ev.code === "KeyM" && !ev.metaK
 // Keyboard: 1 selects the legend (press again to deselect, or twice quickly to center on them), Escape deselects everything
 window.addEventListener("keydown", (ev) => {
   const legend = state.legends[0];
-  if (ev.key === "1" && !ev.repeat && legend && legend.hp > 0) {
-    const now = performance.now();
-    if (now - lastLegendPress <= 350) {                 // pressed twice quickly: keep them selected and bring them into view
-      if (!legend.selected) selectLegend(legend);
-      centerOn(legend);
+  if (ev.key === "1" && !ev.repeat && legend) {
+    const now = performance.now(), alive = legend.hp > 0;
+    if (now - lastLegendPress <= 350) {                 // pressed twice quickly: keep them selected and bring them, or where they will return, into view
+      if (alive && !legend.selected) selectLegend(legend);
+      centerOn(alive ? legend : legend.spawn);
       lastLegendPress = -Infinity;
-    } else { selectLegend(legend); lastLegendPress = now; }
-    sfx(legend.selected ? "select" : "click");
-    closeMenu();
+    } else { if (alive) selectLegend(legend); lastLegendPress = now; }
+    if (alive) { sfx(legend.selected ? "select" : "click"); closeMenu(); }
   } else if (ev.key === "Escape") {
     deselectLegends();
     state.rallyFor = null;
@@ -473,11 +492,7 @@ function frame(now) {
   if (map.paths.length) {
     updateCamera(now);
     for (let i = 0; i < steps; i++) update(elapsed / steps);
-    const selected = !!(state.legend?.selected && state.legend.hp > 0);
-    if (selected !== legendBadgeSelected) {
-      legendBadgeSelected = selected;
-      legendBadge.setAttribute("aria-pressed", String(selected));
-    }
+    syncLegendBadge();
     draw();
   }
   requestAnimationFrame(frame);
