@@ -65,7 +65,7 @@ export function selectLegend(h) {
 }
 export function deselectLegends() { for (const o of state.legends) o.selected = false; }
 // Which legend is under the mouse?
-export const RETURN_TIME = 0.9;   // seconds a returning legend takes to appear
+export const RETURN_TIME = 1.2;   // seconds a returning legend takes to appear
 export const legendAt = (p) => state.legends.find((h) => h.hp > 0 && dist(p, { x: h.x, y: h.y - 8 }) <= 20) || null;
 
 // Player clicked somewhere while a legend is selected
