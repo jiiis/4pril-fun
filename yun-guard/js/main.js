@@ -305,8 +305,6 @@ canvas.addEventListener("click", (ev) => {
   const r = canvas.getBoundingClientRect();
   const p = { x: (ev.clientX - r.left) * (W / r.width), y: (ev.clientY - r.top) * (H / r.height) };
   const clicked = legendAt(p), active = selectedLegend();
-  // TEMPORARY: clicking the legend knocks them down, to try the badge countdown
-  if (clicked) { clicked.hp = 0; clicked.respawn = clicked.def.respawn; clicked.target = null; clicked.selected = false; return; }
   if (state.rallyFor) {                                   // placing a barracks rally flag
     if (state.towers.includes(state.rallyFor)) setRally(state.rallyFor, p);
     state.rallyFor = null;
