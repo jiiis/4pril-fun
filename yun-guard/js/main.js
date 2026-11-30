@@ -190,10 +190,10 @@ function leaveHome(card) {
 const LEGEND_ICON = { april: "sword", avril: "bow", adrien: "shieldCheck", ember: "flame", willow: "leaf", meilin: "snowflake" };
 const LEGEND_TINT = { april: "#7986cb", avril: "#f06292", adrien: "#ffd54f", ember: "#ff7043", willow: "#8bc34a", meilin: "#80deea" };
 const legendBadge = document.getElementById("legendBadge");
-let lastLegendClick = -Infinity;
+let lastLegendPress = -Infinity;
 let legendBadgeSelected = false;
 function showLegendBadge(kind) {
-  lastLegendClick = -Infinity;
+  lastLegendPress = -Infinity;
   if (!kind || !LEGEND_ICON[kind]) { legendBadge.classList.remove("on"); return; }
   legendBadge.innerHTML = icon(LEGEND_ICON[kind]); legendBadge.style.setProperty("--tint", LEGEND_TINT[kind]);
   legendBadge.title = t("{name}: click to select; double-click or double-tap to center", { name: LEGEND_KINDS[kind].name });
@@ -207,10 +207,10 @@ legendBadge.addEventListener("click", () => {
   if (h.hp > 0 && !h.selected) selectLegend(h);
   closeMenu();
   const now = performance.now();
-  if (now - lastLegendClick <= 350) {
+  if (now - lastLegendPress <= 350) {
     centerOn(h.hp > 0 ? h : h.spawn);
-    lastLegendClick = -Infinity;
-  } else lastLegendClick = now;
+    lastLegendPress = -Infinity;
+  } else lastLegendPress = now;
   canvas.style.cursor = selectedLegend() ? "crosshair" : "default";
   sfx("select");
 });
@@ -331,11 +331,16 @@ muteBtn.innerHTML = icon(isMuted() ? "volumeOff" : "volume");
 const flipMute = () => { muteBtn.innerHTML = icon(toggleMute() ? "volumeOff" : "volume"); };
 muteBtn.addEventListener("click", flipMute);
 window.addEventListener("keydown", (ev) => { if (ev.code === "KeyM" && !ev.metaKey && !ev.ctrlKey) flipMute(); });
-// Keyboard: 1 selects the legend (press again to deselect), Escape deselects everything
+// Keyboard: 1 selects the legend (press again to deselect, or twice quickly to center on them), Escape deselects everything
 window.addEventListener("keydown", (ev) => {
   const legend = state.legends[0];
-  if (ev.key === "1" && legend && legend.hp > 0) {
-    selectLegend(legend);
+  if (ev.key === "1" && !ev.repeat && legend && legend.hp > 0) {
+    const now = performance.now();
+    if (now - lastLegendPress <= 350) {                 // pressed twice quickly: keep them selected and bring them into view
+      if (!legend.selected) selectLegend(legend);
+      centerOn(legend);
+      lastLegendPress = -Infinity;
+    } else { selectLegend(legend); lastLegendPress = now; }
     sfx(legend.selected ? "select" : "click");
     closeMenu();
   } else if (ev.key === "Escape") {
