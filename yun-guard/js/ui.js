@@ -2,7 +2,7 @@ import { state } from "./state.js";
 import { TOWERS, W, H, SPOT_RADIUS } from "./config.js";
 import { MAX_LEVEL, saveLevel, saveCarry } from "./levels.js";
 import { map } from "./map.js";
-import { upgradeCost, sellValue, canUpgrade, canSpecialise, abilityCost, createTower, skillCost, specialize, trainSkill } from "./towers.js";
+import { upgradeCost, sellValue, canUpgrade, canSpecialise, abilityCost, createTower, skillCost, specialize, trainSkill, archerHeight, mageHeight, teslaHeight, ballistaHeight, visLevel } from "./towers.js";
 import { towerInspector, buildInspector, enemyInspector } from "./inspector.js";
 import { radialMenu, placeRadial } from "./radial.js";
 import { SPECIALIZATIONS } from "./specializations.js";
@@ -287,24 +287,46 @@ export function placeMenu() {
     const towerBottom = sy + bottomExtent * artScale + 24;
     const halfWidth = state.inspectedEnemy ? 24 : tower ? 32 : SPOT_RADIUS;
     const width = menu.offsetWidth, sideGap = halfWidth * artScale + 24;
-    if (floatingAnchor?.point !== point) {
-      menu.style.setProperty("--floating-height", `${Math.max(72, Math.min(540, maxBottom - minTop))}px`);
-      const height = menu.offsetHeight;
-      const below = maxBottom - towerBottom;
-      let side = "below";
-      const left = sx - sideGap - 12, right = pageW() - 12 - sx - sideGap;
-      const sideY = clamp(sy - height / 2, minTop, Math.max(minTop, maxBottom - height));
-      if (pageW() >= 720 && Math.max(left, right) >= width && maxBottom - sideY >= Math.min(height, below)) {
-        side = right >= left ? "right" : "left";
-      }
-      floatingAnchor = { point, side, offsetY: (sideY - sy) / k };
+    const lv = tower ? visLevel(tower) : 1;
+    const topExtent = state.inspectedEnemy ? point.def.size + (point.def.flying ? 18 : 0)
+      : !tower ? SPOT_RADIUS * 0.62
+      : tower.def === TOWERS.archer ? archerHeight(lv) + (tower.specialization ? 48 : 30)
+      : tower.def === TOWERS.mage ? mageHeight(lv) + 44
+      : tower.def === TOWERS.tesla ? teslaHeight(lv) + 26
+      : tower.def === TOWERS.ballista ? ballistaHeight(lv) + 20 : 60;
+    const towerTop = sy - topExtent * artScale - 24;
+    const budget = Math.max(0, Math.min(540, maxBottom - minTop));
+    menu.style.setProperty("--floating-height", `${budget}px`);
+    const height = menu.offsetHeight;
+    // Reserve the header, footer and useful scrolling space, rather than leaving only the heading visible.
+    const minimum = Math.min(height, menu.querySelector(".inspector-header").offsetHeight
+      + menu.querySelector(".inspector-actions").offsetHeight + 144);
+    const room = {
+      below: Math.max(0, maxBottom - Math.max(minTop, towerBottom)),
+      above: Math.max(0, Math.min(maxBottom, towerTop) - minTop),
+      left: sx - sideGap - width >= 12 ? budget : 0,
+      right: sx + sideGap + width <= pageW() - 12 ? budget : 0,
+      docked: budget,
+    };
+    let side = floatingAnchor?.point === point ? floatingAnchor.side : null;
+    // Keep a usable anchor through upgrades/expansion. Reconsider it when panning or resizing leaves too little room.
+    if (!side || room[side] < minimum || side === "docked") {
+      const sides = sx < pageW() / 2 ? ["right", "left"] : ["left", "right"];
+      const order = pageW() >= 720 ? [...sides, "below", "above"] : ["below", ...sides, "above"];
+      side = order.find((candidate) => room[candidate] >= minimum) || "docked";
     }
-    const beside = floatingAnchor.side === "left" || floatingAnchor.side === "right";
-    const edge = clamp(beside ? sy + floatingAnchor.offsetY * k : towerBottom, minTop, Math.max(minTop, maxBottom - 72));
-    // Keep the chosen position stable; excess content scrolls at the viewport boundary.
-    const available = maxBottom - edge;
-    menu.style.setProperty("--floating-height", `${Math.max(72, Math.min(540, available))}px`);
-    const x = beside ? (floatingAnchor.side === "left" ? sx - sideGap - width : sx + sideGap) : sx - width / 2;
+    const beside = side === "left" || side === "right";
+    const limit = Math.min(budget, room[side]);
+    menu.style.setProperty("--floating-height", `${limit}px`);
+    const shownHeight = menu.offsetHeight;
+    const sideY = floatingAnchor?.point === point && floatingAnchor.side === side
+      ? sy + floatingAnchor.offsetY * k : sy - shownHeight / 2;
+    const edge = side === "above" ? Math.min(maxBottom, towerTop) - shownHeight
+      : side === "below" ? Math.max(minTop, towerBottom)
+      : side === "docked" ? maxBottom - shownHeight
+      : clamp(sideY, minTop, Math.max(minTop, maxBottom - shownHeight));
+    floatingAnchor = { point, side, offsetY: (edge - sy) / k };
+    const x = beside ? (side === "left" ? sx - sideGap - width : sx + sideGap) : sx - width / 2;
     menu.style.setProperty("--floating-left", `${clamp(x, 12, pageW() - width - 12)}px`);
     menu.style.setProperty("--floating-top", `${edge}px`);
   }
