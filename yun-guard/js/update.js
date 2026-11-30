@@ -10,9 +10,9 @@ import { isPerformanceOption } from "./power.js";
 import { updateLegend } from "./legend.js";
 import { slayCritter } from "./critters.js";
 import { updateWeather } from "./weather.js";
-import { hurt, addFloater, addBurst, addSmoke, addScorch } from "./combat.js";
+import { hurt, addFloater, addBurst, addGroundBurst, addSmoke, addScorch } from "./combat.js";
 import { towerRange, towerDamage, towerRate, shotOrigin, archerSlots, abilityDef } from "./towers.js";
-import { dist, clamp } from "./util.js";
+import { dist, groundDist, clamp } from "./util.js";
 import { refreshHud, setWaveButton, endGame } from "./ui.js";
 import { t } from "./i18n.js";
 import { sfx } from "./audio.js";
@@ -66,7 +66,7 @@ function fireLightning(t, first) {
     let nxt = null, bd = Infinity;
     for (const e of state.enemies) {
       if (e.dead || struck.includes(e)) continue;
-      const d = dist(e, cur);
+      const d = groundDist(e, cur);
       if (d <= reach && d < bd) { bd = d; nxt = e; }
     }
     cur = nxt;
@@ -78,8 +78,9 @@ function fireLightning(t, first) {
 
 // Ballista: one huge bolt flies through its target and keeps going. Everything along the line is struck.
 function fireBallista(t, target) {
-  const ab = abilityDef(t), o = shotOrigin(t), reach = towerRange(t) + 50;
+  const ab = abilityDef(t), o = shotOrigin(t);
   const ang = Math.atan2(target.y - o.y, target.x - o.x), dx = Math.cos(ang), dy = Math.sin(ang);
+  const reach = (towerRange(t) + 50) / groundDist({ x: 0, y: 0 }, { x: dx, y: dy });   // as far along that line as the range carries over the ground
   const end = { x: o.x + dx * reach, y: o.y + dy * reach };
   const hits = [];
   for (const e of state.enemies) {
@@ -107,9 +108,9 @@ function fireBallista(t, target) {
 
 function cannonImpact(s) {
   const splash = s.splash || s.def.splash;
-  for (const e of state.enemies) if (!e.def.flying && Math.hypot(e.x - s.tx, e.y - s.ty) <= splash) hurt(e, s.dmg, s.def.type);
-  addBurst(s.tx, s.ty, splash, "rgba(255,152,0,0.7)");
-  addBurst(s.tx, s.ty, splash * 0.5, "rgba(255,235,120,0.9)");
+  for (const e of state.enemies) if (!e.def.flying && groundDist(e, { x: s.tx, y: s.ty }) <= splash) hurt(e, s.dmg, s.def.type);
+  addGroundBurst(s.tx, s.ty, splash, "rgba(255,152,0,0.7)");
+  addGroundBurst(s.tx, s.ty, splash * 0.5, "rgba(255,235,120,0.9)");
   addSmoke(s.tx, s.ty, s.bomblet ? 2 : 6, s.bomblet ? 6 : 14);
   addScorch(s.tx, s.ty, splash * 0.55);
   sfx("explosion", s.bomblet ? 0.2 : 0.1);
@@ -196,7 +197,7 @@ export function update(dt) {
     if (e.cursed > 0) e.cursed -= dt;
     if (e.staticSlow > 0) e.staticSlow -= dt;
     if (e.pin) { e.pin.time -= dt; if (e.pin.time <= 0) e.pin = null; }
-    if (!e.def.flying) for (const f of state.fires) if (Math.hypot(e.x - f.x, e.y - f.y) <= f.r) {   // standing in napalm
+    if (!e.def.flying) for (const f of state.fires) if (groundDist(e, f) <= f.r) {   // standing in napalm
       hurt(e, f.dps * dt, "magic", false);
       if (!e.burn) e.burn = { time: 0.6, dps: 0 };
     }
@@ -205,12 +206,12 @@ export function update(dt) {
       if (e.frost.time <= 0) e.frost = null;
     }
     if (e.def.healAura) {                                    // shamans mend the monsters around them
-      for (const o of state.enemies) if (o !== e && !o.dead && o.hp < o.maxHp && dist(o, e) <= e.def.healRange) o.hp = Math.min(o.maxHp, o.hp + e.def.healAura * dt);
+      for (const o of state.enemies) if (o !== e && !o.dead && o.hp < o.maxHp && groundDist(o, e) <= e.def.healRange) o.hp = Math.min(o.maxHp, o.hp + e.def.healAura * dt);
     }
     if (e.def.raise) {                                       // necromancers raise skeletons from fallen monsters nearby
       e.raiseCd = (e.raiseCd ?? e.def.raise.every) - dt;
       if (e.raiseCd <= 0) {
-        const c = state.corpses.find((c) => !c.critter && dist(c, e) <= e.def.raise.range);   // only monsters rise again
+        const c = state.corpses.find((c) => !c.critter && groundDist(c, e) <= e.def.raise.range);   // only monsters rise again
         if (c) {
           state.corpses.splice(state.corpses.indexOf(c), 1);
           spawnEnemyAt("skeleton", e, 0.7, c);
@@ -289,7 +290,7 @@ export function update(dt) {
     if (t.def.soldiers) continue;             // barracks don't shoot
     const ab = abilityDef(t);
     if (ab?.field) {                          // static field: everything in range crawls and crackles
-      for (const e of state.enemies) if (!e.dead && dist(t, e) <= towerRange(t)) { e.staticSlow = 0.2; hurt(e, ab.field.dps * dt, "magic", false); }
+      for (const e of state.enemies) if (!e.dead && groundDist(t, e) <= towerRange(t)) { e.staticSlow = 0.2; hurt(e, ab.field.dps * dt, "magic", false); }
     }
     t.cd -= dt;
     if (t.cd > 0) continue;
@@ -297,7 +298,7 @@ export function update(dt) {
     let best = null;
     for (const e of state.enemies) {
       if (t.def.splash && e.def.flying) continue;            // cannonballs can't reach flying monsters
-      if (dist(t, e) <= towerRange(t) && (!best || e.travelled > best.travelled)) best = e;
+      if (groundDist(t, e) <= towerRange(t) && (!best || e.travelled > best.travelled)) best = e;
     }
     if (best) {
       t.angle = Math.atan2(best.y - t.y, best.x - t.x);
@@ -360,20 +361,20 @@ export function update(dt) {
       s.done = true;
       if (s.fireball) {                                      // fireball: splash of fire, everything caught starts burning
         const fb = s.fireball;
-        for (const e of state.enemies) if (!e.dead && Math.hypot(e.x - s.tx, e.y - s.ty) <= fb.splash) {
+        for (const e of state.enemies) if (!e.dead && groundDist(e, { x: s.tx, y: s.ty }) <= fb.splash) {
           hurt(e, e === s.target ? s.dmg : s.dmg * 0.6, "magic", true, s.legend || null);
           if (!e.dead) e.burn = { time: fb.burnTime, dps: fb.burnDps };
         }
-        addBurst(s.tx, s.ty, fb.splash, "rgba(255,152,0,0.85)");
-        addBurst(s.tx, s.ty, fb.splash * 0.5, "rgba(255,235,120,0.9)");
+        addGroundBurst(s.tx, s.ty, fb.splash, "rgba(255,152,0,0.85)");
+        addGroundBurst(s.tx, s.ty, fb.splash * 0.5, "rgba(255,235,120,0.9)");
         addSmoke(s.tx, s.ty - 4, 3, 8);
         sfx("explosion", 0.12);
         continue;
       }
       hurt(s.target, s.dmg, s.def.type, true, s.legend || null);
       if (s.splash) {                                        // arcane storm: the bolt bursts over the crowd
-        for (const e of state.enemies) if (e !== s.target && !e.dead && Math.hypot(e.x - s.tx, e.y - s.ty) <= s.splash) hurt(e, s.dmg * 0.6, "magic");
-        addBurst(s.tx, s.ty, s.splash, "rgba(126,87,194,0.8)");
+        for (const e of state.enemies) if (e !== s.target && !e.dead && groundDist(e, { x: s.tx, y: s.ty }) <= s.splash) hurt(e, s.dmg * 0.6, "magic");
+        addGroundBurst(s.tx, s.ty, s.splash, "rgba(126,87,194,0.8)");
       }
       if (s.curse && !s.target.dead) { s.target.cursed = s.curse.time; s.target.curseFactor = s.curse.factor; addBurst(s.tx, s.ty - 10, 12, "rgba(156,39,176,0.9)"); }
       if (s.poison && !s.target.dead) { s.target.poison = { ...s.poison }; addBurst(s.tx, s.ty, 10, "rgba(124,179,66,0.9)"); }

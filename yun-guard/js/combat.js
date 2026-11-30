@@ -52,6 +52,10 @@ export function addFloater(x, y, text, color, size = 16) {
 export function addBurst(x, y, r, color) {
   state.bursts.push({ x, y, maxR: r, life: 0.3, maxLife: 0.3, color });
 }
+// A burst that spreads over the ground to the edge of an area of effect with radius r
+export function addGroundBurst(x, y, r, color) {
+  state.bursts.push({ x, y, maxR: r, life: 0.3, maxLife: 0.3, color, ground: true });
+}
 
 export function addSmoke(x, y, count, spread = 6) {
   for (let i = 0; i < count; i++) {

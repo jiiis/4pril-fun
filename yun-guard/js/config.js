@@ -22,6 +22,7 @@ export function critterSizeFactor(type) {
 }
 export const SPOT_RADIUS = 19;          // size of the stone build pads
 export const SPOT_SQUASH = 0.62;        // how much circles on the ground are foreshortened (1 = seen straight from above)
+export const REACH_WIDE = 1.2;          // a range of 100 reaches 120 across the screen, and 120 x SPOT_SQUASH up or down it (see groundDist in util.js)
 
 // The world is generated randomly on a grid every time the game starts (see map.js).
 // The road, build spots, scenery and animals all come from that generator.

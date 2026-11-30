@@ -104,6 +104,8 @@ Upgrade prices: level 1→2 = 0.6× build cost; 2→3 = 1.2×. Archer costs 196 
 
 Per level: range adds 18; damage grows by 60% of base; attack rate grows by 8% of base. Level 4 additionally adds 20 range, multiplies damage by 1.2 and attack rate by 1.15 for the original abilities. Damage is rounded. Barracks gain a third soldier at level 3; their range is rally range, not attack reach. Specialized Archers and Barracks units instead use the explicit stats below; the ordinary level-four damage multipliers do not apply to them. All three Barracks specializations retain the level-four rally radius of 191.
 
+**Reach is an oval.** The ground is seen from the front and above, so every range, radius and area of effect is an oval: a value of 100 reaches 120 world units across the screen and about 74 up or down it (`REACH_WIDE` 1.2 × `SPOT_SQUASH` 0.62 in `js/config.js`). Previously it was a circle of 100 in every direction, so each reach now covers about 11% less ground: wider across, shorter in depth. This applies to tower ranges, chain jumps, splash and burn areas, bramble patches, falcon pursuit, rally placement, soldier engagement, legend and companion engagement, auras, cleaves, and monster healing and raising. Movement, melee contact and projectile flight still use plain distance.
+
 | Tower | Current skills and numbers |
 |---|---|
 | Archer | Ordinary level 3: burn 7 Arcane DPS for 3s. All three specializations retain this tier-3 attack and add the Falcon, Thorn or Moon pattern documented below. |

@@ -1,7 +1,7 @@
 import { state } from "./state.js";
 import { map } from "./map.js";
 import { specializationDef, skillRank, foundationDamage, foundationRate, foundationRange, shotOrigin, archerSlots, falconPerch, moonbowOrigin } from "./towers.js";
-import { closestPointOnPath, pointsAlongPath, dist, clamp } from "./util.js";
+import { closestPointOnPath, pointsAlongPath, dist, groundDist, clamp } from "./util.js";
 import { hurt, addBurst } from "./combat.js";
 import { sfx } from "./audio.js";
 
@@ -11,7 +11,7 @@ const support = (enemy) => !!(enemy.def.healAura || enemy.def.raise);
 function falconTarget(tower, spec, bird) {
   let best = null, bestPriority = -1;
   for (const enemy of state.enemies) {
-    if (!alive(enemy) || dist(tower, enemy) > spec.range) continue;
+    if (!alive(enemy) || groundDist(tower, enemy) > spec.range) continue;
     const reserved = tower.falcons.some(other => other !== bird && other.target === enemy);
     const priority = (skillRank(tower, "quarry") && support(enemy) ? 2 : 0) + (reserved ? 0 : 1);
     if (priority > bestPriority || priority === bestPriority && enemy.travelled > best.travelled) {
@@ -27,7 +27,7 @@ function updateFoundationArrows(tower, dt) {
   if (tower.foundationCd > 0) return;
   let target = null;
   for (const enemy of state.enemies) {
-    if (alive(enemy) && dist(tower, enemy) <= foundationRange(tower) && (!target || enemy.travelled > target.travelled)) target = enemy;
+    if (alive(enemy) && groundDist(tower, enemy) <= foundationRange(tower) && (!target || enemy.travelled > target.travelled)) target = enemy;
   }
   if (!target) return;
   tower.angle = Math.atan2(target.y - tower.y, target.x - tower.x);
@@ -48,7 +48,7 @@ function updateFalcons(tower, spec, dt) {
   }
   tower.falcons.forEach((bird, index) => {
     bird.phase += dt * (bird.target || bird.returning ? 14 : 2);
-    if (bird.target && (!alive(bird.target) || dist(tower, bird.target) > spec.pursuit || (bird.flight += dt) > spec.flightTime)) {
+    if (bird.target && (!alive(bird.target) || groundDist(tower, bird.target) > spec.pursuit || (bird.flight += dt) > spec.flightTime)) {
       bird.target = null; bird.returning = true; bird.cd = 0.3;
     }
     if (!bird.target && !bird.returning) {
@@ -84,11 +84,11 @@ function updateFalcons(tower, spec, dt) {
 
 function patchSites(tower, spec) {
   const first = map.paths.map(path => closestPointOnPath(path, tower)).filter(Boolean).sort((a, b) => a.d - b.d)[0];
-  if (!first || first.d > spec.range) return [];
+  if (!first || groundDist(tower, first) > spec.range) return [];
   let second = null, separation = 48;
   for (const path of map.paths) for (const point of pointsAlongPath(path, 24)) {
     const distance = dist(first, point);
-    if (dist(tower, point) <= spec.range && distance > separation) { second = point; separation = distance; }
+    if (groundDist(tower, point) <= spec.range && distance > separation) { second = point; separation = distance; }
   }
   return second ? [first, second] : [first];
 }
@@ -109,7 +109,7 @@ function updateBrambles(tower, spec, dt) {
   tower.cd -= dt;
   if (tower.cd > 0) return;
   tower.cd = 1 / spec.rate;
-  const targets = state.enemies.filter(enemy => alive(enemy) && !enemy.def.flying && tower.patches.some(patch => patch.age >= spec.growth && dist(patch, enemy) <= patch.radius))
+  const targets = state.enemies.filter(enemy => alive(enemy) && !enemy.def.flying && tower.patches.some(patch => patch.age >= spec.growth && groundDist(patch, enemy) <= patch.radius))
     .sort((a, b) => b.travelled - a.travelled).slice(0, spec.targets);
   for (const enemy of targets) {
     hurt(enemy, spec.damage + spec.skills.barbedgrowth.damage[skillRank(tower, "barbedgrowth")], spec.type, false);
@@ -124,14 +124,14 @@ function updateBrambles(tower, spec, dt) {
 
 function fireMoonbow(tower, spec) {
   let first = null;
-  for (const enemy of state.enemies) if (alive(enemy) && dist(tower, enemy) <= spec.range && (!first || enemy.travelled > first.travelled)) first = enemy;
+  for (const enemy of state.enemies) if (alive(enemy) && groundDist(tower, enemy) <= spec.range && (!first || enemy.travelled > first.travelled)) first = enemy;
   if (!first) return;
   const targets = [first], cap = spec.skills.lunarmarks.targets[skillRank(tower, "lunarmarks")];
   while (targets.length < cap) {
     let next = null, nearest = Infinity;
     for (const enemy of state.enemies) {
-      if (!alive(enemy) || targets.includes(enemy) || dist(tower, enemy) > spec.range) continue;
-      const distance = dist(targets[targets.length - 1], enemy);
+      if (!alive(enemy) || targets.includes(enemy) || groundDist(tower, enemy) > spec.range) continue;
+      const distance = groundDist(targets[targets.length - 1], enemy);
       if (distance >= spec.minJump && distance <= spec.jumpRange && distance < nearest) { next = enemy; nearest = distance; }
     }
     if (!next) break;
@@ -160,7 +160,7 @@ export function updateArcher(tower, dt) {
     if (tower.cd <= 0 && tower.moonShots.length < Math.ceil(spec.markTime * spec.rate)) fireMoonbow(tower, spec);
     tower.moonMarks = new Map();
     for (const shot of tower.moonShots) for (const [enemy, life] of shot.marks) {
-      if (!alive(enemy) || life <= dt || dist(tower, enemy) > spec.range + spec.leash) shot.marks.delete(enemy);
+      if (!alive(enemy) || life <= dt || groundDist(tower, enemy) > spec.range + spec.leash) shot.marks.delete(enemy);
       else { shot.marks.set(enemy, life - dt); tower.moonMarks.set(enemy, life - dt); }
     }
   }
@@ -170,7 +170,7 @@ function nextMoonTarget(shot, spec, origin) {
   let next = null, nearest = Infinity;
   for (const enemy of shot.marks.keys()) {
     if (!alive(enemy) || shot.struck.has(enemy)) continue;
-    const distance = dist(origin, enemy);
+    const distance = groundDist(origin, enemy);
     if (distance >= spec.minJump && distance <= spec.jumpRange && distance < nearest) { next = enemy; nearest = distance; }
   }
   if (!next) { shot.done = true; return; }

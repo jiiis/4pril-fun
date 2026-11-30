@@ -1,9 +1,9 @@
 import { state } from "./state.js";
 import { LEGEND_KINDS, DOG, EAGLE, DRAGON, BEAR, LOONG, LION, W, H } from "./config.js";
 import { map } from "./map.js";
-import { hurt, addFloater, addBurst, addSmoke } from "./combat.js";
+import { hurt, addFloater, addBurst, addGroundBurst, addSmoke } from "./combat.js";
 import { slayCritter } from "./critters.js";
-import { dist, clamp, closestPointOnPath } from "./util.js";
+import { dist, groundDist, clamp, closestPointOnPath } from "./util.js";
 import { sfx } from "./audio.js";
 import { t } from "./i18n.js";
 import { savedLegend, saveLegend } from "./levels.js";
@@ -164,9 +164,9 @@ function updateOne(h, dt) {
       }
     }
   } else {
-    if (!h.target || h.target.dead || h.target.reached || dist(h.target, h) > def.engage * 1.5) {
+    if (!h.target || h.target.dead || h.target.reached || groundDist(h.target, h) > def.engage * 1.5) {
       let best = null;
-      for (const e of state.enemies) if (!e.def.flying && dist(e, h) <= def.engage && (!best || e.travelled > best.travelled)) best = e;   // melee can't reach flyers
+      for (const e of state.enemies) if (!e.def.flying && groundDist(e, h) <= def.engage && (!best || e.travelled > best.travelled)) best = e;   // melee can't reach flyers
       h.target = best;
     }
     if (h.target) { goal = h.target; stopAt = 18; }
@@ -210,7 +210,7 @@ function updateOne(h, dt) {
         let extra = 0;
         for (const e of state.enemies) {
           if (extra >= def.cleave.extra) break;
-          if (e !== h.target && !e.dead && !e.def.flying && dist(e, h.target) <= def.cleave.reach) { hurt(e, legendDamage(h) * def.cleave.factor, "physical", true, h); extra++; }
+          if (e !== h.target && !e.dead && !e.def.flying && groundDist(e, h.target) <= def.cleave.reach) { hurt(e, legendDamage(h) * def.cleave.factor, "physical", true, h); extra++; }
         }
       }
       h.cd = 1 / def.rate; h.swing = 0.25; sfx("clash", 0.12);
@@ -267,7 +267,7 @@ const ARROW = { type: "arrow" }, BOLT = { type: "magic" };
 function rangedAttack(h) {
   const r = h.def.ranged;
   let best = null;
-  for (const e of state.enemies) if (dist(e, h) <= r.range && (!best || e.travelled > best.travelled)) best = e;
+  for (const e of state.enemies) if (groundDist(e, h) <= r.range && (!best || e.travelled > best.travelled)) best = e;
   h.aim = best;
   if (!best) return;
   h.dir = best.x >= h.x ? 1 : -1;
@@ -298,12 +298,12 @@ function rootNearby(h, dt) {
   h.rootCd -= dt;
   if (h.rootCd > 0) return;
   const r = h.def.root;
-  const caught = state.enemies.filter((e) => !e.dead && !e.def.flying && dist(e, h) <= r.range);
+  const caught = state.enemies.filter((e) => !e.dead && !e.def.flying && groundDist(e, h) <= r.range);
   if (!caught.length) return;
   for (const e of caught) { e.rooted = r.duration; addBurst(e.x, e.y + e.def.size * 0.4, e.def.size * 0.6, "rgba(104,159,56,0.9)"); }
   h.rootCd = r.every;
   h.cast = 0.6;
-  addBurst(h.x, h.y + 8, r.range, "rgba(139,195,74,0.5)");
+  addGroundBurst(h.x, h.y + 8, r.range, "rgba(139,195,74,0.5)");
   sfx("magic", 0.1);
 }
 
@@ -311,7 +311,7 @@ function rootNearby(h, dt) {
 function healNearby(h, dt) {
   const amount = h.def.healPerSecond * dt, r = h.def.healRange;
   const friends = [...state.legends.filter((o) => o !== h), state.dog, ...state.towers.flatMap((t) => t.soldiers)];
-  for (const f of friends) if (f && f.hp > 0 && f.hp < f.maxHp && dist(f, h) <= r) f.hp = Math.min(f.maxHp, f.hp + amount);
+  for (const f of friends) if (f && f.hp > 0 && f.hp < f.maxHp && groundDist(f, h) <= r) f.hp = Math.min(f.maxHp, f.hp + amount);
 }
 
 // ---------- Four-legged companions: Max the dog, Bramble the bear ----------
@@ -333,9 +333,9 @@ function updatePet(dt) {
   }
 
   if (h.moveTo || h.hunt || h.hp <= 0) d.target = null;
-  else if (!d.target || d.target.dead || d.target.reached || dist(d.target, h) > P.engage * 1.4) {
+  else if (!d.target || d.target.dead || d.target.reached || groundDist(d.target, h) > P.engage * 1.4) {
     let best = null;
-    for (const e of state.enemies) if (!e.def.flying && dist(e, h) <= P.engage && (!best || dist(e, d) < dist(best, d))) best = e;
+    for (const e of state.enemies) if (!e.def.flying && groundDist(e, h) <= P.engage && (!best || dist(e, d) < dist(best, d))) best = e;
     d.target = best;
   }
 
@@ -405,7 +405,7 @@ function updateFlyer(dt) {
     // striking everything its head passes
     if (!g.sweep && free && g.cd <= 0) {
       let best = null;
-      for (const e of state.enemies) if (dist(e, owner) <= F.engage && (!best || e.travelled > best.travelled)) best = e;
+      for (const e of state.enemies) if (groundDist(e, owner) <= F.engage && (!best || e.travelled > best.travelled)) best = e;
       if (best) {
         const ahead = best.path[Math.min(best.next, best.path.length - 1)];
         const dx = ahead.x - best.x, dy = ahead.y - best.y, l = Math.hypot(dx, dy) || 1;
@@ -417,7 +417,7 @@ function updateFlyer(dt) {
     // Hovers above her and spits a small fireball at the monster furthest along the road
     if (free && g.cd <= 0) {
       let best = null;
-      for (const e of state.enemies) if (dist(e, owner) <= F.engage && (!best || e.travelled > best.travelled)) best = e;
+      for (const e of state.enemies) if (groundDist(e, owner) <= F.engage && (!best || e.travelled > best.travelled)) best = e;
       if (best) {
         g.dir = best.x >= g.x ? 1 : -1;
         state.shots.push({ x: g.x + g.dir * 14, y: g.y, z: 0, total: dist(g, best), target: best, tx: best.x, ty: best.y, dmg: companionDamage(F, owner), def: BOLT, trail: [], legend: owner, fireball: { splash: F.splash, burnTime: F.burnTime, burnDps: F.burnDps } });
@@ -427,7 +427,7 @@ function updateFlyer(dt) {
     }
   } else if (!g.dive && g.cd <= 0 && free) {
     let best = null;
-    for (const e of state.enemies) if (dist(e, owner) <= F.engage && (!best || e.travelled > best.travelled)) best = e;
+    for (const e of state.enemies) if (groundDist(e, owner) <= F.engage && (!best || e.travelled > best.travelled)) best = e;
     if (best) { g.dive = { target: best, struck: false }; sfx("screech", 0.6); }
   }
 

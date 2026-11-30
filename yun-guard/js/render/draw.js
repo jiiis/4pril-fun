@@ -1,8 +1,8 @@
-import { canvas, ctx, circle, ellipse, rect, line, poly } from "./gfx.js";
+import { canvas, ctx, circle, ellipse, reachOval, rect, line, poly } from "./gfx.js";
 import { state } from "../state.js";
 import { view, viewport } from "../ui.js";
 import { map } from "../map.js";
-import { SPOT_RADIUS, SPOT_SQUASH, W, H, TOWERS } from "../config.js";
+import { SPOT_RADIUS, SPOT_SQUASH, REACH_WIDE, W, H, TOWERS } from "../config.js";
 import { towerRange, abilityDef } from "../towers.js";
 import { buildBackground, drawSign, CASTLE_STYLES, gatePillars, lairStakes, drawDecoItem, drawCastleAt, drawCastleDamage, drawGateStructure, gateAnchorY, drawLairStructure, lairAnchorY, lairParts, cherryToneOf } from "./background.js";
 import { drawTower, flag } from "./towers.js";
@@ -192,7 +192,7 @@ function drawWater() {
 function drawRallyFlag(p, moving) {
   const wave = Math.sin(state.time * 6) * 1.5;
   ctx.globalAlpha = moving ? 0.6 + Math.sin(state.time * 8) * 0.3 : 1;
-  circle(ctx, p.x, p.y + 1, 7, "rgba(21,101,192,0.35)", "#90caf9", 1.5);
+  ellipse(ctx, p.x, p.y + 1, 7, 7 * SPOT_SQUASH, "rgba(21,101,192,0.35)", "#90caf9", 1.5);
   line(ctx, p.x, p.y, p.x, p.y - 18, "#3e2723", 2);
   poly(ctx, [[p.x, p.y - 18], [p.x + 12 + wave, p.y - 14], [p.x, p.y - 9]], "#1565c0", "#0d47a1", 1);
   ctx.globalAlpha = 1;
@@ -322,7 +322,7 @@ export function draw() {
   if (state.preview && state.selected !== null && !state.towers.some((t) => t.spot === state.selected) && TOWERS[state.preview]) {
     const s = map.spots[state.selected], ghost = { spot: state.selected, type: state.preview, x: s.x, y: s.y, def: TOWERS[state.preview], level: 1, cd: 0, soldiers: [], angle: -Math.PI / 2, anim: 0, recoil: 0, shooter: 0 };
     const r = towerRange(ghost), pulse = 0.5 + 0.5 * Math.sin(state.time * 4);
-    circle(ctx, s.x, s.y, r, "rgba(255,255,255,0.1)", `rgba(255,255,255,${0.45 + pulse * 0.25})`, 1.5);
+    reachOval(ctx, s.x, s.y, r, "rgba(255,255,255,0.1)", `rgba(255,255,255,${0.45 + pulse * 0.25})`, 1.5);
     ctx.save(); ctx.globalAlpha = 0.45 + pulse * 0.1;
     const ds = depthScale(s.y); ctx.translate(s.x, s.y); ctx.scale(ds, ds); ctx.translate(-s.x, -s.y);
     drawTower(ghost);
@@ -332,14 +332,15 @@ export function draw() {
   const focus = state.rallyFor || (state.selected !== null && state.towers.find((t) => t.spot === state.selected));
   if (focus) {
     const r = towerRange(focus);
-    circle(ctx, focus.x, focus.y, r, "rgba(255,255,255,0.12)", "rgba(255,255,255,0.6)", 2);
+    reachOval(ctx, focus.x, focus.y, r, "rgba(255,255,255,0.12)", "rgba(255,255,255,0.6)", 2);
     if (state.previewUpgrade && !state.rallyFor && focus.level < 4) {    // the reach it would gain: a dashed gold ring, with the gained band lightly filled
       const r2 = towerRange({ ...focus, level: focus.level + 1 }), pulse = 0.5 + 0.5 * Math.sin(state.time * 4);
       ctx.save();
-      ctx.beginPath(); ctx.arc(focus.x, focus.y, r2, 0, Math.PI * 2); ctx.arc(focus.x, focus.y, r, 0, Math.PI * 2, true);
+      const wide = REACH_WIDE, deep = REACH_WIDE * SPOT_SQUASH;
+      ctx.beginPath(); ctx.ellipse(focus.x, focus.y, r2 * wide, r2 * deep, 0, 0, Math.PI * 2); ctx.ellipse(focus.x, focus.y, r * wide, r * deep, 0, 0, Math.PI * 2, true);
       ctx.fillStyle = `rgba(255,213,79,${0.08 + pulse * 0.06})`; ctx.fill("evenodd");
       ctx.setLineDash([8, 6]); ctx.lineDashOffset = -state.time * 20;
-      circle(ctx, focus.x, focus.y, r2, null, `rgba(255,213,79,${0.6 + pulse * 0.3})`, 2);
+      reachOval(ctx, focus.x, focus.y, r2, null, `rgba(255,213,79,${0.6 + pulse * 0.3})`, 2);
       ctx.restore();
     }
     if (focus.rally) drawRallyFlag(focus.rally, !!state.rallyFor);
@@ -369,7 +370,7 @@ export function draw() {
   // Napalm: patches of burning ground
   for (const f of state.fires) {
     const k = Math.min(1, f.life / 0.8), T = state.time * 9 + f.seed;
-    ctx.globalAlpha = 0.45 * k; circle(ctx, f.x, f.y + 2, f.r, "rgba(255,112,67,0.6)"); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.45 * k; reachOval(ctx, f.x, f.y + 2, f.r, "rgba(255,112,67,0.6)"); ctx.globalAlpha = 1;
     addLight(ctx, f.x, f.y, (f.r + 18) * k, "flame");                                         // burning ground
     for (let i = 0; i < 9; i++) {
       const a = f.seed + i * 0.7, rr = f.r * (0.2 + ((i * 0.37) % 0.75)), fx = f.x + Math.cos(a) * rr, fy = f.y + Math.sin(a) * rr * 0.5;
@@ -668,7 +669,7 @@ export function draw() {
   for (const b of state.bursts) {
     const p = 1 - b.life / b.maxLife;
     ctx.globalAlpha = 1 - p;
-    circle(ctx, b.x, b.y, b.maxR * (0.3 + 0.7 * p), null, b.color, 3);
+    (b.ground ? reachOval : circle)(ctx, b.x, b.y, b.maxR * (0.3 + 0.7 * p), null, b.color, 3);
     ctx.globalAlpha = 1;
   }
 

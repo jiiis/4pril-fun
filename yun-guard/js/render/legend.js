@@ -1,4 +1,4 @@
-import { ctx, rect, circle, ellipse, poly, line, shadow, bodyShadow, airShadow } from "./gfx.js";
+import { ctx, rect, circle, ellipse, reachOval, poly, line, shadow, bodyShadow, airShadow } from "./gfx.js";
 import { state } from "../state.js";
 import { SPOT_SQUASH } from "../config.js";
 import { xpToNext } from "../legend.js";
@@ -34,19 +34,22 @@ export function drawLegend(h) {
     ellipse(ctx, h.x, h.y + 10, 16, 16 * SPOT_SQUASH, RING[h.kind] || RING.april, accent, 2);   // lies on the ground like the build pads
     if (h.moveTo) {
       const pulse = 4 + Math.sin((state.time * 1000) / 150) * 2;
-      circle(ctx, h.moveTo.x, h.moveTo.y, pulse, null, accent, 1.5);
+      ellipse(ctx, h.moveTo.x, h.moveTo.y, pulse, pulse * SPOT_SQUASH, null, accent, 1.5);
       line(ctx, h.moveTo.x - 7, h.moveTo.y, h.moveTo.x + 7, h.moveTo.y, accent, 1);
-      line(ctx, h.moveTo.x, h.moveTo.y - 7, h.moveTo.x, h.moveTo.y + 7, accent, 1);
+      line(ctx, h.moveTo.x, h.moveTo.y - 7 * SPOT_SQUASH, h.moveTo.x, h.moveTo.y + 7 * SPOT_SQUASH, accent, 1);
     }
   }
   if (h.def.healRange) {                                                      // Avril's healing aura
-    ctx.globalAlpha = 0.06 + Math.sin(state.time * 2) * 0.02;
-    circle(ctx, h.x, h.y + 6, h.def.healRange, "#f8bbd0");
+    const glow = Math.sin(state.time * 2);
+    ctx.globalAlpha = 0.1 + glow * 0.03;
+    reachOval(ctx, h.x, h.y + 6, h.def.healRange, "#f8bbd0");
+    ctx.globalAlpha = 0.4 + glow * 0.1;
+    reachOval(ctx, h.x, h.y + 6, h.def.healRange, null, "#f8bbd0", 1.5);   // a rim, so its edge can be made out
     ctx.globalAlpha = 1;
   }
   if (h.def.root) {                                                           // Willow's vine reach, brightest right after a cast
     ctx.globalAlpha = 0.05 + (h.cast > 0 ? h.cast * 0.25 : 0);
-    circle(ctx, h.x, h.y + 6, h.def.root.range, "#aed581");
+    reachOval(ctx, h.x, h.y + 6, h.def.root.range, "#aed581");
     ctx.globalAlpha = 1;
   }
 

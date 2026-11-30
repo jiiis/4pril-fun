@@ -1,5 +1,6 @@
-import { ctx, rect, circle, ellipse, poly, line } from "./gfx.js";
+import { ctx, rect, circle, ellipse, reachOval, poly, line } from "./gfx.js";
 import { state } from "../state.js";
+import { SPOT_SQUASH, REACH_WIDE } from "../config.js";
 import { addLight } from "./lights.js";
 import { masonry as stonework, timber as woodwork, tiledRoof as roofTiles, lantern, insetWindow } from "./tower-materials.js";
 import { specializationDef, skillRank, archerHeight, archerSlots, ARCHER_ART_SCALE, falconPerch } from "../towers.js";
@@ -220,10 +221,10 @@ export function drawBramblePatches(tower) {
   ctx.save();
   for (const patch of tower.patches || []) {
     const growth = Math.min(1, patch.age / spec.growth), radius = patch.radius * (0.2 + growth * 0.8);
-    circle(ctx, patch.x, patch.y, radius, "rgba(78,114,47,0.14)", state.selected === tower.spot ? "rgba(178,209,119,0.65)" : null, 1);
+    reachOval(ctx, patch.x, patch.y, radius, "rgba(78,114,47,0.14)", state.selected === tower.spot ? "rgba(178,209,119,0.65)" : null, 1);
     for (let i = 0; i < 12; i++) {
       const angle = i * 2.4 + tower.spot, reach = radius * (0.35 + i % 4 * 0.18);
-      const dx = Math.cos(angle), dy = Math.sin(angle), x = patch.x + dx * reach, y = patch.y + dy * reach;
+      const dx = Math.cos(angle), dy = Math.sin(angle), x = patch.x + dx * reach * REACH_WIDE, y = patch.y + dy * reach * REACH_WIDE * SPOT_SQUASH;
       ctx.strokeStyle = i % 2 ? "#5f7a3d" : "#748b49"; ctx.lineWidth = 1.8;
       ctx.beginPath(); ctx.moveTo(patch.x + dx * 4, patch.y + dy * 4);
       ctx.quadraticCurveTo(x - dy * 7, y + dx * 7 - 4 * growth, x, y); ctx.stroke();

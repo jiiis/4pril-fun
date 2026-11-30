@@ -41,7 +41,7 @@ Player-facing text lives in the shared translation catalog at `js/locales/zh-CN.
   - **寒 Hán** is a cool, elegant warrior in frost-white hanfu: every sword strike also cleaves into the monsters beside her target. Her loong Yun 云, a serpentine Chinese dragon, coils in the sky and every few seconds sweeps down the road, striking everything in its path.
   - **Adrien** is a paladin who charges through enemies with his lance. His lion Leon fights beside him.
   - Kills earn a legend experience: each level makes her and her companion a little stronger and tougher (and Avril's frost colder). Levels are kept between rounds, up to level 90, until progress is reset. Click an animal while a legend is selected and she will hunt it down for a couple of gold: April runs it down with her sword, Avril picks it off with her bow.
-- Click a Barracks and choose **Move rally point**, then click the map to choose where its soldiers stand (within the barracks' range).
+- Click a Barracks and choose **Move rally point**, then click the map to choose where its soldiers stand (within the barracks' range). Ranges are drawn as ovals lying on the ground, wider across the screen than up and down it, and reach exactly as far as drawn.
 - Monsters walk the road from the signpost to the castle. Each one that gets through costs lives.
 - Killing monsters earns gold. The next wave counts down as soon as the current one has finished appearing, and calling it early earns bonus gold.
 - Tap/click a monster to inspect its armor class and counters. Light favors piercing attacks; Plated is weak to Arcane; Fortified is weak to Siege; Warded resists Arcane but is weak to physical attacks. Armor amount and class are separate. Legend movement and rally orders take precedence over inspection.

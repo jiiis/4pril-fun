@@ -1,5 +1,5 @@
 import { TOWERS, MAX_LEVEL, UPGRADE_COST_FACTOR, ABILITIES, ABILITY_COST_FACTOR, W, H } from "./config.js";
-import { closestPointOnPath, clamp } from "./util.js";
+import { closestPointOnPath, groundDist, clamp } from "./util.js";
 import { map } from "./map.js";
 import { SPECIALIZATIONS } from "./specializations.js";
 
@@ -83,7 +83,7 @@ export function shotOrigin(t) {
 // the flag is placed on the edge of the range in that direction.
 export function setRally(t, p) {
   const r = towerRange(t);
-  const dx = p.x - t.x, dy = p.y - t.y, d = Math.hypot(dx, dy);
+  const dx = p.x - t.x, dy = p.y - t.y, d = groundDist(t, p);
   const k = d > r ? r / d : 1;
   t.rally = { x: clamp(t.x + dx * k, 12, W - 12), y: clamp(t.y + dy * k, 16, H - 8) };
 }
@@ -104,7 +104,7 @@ export function createTower(spotIndex, type) {
   if (def.soldiers) {
     // Rally on whichever road is nearest
     const p = map.paths.map((path) => closestPointOnPath(path, t)).sort((a, b) => a.d - b.d)[0];
-    t.rally = { x: p.x, y: p.y };
+    setRally(t, p);
   }
   return t;
 }

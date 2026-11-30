@@ -1,8 +1,8 @@
 import { state } from "./state.js";
 import { SOLDIER_RESPAWN, ENGAGE_RANGE } from "./config.js";
-import { hurt, addBurst } from "./combat.js";
+import { hurt, addBurst, addGroundBurst } from "./combat.js";
 import { soldierDamage, soldierRate, soldierCount, soldierHp, specializationDef, skillRank } from "./towers.js";
-import { dist } from "./util.js";
+import { dist, groundDist } from "./util.js";
 import { sfx } from "./audio.js";
 
 function makeSoldier(t, hp, extra = {}) {
@@ -55,8 +55,8 @@ export function updateSoldiers(t, dt) {
     s.recovery = Math.max(0, s.recovery - dt);
     const antiAir = cloud || (brood && !s.hatchling);
     const acquisitionRange = (enemy) => brood && !s.hatchling && enemy.def.flying ? spec.airRange : engage;
-    if (!s.target || (s.target.def.flying && !antiAir) || s.target.dead || s.target.reached || dist(s.target, s.home) > acquisitionRange(s.target)) {
-      const near = state.enemies.filter((e) => !e.dead && !e.reached && (antiAir || !e.def.flying) && dist(e, s.home) <= acquisitionRange(e));
+    if (!s.target || (s.target.def.flying && !antiAir) || s.target.dead || s.target.reached || groundDist(s.target, s.home) > acquisitionRange(s.target)) {
+      const near = state.enemies.filter((e) => !e.dead && !e.reached && (antiAir || !e.def.flying) && groundDist(e, s.home) <= acquisitionRange(e));
       near.sort((a, b) => (cloud ? Number(!!b.def.flying) - Number(!!a.def.flying) : 0) || b.travelled - a.travelled);
       s.target = near.find((e) => !t.soldiers.some((o) => o !== s && o.hp > 0 && o.target === e)) || near[0] || null;
     }
@@ -88,9 +88,9 @@ export function updateSoldiers(t, dt) {
           let hits = 1;
           for (const e of state.enemies) {
             if (hits >= earth.targets[earthRank]) break;
-            if (e !== target && !e.dead && !e.reached && !e.def.flying && dist(e, target) <= radius) { hurt(e, damage, spec.type); hits++; }
+            if (e !== target && !e.dead && !e.reached && !e.def.flying && groundDist(e, target) <= radius) { hurt(e, damage, spec.type); hits++; }
           }
-          addBurst(target.x, target.y, radius, "rgba(128,203,166,0.65)");
+          addGroundBurst(target.x, target.y, radius, "rgba(128,203,166,0.65)");
         }
         s.cd = 1 / (s.hatchling ? spec.hatchling.rate : soldierRate(t));
         s.swing = colossus ? 0.45 : 0.2;

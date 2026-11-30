@@ -1,4 +1,9 @@
+import { SPOT_SQUASH, REACH_WIDE } from "./config.js";
+
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+// The distance that ranges and areas of effect are measured in. The ground is seen from the front and above, so a
+// step up or down the screen covers more of it than a step across: everything a range reaches forms an oval.
+export const groundDist = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) / SPOT_SQUASH) / REACH_WIDE;
 export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 // Seeded random number generator so the scenery looks the same every time.
