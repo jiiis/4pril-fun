@@ -88,6 +88,7 @@ async function startLevel({ level: L, seed, legend, debounce = false }) {
   resetUiForLevel();
   pauseBtn.innerHTML = icon("pause"); pauseBtn.title = shortcutLabel("Pause", "P");
   draw();                                                       // paint the new preview before enabling the level's controls
+  legendPick.classList.toggle("reblur");                        // and have the home screen's blur take a fresh picture of it (see the styles)
   loadingMap = false;
   legendPick.setAttribute("aria-busy", "false");
   legendPick.querySelector("h1").textContent = t("Choose your legend");
