@@ -56,7 +56,9 @@ export function drawLegend(h) {
     ctx.globalAlpha = 0.55; ellipse(ctx, x, y, rx, ry, null, tint, 1.5);
     ctx.globalAlpha = 1;
     ctx.strokeStyle = tint; ctx.lineWidth = 2.5;                              // the clock: the edge fills clockwise from the top as the wait runs out
+    ctx.save(); ctx.lineCap = "butt";                                         // square ends, like the badge's
     ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, -Math.PI / 2, -Math.PI / 2 + (1 - h.respawn / h.def.respawn) * Math.PI * 2); ctx.stroke();
+    ctx.restore();
     ctx.fillStyle = tint; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(Math.ceil(h.respawn), x, y);
     return;
