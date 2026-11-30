@@ -19,7 +19,7 @@ import { isPerformanceOption, setPerformanceOption } from "./power.js";
 
 const $ = (id) => document.getElementById(id);
 const MENU_STYLE_KEY = "yunguard.menuStyle";
-let menuStyle = "inspector";
+let menuStyle = "floating";
 let floatingAnchor = null;
 let radialPage = "main", radialPreview = null;
 
