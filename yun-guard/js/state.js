@@ -20,6 +20,7 @@ export const state = {
   scorches: [],      // dark marks left on the ground by cannonballs
   blood: [],         // small splashes where monsters fell
   critters: [],      // wandering animals (see critters.js)
+  butterflies: [],   // butterflies flitting between the flowers (see critters.js)
   corpses: [],       // fallen monsters that fade into skeletons
   legends: [],        // all legend units (see legend.js)
   legend: null,        // the chosen legend

@@ -752,7 +752,7 @@ function scatterDeco(rand) {
     const roll = rand();
     const type = roll < 0.3 ? "tree" : roll < 0.46 ? "bush" : roll < 0.56 ? "rock" : roll < 0.66 ? "pebbles" : roll < 0.85 ? "flower" : roll < 0.93 ? "mushroom" : "stump";
     // Every piece of scenery gets its own look: a variant, a size and a seed for its small random details
-    const size = type === "flower" ? 0.5 + rand() * 0.25 : type === "pebbles" ? 0.7 + rand() * 0.5 : type === "mushroom" ? 0.42 + rand() * 0.2 : type === "stump" ? 0.6 + rand() * 0.2 : type === "tree" ? 1.0 + rand() * 0.4 : 0.8 + rand() * 0.5;   // small things stay small, trees stand tall
+    const size = type === "flower" ? 0.5 + rand() * 0.15 : type === "pebbles" ? 0.7 + rand() * 0.5 : type === "mushroom" ? 0.42 + rand() * 0.2 : type === "stump" ? 0.6 + rand() * 0.2 : type === "tree" ? 1.0 + rand() * 0.4 : 0.8 + rand() * 0.5;   // small things stay small, trees stand tall
     const item = { type, x: p.x, y: p.y, s: size, variant: type === "tree" ? treeVariant() : Math.floor(rand() * 3), seed: Math.floor(rand() * 1e6) };
     out.push(item);
     if (type === "tree" && item.variant >= 4 && rand() < 0.7) {           // a drift of fallen leaves beside a turned or bare tree
@@ -763,7 +763,7 @@ function scatterDeco(rand) {
     // Now and then a much bigger gathering: a real wood, a whole meadow, a thicket
     const big = rand() < 0.13;
     const group = type === "tree" && (big || rand() < 0.55) ? (big ? { n: 7 + Math.floor(rand() * 7), near: 30, far: 125, gap: 24, s: () => 0.95 + rand() * 0.4 } : { n: 2 + Math.floor(rand() * 3), near: 30, far: 66, gap: 24, s: () => 0.95 + rand() * 0.4 })
-      : type === "flower" && (big || rand() < 0.75) ? (big ? { n: 14 + Math.floor(rand() * 12), near: 10, far: 80, gap: 8, s: () => 0.45 + rand() * 0.3 } : { n: 3 + Math.floor(rand() * 5), near: 10, far: 34, gap: 8, s: () => 0.45 + rand() * 0.3 })
+      : type === "flower" && (big || rand() < 0.75) ? (big ? { n: 14 + Math.floor(rand() * 12), near: 10, far: 80, gap: 8, s: () => 0.45 + rand() * 0.2 } : { n: 3 + Math.floor(rand() * 5), near: 10, far: 34, gap: 8, s: () => 0.45 + rand() * 0.2 })
       : type === "bush" && (big ? true : rand() < 0.3) ? (big ? { n: 4 + Math.floor(rand() * 4), near: 10, far: 52, gap: 21, s: () => 0.75 + rand() * 0.4 } : { n: 2 + Math.floor(rand() * 3), near: 10, far: 32, gap: 19, s: () => 0.7 + rand() * 0.4 }) : null;
     if (group && map.areas.some((g) => dist(p, g) < g.r + group.far + 34)) { out.length = startLen; placed--; continue; }   // would run into another group: not here
     if (group) {
@@ -815,7 +815,7 @@ function scatterDeco(rand) {
       if (q.x < 20 || q.x > W - 20 || q.y < 20 || q.y > H - 20 || !clear(q, { road: ROAD_EDGE + 10, spots: 30, castle: 0, entry: 40, deco: 16 })) continue;
       const roll = rand();
       const type = roll < 0.45 ? "flower" : roll < 0.7 ? "pebbles" : roll < 0.9 ? "bush" : "mushroom";
-      const size = type === "flower" ? 0.5 + rand() * 0.2 : type === "pebbles" ? 0.6 + rand() * 0.3 : type === "bush" ? 0.7 + rand() * 0.3 : 0.4 + rand() * 0.15;
+      const size = type === "flower" ? 0.5 + rand() * 0.15 : type === "pebbles" ? 0.6 + rand() * 0.3 : type === "bush" ? 0.7 + rand() * 0.3 : 0.4 + rand() * 0.15;
       out.push({ type, x: q.x, y: q.y, s: size, variant: Math.floor(rand() * 3), seed: Math.floor(rand() * 1e6) });
       n++;
     }

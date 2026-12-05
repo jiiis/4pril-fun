@@ -11,7 +11,7 @@ import { drawTowerBadge } from "./tower-badges.js";
 import { drawBramblePatches, drawArcherAir, drawMoonShot } from "./archer.js";
 import { drawEnemy, drawCorpse } from "./creatures.js";
 import { drawSoldier } from "./soldiers.js";
-import { drawCritter, drawWaterBird } from "./critters.js";
+import { drawCritter, drawWaterBird, drawButterflies } from "./critters.js";
 import { drawLegend, drawDog, drawEagle } from "./legend.js";
 import { drawWeather, drawSnowCover } from "../weather.js";
 import { addLight, beginLights } from "./lights.js";
@@ -763,5 +763,6 @@ export function draw() {
     ctx.globalAlpha = 1;
   }
 
+  drawButterflies();                                         // they fly above everything on the ground
   drawWeather(ctx);                                          // rain or snow falls over everything
 }

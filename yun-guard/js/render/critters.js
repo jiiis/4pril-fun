@@ -1,6 +1,7 @@
 import { ctx, circle, ellipse, poly, line, bodyShadow } from "./gfx.js";
 import { state } from "../state.js";
 import { critterSizeFactor, SPOT_SQUASH } from "../config.js";
+import { depthScale } from "./scenery.js";
 
 // Cute animals drawn with shapes. Each faces right; the canvas is flipped
 // when the animal walks left. (0, 0) is the point where it touches the ground.
@@ -28,7 +29,42 @@ export function drawCritter(c) {
   ctx.restore();
 }
 
-const FLOATING_DUCK = 1.1;   // the floating duck is drawn a little smaller than the walking one: this makes the two the same size
+const FLOATING_DUCK = 1.19;  // the floating duck is drawn smaller than the walking one and shows only its top half: this makes the two read as the same size
+// Butterflies, seen from above: two pairs of wings that beat in flight and slowly open and close at rest. They keep
+// out of the rain, the snow and the dark, fading away as the weather comes in.
+const BUTTERFLY_LOOKS = [   // each: its wings, their soft edge, and its markings; kind picks one of three builds
+  { wing: "#f39a2d", edge: "#d07d1c", mark: "#4a2f1a" }, { wing: "#fafafa", edge: "#dfe5e8", mark: "#b9c3c9" }, { wing: "#f6d743", edge: "#dcbb2c", mark: "#b8901a" },
+  { wing: "#6aa6e8", edge: "#4f8ad0", mark: "#2c5aa0" }, { wing: "#f08fb4", edge: "#d6739a", mark: "#a8456c" }, { wing: "#b48be0", edge: "#9a70c8", mark: "#6a45a0" },
+  { wing: "#f2dc6a", edge: "#d6bf4c", mark: "#2b2420", kind: "swallowtail" },     // pale yellow with black bands, and a tail on each hindwing
+  { wing: "#a8432f", edge: "#8a3525", mark: "#f3d36a", kind: "peacock" },         // rust red, with an eye-spot on every wing
+];
+export function drawButterflies() {
+  const w = state.weather, shown = 1 - (w?.type ? w.intensity : 0);
+  if (shown <= 0) return;
+  for (const b of state.butterflies) {
+    const { wing, edge, mark, kind } = BUTTERFLY_LOOKS[Math.floor(b.look * BUTTERFLY_LOOKS.length)], k = b.size * depthScale(b.y);
+    const open = b.rest > 0 ? 0.35 + 0.65 * Math.abs(Math.sin(b.phase * 0.5)) : 0.25 + 0.75 * Math.abs(Math.sin(b.phase));   // how far the wings are spread
+    ctx.globalAlpha = 0.16 * shown;
+    if (b.rest <= 0) ellipse(ctx, b.x, b.y + 1, 2.4 * k, 1 * k, "#10200a");                    // a faint shadow on the grass below
+    ctx.globalAlpha = shown;
+    ctx.save();
+    ctx.translate(b.x, b.y - b.z); ctx.rotate(b.heading); ctx.scale(k, k);   // nose along its flight; settled, it faces the way it came in
+    for (const side of [-1, 1]) {
+      if (kind === "swallowtail") poly(ctx, [[-1.9, side * (0.4 + 0.9 * open)], [-3.7, side * (0.7 + 1.5 * open)], [-2.1, side * (0.9 + 1.5 * open)]], wing, edge, 0.25);   // the tail
+      ellipse(ctx, 0.5, side * (0.3 + 1.5 * open), 1.5, 0.4 + 1.7 * open, wing, edge, 0.25);    // forewing
+      ellipse(ctx, -1.2, side * (0.3 + 1.1 * open), 1.2, 0.3 + 1.2 * open, wing, edge, 0.25);   // hindwing
+      if (kind === "swallowtail") {                                                              // black bands across the wings
+        line(ctx, 0.1, side * (0.5 + 0.6 * open), 1.2, side * (0.5 + 2.7 * open), mark, 0.35); line(ctx, -1.2, side * (0.4 + 0.5 * open), -1.6, side * (0.4 + 2 * open), mark, 0.35);
+      } else if (kind === "peacock") {                                                           // eye-spots: a pale ring round a blue pupil
+        for (const [x, reach, r] of [[0.7, 1.9, 0.55], [-1.3, 1.3, 0.45]]) { circle(ctx, x, side * (0.4 + reach * open), r * open, mark); circle(ctx, x, side * (0.4 + reach * open), r * 0.5 * open, "#3d6fd0"); }
+      } else circle(ctx, 0.7, side * (0.4 + 1.9 * open), 0.35 * open, mark);                     // a spot near the tip
+    }
+    line(ctx, -1.6, 0, 1.7, 0, "#2b2420", 0.7);                                                  // body
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
 // A duck or a swan floating on a pond: only the top half shows above the water
 export function drawWaterBird(kind, x, y, dir, t, black = false) {   // black: a black swan, not a white one
   const k = (CRITTER_ART[kind]?.scale || 1) * critterSizeFactor(kind) * (kind === "duck" ? FLOATING_DUCK : 1);
@@ -82,7 +118,7 @@ export function drawWaterBird(kind, x, y, dir, t, black = false) {   // black: a
 const CRITTER_ART = {
   bunny: { scale: 0.56, rx: 7, ry: 5 },
   chicken: { scale: 0.8, rx: 6, ry: 4.5 },
-  duck: { scale: 0.78, rx: 7, ry: 4.5 },
+  duck: { scale: 0.72, rx: 7, ry: 4.5 },
   swan: { scale: 1.02, rx: 9, ry: 4 },                                       // only ever on the water
   fox: { scale: 0.72, rx: 11, ry: 5.5 },
   deer: { scale: 0.86, rx: 12, ry: 7 },
