@@ -438,7 +438,7 @@ export function zoomTo(k, sx, sy) {
   cameraMove = null;
   const origin = document.body.getBoundingClientRect();
   sx -= origin.left; sy -= origin.top;                          // pointer coordinates stay correct when the wider page is scrolled
-  k = clamp(k, view.fit, Math.min(MAX_ZOOM, view.fit * 1.8));       // never shrink below the fitted view
+  k = clamp(k, view.fit, Math.min(MAX_ZOOM, Math.max(view.fit, 1) * 1.8));   // never shrink below the fitted view; a short screen (a phone on its side) fits the board small, and still zooms in as far as a tablet
   const cx = pageW() / 2, cy = (pageH() - hudH()) / 2;
   const ux = (sx - cx - view.panX) / view.k, uy = (sy - cy - view.panY) / view.k;   // board offset (from its centre) under the finger
   view.panX = sx - cx - ux * k; view.panY = sy - cy - uy * k; view.k = k;
