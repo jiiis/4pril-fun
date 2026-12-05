@@ -143,15 +143,15 @@ export function drawArcherTower(t, x, y, lv) {
       for (const dx of [-13, 8]) beam(x + dx, y - h, 5, h - 16);
       if (lv === 3) stone(x - 12, y - h + 18, 24, h - 34);
       else brace(x - 9, y - h + 5, x + 9, y - 18);
-      rect(ctx, x - 3, y - 26, 6, 10, "#27332f", STONE_EDGE, 1.1);
+      rect(ctx, x - 3, y - 26, 6, 10, "#27332f", STONE_EDGE, 0.9);
     }
     if (lv < 3) {                                                    // a ladder up to the deck (the stone core hides it at tier 3)
-      for (const dx of [-3.5, 3.5]) line(ctx, x + dx, y - h + 2, x + dx, y - (lv === 1 ? 5 : 17), WOOD_EDGE, 1.2);
-      for (let yy = y - (lv === 1 ? 9 : 21); yy > y - h + 2; yy -= 6) line(ctx, x - 3.5, yy, x + 3.5, yy, WOOD_EDGE, 1.2);
+      for (const dx of [-3.5, 3.5]) line(ctx, x + dx, y - h + 2, x + dx, y - (lv === 1 ? 5 : 17), WOOD_EDGE, 1);
+      for (let yy = y - (lv === 1 ? 9 : 21); yy > y - h + 2; yy -= 6) line(ctx, x - 3.5, yy, x + 3.5, yy, WOOD_EDGE, 1);
     }
     beam(x - 23, y - h - 6, 46, 6);                                  // the deck
     for (const dx of [-20, 18]) beam(x + dx, y - h - 15, 2.4, 9);    // its rail
-    line(ctx, x - 21, y - h - 15, x + 21, y - h - 15, WOOD_EDGE, 2.6); line(ctx, x - 21, y - h - 15.3, x + 21, y - h - 15.3, "#d9a25e", 1.2);
+    line(ctx, x - 21, y - h - 15, x + 21, y - h - 15, WOOD_EDGE, 2.4); line(ctx, x - 21, y - h - 15.2, x + 21, y - h - 15.2, "#d9a25e", 1.2);
     if (lv === 3) {
       for (const dx of [-24, 21]) beam(x + dx, y - h - 42, 3, 36);
       beam(x - 8, y - h - 13, 16, 7);                                // the middle archer's step
@@ -213,7 +213,7 @@ function drawArcherGirl(px, py, dir, anim, hair, style, dress, angle, fire = fal
   ctx.scale(dir, 1);
   line(ctx, -2, 0, -2, -5 + bob, "#5d4037", 2);
   line(ctx, 2, 0, 2, -5 + bob, "#5d4037", 2);
-  poly(ctx, [[-4.5, -5], [4.5, -5], [3, -12], [-3, -12]], dress, DRESS_EDGE.get(dress), 1);
+  poly(ctx, [[-4.5, -5], [4.5, -5], [3, -12], [-3, -12]], dress, DRESS_EDGE.get(dress), 0.8);
   rect(ctx, -3, -15, 6, 3.5, dress);
   rect(ctx, -3.5, -12, 7, 1.5, "#4e342e");
   rect(ctx, -5.5, -16, 2.5, 7, "#6d4c41");
@@ -248,7 +248,7 @@ function drawArcherGirl(px, py, dir, anim, hair, style, dress, angle, fire = fal
 function pennant(x, y, length, [color, , edge], seed) {
   rect(ctx, x - 1, y, 2, length, WOOD_EDGE);
   const wave = Math.sin(state.time * 5 + seed) * 2;
-  poly(ctx, [[x + 1, y], [x + 12, y + 3 + wave], [x + 8, y + 7 + wave], [x + 1, y + 9]], color, edge, 0.9);
+  poly(ctx, [[x + 1, y], [x + 12, y + 3 + wave], [x + 8, y + 7 + wave], [x + 1, y + 9]], color, edge, 0.8);
 }
 
 // The base tower's materials: flat fills, one shaded side and a dark outline of the same hue, as the rest of the map.
@@ -259,16 +259,16 @@ function stone(x, y, w, h) {
   rect(ctx, x, y, w, h, "#cdc8bc");
   rect(ctx, x + w * 0.7, y, w * 0.3, h, "#aaa598");                  // the shaded side
   const rows = Math.max(1, Math.round(h / 9)), step = h / rows;
-  for (let i = 1; i < rows; i++) line(ctx, x + 1, y + i * step, x + w - 1, y + i * step, "#9b968b", 1.1);
-  for (let row = 0; row < rows; row++) for (let xx = x + (row % 2 ? 6 : 12); xx < x + w - 3; xx += 12) line(ctx, xx, y + row * step + 1, xx, y + (row + 1) * step - 1, "#9b968b", 1.1);
-  outline(x, y, w, h, STONE_EDGE, 1.2);
+  for (let i = 1; i < rows; i++) line(ctx, x + 1, y + i * step, x + w - 1, y + i * step, "#9b968b", 0.9);
+  for (let row = 0; row < rows; row++) for (let xx = x + (row % 2 ? 6 : 12); xx < x + w - 3; xx += 12) line(ctx, xx, y + row * step + 1, xx, y + (row + 1) * step - 1, "#9b968b", 0.9);
+  outline(x, y, w, h, STONE_EDGE, 0.9);
 }
 function beam(x, y, w, h) {
   rect(ctx, x, y, w, h, "#bb7a40");
   if (w > h) rect(ctx, x, y + h * 0.55, w, h * 0.45, "#98592b"); else rect(ctx, x + w * 0.55, y, w * 0.45, h, "#98592b");   // the shaded side
-  outline(x, y, w, h, WOOD_EDGE, 1.1);
+  outline(x, y, w, h, WOOD_EDGE, 0.85);
 }
-function brace(x1, y1, x2, y2) { line(ctx, x1, y1, x2, y2, WOOD_EDGE, 3.6); line(ctx, x1, y1, x2, y2, "#a9682f", 1.8); }
+function brace(x1, y1, x2, y2) { line(ctx, x1, y1, x2, y2, WOOD_EDGE, 3.3); line(ctx, x1, y1, x2, y2, "#a9682f", 1.8); }
 function roof(x, y, halfWidth, height, [tiles, courses, edge]) {                            // a filled gable: swept slopes down to a straight eave
   const gable = new Path2D();
   gable.moveTo(x - halfWidth, y);
@@ -280,9 +280,9 @@ function roof(x, y, halfWidth, height, [tiles, courses, edge]) {                
   ctx.fillStyle = tiles; ctx.fill(gable);
   for (const f of [0.42, 0.72]) {                                    // two courses of tiles
     const hw = halfWidth * f * 0.9, yy = y - height * (1 - f);
-    line(ctx, x - hw, yy, x + hw, yy, courses, 1.1);
+    line(ctx, x - hw, yy, x + hw, yy, courses, 0.9);
   }
-  ctx.strokeStyle = edge; ctx.lineWidth = 1.3; ctx.lineJoin = "round"; ctx.stroke(gable);
+  ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.lineJoin = "round"; ctx.stroke(gable);
 }
 
 export function drawBramblePatches(tower) {
