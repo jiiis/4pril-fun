@@ -1,6 +1,7 @@
 import { ctx, circle, ellipse, poly, line, bodyShadow } from "./gfx.js";
 import { state } from "../state.js";
 import { critterSizeFactor, SPOT_SQUASH } from "../config.js";
+import { rng } from "../util.js";
 import { depthScale } from "./scenery.js";
 
 // Cute animals drawn with shapes. Each faces right; the canvas is flipped
@@ -25,7 +26,7 @@ export function drawCritter(c) {
     ctx.translate(Math.sin(state.time * 40) * squat * 0.4, 0);
     ctx.transform(1, 0, 0.18 * squat, 1 - 0.12 * squat, 0, 0);               // lean back and sink
   }
-  DRAW[c.type](c.phase, moving);
+  DRAW[c.type](c.phase, moving, c);
   ctx.restore();
 }
 
@@ -178,21 +179,30 @@ const DRAW = {
     circle(ctx, 11.5, -9, 0.8, "#f48fb1");                          // nose
   },
 
-  deer(phase, moving) {
+  deer(phase, moving, c) {
     const sw = moving ? Math.sin(phase) * 4 : 0;
     const nod = moving ? 0 : Math.sin(phase) * 2.5;                 // head bobs while grazing
-    const edge = "#986b38";                                          // a soft outline a shade darker than the coat
-    for (const [lx, d] of [[-8, 1], [-4, -1], [6, 1], [10, -1]]) line(ctx, lx, -12, lx + sw * d, 0, "#9c6a35", 2.5);
+    const edge = "#8f6332", rim = 0.65;                              // a soft outline a shade or two darker than the coat, round the whole silhouette
+    const legs = [[-8, 1], [-4, -1], [6, 1], [10, -1]];
+    for (const [lx, d] of legs) line(ctx, lx, -12, lx + sw * d, 0, edge, 1.6 + rim * 2);          // every outline first, so no leg is ringed where it crosses another
+    line(ctx, -9, -16, -16, -13, edge, 3 + rim * 2);
+    line(ctx, 10, -19, 15, -27 + nod, edge, 5 + rim * 2);          // neck outline sits behind the body
+    for (const [lx, d] of legs) line(ctx, lx, -12, lx + sw * d, 0, "#9c6a35", 1.6);
     line(ctx, -9, -16, -16, -13, "#b07a3b", 3);                     // tail, rooted inside the body
-    line(ctx, 10, -19, 15, -27 + nod, edge, 6.1);                  // neck outline sits behind the body
-    ellipse(ctx, 0, -15, 12, 7, "#b07a3b", edge, 0.55);             // body
-    for (const [sx, sy] of [[-5, -16], [0, -19], [4, -14], [-1, -12]]) circle(ctx, sx, sy, 1.2, "#efdcc3");   // spots
+    ellipse(ctx, 0, -15, 12, 7, "#b07a3b", edge, rim);              // body
+    // Pale spots in two loose rows along its back. Each deer shifts and sizes them a little in its own way, the same
+    // every frame, and may lack one or two; they are spaced so that no two can ever touch.
+    const spot = rng(Math.floor((c?.home?.x ?? 0) * 7 + (c?.home?.y ?? 0) * 13));
+    for (const [sx, sy] of [[-7, -17.5], [-2.5, -17.5], [2, -17.5], [6.5, -17.5], [-4.8, -13.8], [-0.3, -13.8], [4.2, -13.8]]) {
+      const dx = (spot() - 0.5) * 1.2, dy = (spot() - 0.5) * 1.2, size = 0.7 + spot() * 0.45;
+      if (spot() < 0.85) circle(ctx, sx + dx, sy + dy, size, "#efdcc3");
+    }
     line(ctx, 10, -19, 15, -27 + nod, "#b07a3b", 5);                // neck
-    ellipse(ctx, 17, -29 + nod, 5.5, 4, "#b07a3b", edge, 0.55);     // head
-    ellipse(ctx, 21.5, -28 + nod, 2.5, 1.8, "#c9a06a", edge, 0.45); // muzzle, a lighter shade of the coat
+    ellipse(ctx, 17, -29 + nod, 5.5, 4, "#b07a3b", edge, rim);      // head
+    ellipse(ctx, 21.5, -28 + nod, 2.5, 1.8, "#c9a06a", edge, 0.55); // muzzle, a lighter shade of the coat
     circle(ctx, 23, -28.5 + nod, 0.9, "#212121");                   // nose
     circle(ctx, 18, -30.5 + nod, 1, "#212121");                     // eye
-    poly(ctx, [[13, -32 + nod], [11, -37 + nod], [15, -33 + nod]], "#b07a3b", edge, 0.55);   // ear
+    poly(ctx, [[13, -32 + nod], [11, -37 + nod], [15, -33 + nod]], "#b07a3b", edge, rim);   // ear
     line(ctx, 15, -33 + nod, 13, -41 + nod, "#5d4037", 1.5);        // antlers
     line(ctx, 14, -38 + nod, 11, -40 + nod, "#5d4037", 1.5);
     line(ctx, 15, -33 + nod, 18, -40 + nod, "#5d4037", 1.5);
