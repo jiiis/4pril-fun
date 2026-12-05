@@ -67,7 +67,7 @@ Archer and Barracks instead choose one of three specializations at level 3. Each
 
 | Archer specialization | Role | Skills |
 |---|---|---|
-| **Falcon Roost** | Retained veteran fire archers support returning falcons hunting ground and air targets. Travel costs damage uptime; poor against swarms. | **Quarry:** prioritize and punish healers/necromancers. **Talon Rend:** temporarily weaken armor amount for allied physical attacks. **Hunting Pair:** add and improve a second falcon. |
+| **Falcon Roost** | Retained veteran fire archers support returning falcons hunting ground and air targets. Travel costs damage uptime; poor against swarms. | **Hunting Flight:** add a second and a third falcon, then bring all three to full strength. **Talon Rend:** temporarily weaken armor amount for allied physical attacks. **Quarry:** prioritize and punish healers/necromancers. |
 | **Thornweavers** | Retained veteran fire archers support persistent brambles that damage and root ground enemies. Brambles cannot hit flyers; fixed coverage and plating are weaknesses. | **Deep Roots:** longer roots, with a shared cooldown and heavy-enemy resistance. **Barbed Growth:** extra damage on every pulse, including blocked/rooted targets. **Seed Drift:** a second patch and wider coverage. |
 | **Moonbow** | Retained veteran fire archers support silver arrows ricocheting among each arrow's own marked enemies, at least 24 and at most 110 apart. Weak against isolated/tightly packed enemies and armor. | **Lunar Marks:** more marked targets. **Silver Thread:** retain more damage per ricochet. |
 

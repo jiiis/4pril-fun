@@ -5,11 +5,11 @@ export const SPECIALIZATIONS = {
     falcon: {
       name: "Falcon Roost", icon: "falcon", cost: 190, type: "arrow",
       desc: "Veteran fire archers keep firing while falcons hunt ground or air targets. Quarry hunts support enemies; Talon Rend helps physical allies. Falcon travel time limits burst frequency.",
-      range: 205, damage: 140, rate: 1, speed: 240, pursuit: 340, flightTime: 3.5,
+      range: 205, damage: 140, rate: 1, speed: 240, pursuit: 340, flightTime: 3.5,   // damage is a falcon's full strike; Hunting Flight sets how much of it each bird deals
       skills: {
-        quarry: { name: "Quarry", icon: "range", costs: [120, 180, 260], descriptions: ["Prioritize healers and necromancers; +20% damage against them.", "Prioritize healers and necromancers; +40% damage against them.", "Prioritize healers and necromancers; +60% damage against them."], bonus: [0, 0.2, 0.4, 0.6] },
+        huntingflight: { name: "Hunting Flight", icon: "people", costs: [300, 300, 300], descriptions: ["A second falcon joins. Each falcon deals 75% damage (105 per strike).", "A third falcon joins. Each falcon deals 75% damage (105 per strike).", "Every falcon deals full damage (140 per strike)."], count: [1, 2, 3, 3], damageFactor: [0.75, 0.75, 0.75, 1] },
         talonrend: { name: "Talon Rend", icon: "sword", costs: [140, 200, 280], descriptions: ["After striking, reduce armor amount by 10 percentage points for 4s. Does not stack; class resistance remains.", "After striking, reduce armor amount by 18 percentage points for 4s. Does not stack; class resistance remains.", "After striking, reduce armor amount by 25 percentage points for 4s. Does not stack; class resistance remains."], amount: [0, 0.1, 0.18, 0.25], duration: 4 },
-        huntingpair: { name: "Hunting Pair", icon: "people", costs: [220, 260, 320], descriptions: ["A second falcon joins, dealing 55% damage (77 per strike).", "The second falcon deals 75% damage (105 per strike).", "The second falcon deals full damage (140 per strike)."], count: [1, 2, 2, 2], damageFactor: [0, 0.55, 0.75, 1] },
+        quarry: { name: "Quarry", icon: "range", costs: [120, 180, 260], descriptions: ["Prioritize healers and necromancers; +20% damage against them.", "Prioritize healers and necromancers; +40% damage against them.", "Prioritize healers and necromancers; +60% damage against them."], bonus: [0, 0.2, 0.4, 0.6] },
       },
     },
     thorn: {

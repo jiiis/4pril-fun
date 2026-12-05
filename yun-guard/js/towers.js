@@ -1,6 +1,7 @@
 import { TOWERS, MAX_LEVEL, UPGRADE_COST_FACTOR, ABILITIES, ABILITY_COST_FACTOR, W, H } from "./config.js";
 import { closestPointOnPath, groundDist, clamp } from "./util.js";
 import { map } from "./map.js";
+import { depthScale } from "./render/scenery.js";
 import { SPECIALIZATIONS } from "./specializations.js";
 
 const damageAt = (t, level) => t.def.damage * (1 + 0.6 * (level - 1));
@@ -52,7 +53,12 @@ export const visLevel = (t) => Math.min(t.level, 3);                   // ordina
 
 // Archer structures stay close to the build pad width; projectiles use the same visual scale.
 export const ARCHER_ART_SCALE = 0.8;
-export const falconPerch = (t, index) => ({ x: t.x + (index ? 31 : -31) * ARCHER_ART_SCALE, y: t.y - 76 * ARCHER_ART_SCALE });
+// The Falcon Roost is a bare tree: the first falcon stands on the tip of its tall limb, the second on the tip of its low one, the third on its middle one.
+const FALCON_PERCHES = [[-13, -107], [33.5, -63], [8, -89]];
+// The tower is drawn larger the nearer it stands (depthScale), so the tips of its limbs move with it.
+export const falconPerch = (t, index) => { const k = ARCHER_ART_SCALE * depthScale(t.y); return { x: t.x + FALCON_PERCHES[index][0] * k, y: t.y + FALCON_PERCHES[index][1] * k }; };
+export const FALCONER_DECK = 49;                                       // how high the roost's lone falconer stands, on the plank in the tree's fork
+const falconer = (t) => t.specialization === "falcon";
 export const moonbowOrigin = (t) => ({ x: t.x + 35 * ARCHER_ART_SCALE, y: t.y - 68 * ARCHER_ART_SCALE });
 
 // How tall the ranged towers are (used for drawing and for where shots start).
@@ -69,10 +75,11 @@ export const archerSlots = (lv) =>
   : [{ dx: -11, dy: 0 }, { dx: 11, dy: 0 }, { dx: 0, dy: -7 }];
 
 // The way the archers on the deck look and aim: from the deck toward the target, not from the tower's foot.
-export const crewAim = (t, target) => Math.atan2(target.y - (t.y - (archerHeight(t.level) + 20) * ARCHER_ART_SCALE), target.x - t.x);
+export const crewAim = (t, target) => Math.atan2(target.y - (t.y - (falconer(t) ? FALCONER_DECK + 14 : archerHeight(t.level) + 20) * ARCHER_ART_SCALE), target.x - t.x);
 
 // Where a shot leaves the tower: the active archer's bow, the wizard's staff, or the cannon barrel.
 export function shotOrigin(t) {
+  if (falconer(t)) return { x: t.x, y: t.y - (FALCONER_DECK + 14) * ARCHER_ART_SCALE };   // every arrow is the falconer's
   if (t.def === TOWERS.archer) {
     const slots = archerSlots(t.level), s = slots[t.shooter % slots.length];
     return { x: t.x + s.dx * ARCHER_ART_SCALE, y: t.y + (-archerHeight(t.level) - 20 + s.dy) * ARCHER_ART_SCALE };

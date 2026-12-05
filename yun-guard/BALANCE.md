@@ -149,11 +149,11 @@ Archer reaches tier 3 for **196 gold** (70 + 42 + 84), then buys one permanent p
 
 | Specialization | Purchase / total before skills | Fighting identity and base properties | Deliberate weakness |
 |---|---:|---|---|
-| **Falcon Roost** | 190 / 386 | One falcon; 140 Piercing damage per strike; acquisition radius 205; speed 240; returns to the roost and rests 1s after every hit. Attacks ground and air. | Travel and return time reduce actual attack rate; one target per sortie; swarms; Plated/Fortified class resistance. Quarry can distract falcons from escaping runners. |
+| **Falcon Roost** | 190 / 386 | One falcon; 105 Piercing damage per strike (75% of the full 140, until Hunting Flight rank 3); acquisition radius 205; speed 240; returns to the roost and rests 1s after every hit. Attacks ground and air. | Travel and return time reduce actual attack rate; one target per sortie; swarms; Plated/Fortified class resistance. Quarry can distract falcons from escaping runners. |
 | **Thornweavers** | 180 / 376 | Retained fire archers plus one persistent radius-40 bramble patch; 16 Piercing damage every 0.5s to up to 5 ground targets total per tower; acquisition/planting radius 190; 1.5s maturation. Brief roots provide control. | Brambles cannot hit flyers (the retained crew can); fixed road coverage; armor resists every pulse. Barbed Growth applies to moving, blocked and rooted enemies alike. |
 | **Moonbow** | 220 / 416 | 62 Piercing damage on the first hit; at most 0.65 arrows/s; range 215; initially 2 marked targets; successive hits retain 55% damage. | Needs different targets 24–110 apart; isolated or tightly packed enemies prevent ricochets; plating resists; ricochet travel delays impacts but no longer postpones launches. |
 
-**Falcon targeting and limits.** Acquire the enemy furthest along the road within range. Trained Quarry prioritizes enemies with healing or resurrection abilities; a partner prefers a different enemy within the same priority. A falcon may follow its acquired target beyond attack range, but abandons the chase beyond radius 340 or after 3.5s outbound. Dead/escaped targets trigger a return, never a free hit. A failed sortie rests 0.3s after returning. Recovery runs only at the perch; the listed rate of 1/s is a per-bird ceiling, not sustained DPS. Hunting Pair is capped at two falcons, with separate travel/recovery states. Falcons supplement the veteran archers; they have no health and do not block enemies. Selling removes them.
+**Falcon targeting and limits.** Acquire the enemy furthest along the road within range. Trained Quarry prioritizes enemies with healing or resurrection abilities; a partner prefers a different enemy within the same priority. A falcon may follow its acquired target beyond attack range, but abandons the chase beyond radius 340 or after 3.5s outbound. Dead/escaped targets trigger a return, never a free hit. A failed sortie rests 0.3s after returning. Recovery runs only at the perch; the listed rate of 1/s is a per-bird ceiling, not sustained DPS. Hunting Flight is capped at three falcons, with separate travel/recovery states; every falcon deals the same share of the full strike. Falcons supplement the retained fire arrows, which a lone falconer now looses from the roost; they have no health and do not block enemies. Selling removes them.
 
 Talon Rend applies **after** the strike, to that enemy instance only. It subtracts up to the trained number of percentage points from armor amount, clamped at zero; class multipliers remain unchanged. It benefits subsequent allied physical attacks, not Arcane damage (which already bypasses armor amount). The strongest effect wins: equal/stronger applications refresh to 4s; weaker applications cannot prolong a stronger effect. It does not stack across falcons or towers. Three gold slashes indicate the debuff; enemy inspection shows the reduced armor as a snapshot. Monster definitions are never mutated.
 
@@ -167,16 +167,16 @@ At most **three ricochet arrows are in flight per tower**, each with a 4s lifeti
 
 | Specialization / skill | Rank prices (1 / 2 / 3) | Rank 0 → 1 → 2 → 3 values |
 |---|---|---|
-| Falcon / Quarry | 120 / 180 / 260 | Support-priority off / on / on / on; bonus damage to healing/resurrection enemies 0 / 20 / 40 / 60% |
+| Falcon / Hunting Flight | 300 / 300 / 300 | Falcon count 1 / 2 / 3 / 3; each falcon deals 75 / 75 / 75 / 100% of the full strike (105 / 105 / 105 / 140 before Quarry and defenses); combined 0.75 / 1.5 / 2.25 / 3 full strikes per round of sorties
 | Falcon / Talon Rend | 140 / 200 / 280 | Armor-amount reduction 0 / 10 / 18 / 25 percentage points, for 4s; no class change or stacking |
-| Falcon / Hunting Pair | 220 / 260 / 320 | Falcon count 1 / 2 / 2 / 2; partner damage 0 / 55 / 75 / 100% (0 / 77 / 105 / 140 per strike before Quarry and defenses) |
+| Falcon / Quarry | 120 / 180 / 260 | Support-priority off / on / on / on; bonus damage to healing/resurrection enemies 0 / 20 / 40 / 60% |
 | Thorn / Deep Roots | 110 / 170 / 240 | Root duration 0.35 / 0.5 / 0.65 / 0.8s; shared cooldown 3s, heavy-enemy factor 50% |
 | Thorn / Barbed Growth | 130 / 190 / 270 | Bonus per pulse 0 / 8 / 16 / 26; total damage 16 / 24 / 32 / 42 against moving, blocked or rooted targets |
 | Thorn / Seed Drift | 180 / 230 / 300 | Patch count 1 / 2 / 2 / 2; second patch radius 0 / 24 / 32 / 40; first patch remains radius 40 |
 | Moon / Lunar Marks | 130 / 190 / 270 | Total marks/hits per arrow 2 / 3 / 4 / 5, including the first target |
 | Moon / Silver Thread | 140 / 210 / 300 | Per-hop damage retained 55 / 65 / 75 / 85%; applies successively, not as a flat bonus to all secondary hits |
 
-Total build + upgrades + specialization + all skills: Falcon **2,366**, Thorn **2,196**, Moon **1,656**. More towers versus trained skills remains a choice: Quarry is specialized for support enemies, Seed Drift adds coverage without raising the pulse cap, and Lunar Marks requires enough suitably spaced targets. Talon Rend helps other Piercing/Steel/Siege attacks without replacing the Arcane counter to Plated or the Siege counter to Fortified. All three paths remain Piercing and resistances still apply. No monster health, movement speed, waves, income, other tower family, or legend stats were retuned.
+Total build + upgrades + specialization + all skills: Falcon **2,466**, Thorn **2,196**, Moon **1,656**. More towers versus trained skills remains a choice: Quarry is specialized for support enemies, Seed Drift adds coverage without raising the pulse cap, and Lunar Marks requires enough suitably spaced targets. Talon Rend helps other Piercing/Steel/Siege attacks without replacing the Arcane counter to Plated or the Siege counter to Fortified. All three paths remain Piercing and resistances still apply. No monster health, movement speed, waves, income, other tower family, or legend stats were retuned.
 
 ## Implemented: legends
 
@@ -234,7 +234,7 @@ The three Archer and three Barracks designs are now playable as specified above.
 
 | Specialization | Fighting identity | Upgradeable skills | Deliberate weakness |
 |---|---|---|---|
-| **Falcon Roost** · Archer · playable | Falcons pursue a marked enemy beyond normal tower range | **Quarry:** prioritize dangerous support enemies. **Talon Rend:** weaken plating. **Hunting Pair:** add a second falcon. | Travel and return time; poor against swarms |
+| **Falcon Roost** · Archer · playable | Falcons pursue a marked enemy beyond normal tower range | **Hunting Flight:** add a second and a third falcon. **Talon Rend:** weaken plating. **Quarry:** prioritize dangerous support enemies. | Travel and return time; poor against swarms |
 | **Thornweavers** · Archer · playable | Grow bramble patches along nearby roads | **Deep Roots:** longer ground restraint. **Barbed Growth:** strengthen every bramble pulse. **Seed Drift:** establish a second patch. | Brambles cannot hit flyers; limited patch coverage |
 | **Moonbow** · Archer · playable | Deliberate arrows ricochet between moon-marked enemies | **Lunar Marks:** mark additional targets. **Silver Thread:** stronger ricochets. | Needs several separated targets; weak against plating |
 | **Rift Observatory** · Mage | Periodically folds a short section of road, delaying and bunching enemies | **Foldspace:** improve displacement. **Convergence:** briefly compress a group. | Modest damage; strong enemies resist displacement |
@@ -254,6 +254,15 @@ The three Archer and three Barracks designs are now playable as specified above.
 Future control mechanics require resistance, cooldowns, and stacking limits; summons require population caps. Skills must reinforce identities without removing every weakness. Candidate combinations: Colossus + Faultline; Rift + Ember Orchard; Skyhook + Prism. Eight new monster designs are a later workstream; none are added by this pass.
 
 ## Change record
+
+### 2026-12-06 — Hunting Flight: three equal falcons
+
+- Hunting Pair became **Hunting Flight**: rank 1 adds a second falcon, rank 2 a third, rank 3 brings every falcon to full strength. All falcons now deal the same share of the full 140 strike: 75% (105) until rank 3, then 100%.
+- Before: falcon count 1 / 2 / 2 / 2 with the first always at 100% and the partner at 0 / 55 / 75 / 100% (combined 1 / 1.55 / 1.75 / 2 full strikes), for 220 / 260 / 320. Now: combined 0.75 / 1.5 / 2.25 / 3 for 300 / 300 / 300, each rank adding the same 0.75.
+- The unskilled Falcon Roost is 25% weaker per strike (105, was 140); the fully trained flight is 50% stronger, for 100 more gold in total (Falcon all-in 2,466, was 2,366).
+- Skills are listed Hunting Flight, Talon Rend, Quarry.
+- Art only: the roost is a bare three-limbed tree with one falconer loosing the retained fire arrows; the falcons stand on the limb tips. Arrow damage, rate and range are unchanged.
+- Reason: each rank should buy the same thing at the same price, and the third limb of the new roost wanted a bird. Untested in a full playthrough.
 
 ### 2026-12-06 — Hunting pays by size and grows with level
 

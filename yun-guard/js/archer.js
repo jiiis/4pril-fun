@@ -42,8 +42,8 @@ function updateFoundationArrows(tower, dt) {
 
 function updateFalcons(tower, spec, dt) {
   tower.falcons ||= [];
-  const pair = spec.skills.huntingpair, rank = skillRank(tower, "huntingpair");
-  while (tower.falcons.length < pair.count[rank]) {
+  const flight = spec.skills.huntingflight, rank = skillRank(tower, "huntingflight");
+  while (tower.falcons.length < flight.count[rank]) {
     tower.falcons.push({ ...falconPerch(tower, tower.falcons.length), target: null, returning: false, cd: 0, flight: 0, phase: 0 });
   }
   tower.falcons.forEach((bird, index) => {
@@ -69,7 +69,7 @@ function updateFalcons(tower, spec, dt) {
     }
     bird.x = aim.x; bird.y = aim.y;
     if (!enemy) { bird.returning = false; return; }
-    const factor = index ? pair.damageFactor[rank] : 1;
+    const factor = flight.damageFactor[rank];                // every falcon in the flight strikes equally hard
     const bonus = support(enemy) ? spec.skills.quarry.bonus[skillRank(tower, "quarry")] : 0;
     hurt(enemy, spec.damage * factor * (1 + bonus), spec.type);
     const rend = spec.skills.talonrend, amount = rend.amount[skillRank(tower, "talonrend")];
