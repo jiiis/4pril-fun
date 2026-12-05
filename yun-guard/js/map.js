@@ -352,6 +352,9 @@ function makePonds(rand) {
     if (p.rx >= 70) {
       const n = 1 + Math.floor(rand() * 3);
       p.birds = Array.from({ length: n }, (_, k) => ({ kind: "duck", a0: rand() * Math.PI * 2 + k * 1.3, r: 0.25 + rand() * 0.4, speed: (0.05 + rand() * 0.06) * (rand() < 0.5 ? 1 : -1) }));
+      // ... and nearly half of them a swan, gliding more slowly. It is rolled from the pond's own place, so every seed keeps the map it had.
+      const swan = rng(Math.floor(p.x * 3 + p.y * 7));
+      if (swan() < 0.45) p.birds.push({ kind: "swan", a0: swan() * Math.PI * 2, r: 0.2 + swan() * 0.35, speed: (0.03 + swan() * 0.03) * (swan() < 0.5 ? 1 : -1) });
     }
     map.ponds.push(p);
   }

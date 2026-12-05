@@ -28,7 +28,7 @@ export function drawCritter(c) {
   ctx.restore();
 }
 
-// A duck floating on a pond: only the top half shows above the water
+// A duck or a swan floating on a pond: only the top half shows above the water
 export function drawWaterBird(kind, x, y, dir, t) {
   const k = (CRITTER_ART[kind]?.scale || 1) * critterSizeFactor(kind);
   ctx.save();
@@ -39,7 +39,29 @@ export function drawWaterBird(kind, x, y, dir, t) {
   ctx.beginPath(); ctx.moveTo(-4, 2); ctx.lineTo(-16, 5); ctx.moveTo(-4, 2); ctx.lineTo(-16, -1); ctx.stroke();   // wake follows the bird's scale
   ctx.globalAlpha = 1;
   ctx.translate(0, Math.sin(t * 2) * 0.6);
-  {
+  if (kind === "swan") {
+    poly(ctx, [[-8, -4], [-12.5, -7.5], [-8, -1.5]], "#fafafa", "#c3ccd1", 0.6);   // tail
+    ellipse(ctx, 0, -2.5, 9, 4, "#fafafa", "#c3ccd1", 0.7);                  // body
+    ellipse(ctx, -1.5, -4.6, 6, 3.2, "#ffffff", "#c3ccd1", 0.6);             // folded wing, raised a little
+    {                                                                        // the neck: a gentle S rising from the chest, thick at the base and slim at the head
+      const N = [[4.5, -3], [9, -8], [2.4, -12.5], [4.4, -17]], front = [], back = [];
+      for (let i = 0; i <= 12; i++) {
+        const t = i / 12, u = 1 - t, half = 2.1 - t * 1.1;
+        const at = (k) => u * u * u * N[0][k] + 3 * u * u * t * N[1][k] + 3 * u * t * t * N[2][k] + t * t * t * N[3][k];
+        const go = (k) => 3 * u * u * (N[1][k] - N[0][k]) + 6 * u * t * (N[2][k] - N[1][k]) + 3 * t * t * (N[3][k] - N[2][k]);
+        const dx = go(0), dy = go(1), l = Math.hypot(dx, dy) || 1;
+        front.push([at(0) - dy / l * half, at(1) + dx / l * half]); back.unshift([at(0) + dy / l * half, at(1) - dx / l * half]);
+      }
+      poly(ctx, [...front, ...back], "#fafafa", "#c3ccd1", 0.6);
+      ellipse(ctx, 4.6, -3.2, 2.4, 1.6, "#fafafa");                          // no seam where it joins the body
+    }
+    ctx.save(); ctx.translate(5.4, -17.2); ctx.rotate(Math.PI / 6);          // the head above the chest, face and bill tipped 30 degrees down
+    ellipse(ctx, 0, 0, 2.5, 2, "#fafafa", "#c3ccd1", 0.6);
+    poly(ctx, [[2, -0.9], [6, 0.3], [2, 1.1]], "#ff8f00");                   // bill
+    poly(ctx, [[1.9, -1.05], [2.6, -0.85], [2.5, 0.95], [1.9, 1.15]], "#212121");   // a thin black band where the bill meets the face
+    circle(ctx, 0.8, -0.65, 0.55, "#212121");                                // the eye, just behind it
+    ctx.restore();
+  } else {
     ellipse(ctx, 0, -1.5, 6.5, 3, "#8d6e63", "#75594c", 0.7);               // duck body
     ellipse(ctx, 0.5, -2, 4, 1.8, "#a1887f");
     poly(ctx, [[-6, -3], [-9.5, -5], [-6, -1]], "#5d4037");                // tail
@@ -57,6 +79,7 @@ const CRITTER_ART = {
   bunny: { scale: 0.56, rx: 7, ry: 5 },
   chicken: { scale: 0.8, rx: 6, ry: 4.5 },
   duck: { scale: 0.86, rx: 7, ry: 4.5 },
+  swan: { scale: 1.1, rx: 9, ry: 4 },                                       // only ever on the water
   fox: { scale: 0.72, rx: 11, ry: 5.5 },
   deer: { scale: 0.86, rx: 12, ry: 7 },
   cow: { scale: 1.2, rx: 14, ry: 8 },
