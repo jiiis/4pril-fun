@@ -6,7 +6,6 @@ import { beginWave, spawnEnemy, spawnEnemyAt, waveFinished, canCallWave } from "
 import { updateSoldiers } from "./soldiers.js";
 import { updateArcher, updateMoonShot } from "./archer.js";
 import { updateCritters } from "./critters.js";
-import { isPerformanceOption } from "./power.js";
 import { updateLegend } from "./legend.js";
 import { slayCritter } from "./critters.js";
 import { updateWeather } from "./weather.js";
@@ -126,13 +125,14 @@ function cannonImpact(s) {
 
 // Now and then a fish leaps out of the water in a little arc and splashes back in, unless it comes down on the bank.
 function updateFish(dt) {
-  if (isPerformanceOption("lessAmbientLife")) return;
+  if (!state.wildlife.has("fish")) return;                   // not one of this map's kinds of ambient life
+  const often = state.fewAnimals ? 0.4 : 1;                  // battery saver: they leap less often
   const leap = (x, y, dur, size, hop) => {                   // it travels four times its size; one that comes down wholly on the bank, nose to tail clear of the water, is stranded
     const dir = Math.random() < 0.5 ? 1 : -1;
     state.fish.push({ x, y, t: 0, dur, dir, kind: Math.random(), size, hop, beached: !onWater({ x: x + dir * size * 4, y }, size * 1.1) });
   };
   for (const r of map.rivers) {
-    if (Math.random() < dt * 0.35) {
+    if (Math.random() < dt * 0.35 * often) {
       const i = Math.floor(Math.random() * (r.points.length - 1));
       const a = r.points[i], b = r.points[i + 1], t = Math.random();
       const across = (Math.random() - 0.5) * ((a.w + b.w) / 2) * 0.5;   // stay inside the local width
@@ -144,7 +144,7 @@ function updateFish(dt) {
     }
   }
   for (const p of map.ponds) {
-    if (Math.random() < dt * 0.14) {
+    if (Math.random() < dt * 0.14 * often) {
       const a = Math.random() * Math.PI * 2, r = Math.random() * 0.4;
       const big = clamp((p.rx - 40) / 60, 0.15, 1);                    // likewise a small pond; the full range needs a half-width of 100
       leap(p.x + Math.cos(a) * p.rx * r, p.y + Math.sin(a) * p.ry * r, 0.8 + Math.random() * 0.3, 3.24 + Math.random() * 1.25 * big, 10.8 + Math.random() * 7.2);

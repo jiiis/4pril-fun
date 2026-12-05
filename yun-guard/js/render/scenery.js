@@ -5,6 +5,8 @@ import { drawDecoItem, drawCastleAt } from "./background.js";
 
 // Nearer scenery and creatures share the same scale in the worker and the live renderer.
 export const depthScale = (y) => 0.82 + 0.36 * Math.min(1, Math.max(0, y / H));
+// Scenery follows the same depth, but trees only 60% of the way: a wood at the top of the map must not look stunted, nor one at the bottom oversized.
+export const decoScale = (d) => d.type === "tree" ? 1 + (depthScale(d.y) - 1) * 0.6 : depthScale(d.y);
 const ATLAS_WIDTH = 2048, MAX_PIXELS = 8 * 1024 * 1024;
 
 function pack(items) {
@@ -22,7 +24,7 @@ function pack(items) {
 // Keep one depth-sorted slot per object. Only unchanged artwork goes into the atlas.
 export function buildScenery(res) {
   const objects = map.deco.map((d, index) => {
-    const scale = depthScale(d.y), size = (d.s || 1) * scale;
+    const scale = decoScale(d), size = (d.s || 1) * scale;
     const bounds = d.type === "tree" ? [-48, -90, 80, 48]
       : d.type === "bush" || d.type === "rock" ? [-36, -42, 65, 36] : [-28, -38, 44, 22];
     return { kind: "deco", index, bounds: bounds.map((v, i) => (i % 2 ? d.y : d.x) + v * size), paint(c) {

@@ -862,7 +862,7 @@ export function drawCastleDamage(c, k) {
 // from the tree's seed for the falling petals). Most are pink; some are white or the palest blush.
 export function cherryTone(r) {
   const hue = 330 + (r() - 0.5) * 30;
-  let sat = 55 + r() * 35, lit = 68 + r() * 12;
+  let sat = 42 + r() * 22, lit = 75 + r() * 9;                              // soft pinks: never a hot, saturated magenta
   if (r() < 0.3) { sat = 20 + r() * 25; lit = 90 + r() * 6; }
   return { hue, sat, lit };
 }
@@ -871,6 +871,7 @@ export const cherryToneOf = (seed) => cherryTone(rng(seed || 1));
 const DRAW_DECO = {
   tree(c, x, y, s, v, r) {
     if (v === 1) s *= 1.35;                                                  // pines grow tall
+    else if (v <= 4) s = 1.3 + (s - 0.95) * 0.35;                            // the leafy trees on a trunk (broadleaf, birch, cherry, autumn) stand in scale with the towers and animals, and close to one another in size: 0.95 to 1.4 becomes 1.3 to 1.46
     shadow(c, x, y + 4 * s, 14 * s, 5 * s, 34 * s);
     if (v === 0) {                                                           // broadleaf: a knobbly canopy of blobs
       const trunk = ["#6d4c41", "#5d4037", "#795548"][Math.floor(r() * 3)];
@@ -912,9 +913,9 @@ const DRAW_DECO = {
       line(c, x + 1 * s, y - 8 * s, x + 5 * s, y - 14 * s, trunk, 2.5 * s);
       const pal = [["#cf6424", "#dd8f3c", "#deae4c"], ["#d1a235", "#dcbd55", "#e5d07e"], ["#ad4a22", "#c35f33", "#d6835a"], ["#d2742c", "#d1a235", "#ab3f3a"]][Math.floor(r() * 4)];
       const blobs = 4 + Math.floor(r() * 3), thin = r() < 0.35;             // some have already dropped half their leaves
-      circle(c, x, y - 15 * s, (thin ? 5.5 : 8) * s, pal[0]);                                           // the crown always sits on the trunk
-      for (let i = 0; i < blobs; i++) { const a = r() * Math.PI * 2, d = r() * 7 * s; circle(c, x + Math.cos(a) * d, y - 17 * s + Math.sin(a) * d * 0.7, (thin ? 5 : 7 + r() * 5) * s, pal[Math.floor(r() * 2)]); }
-      circle(c, x + (r() - 0.5) * 4 * s, y - 21 * s, (thin ? 5 : 7 + r() * 3) * s, pal[1 + Math.floor(r() * 2)]);
+      circle(c, x, y - 15 * s, (thin ? 7 : 8) * s, pal[0]);                                           // the crown always sits on the trunk
+      for (let i = 0; i < blobs; i++) { const a = r() * Math.PI * 2, d = r() * 7 * s; circle(c, x + Math.cos(a) * d, y - 17 * s + Math.sin(a) * d * 0.7, (thin ? 6.5 : 7 + r() * 5) * s, pal[Math.floor(r() * 2)]); }
+      circle(c, x + (r() - 0.5) * 4 * s, y - 21 * s, (thin ? 6.5 : 7 + r() * 3) * s, pal[1 + Math.floor(r() * 2)]);
       if (thin) for (let i = 0; i < 3; i++) line(c, x, y - 14 * s, x + (r() - 0.5) * 16 * s, y - 24 * s - r() * 4 * s, trunk, 1.2 * s);   // bare twigs poking through
       for (let i = 0; i < 6; i++) circle(c, x + (r() - 0.5) * 30 * s, y - 1 * s + r() * 4, 1.1 * s, pal[Math.floor(r() * 3)]);        // fallen leaves
     } else if (v === 5) {                                                    // bare: a leafless tree, a tapering trunk that forks into bending boughs and fine twigs

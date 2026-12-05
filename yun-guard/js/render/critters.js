@@ -159,7 +159,7 @@ const CRITTER_ART = {
   squirrel: { scale: 0.62, rx: 5, ry: 3 },
   deer: { scale: 0.86, rx: 12, ry: 7 },
   cow: { scale: 1.2, rx: 14, ry: 8 },
-  sheep: { scale: 1, rx: 12, ry: 8 },
+  sheep: { scale: 0.92, rx: 12, ry: 8 },
 };
 
 const DRAW = {

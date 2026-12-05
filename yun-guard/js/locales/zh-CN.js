@@ -12,7 +12,7 @@ export default {
   "Lower resolution": "降低分辨率",
   "Pause background animations": "暂停背景动画",
   "Disable background blur": "关闭背景模糊",
-  "Reduce ambient life": "减少环境生物",
+  "Show less ambient life": "减少环境生物",
   "English (US)": "英语（美国）",
   "Simplified Chinese": "简体中文",
   "Lv": "等级",

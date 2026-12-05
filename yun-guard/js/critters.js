@@ -1,7 +1,7 @@
 import { state } from "./state.js";
 import { map, roadDistance, pondPads, onWater } from "./map.js";
 import { W, H, ROAD_EDGE, critterSizeFactor } from "./config.js";
-import { dist } from "./util.js";
+import { dist, rng } from "./util.js";
 import { addFloater, addBurst, addBlood, makeCorpse } from "./combat.js";
 import { sfx } from "./audio.js";
 import { isPerformanceOption } from "./power.js";
@@ -24,17 +24,28 @@ const REAR = { sheep: 10, cow: 17, deer: 13, bunny: 7 };            // how far b
 
 export function initCritters() {
   state.poops = []; state.fish = []; state.butterflies = []; state.frogs = [];
-  if (isPerformanceOption("lessAmbientLife")) { state.critters = []; return; }   // battery saver: no animals this round
-  initButterflies(); initFrogs();
-  state.critters = map.critters.map((c) => ({
+  const few = state.fewAnimals = isPerformanceOption("lessAmbientLife");          // battery saver: fewer kinds, and fewer of each
+  // A map shows at most seven kinds of ambient life (three with fewer animals), so no meadow turns into a zoo. A kind is counted once however
+  // it varies: every fish is "fish", a duck is a duck on grass or water, a swan white or black. When the map could hold
+  // more, which kinds stay is drawn from the map's own seed, so the same map always has the same wildlife.
+  const trees = map.deco.filter((d) => d.type === "tree");
+  const kinds = [...new Set([...map.critters.map((c) => c.type), ...map.ponds.flatMap((p) => (p.birds || []).map((b) => b.kind)),
+    ...(map.rivers.length || map.ponds.length ? ["fish"] : []), ...(map.ponds.length ? ["frog"] : []),
+    ...(map.deco.some((d) => d.type === "flower") ? ["butterfly"] : []), ...(trees.length >= 3 ? ["squirrel"] : [])])];
+  const pick = rng(Math.floor(map.seed) || 1);
+  for (let i = kinds.length - 1; i > 0; i--) { const j = Math.floor(pick() * (i + 1)); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
+  state.wildlife = new Set(kinds.slice(0, few ? 3 : 7));
+  if (state.wildlife.has("butterfly")) initButterflies(few);
+  if (state.wildlife.has("frog")) initFrogs(few);
+  state.critters = map.critters.filter((c) => state.wildlife.has(c.type)).filter((c, i) => !few || i % 2 === 0).map((c) => ({
     type: c.type, home: { x: c.x, y: c.y }, x: c.x, y: c.y,
     dir: Math.random() < 0.5 ? 1 : -1, phase: Math.random() * 6,
     idle: 1 + Math.random() * 2, target: null,
     hp: 10, fleeing: false,
   }));
   // Squirrels live at the foot of some of the trees. They are rolled here, not with the map, so every seed keeps the animals it had.
-  const trees = map.deco.filter((d) => d.type === "tree"), homes = [];
-  for (let tries = 0; tries < 40 && homes.length < Math.min(6, Math.round(trees.length / 5)); tries++) {
+  const homes = [];
+  for (let tries = 0; state.wildlife.has("squirrel") && tries < 40 && homes.length < Math.min(few ? 2 : 6, Math.round(trees.length / 5)); tries++) {
     const tree = trees[Math.floor(Math.random() * trees.length)], home = { x: tree.x + (Math.random() < 0.5 ? -9 : 9), y: tree.y + 5 };
     if (!offRoad(home) || onWater(home, 8) || homes.some((h) => dist(h, home) < 70)) continue;
     homes.push(home);
@@ -62,10 +73,10 @@ const offRoad = (p) => roadDistance(p) > ROAD_EDGE + 12;
 // A few butterflies live among the flowers: each flits to a flower, settles on it with its wings slowly opening and
 // closing, then flits on, mostly within its own patch and now and then away to another.
 const FLIGHT = 9, PERCH = 1;                                        // how high above the ground a butterfly flies, and sits on a flower head
-function initButterflies() {
+function initButterflies(few) {
   const flowers = map.deco.filter((d) => d.type === "flower");
   if (!flowers.length) return;
-  const count = Math.min(14, Math.max(2, Math.round(flowers.length / 5)));
+  const count = few ? Math.min(5, Math.max(1, Math.round(flowers.length / 12))) : Math.min(14, Math.max(2, Math.round(flowers.length / 5)));
   for (let i = 0; i < count; i++) {
     const f = flowers[Math.floor(Math.random() * flowers.length)];
     state.butterflies.push({ x: f.x, y: f.y, z: PERCH, flower: f, target: null, rest: Math.random() * 3, phase: Math.random() * 6, heading: Math.random() * Math.PI * 2,
@@ -101,9 +112,9 @@ function pondRim(pond, a, out) {
   const n = pond.wobble.length, at = (a / (Math.PI * 2)) * n, i = Math.floor(at) % n, k = pond.wobble[i] + (pond.wobble[(i + 1) % n] - pond.wobble[i]) * (at - Math.floor(at));
   return { x: pond.x + Math.cos(a) * (pond.rx * k + out), y: pond.y + Math.sin(a) * (pond.ry * k + out) };
 }
-function initFrogs() {
+function initFrogs(few) {
   for (const pond of map.ponds) {
-    const pads = pondPads(pond).filter((pad, i) => i > 0), count = Math.random() < 0.1 ? 0 : pond.rx >= 90 && Math.random() < 0.6 ? 2 : 1;   // not the pad with the flower
+    const pads = pondPads(pond).filter((pad, i) => i > 0), count = few ? (Math.random() < 0.5 ? 1 : 0) : Math.random() < 0.1 ? 0 : pond.rx >= 90 && Math.random() < 0.6 ? 2 : 1;   // not the pad with the flower
     for (let i = 0; i < count; i++) {
       const pad = pads[i % pads.length];
       state.frogs.push({ pond, pads, pad, x: pad.x, y: pad.y, z: 0, dir: Math.random() < 0.5 ? 1 : -1, doing: "sit", wait: sitTime() * Math.random(), croak: 0, nextCroak: 1 + Math.random() * 6, splash: null });

@@ -16,7 +16,7 @@ import { drawLegend, drawDog, drawEagle } from "./legend.js";
 import { drawWeather, drawSnowCover } from "../weather.js";
 import { addLight, beginLights } from "./lights.js";
 import { requestBackground } from "../map-loader.js";
-import { depthScale } from "./scenery.js";
+import { depthScale, decoScale } from "./scenery.js";
 import { isPerformanceOption } from "../power.js";
 export { depthScale } from "./scenery.js";
 
@@ -84,7 +84,8 @@ function setScenery(cache) {
     };
   };
   sceneryActors = map.deco.map((d, i) => ({ y: d.y, bounds: bounds("deco", i), draw: cached("deco", i, () => {
-    ctx.save(); ctx.translate(d.x, d.y); ctx.scale(depthScale(d.y), depthScale(d.y)); ctx.translate(-d.x, -d.y);
+    const scale = decoScale(d);
+    ctx.save(); ctx.translate(d.x, d.y); ctx.scale(scale, scale); ctx.translate(-d.x, -d.y);
     drawDecoItem(ctx, d); ctx.restore();
   }) }));
   map.castles.forEach((k, i) => sceneryActors.push({ y: k.y + 8 * k.scale, draw: cached("castle", i, () => drawCastleAt(ctx, k), () => drawCastleDamage(ctx, k)) }));
@@ -199,9 +200,8 @@ function strandedFlop(f, lain) {
 
 // Living water: glints drifting along the current, and fish leaping out
 function drawWater() {
-  if (isPerformanceOption("lessAmbientLife")) return;
   const T = state.time;
-  for (const r of map.rivers) {
+  for (const r of state.fewAnimals ? [] : map.rivers) {                    // battery saver: no glints either
     const pts = r.points;
     for (let i = 0; i < pts.length - 1; i++) {
       const a = pts[i], b = pts[i + 1];
@@ -216,7 +216,7 @@ function drawWater() {
       }
     }
   }
-  for (const p of map.ponds) {                                             // slow sparkles drifting on the still water
+  for (const p of state.fewAnimals ? [] : map.ponds) {                     // slow sparkles drifting on the still water
     for (let k = 0; k < 3; k++) {
       const a = T * 0.3 + k * 2.1 + p.seed, r = 0.3 + 0.35 * Math.sin(T * 0.7 + k);
       const gx = p.x + Math.cos(a) * p.rx * r, gy = p.y + Math.sin(a) * p.ry * r;
@@ -226,7 +226,7 @@ function drawWater() {
   }
   ctx.globalAlpha = 1;
   // Ducks paddle slowly around the bigger ponds
-  for (const p of map.ponds) for (const b of p.birds || []) {
+  for (const p of map.ponds) for (const b of (p.birds || []).filter((b) => state.wildlife.has(b.kind)).slice(0, state.fewAnimals ? 1 : Infinity)) {   // only this map's kinds of ambient life, and one bird a pond with fewer animals
     const a = b.a0 + T * b.speed, x = p.x + Math.cos(a) * p.rx * b.r, y = p.y + Math.sin(a) * p.ry * b.r;
     const dir = -Math.sin(a) * b.speed >= 0 ? 1 : -1;                     // facing the way it drifts
     const ds = depthScale(y);                                             // nearer birds are bigger, as the animals on the grass are

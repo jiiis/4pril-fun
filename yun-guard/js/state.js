@@ -19,6 +19,8 @@ export const state = {
   smoke: [],         // drifting smoke puffs
   scorches: [],      // dark marks left on the ground by cannonballs
   blood: [],         // small splashes where monsters fell
+  wildlife: new Set(),   // the kinds of ambient life this map shows: at most seven, or three with fewer animals (see critters.js)
+  fewAnimals: false, // battery saver: fewer kinds of ambient life and fewer of each
   critters: [],      // wandering animals (see critters.js)
   butterflies: [],   // butterflies flitting between the flowers (see critters.js)
   frogs: [],         // frogs on the ponds' lily pads (see critters.js)
