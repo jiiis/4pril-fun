@@ -917,15 +917,26 @@ const DRAW_DECO = {
       circle(c, x + (r() - 0.5) * 4 * s, y - 21 * s, (thin ? 5 : 7 + r() * 3) * s, pal[1 + Math.floor(r() * 2)]);
       if (thin) for (let i = 0; i < 3; i++) line(c, x, y - 14 * s, x + (r() - 0.5) * 16 * s, y - 24 * s - r() * 4 * s, trunk, 1.2 * s);   // bare twigs poking through
       for (let i = 0; i < 6; i++) circle(c, x + (r() - 0.5) * 30 * s, y - 1 * s + r() * 4, 1.1 * s, pal[Math.floor(r() * 3)]);        // fallen leaves
-    } else if (v === 5) {                                                    // bare: a leafless tree, just trunk and branching twigs
+    } else if (v === 5) {                                                    // bare: a leafless tree, a tapering trunk that forks into bending boughs and fine twigs
       const trunk = ["#5d4037", "#4e342e", "#6d4c41"][Math.floor(r() * 3)];
-      rect(c, x - 2.5 * s, y - 12 * s, 5 * s, 16 * s, trunk);
-      const branch = (bx, by, ang, len, wd, depth) => {
-        const ex = bx + Math.cos(ang) * len, ey = by + Math.sin(ang) * len;
-        line(c, bx, by, ex, ey, trunk, wd);
-        if (depth > 0) { branch(ex, ey, ang - 0.35 - r() * 0.4, len * 0.68, wd * 0.65, depth - 1); branch(ex, ey, ang + 0.35 + r() * 0.4, len * 0.68, wd * 0.65, depth - 1); }
+      poly(c, [[x - 4.6 * s, y + 4 * s], [x - 3 * s, y + 1 * s], [x - 2.1 * s, y - 6 * s], [x - 1.5 * s, y - 15 * s], [x + 1.5 * s, y - 15 * s], [x + 2.1 * s, y - 6 * s], [x + 3 * s, y + 1 * s], [x + 4.6 * s, y + 4 * s]], trunk);   // flaring into roots at the foot
+      line(c, x - 1.1 * s, y + 1 * s, x - 0.6 * s, y - 13 * s, "rgba(255,255,255,0.13)", 1 * s);       // light down its sunny side
+      const bough = (bx, by, ang, len, wd, depth) => {
+        let px = bx, py = by, a = ang;                                         // each bough bends as it rises and thins toward its tip
+        for (let i = 0; i < 3; i++) {
+          const nx = px + Math.cos(a) * len / 3, ny = py + Math.sin(a) * len / 3;
+          line(c, px, py, nx, ny, trunk, wd * (1 - i * 0.18)); px = nx; py = ny;
+          a += (r() - 0.5) * 0.5 + (-Math.PI / 2 - a) * 0.12;                 // wandering, but always reaching up
+        }
+        if (depth > 0) {
+          bough(px, py, a - 0.35 - r() * 0.35, len * 0.66, wd * 0.6, depth - 1); bough(px, py, a + 0.35 + r() * 0.35, len * 0.66, wd * 0.6, depth - 1);
+          if (r() < 0.5) bough(px, py, a + (r() - 0.5) * 0.3, len * 0.5, wd * 0.5, 0);                  // sometimes a third twig between them
+        } else if (r() < 0.14) circle(c, px, py, 1 * s, r() < 0.5 ? "#bf360c" : "#f9a825");            // the odd leaf still clinging
       };
-      branch(x, y - 11 * s, -Math.PI / 2 - 0.5, 9 * s, 2.2 * s, 2); branch(x, y - 11 * s, -Math.PI / 2 + 0.45, 9 * s, 2.2 * s, 2); branch(x, y - 12 * s, -Math.PI / 2 + (r() - 0.5) * 0.3, 10 * s, 2 * s, 2);
+      bough(x - 1.6 * s, y - 9 * s, -Math.PI / 2 - 0.8, 10 * s, 2.1 * s, 2);                            // a low bough to the left, one higher to the right ...
+      bough(x + 1.6 * s, y - 11.5 * s, -Math.PI / 2 + 0.7, 10 * s, 2.1 * s, 2);
+      bough(x - 0.5 * s, y - 14.5 * s, -Math.PI / 2 - 0.28, 11 * s, 2.3 * s, 2);                        // ... and the crown forking in two
+      bough(x + 0.5 * s, y - 14.5 * s, -Math.PI / 2 + 0.3, 10.5 * s, 2.2 * s, 2);
       for (let i = 0; i < 4; i++) circle(c, x + (r() - 0.5) * 26 * s, y - 1 * s + r() * 4, 1 * s, r() < 0.5 ? "#bf360c" : "#f9a825");   // the last fallen leaves
     } else if (v === 6) {                                                    // dead oak: a stout, gnarled trunk, wide crooked limbs, a hollow, a few brown leaves still clinging
       const bark = ["#4e342e", "#3e2723", "#5d4037"][Math.floor(r() * 3)];
