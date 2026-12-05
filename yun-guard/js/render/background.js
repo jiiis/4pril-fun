@@ -598,8 +598,21 @@ function riverShape(r) {
     const sc = (i) => (typeof scale === "function" ? scale(i) : scale);
     const offL = (i) => pts[i].w * sc(i) / 2 + extra + shift + nzL[i] * 5 * Math.min(1, sc(i) + 0.3) + (mud ? mud * (1 + mudL[i]) : 0);
     const offR = (i) => -(pts[i].w * sc(i) / 2 + extra - shift + nzR[i] * 5 * Math.min(1, sc(i) + 0.3) + (mud ? mud * (1 + mudR[i]) : 0));
-    pts.forEach((p, i) => { const o = offL(i); const x = p.x + normals[i].x * o, y = p.y + normals[i].y * o; i ? c.lineTo(x, y) : c.moveTo(x, y); });
-    for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i], o = offR(i); c.lineTo(p.x + normals[i].x * o, p.y + normals[i].y * o); }
+    // Each bank is a curve through its points, not straight runs between them: it bends at every point's own
+    // pace (a curve from the middle of one run to the middle of the next), so no corner shows however sharply the river turns
+    const bank = (off, from, to, step) => {
+      const at = (i) => { const o = off(i); return [pts[i].x + normals[i].x * o, pts[i].y + normals[i].y * o]; };
+      let [x, y] = at(from);
+      if (step > 0) c.moveTo(x, y); else c.lineTo(x, y);
+      for (let i = from + step; i !== to; i += step) {
+        const [nx, ny] = at(i + step);
+        [x, y] = at(i);
+        c.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2);
+      }
+      c.lineTo(...at(to));
+    };
+    bank(offL, 0, pts.length - 1, 1);
+    bank(offR, pts.length - 1, 0, -1);
     c.closePath();
   };
   return { pts, normals, nzL, nzR, sd, trace };
