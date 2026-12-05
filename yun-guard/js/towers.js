@@ -51,7 +51,7 @@ export function trainSkill(t, key) {
 export const visLevel = (t) => Math.min(t.level, 3);                   // ordinary art has three tiers; paths provide their own art
 
 // Archer structures stay close to the build pad width; projectiles use the same visual scale.
-export const ARCHER_ART_SCALE = 0.75;
+export const ARCHER_ART_SCALE = 0.8;
 export const falconPerch = (t, index) => ({ x: t.x + (index ? 31 : -31) * ARCHER_ART_SCALE, y: t.y - 76 * ARCHER_ART_SCALE });
 export const moonbowOrigin = (t) => ({ x: t.x + 35 * ARCHER_ART_SCALE, y: t.y - 68 * ARCHER_ART_SCALE });
 

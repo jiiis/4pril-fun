@@ -153,9 +153,9 @@ export function drawArcherTower(t, x, y, lv) {
     for (const dx of [-20, 18]) beam(x + dx, y - h - 15, 2.4, 9);    // its rail
     line(ctx, x - 21, y - h - 15, x + 21, y - h - 15, WOOD_EDGE, 2.4); line(ctx, x - 21, y - h - 15.2, x + 21, y - h - 15.2, "#c29c78", 1.2);
     if (lv === 3) {
-      for (const dx of [-24, 21]) beam(x + dx, y - h - 42, 3, 36);
+      for (const dx of [-24, 21]) beam(x + dx, y - h - 44, 3, 38);
       beam(x - 8, y - h - 13, 16, 7);                                // the middle archer's step
-      roof(x, y - h - 41, 30, 19, chosen(ROOFS, looks.roof));
+      roof(x, y - h - 43, 30, 19, chosen(ROOFS, looks.roof));
     }
     if (lv === 2) pennant(x - 20, y - h - 31, 16, chosen(ROOFS, looks.roof), x);   // the pennant flies the colour the roof will have
     lantern(x + 19, y - h - 2, x, 22, true);
@@ -201,6 +201,7 @@ const CREW_DRESSES = [
 // Every dress is outlined in a darker shade of its own colour, as the tower's materials are.
 const DRESS_EDGE = new Map(CREW_DRESSES.flat().map((color) => [color, "#" + [1, 3, 5].map((i) => Math.round(parseInt(color.slice(i, i + 2), 16) * 0.6).toString(16).padStart(2, "0")).join("")]));
 
+const CREW_SCALE = 1.07;   // the archers stand about 20 world pixels tall, nearer the other towers' crews, on a tower drawn at ARCHER_ART_SCALE
 // A small archer girl standing with her feet at (px, py). anim > 0 = just fired.
 // When idle she shifts her weight and lets her bow hang loose.
 function drawArcherGirl(px, py, dir, anim, hair, style, dress, angle, fire = false, idle = false, seed = 0) {
@@ -209,7 +210,7 @@ function drawArcherGirl(px, py, dir, anim, hair, style, dress, angle, fire = fal
   const hairSway = Math.sin(T * 2.6) * 0.6;
   ctx.save();
   ctx.translate(px, py - bob);
-  ctx.scale(dir, 1);
+  ctx.scale(dir * CREW_SCALE, CREW_SCALE);
   line(ctx, -2, 0, -2, -5 + bob, "#5d4037", 2);
   line(ctx, 2, 0, 2, -5 + bob, "#5d4037", 2);
   poly(ctx, [[-4.5, -5], [4.5, -5], [3, -12], [-3, -12]], dress, DRESS_EDGE.get(dress), 0.8);
