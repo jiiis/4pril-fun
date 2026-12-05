@@ -10,7 +10,7 @@ const RING = { april: "rgba(159,168,218,0.28)", avril: "rgba(244,143,177,0.25)",
 // and the grass-like colours are lightened and strengthened, the bright ones held back
 const HALO = { april: ["#9fa8ff", 1.2], avril: ["#f06292", 1], adrien: ["#ffd54f", 0.72], ember: ["#ff7043", 0.9], willow: ["#d4ff7a", 0.9], meilin: ["#80deea", 0.72] };
 const BAR = { april: "#5c6bc0", avril: "#f06292", ember: "#ff7043", willow: "#8bc34a", meilin: "#4dd0e1", adrien: "#ffca28" };
-const ORDER_MARK = 0.7;                                            // seconds the mark of a fresh move order shows
+const ORDER_MARK = 0.9;                                            // seconds the mark of a fresh move order shows
 const LEGEND_SCALE = 0.58;                                         // legends and their companions: a legend stands about 21 world pixels to the top of the head, as the towers' crews do
 const legendScale = (h) => h.kind === "adrien" ? 0.62 : LEGEND_SCALE;   // Adrien, the paladin, is a little bigger than the rest
 const COMPANION_SCALE = { lion: 0.66, dragon: 0.72, bear: 0.8, loong: 0.8 };   // the big beasts keep their bulk beside the smaller legends; the dog and the eagle are sized with theirs
@@ -57,34 +57,56 @@ function drawFaded(alpha, drawFn) {
   ctx.restore();
 }
 
-// Where a legend has been sent: four chevrons close in on the spot from all sides when the order is given, then fade.
+// Where a legend has been sent: four curved arrows sweep onto the spot from all sides when the order is given, then fade.
 // Painted on the ground by themselves (not with the legend, whose picture is scaled about their own feet), so they
 // stay exactly where they were put
 const orderTint = (h) => ORDER_TINT[h.kind] || ACCENT[h.kind] || "#90caf9";   // one colour per legend for everything that marks their orders
 export function drawOrderMark(h) {
   if (h.hp <= 0) return;
-  if (h.moveTo) {                                                             // on their way: a small pulsing target where they are headed, until they arrive or are told otherwise
+  const fresh = h.ordered && state.time - h.ordered.at < ORDER_MARK;           // the arrows of a new order are still playing
+  if (h.moveTo && !fresh) {                                                   // on their way: a small pulsing target where they are headed, once the arrows are done and until they arrive or are told otherwise
+    ctx.globalAlpha = h.ordered ? Math.min(1, (state.time - h.ordered.at - ORDER_MARK) / 0.35) : 1;   // it fades in
     const accent = orderTint(h), pulse = 4 + Math.sin((state.time * 1000) / 150) * 2;
-    ellipse(ctx, h.moveTo.x, h.moveTo.y, pulse, pulse * SPOT_SQUASH, null, accent, 1.5);
-    line(ctx, h.moveTo.x - 7, h.moveTo.y, h.moveTo.x + 7, h.moveTo.y, accent, 1);
-    line(ctx, h.moveTo.x, h.moveTo.y - 7 * SPOT_SQUASH, h.moveTo.x, h.moveTo.y + 7 * SPOT_SQUASH, accent, 1);
+    // Thin lines, laid exactly on the screen's pixels: a hairline that straddles two pixels turns into a blurred, dimmer one
+    const res = ctx.getTransform().a, snap = (v) => (Math.round(v * res - res / 2) + res / 2) / res;
+    const mx = snap(h.moveTo.x), my = snap(h.moveTo.y);
+    ellipse(ctx, mx, my, pulse, pulse * SPOT_SQUASH, null, accent, 1.2);
+    line(ctx, mx - 7, my, mx + 7, my, accent, 1);
+    line(ctx, mx, my - 7 * SPOT_SQUASH, mx, my + 7 * SPOT_SQUASH, accent, 1);
+    ctx.globalAlpha = 1;
   }
-  if (!h.ordered || state.time - h.ordered.at >= ORDER_MARK) return;
+  if (!fresh) return;
   const { x, y } = h.ordered, t = (state.time - h.ordered.at) / ORDER_MARK, tint = orderTint(h);
-  const reach = 22 - 15 * (1 - (1 - t) ** 3);                                  // they rush in and settle close to the spot
-  ctx.save();
-  ctx.translate(x, y); ctx.scale(1, SPOT_SQUASH);                              // lying on the ground, like the build pads
-  ctx.globalAlpha = Math.min(1, t * 8) * Math.min(1, (1 - t) * 2.5);
-  ctx.lineCap = "round"; ctx.lineJoin = "round";
-  ctx.strokeStyle = tint; ctx.lineWidth = 2;
-  for (let k = 0; k < 4; k++) {
-    const dx = Math.cos(k * Math.PI / 2), dy = Math.sin(k * Math.PI / 2);
-    ctx.beginPath();
-    ctx.moveTo(dx * (reach + 4) - dy * 4.5, dy * (reach + 4) + dx * 4.5); ctx.lineTo(dx * reach, dy * reach); ctx.lineTo(dx * (reach + 4) + dy * 4.5, dy * (reach + 4) - dx * 4.5);
-    ctx.stroke();
+  // Four curved arrows sweep in on the spot from all sides: each is drawn along an arc (up, over and down), its
+  // head leading and its tail following and thinning out, until the whole of it has run into the ground there
+  const ARC = 11, FAR = 24, NEAR = 4, FLIGHT = 0.62, TRAIL = 0.3, STEPS = 12;   // how high they arc, where they start and land, the share of the time the head and then the tail are behind it
+  const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+  const head = ease(t / FLIGHT), tail = ease((t - TRAIL) / FLIGHT);
+  const fade = Math.min(1, t * 8) * Math.min(1, (1 - t) * 4);
+  if (t > FLIGHT) {                                                            // the ripple where they land
+    const u = (t - FLIGHT) / (1 - FLIGHT);
+    ctx.globalAlpha = 0.7 * (1 - u);
+    ellipse(ctx, x, y, 6 + 16 * u, (6 + 16 * u) * SPOT_SQUASH, null, tint, 1.4);
   }
-  circle(ctx, 0, 0, 1.8, tint);
-  ctx.restore();
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  for (let k = 0; k < 4; k++) {
+    const dx = Math.cos(k * Math.PI / 2), dy = Math.sin(k * Math.PI / 2) * SPOT_SQUASH;     // which side it comes from, on the foreshortened ground
+    const at = (f, flat) => { const reach = FAR - (FAR - NEAR) * f; return [x + dx * reach, y + dy * reach - (flat ? 0 : 4 * ARC * f * (1 - f))]; };   // steady across the ground: with the rise and fall that makes a parabola
+    for (let i = 0; i < STEPS; i++) {                                                        // the body, tail to head: thicker and stronger toward the head
+      const u0 = i / STEPS, u1 = (i + 1) / STEPS, p0 = at(tail + (head - tail) * u0), p1 = at(tail + (head - tail) * u1);
+      const g0 = at(tail + (head - tail) * u0, true), g1 = at(tail + (head - tail) * u1, true);
+      ctx.globalAlpha = fade * 0.16 * u1;
+      line(ctx, g0[0], g0[1] + 1, g1[0], g1[1] + 1, "#0a0f08", 2.6);                          // its shadow on the ground
+      ctx.globalAlpha = fade * (0.15 + 0.85 * u1);
+      line(ctx, p0[0], p0[1], p1[0], p1[1], tint, 1.2 + 2.4 * u1);
+    }
+    if (head - tail > 0.04) {                                                                // the head, turned along the curve
+      const [hx, hy] = at(head), [bx, by] = at(head - 0.02), l = Math.hypot(hx - bx, hy - by) || 1, vx = (hx - bx) / l, vy = (hy - by) / l;
+      ctx.globalAlpha = fade;
+      poly(ctx, [[hx + vx * 3.4, hy + vy * 3.4], [hx - vx * 4 - vy * 4.4, hy - vy * 4 + vx * 4.4], [hx - vx * 4 + vy * 4.4, hy - vy * 4 - vx * 4.4]], tint);
+    }
+  }
+  ctx.globalAlpha = 1;
 }
 
 // Draws whichever legend is in play. Shared: selection ring, movement animation, bars and badges.

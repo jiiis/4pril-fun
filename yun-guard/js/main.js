@@ -335,9 +335,17 @@ canvas.addEventListener("click", (ev) => {
 // The mouse pointer says what a click will do: send the selected legend there (their travel marker), kill the
 // animal under it (a dagger, its tip on the animal), place a rally flag (crosshair), open a build pad (hand)
 const cursor = (size, svg, x, y, fallback) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">${svg}</svg>`)}") ${x} ${y}, ${fallback}`;
-// The travel marker itself (see drawOrderMark), in the same colour: what the pointer shows is what the click leaves on the ground
+// The travel marker itself (see drawOrderMark) in the same colour and, at whatever zoom, the same size as the marker
+// at the widest of its pulse: what the pointer shows is what the click leaves on the ground
 const moveCursors = {};
-const moveCursor = (kind) => moveCursors[kind] ||= cursor(40, `<g fill="none" stroke="${ORDER_TINT[kind] || "#90caf9"}" stroke-linecap="round"><ellipse cx="20" cy="20" rx="9.5" ry="${9.5 * SPOT_SQUASH}" stroke-width="2.6"/><path d="M3 20H37M20 ${20 - 17 * SPOT_SQUASH}V${20 + 17 * SPOT_SQUASH}" stroke-width="1.9"/></g>`, 20, 20, "crosshair");
+const moveCursor = (kind) => {
+  const k = Math.round(canvas.getBoundingClientRect().width / W * 10) / 10 || 1;   // screen pixels per world pixel, in steps of a tenth
+  return moveCursors[kind + k] ||= (() => {
+    const ring = 6 * k, arm = 7 * k, mid = Math.ceil(arm + 2), tint = ORDER_TINT[kind] || "#90caf9";
+    const thin = Math.max(1, Math.round(k)), c = mid + (thin % 2) / 2;       // whole pixels wide and laid exactly on them, as the marker's lines are: crisp, not blurred
+    return cursor(mid * 2 + 1, `<g fill="none" stroke="${tint}"><ellipse cx="${c}" cy="${c}" rx="${ring}" ry="${ring * SPOT_SQUASH}" stroke-width="${1.2 * k}"/><path d="M${c - arm} ${c}H${c + arm}M${c} ${c - arm * SPOT_SQUASH}V${c + arm * SPOT_SQUASH}" stroke-width="${thin}"/></g>`, mid, mid, "crosshair");
+  })();
+};
 const KILL_CURSOR = cursor(28, '<g transform="translate(2 2) rotate(-45)" stroke="#1a0d0d" stroke-width="1.2" stroke-linejoin="round"><path d="M0 0 3 6V16H-3V6Z" fill="#eceff1"/><path d="M0 2V16" stroke="#90a4ae" stroke-width="0.9"/><rect x="-6" y="16" width="12" height="2.8" rx="1.3" fill="#eceff1"/><rect x="-1.9" y="18.8" width="3.8" height="6.2" fill="#eceff1"/><circle cx="0" cy="26.5" r="2.3" fill="#eceff1"/></g>', 2, 2, "crosshair");
 function cursorNow() {
   if (selectedLegend()) return state.hoverCritter ? KILL_CURSOR : moveCursor(selectedLegend().kind);
