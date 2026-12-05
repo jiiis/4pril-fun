@@ -456,7 +456,7 @@ window.addEventListener("languagechange", () => {
 // The 30 FPS limit draws every Nth display frame, about 30 FPS, so pacing stays even at any refresh rate.
 // Rounding up from a quarter keeps N steady on displays between multiples, such as 75 Hz.
 const LIMITED_FRAME_INTERVAL_MS = 1000 / 30;
-// With "Stop animation when idle" on, the world behind the home, pause and end screens holds still. The camera keeps
+// With "Pause background animations" on, the world behind the home, pause and end screens holds still. The camera keeps
 // moving, and the map is redrawn at once when the view, its resolution, the language or a setting changes; a redraw
 // once a second picks up anything else, such as a sharper background arriving from the worker.
 const IDLE_REDRAW_MS = 1000;

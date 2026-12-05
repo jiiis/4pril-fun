@@ -27,7 +27,7 @@
   font-size: var(--home-heading-size);
   font-weight: 500;
 }
-/* Battery saver "No blur behind panels": the map behind stays sharp, so panels turn more opaque to keep text readable. */
+/* Battery saver "Disable background blur": the map behind stays sharp, so panels turn more opaque to keep text readable. */
 body.no-blur :is(#legendPick, .game-overlay, #menu) { -webkit-backdrop-filter: none; backdrop-filter: none; }
 body.no-blur .game-overlay:not(#settings) { --overlay-shade: 0.94; }   /* outranks the per-overlay shades; Settings is already solid */
 body.no-blur #legendPick { background: radial-gradient(ellipse at 50% 40%, rgba(20, 24, 34, 0.84), rgba(8, 10, 14, 0.94) 75%); }
