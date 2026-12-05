@@ -131,7 +131,7 @@ function drawMoonShrine(t, x, y) {
 //  ARCHER TOWER
 // =====================================================================
 export function drawArcherTower(t, x, y, lv) {
-  const h = archerHeight(lv);
+  const h = archerHeight(lv), looks = t.looks ?? GHOST_LOOKS;
   if (t.specialization) drawArcherSpecialization(t, x, y);
   else {
     if (lv === 1) {
@@ -155,24 +155,33 @@ export function drawArcherTower(t, x, y, lv) {
     if (lv === 3) {
       for (const dx of [-24, 21]) beam(x + dx, y - h - 42, 3, 36);
       beam(x - 8, y - h - 13, 16, 7);                                // the middle archer's step
-      roof(x, y - h - 41, 30, 19);
+      roof(x, y - h - 41, 30, 19, chosen(ROOFS, looks.roof));
     }
-    if (lv === 2) pennant(x - 20, y - h - 31, 16, ROOF, x);
+    if (lv === 2) pennant(x - 20, y - h - 31, 16, chosen(ROOFS, looks.roof), x);   // the pennant flies the colour the roof will have
     lantern(x + 19, y - h - 2, x, 22);
   }
   const dir = Math.cos(t.angle) >= 0 ? 1 : -1, idle = state.time - (t.lastShot ?? -99) > 2.5;
-  const crew = t.crew ?? GHOST_CREW, dresses = chosen(CREW_DRESSES, crew.dress);
+  const dresses = chosen(CREW_DRESSES, looks.dress);
   const slots = archerSlots(lv);
   for (let i = slots.length - 1; i >= 0; i--) {                   // back to front: the third archer stands behind the first two
-    const s = slots[i], looks = crew.archers[i];
-    drawArcherGirl(x + s.dx, y - h - 6 + s.dy, dir, t.shooter === i ? t.anim : 0, chosen(CREW_HAIR, looks.hair), chosen(HAIR_STYLES, looks.style), dresses[i], t.angle, lv === 3, idle, i * 2.1 + x * 0.01);
+    const s = slots[i], who = looks.archers[i];
+    drawArcherGirl(x + s.dx, y - h - 6 + s.dy, dir, t.shooter === i ? t.anim : 0, chosen(CREW_HAIR, who.hair), chosen(HAIR_STYLES, who.style), dresses[i], t.angle, lv === 3, idle, i * 2.1 + x * 0.01);
   }
 }
 
-// A crew's looks are picked by chance when its tower is built (see createTower) and never change: the tower's crew
-// wears one colour in three close shades, and each archer has her own hair colour and style.
+// A tower's looks are picked by chance when it is built (see createTower) and never change: its roof has one colour,
+// its crew wears another in three close shades, and each archer has her own hair colour and style.
 const chosen = (list, chance) => list[Math.floor(chance * list.length)];
-const GHOST_CREW = { dress: 0, archers: [0, 1, 2].map(() => ({ hair: 0, style: 0 })) };   // the build-menu ghost has no crew yet
+const GHOST_LOOKS = { roof: 0, dress: 0, archers: [0, 1, 2].map(() => ({ hair: 0, style: 0 })) };   // the build-menu ghost has no looks yet
+const ROOFS = [   // each: the tiles, the lines between their courses, the outline
+  ["#c9503a", "#a83f2d", "#8f3626"],   // terracotta
+  ["#5f7f9c", "#4d6a85", "#3f566d"],   // slate blue
+  ["#4f7a52", "#3f6443", "#325036"],   // pine green
+  ["#d2a84a", "#b58c36", "#8f6d28"],   // straw
+  ["#6b6f78", "#575b63", "#44474e"],   // charcoal
+  ["#3f8f87", "#327770", "#285e59"],   // teal
+  ["#96653c", "#7c5230", "#614025"],   // brown shingle
+];
 const CREW_HAIR = ["#5d4037", "#3e2723", "#2b2422", "#7b4a2a", "#a5502c", "#d98a3d", "#f0b84a", "#e6d9b8"];   // brown, dark brown, black, chestnut, auburn, ginger, blonde, platinum
 // Each style draws the hair behind the head (she faces right; sway is the wind): the cap over the top of the head is shared.
 const HAIR_STYLES = [
@@ -237,15 +246,15 @@ function drawArcherGirl(px, py, dir, anim, hair, style, dress, angle, fire = fal
   ctx.restore();
 }
 
-function pennant(x, y, length, color, seed) {
+function pennant(x, y, length, [color, , edge], seed) {
   rect(ctx, x - 1, y, 2, length, WOOD_EDGE);
   const wave = Math.sin(state.time * 5 + seed) * 2;
-  poly(ctx, [[x + 1, y], [x + 12, y + 3 + wave], [x + 8, y + 7 + wave], [x + 1, y + 9]], color, ROOF_EDGE, 0.9);
+  poly(ctx, [[x + 1, y], [x + 12, y + 3 + wave], [x + 8, y + 7 + wave], [x + 1, y + 9]], color, edge, 0.9);
 }
 
 // The base tower's materials: flat fills, one shaded side and a dark outline of the same hue, as the rest of the map.
 // Nothing is drawn thinner than about a screen pixel, so the tower stays crisp at its small size.
-const STONE_EDGE = "#716c64", WOOD_EDGE = "#6e4726", ROOF = "#c9503a", ROOF_EDGE = "#8f3626";
+const STONE_EDGE = "#716c64", WOOD_EDGE = "#6e4726";
 const outline = (x, y, w, h, color, width) => { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = "miter"; ctx.strokeRect(x, y, w, h); };
 function stone(x, y, w, h) {
   rect(ctx, x, y, w, h, "#cdc8bc");
@@ -261,21 +270,20 @@ function beam(x, y, w, h) {
   outline(x, y, w, h, WOOD_EDGE, 1.1);
 }
 function brace(x1, y1, x2, y2) { line(ctx, x1, y1, x2, y2, WOOD_EDGE, 3.6); line(ctx, x1, y1, x2, y2, "#a9682f", 1.8); }
-function roof(x, y, halfWidth, height) {                             // a filled gable with swept eaves
+function roof(x, y, halfWidth, height, [tiles, courses, edge]) {                            // a filled gable: swept slopes down to a straight eave
   const gable = new Path2D();
   gable.moveTo(x - halfWidth, y);
   gable.quadraticCurveTo(x - halfWidth * 0.78, y - 2, x - halfWidth * 0.5, y - height * 0.48);
   gable.quadraticCurveTo(x - halfWidth * 0.16, y - height * 0.87, x, y - height);
   gable.quadraticCurveTo(x + halfWidth * 0.16, y - height * 0.87, x + halfWidth * 0.5, y - height * 0.48);
   gable.quadraticCurveTo(x + halfWidth * 0.78, y - 2, x + halfWidth, y);
-  gable.quadraticCurveTo(x, y + 4, x - halfWidth, y); gable.closePath();
-  ctx.fillStyle = ROOF; ctx.fill(gable);
-  ctx.strokeStyle = "#a83f2d"; ctx.lineWidth = 1.1;
+  gable.closePath();
+  ctx.fillStyle = tiles; ctx.fill(gable);
   for (const f of [0.42, 0.72]) {                                    // two courses of tiles
     const hw = halfWidth * f * 0.9, yy = y - height * (1 - f);
-    ctx.beginPath(); ctx.moveTo(x - hw, yy); ctx.quadraticCurveTo(x, yy + 3 * f, x + hw, yy); ctx.stroke();
+    line(ctx, x - hw, yy, x + hw, yy, courses, 1.1);
   }
-  ctx.strokeStyle = ROOF_EDGE; ctx.lineWidth = 1.3; ctx.lineJoin = "round"; ctx.stroke(gable);
+  ctx.strokeStyle = edge; ctx.lineWidth = 1.3; ctx.lineJoin = "round"; ctx.stroke(gable);
 }
 
 export function drawBramblePatches(tower) {

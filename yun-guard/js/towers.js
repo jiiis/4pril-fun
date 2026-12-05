@@ -105,8 +105,8 @@ export function createTower(spotIndex, type) {
   const s = map.spots[spotIndex];
   const def = TOWERS[type];
   const t = { spot: spotIndex, type, x: s.x, y: s.y, def, level: 1, cd: 0, spent: def.cost, soldiers: [], angle: -Math.PI / 2, anim: 0, recoil: 0, shooter: 0,
-    // An archer crew's looks, each a chance value the artwork maps onto its own lists: one dress colour for the tower, and a hair colour and style per archer
-    crew: { dress: Math.random(), archers: [0, 1, 2].map(() => ({ hair: Math.random(), style: Math.random() })) } };
+    // An archer tower's looks, each a chance value the artwork maps onto its own lists: a roof colour, one dress colour for the crew, and a hair colour and style per archer
+    looks: { roof: Math.random(), dress: Math.random(), archers: [0, 1, 2].map(() => ({ hair: Math.random(), style: Math.random() })) } };
   if (def.soldiers) {
     // Rally on whichever road is nearest
     const p = map.paths.map((path) => closestPointOnPath(path, t)).sort((a, b) => a.d - b.d)[0];
