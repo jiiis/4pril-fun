@@ -5,7 +5,7 @@ import { view, viewport } from "../ui.js";
 import { map } from "../map.js";
 import { SPOT_RADIUS, SPOT_SQUASH, REACH_WIDE, W, H, TOWERS, FISH_BEACHED, FISH_DECAY } from "../config.js";
 import { towerRange, abilityDef } from "../towers.js";
-import { buildBackground, drawSign, CASTLE_STYLES, gatePillars, lairStakes, drawDecoItem, drawCastleAt, drawCastleDamage, drawGateStructure, gateAnchorY, drawLairStructure, lairAnchorY, lairParts, cherryToneOf } from "./background.js";
+import { buildBackground, drawSign, CASTLE_STYLES, gatePillars, lairStakes, drawDecoItem, drawCastleAt, drawCastleDamage, drawGateStructure, gateAnchorY, drawLairStructure, lairAnchorY, lairParts, LAIR_SCALE, cherryToneOf } from "./background.js";
 import { drawTower, flag } from "./towers.js";
 import { drawTowerBadge } from "./tower-badges.js";
 import { drawBramblePatches, drawArcherAir, drawMoonShot } from "./archer.js";
@@ -91,7 +91,7 @@ function setScenery(cache) {
   map.exits.forEach(g => sceneryActors.push({ y: gateAnchorY(g), draw: () => drawGateStructure(ctx, g) }));
   map.entries.forEach((e, i) => { for (const p of lairParts(e)) sceneryActors.push({ y: p.y, draw: () => p.draw(ctx, state.time + i * 1.7) }); });
   for (const e of map.entries) sceneryActors.push({ y: e.y + 12, draw: () => {
-    const ds = depthScale(e.y); ctx.save(); ctx.translate(e.x, e.y); ctx.scale(ds, ds); ctx.translate(-e.x, -e.y);
+    const ds = depthScale(e.y) * LAIR_SCALE; ctx.save(); ctx.translate(e.x, e.y + 12); ctx.scale(ds, ds); ctx.translate(-e.x, -e.y - 12);   // about the post's foot
     drawSign(ctx, e.x, e.y, e.face); flag(e.x, e.y - 40, 20, "#c62828", 2 + e.y); ctx.restore();
   } });
   sceneryActors.sort(byDepth);                             // their depths stay fixed for the lifetime of the map

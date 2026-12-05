@@ -1044,6 +1044,7 @@ const DRAW_DECO = {
 // Wooden signpost at the monsters' entrance (drawn live, depth-sorted with everything else)
 // The monster lair at an entrance: scorched earth at the mouth of the road, skull stakes either side,
 // scattered bones and a dead tree. The glowing eyes and green mist are animated in draw.js.
+export const LAIR_SCALE = 0.75;                                                // the stakes, the dead tree, the bones and the signpost are drawn at this size, in keeping with the things around them
 export function lairStakes(e) {
   const px = -e.inn.y, py = e.inn.x;
   return [{ x: e.rx + px * GATE_SPAN, y: e.ry + py * GATE_SPAN }, { x: e.rx - px * GATE_SPAN, y: e.ry - py * GATE_SPAN }];
@@ -1056,9 +1057,9 @@ function drawLairGround(c, e, rand) {
   g.addColorStop(0, "rgba(30,20,25,0.55)"); g.addColorStop(1, "rgba(30,20,25,0)");
   c.fillStyle = g; c.beginPath(); c.ellipse(e.rx - ax * 10, e.ry - ay * 10, 60, 60, 0, 0, Math.PI * 2); c.fill();
   for (let i = 0; i < 6; i++) {                                                 // bones in the dirt
-    const t = (rand() - 0.5) * 50, s = (rand() - 0.5) * 36, bx = e.rx + ax * (t * 0.3 + 12) + px * s, by = e.ry + ay * (t * 0.3 + 12) + py * s, a = rand() * Math.PI, l = 5 + rand() * 6;
-    line(c, bx - Math.cos(a) * l, by - Math.sin(a) * l, bx + Math.cos(a) * l, by + Math.sin(a) * l, "#e0e0e0", 2);
-    circle(c, bx - Math.cos(a) * l, by - Math.sin(a) * l, 1.6, "#e0e0e0"); circle(c, bx + Math.cos(a) * l, by + Math.sin(a) * l, 1.6, "#e0e0e0");
+    const t = (rand() - 0.5) * 50, s = (rand() - 0.5) * 36, bx = e.rx + ax * (t * 0.3 + 12) + px * s, by = e.ry + ay * (t * 0.3 + 12) + py * s, a = rand() * Math.PI, l = (5 + rand() * 6) * LAIR_SCALE;
+    line(c, bx - Math.cos(a) * l, by - Math.sin(a) * l, bx + Math.cos(a) * l, by + Math.sin(a) * l, "#e0e0e0", 2 * LAIR_SCALE);
+    circle(c, bx - Math.cos(a) * l, by - Math.sin(a) * l, 1.6 * LAIR_SCALE, "#e0e0e0"); circle(c, bx + Math.cos(a) * l, by + Math.sin(a) * l, 1.6 * LAIR_SCALE, "#e0e0e0");
   }
 }
 // The lair's standing parts: skull stakes and the dead tree (drawn live, depth-sorted)
@@ -1070,7 +1071,8 @@ function lairTreePos(e) {
 }
 export function lairParts(e) {                                                  // each piece sorts by its own feet
   const [a, b] = lairStakes(e), t = lairTreePos(e);
-  return [{ y: a.y + 2, draw: (c, T) => drawLairStake(c, a, T) }, { y: b.y + 2, draw: (c, T) => drawLairStake(c, b, T) }, { y: t.y + 2, draw: (c) => drawLairTree(c, t) }];
+  const sized = (at, paint) => (c, T) => { c.save(); c.translate(at.x, at.y); c.scale(LAIR_SCALE, LAIR_SCALE); c.translate(-at.x, -at.y); paint(c, at, T); c.restore(); };   // each shrinks about its own foot
+  return [{ y: a.y + 2, draw: sized(a, drawLairStake) }, { y: b.y + 2, draw: sized(b, drawLairStake) }, { y: t.y + 2, draw: sized(t, drawLairTree) }];
 }
 export function drawLairStructure(c, e) { for (const p of lairParts(e)) p.draw(c); }
 function drawLairStake(c, s, T) {
