@@ -39,30 +39,28 @@ const BUTTERFLY_LOOKS = [   // each: its wings, their soft edge, and its marking
   { wing: "#f2dc6a", edge: "#d6bf4c", mark: "#2b2420", kind: "swallowtail" },     // pale yellow with black bands, and a tail on each hindwing
   { wing: "#a8432f", edge: "#8a3525", mark: "#f3d36a", kind: "peacock" },         // rust red, with an eye-spot on every wing
 ];
-export function drawButterflies() {
+export function drawButterfly(b) {                                    // one butterfly, in its place among everything else on the ground: draw.js sorts it by where it flies and scales it for depth
   const w = state.weather, shown = 1 - (w?.type ? w.intensity : 0);
   if (shown <= 0) return;
-  for (const b of state.butterflies) {
-    const { wing, edge, mark, kind } = BUTTERFLY_LOOKS[Math.floor(b.look * BUTTERFLY_LOOKS.length)], k = b.size * depthScale(b.y);
-    const open = b.rest > 0 ? 0.35 + 0.65 * Math.abs(Math.sin(b.phase * 0.5)) : 0.25 + 0.75 * Math.abs(Math.sin(b.phase));   // how far the wings are spread
-    ctx.globalAlpha = 0.16 * shown;
-    if (b.rest <= 0) ellipse(ctx, b.x, b.y + 1, 2.4 * k, 1 * k, "#10200a");                    // a faint shadow on the grass below
-    ctx.globalAlpha = shown;
-    ctx.save();
-    ctx.translate(b.x, b.y - b.z); ctx.rotate(b.heading); ctx.scale(k, k);   // nose along its flight; settled, it faces the way it came in
-    for (const side of [-1, 1]) {
-      if (kind === "swallowtail") poly(ctx, [[-1.9, side * (0.4 + 0.9 * open)], [-3.7, side * (0.7 + 1.5 * open)], [-2.1, side * (0.9 + 1.5 * open)]], wing, edge, 0.25);   // the tail
-      ellipse(ctx, 0.5, side * (0.3 + 1.5 * open), 1.5, 0.4 + 1.7 * open, wing, edge, 0.25);    // forewing
-      ellipse(ctx, -1.2, side * (0.3 + 1.1 * open), 1.2, 0.3 + 1.2 * open, wing, edge, 0.25);   // hindwing
-      if (kind === "swallowtail") {                                                              // black bands across the wings
-        line(ctx, 0.1, side * (0.5 + 0.6 * open), 1.2, side * (0.5 + 2.7 * open), mark, 0.35); line(ctx, -1.2, side * (0.4 + 0.5 * open), -1.6, side * (0.4 + 2 * open), mark, 0.35);
-      } else if (kind === "peacock") {                                                           // eye-spots: a pale ring round a blue pupil
-        for (const [x, reach, r] of [[0.7, 1.9, 0.55], [-1.3, 1.3, 0.45]]) { circle(ctx, x, side * (0.4 + reach * open), r * open, mark); circle(ctx, x, side * (0.4 + reach * open), r * 0.5 * open, "#3d6fd0"); }
-      } else circle(ctx, 0.7, side * (0.4 + 1.9 * open), 0.35 * open, mark);                     // a spot near the tip
-    }
-    line(ctx, -1.6, 0, 1.7, 0, "#2b2420", 0.7);                                                  // body
-    ctx.restore();
+  const { wing, edge, mark, kind } = BUTTERFLY_LOOKS[Math.floor(b.look * BUTTERFLY_LOOKS.length)], k = b.size;
+  const open = b.rest > 0 ? 0.35 + 0.65 * Math.abs(Math.sin(b.phase * 0.5)) : 0.25 + 0.75 * Math.abs(Math.sin(b.phase));   // how far the wings are spread
+  ctx.globalAlpha = 0.16 * shown;
+  if (b.rest <= 0) ellipse(ctx, b.x, b.y + 1, 2.4 * k, 1 * k, "#10200a");                      // a faint shadow on the grass below
+  ctx.globalAlpha = shown;
+  ctx.save();
+  ctx.translate(b.x, b.y - b.z); ctx.rotate(b.heading); ctx.scale(k, k);   // nose along its flight; settled, it faces the way it came in
+  for (const side of [-1, 1]) {
+    if (kind === "swallowtail") poly(ctx, [[-1.9, side * (0.4 + 0.9 * open)], [-3.7, side * (0.7 + 1.5 * open)], [-2.1, side * (0.9 + 1.5 * open)]], wing, edge, 0.25);   // the tail
+    ellipse(ctx, 0.5, side * (0.3 + 1.5 * open), 1.5, 0.4 + 1.7 * open, wing, edge, 0.25);    // forewing
+    ellipse(ctx, -1.2, side * (0.3 + 1.1 * open), 1.2, 0.3 + 1.2 * open, wing, edge, 0.25);   // hindwing
+    if (kind === "swallowtail") {                                                              // black bands across the wings
+      line(ctx, 0.1, side * (0.5 + 0.6 * open), 1.2, side * (0.5 + 2.7 * open), mark, 0.35); line(ctx, -1.2, side * (0.4 + 0.5 * open), -1.6, side * (0.4 + 2 * open), mark, 0.35);
+    } else if (kind === "peacock") {                                                           // eye-spots: a pale ring round a blue pupil
+      for (const [x, reach, r] of [[0.7, 1.9, 0.55], [-1.3, 1.3, 0.45]]) { circle(ctx, x, side * (0.4 + reach * open), r * open, mark); circle(ctx, x, side * (0.4 + reach * open), r * 0.5 * open, "#3d6fd0"); }
+    } else circle(ctx, 0.7, side * (0.4 + 1.9 * open), 0.35 * open, mark);                     // a spot near the tip
   }
+  line(ctx, -1.6, 0, 1.7, 0, "#2b2420", 0.7);                                                  // body
+  ctx.restore();
   ctx.globalAlpha = 1;
 }
 

@@ -1283,12 +1283,12 @@ function drawPalace(c, x, y) {
   line(c, x - 18, y - 54, x + 18, y - 54, teal, 1.6);
   dome(x, y - 60, 20);
   // A gold crescent crowns the great dome (it glints live in draw.js)
-  const cy0 = y - 60 - 20 * 2.25 - 5;
+  const cy0 = y - 60 - 20 * 2.25 - 4;                                       // (draw.js puts the glint at this same height)
   c.fillStyle = gold; c.beginPath();
-  c.arc(x, cy0, 5, Math.PI * 0.25, Math.PI * 1.75);                       // outer edge of the crescent
-  c.arc(x + 2.6, cy0 - 1.2, 4.2, Math.PI * 1.6, Math.PI * 0.4, true);     // inner edge, curving back
-  c.closePath(); c.fill(); c.strokeStyle = goldDark; c.lineWidth = 0.8; c.stroke();
-  line(c, x, cy0 + 5, x, cy0 + 9, goldDark, 1.6);                           // its little stem
+  c.arc(x, cy0, 3.4, Math.PI * 0.25, Math.PI * 1.75);                     // outer edge of the crescent
+  c.arc(x + 1.8, cy0 - 0.8, 2.9, Math.PI * 1.6, Math.PI * 0.4, true);     // inner edge, curving back
+  c.closePath(); c.fill(); c.strokeStyle = goldDark; c.lineWidth = 0.6; c.stroke();
+  line(c, x, cy0 + 3.4, x, cy0 + 7, goldDark, 1.2);                         // its little stem
   // A courtyard fountain before the door: a round basin of blue tile, seen a little from above
   const fy = y + 18;
   ellipse(c, x, fy, 15, 9, wall, edge, 1);                                                       // stone rim (squashed like the build pads)

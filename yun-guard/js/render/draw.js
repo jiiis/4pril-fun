@@ -11,7 +11,7 @@ import { drawTowerBadge } from "./tower-badges.js";
 import { drawBramblePatches, drawArcherAir, drawMoonShot } from "./archer.js";
 import { drawEnemy, drawCorpse } from "./creatures.js";
 import { drawSoldier } from "./soldiers.js";
-import { drawCritter, drawWaterBird, drawButterflies, drawFrogs } from "./critters.js";
+import { drawCritter, drawWaterBird, drawButterfly, drawFrogs } from "./critters.js";
 import { drawLegend, drawDog, drawEagle } from "./legend.js";
 import { drawWeather, drawSnowCover } from "../weather.js";
 import { addLight, beginLights } from "./lights.js";
@@ -550,6 +550,7 @@ export function draw() {
   for (const t of state.towers) for (const s of t.soldiers) if (s.hp > 0) addActor(s, s.x, s.y, s.y + 9, drawSoldier);   // sorted by where their feet stand, not their middles
   for (const e of state.enemies) addActor(e, e.x, e.y, e.y, drawEnemy);
   for (const c of state.critters) addActor(c, c.x, c.y, c.y, drawCritter);
+  for (const b of state.butterflies) addActor(b, b.x, b.y, b.y + 1, drawButterfly);   // sorted by the ground they fly over, so a nearer tree, tower or home covers them
   for (const h of state.legends) {
     const x = h.hp > 0 ? h.x : h.spawn.x, y = h.hp > 0 ? h.y : h.spawn.y;
     addActor(h, x, y, y + 12, drawLegend);
@@ -665,12 +666,12 @@ export function draw() {
     }
     if (k.style === 1) {                                                    // the palace flies no flag: the crescent glints and the fountain plays
       const sc = k.scale, tw = 0.5 + 0.5 * Math.sin(state.time * 2.2 + i + 3);
-      const cx = k.x, cy = k.y - (60 + 20 * 2.25 + 5) * sc;
+      const cx = k.x, cy = k.y - (60 + 20 * 2.25 + 4) * sc;
       // The gold crescent burns bright: a strong halo, a four-point star glint, and a white-hot tip
-      const halo = ctx.createRadialGradient(cx, cy, 1, cx, cy, (12 + tw * 3) * sc);
+      const halo = ctx.createRadialGradient(cx, cy, 1, cx, cy, (8.5 + tw * 2) * sc);
       halo.addColorStop(0, "rgba(255,245,200,0.55)"); halo.addColorStop(0.35, "rgba(255,220,120,0.3)"); halo.addColorStop(1, "rgba(255,200,90,0)");
-      circle(ctx, cx, cy, (12 + tw * 3) * sc, halo);
-      ctx.globalAlpha = 0.7 + tw * 0.3; circle(ctx, cx - 3.5 * sc, cy + 1 * sc, 1.2, "#fffbe6"); ctx.globalAlpha = 1;
+      circle(ctx, cx, cy, (8.5 + tw * 2) * sc, halo);
+      ctx.globalAlpha = 0.7 + tw * 0.3; circle(ctx, cx - 2.4 * sc, cy + 0.7 * sc, 0.9, "#fffbe6"); ctx.globalAlpha = 1;
       addLight(ctx, cx, cy, 22 * sc, "gold");
       for (const tx of [k.x - 40 * sc, k.x + 40 * sc]) addLight(ctx, tx, k.y - 66.5 * sc, 11 * sc, "lantern");   // minaret windows
       const fx = k.x, fy = k.y + 17 * sc;
@@ -763,6 +764,5 @@ export function draw() {
     ctx.globalAlpha = 1;
   }
 
-  drawButterflies();                                         // they fly above everything on the ground
   drawWeather(ctx);                                          // rain or snow falls over everything
 }

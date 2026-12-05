@@ -107,7 +107,7 @@ export function generateMap(seed, opts = {}) {
     }
     return g;
   });
-  const two = exits.length > 1, fullScale = two ? 0.95 : 1.05;
+  const fullScale = 1.12;
   // How much grass is around a castle of size sc at (x, y)? The least distance from its walls to any road.
   const roomAround = (x, y, sc) => {
     const hw = 52 * sc, top = y - 96 * sc, bot = y + 12 * sc;
@@ -126,7 +126,7 @@ export function generateMap(seed, opts = {}) {
     const c = center(edgeCell(ex.edge, ex.pos));
     const other = exits.find((o) => o !== ex && o.edge === ex.edge);
     const options = [];
-    for (const sc of [fullScale, fullScale * 0.92, fullScale * 0.85]) {      // never shrink a home below ~85% of full size
+    for (const sc of [fullScale, fullScale * 0.98, fullScale * 0.96]) {      // never shrink a home below 96% of full size
       const yLo = 146 * sc + 10, yHi = H - 26 * sc - 12, xLo = 56 * sc + 12, xHi = W - 56 * sc - 12;   // tallest design (the temple's banner) and widest terrace stay off the edges
       if (ex.edge === "right" || ex.edge === "left") {
         const x = ex.edge === "right" ? xHi : xLo;
@@ -356,7 +356,7 @@ function makePonds(rand) {
     const riverRoom = map.rivers.length ? Math.min(...map.rivers.map((r) => closestPointOnPath(r.points, p).d - r.width / 2)) : Infinity;
     const room = Math.min(roadDistance(p), riverRoom, ...map.castles.map((k) => dist(p, k) - 60 * k.scale), ...map.entries.map((e) => dist(p, e) - 40), ...map.ponds.map((q) => dist(p, q) - q.rx * (q.kmax || 1) - 30));
     const rx = Math.min(170, (room - 72) * 1.0);                            // keeps a clear bank of grass between the water and the road
-    if (rx < 40) continue;                                                   // no puddles: too cramped here, try elsewhere
+    if (rx < 60) continue;                                                   // no puddles: too cramped here, try elsewhere
     p.rx = rx * (0.85 + rand() * 0.15); p.ry = p.rx * (0.6 + rand() * 0.25);
     // The outline is a smooth, low-frequency wobble around the ellipse: some ponds stretch long, some bend
     // into a kidney, most are gently uneven. Radius factors for 24 directions, never below 0.72 so the
