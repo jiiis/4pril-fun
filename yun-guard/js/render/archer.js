@@ -161,12 +161,27 @@ export function drawArcherTower(t, x, y, lv) {
     lantern(x + 19, y - h - 2, x, 22);
   }
   const dir = Math.cos(t.angle) >= 0 ? 1 : -1, idle = state.time - (t.lastShot ?? -99) > 2.5;
-  const dresses = CREW_DRESSES[Math.floor((t.crew ?? 0) * CREW_DRESSES.length)];   // the build-menu ghost has no crew yet
-  archerSlots(lv).forEach((s, i) => drawArcherGirl(x + s.dx, y - h - 6 + s.dy, dir, t.shooter === i ? t.anim : 0, CREW_HAIR[i], dresses[i], t.angle, lv === 3, idle, i * 2.1 + x * 0.01));
+  const crew = t.crew ?? GHOST_CREW, dresses = chosen(CREW_DRESSES, crew.dress);
+  const slots = archerSlots(lv);
+  for (let i = slots.length - 1; i >= 0; i--) {                   // back to front: the third archer stands behind the first two
+    const s = slots[i], looks = crew.archers[i];
+    drawArcherGirl(x + s.dx, y - h - 6 + s.dy, dir, t.shooter === i ? t.anim : 0, chosen(CREW_HAIR, looks.hair), chosen(HAIR_STYLES, looks.style), dresses[i], t.angle, lv === 3, idle, i * 2.1 + x * 0.01);
+  }
 }
 
-// Each tower's crew wears one colour in three close shades, picked by chance when the tower is built.
-const CREW_HAIR = ["#5d4037", "#f9a825", "#3e2723"];
+// A crew's looks are picked by chance when its tower is built (see createTower) and never change: the tower's crew
+// wears one colour in three close shades, and each archer has her own hair colour and style.
+const chosen = (list, chance) => list[Math.floor(chance * list.length)];
+const GHOST_CREW = { dress: 0, archers: [0, 1, 2].map(() => ({ hair: 0, style: 0 })) };   // the build-menu ghost has no crew yet
+const CREW_HAIR = ["#5d4037", "#3e2723", "#2b2422", "#7b4a2a", "#a5502c", "#d98a3d", "#f0b84a", "#e6d9b8"];   // brown, dark brown, black, chestnut, auburn, ginger, blonde, platinum
+// Each style draws the hair behind the head (she faces right; sway is the wind): the cap over the top of the head is shared.
+const HAIR_STYLES = [
+  (hair, sway) => ellipse(ctx, -5 + sway, -16.5, 2, 3.5, hair),                                                                                   // ponytail
+  (hair) => circle(ctx, -3.6, -22.2, 2.4, hair),                                                                                                  // bun
+  (hair, sway) => { ellipse(ctx, -3.4 + sway * 0.4, -15, 2.7, 5.6, hair); },                                                                      // long, down her back
+  (hair, sway) => { circle(ctx, -4.7, -16.6, 1.6, hair); circle(ctx, -5 + sway * 0.5, -14.2, 1.4, hair); circle(ctx, -5.2 + sway, -12, 1.2, hair); },   // braid
+  (hair) => ellipse(ctx, -2.4, -17.2, 3, 4, hair),                                                                                                // bob
+];
 const CREW_DRESSES = [
   ["#2e7d32", "#388e3c", "#1b5e20"],   // forest green
   ["#b03a3a", "#bd4646", "#9b3131"],   // soft crimson
@@ -181,7 +196,7 @@ const DRESS_EDGE = new Map(CREW_DRESSES.flat().map((color) => [color, "#" + [1, 
 
 // A small archer girl standing with her feet at (px, py). anim > 0 = just fired.
 // When idle she shifts her weight and lets her bow hang loose.
-function drawArcherGirl(px, py, dir, anim, hair, dress, angle, fire = false, idle = false, seed = 0) {
+function drawArcherGirl(px, py, dir, anim, hair, style, dress, angle, fire = false, idle = false, seed = 0) {
   const T = state.time + seed;
   const bob = idle ? Math.sin(T * 2) * 0.6 : 0;
   const hairSway = Math.sin(T * 2.6) * 0.6;
@@ -196,7 +211,7 @@ function drawArcherGirl(px, py, dir, anim, hair, dress, angle, fire = false, idl
   rect(ctx, -5.5, -16, 2.5, 7, "#6d4c41");
   line(ctx, -4.5, -16, -4.5, -19, "#eeeeee", 1);
   circle(ctx, -0.5, -19, 4.4, hair);
-  ellipse(ctx, -5 + hairSway, -16.5, 2, 3.5, hair);
+  style(hair, hairSway);
   circle(ctx, 0, -18.5, 3.8, "#ffcc80");
   ctx.fillStyle = hair; ctx.beginPath(); ctx.arc(0, -18.5, 3.9, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
   // Bow arm: aimed at the target, or hanging loose and swaying when nothing is about

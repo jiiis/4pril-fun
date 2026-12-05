@@ -61,11 +61,12 @@ export const mageHeight = (lv) => 36 + Math.min(lv, 3) * 6;
 export const teslaHeight = (lv) => 34 + Math.min(lv, 3) * 8;
 export const ballistaHeight = (lv) => 30 + Math.min(lv, 3) * 6;
 
-// Where each archer stands on the platform: one girl at level 1, two at level 2, three at level 3.
+// Where each archer stands on the platform: one girl at level 1, two at level 2, three at level 3. The first two keep
+// their sides when the third joins, on the step between and behind them (the artwork draws the last slot first).
 export const archerSlots = (lv) =>
   lv === 1 ? [{ dx: 0, dy: 0 }]
   : lv === 2 ? [{ dx: -8, dy: 0 }, { dx: 8, dy: 0 }]
-  : [{ dx: -11, dy: 0 }, { dx: 0, dy: -7 }, { dx: 11, dy: 0 }];
+  : [{ dx: -11, dy: 0 }, { dx: 11, dy: 0 }, { dx: 0, dy: -7 }];
 
 // The way the archers on the deck look and aim: from the deck toward the target, not from the tower's foot.
 export const crewAim = (t, target) => Math.atan2(target.y - (t.y - (archerHeight(t.level) + 20) * ARCHER_ART_SCALE), target.x - t.x);
@@ -104,7 +105,8 @@ export function createTower(spotIndex, type) {
   const s = map.spots[spotIndex];
   const def = TOWERS[type];
   const t = { spot: spotIndex, type, x: s.x, y: s.y, def, level: 1, cd: 0, spent: def.cost, soldiers: [], angle: -Math.PI / 2, anim: 0, recoil: 0, shooter: 0,
-    crew: Math.random() };                                   // which colours an archer crew wears (see CREW_DRESSES): chance, not the build spot
+    // An archer crew's looks, each a chance value the artwork maps onto its own lists: one dress colour for the tower, and a hair colour and style per archer
+    crew: { dress: Math.random(), archers: [0, 1, 2].map(() => ({ hair: Math.random(), style: Math.random() })) } };
   if (def.soldiers) {
     // Rally on whichever road is nearest
     const p = map.paths.map((path) => closestPointOnPath(path, t)).sort((a, b) => a.d - b.d)[0];
