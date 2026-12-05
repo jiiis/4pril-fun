@@ -142,7 +142,7 @@ export function drawArcherTower(t, x, y, lv) {
     } else {
       stone(x - 18, y - 16, 36, 27, true);
       for (const dx of [-13, 8]) beam(x + dx, y - h, 5, h - 16);
-      if (lv === 3) { stone(x - 12, y - h + 18, 24, h - 34); rect(ctx, x - 3, y - 26, 6, 10, "#27332f", STONE_EDGE, 0.9); }   // the stone core and its window
+      if (lv === 3) { stone(x - 14, y - h + 18, 28, h - 34); rect(ctx, x - 3, y - 26, 6, 10, "#27332f", STONE_EDGE, 0.9); }   // the stone core and its window
       else brace(x - 9, y - h + 5, x + 9, y - 18);
     }
     if (lv < 3) {                                                    // a ladder up to the deck (the stone core hides it at tier 3)
