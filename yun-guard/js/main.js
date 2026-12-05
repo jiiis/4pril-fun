@@ -117,7 +117,7 @@ initTouch();
 const legendPick = document.getElementById("legendPick");
 const homeEffects = initHomeEffects(legendPick);
 // At most one legend card is open: lit, its description showing and its effect playing across the screen. A mouse opens a
-// card by hovering it. A touch screen has no hover, so there the first tap opens a card and the second chooses it, and a
+// card by moving over it. A touch screen has no hover, so there the first tap opens a card and the second chooses it, and a
 // tap anywhere else closes it. That holds where cards are large enough to carry a description; smaller cards have nothing
 // to open, and the first tap chooses them.
 const legendCards = [...legendPick.querySelectorAll(".card[data-legend]")];
@@ -128,7 +128,8 @@ function openCard(card) {
 }
 let cardPointer = null;                                        // what last pressed a card: "mouse", "touch", "pen", or null for the keyboard
 for (const card of legendCards) {
-  card.addEventListener("pointerenter", (ev) => { if (ev.pointerType === "mouse") openCard(card); });
+  // The mouse must actually move over a card to open it: one that appears under a resting pointer stays shut
+  card.addEventListener("pointermove", (ev) => { if (ev.pointerType === "mouse" && (ev.movementX || ev.movementY) && !card.classList.contains("open")) openCard(card); });
   card.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse") openCard(null); });
   card.addEventListener("pointerdown", (ev) => { cardPointer = ev.pointerType; });
   card.addEventListener("keydown", () => { cardPointer = null; });
