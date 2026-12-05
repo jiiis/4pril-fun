@@ -10,7 +10,7 @@ import { isPerformanceOption } from "./power.js";
 import { updateLegend } from "./legend.js";
 import { slayCritter } from "./critters.js";
 import { updateWeather } from "./weather.js";
-import { hurt, addFloater, addBurst, addGroundBurst, addSmoke, addScorch, makeCorpse } from "./combat.js";
+import { hurt, addFloater, addBurst, addGroundBurst, addSmoke, addScorch, addBlood, makeCorpse } from "./combat.js";
 import { towerRange, towerDamage, towerRate, shotOrigin, archerSlots, abilityDef, crewAim } from "./towers.js";
 import { dist, groundDist, clamp } from "./util.js";
 import { refreshHud, setWaveButton, endGame } from "./ui.js";
@@ -154,7 +154,9 @@ function updateFish(dt) {
     f.t += dt;
     if (f.beached && !f.bones && f.t >= f.dur + FISH_BEACHED - FISH_DECAY) {   // its bones begin to show under the fading body, then stay a while as any animal's
       f.bones = true;
-      state.corpses.push(makeCorpse(f.x + f.dir * f.size * 4, f.y, "fish", { size: f.size }, f.dir, 0, { critter: true, angle: 0 }));
+      const x = f.x + f.dir * f.size * 4;
+      addBlood(x, f.y, f.size * 2, 0.4, FISH_DECAY);                // a little blood seeps out as the body fades, and soaks away before the bones go
+      state.corpses.push(makeCorpse(x, f.y, "fish", { size: f.size }, f.dir, 0, { critter: true, angle: 0 }));
     }
   }
   state.fish = state.fish.filter((f) => f.t < f.dur + (f.beached ? FISH_BEACHED : 0.4));

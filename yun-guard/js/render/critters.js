@@ -65,6 +65,40 @@ export function drawButterflies() {
   ctx.globalAlpha = 1;
 }
 
+// Frogs on the lily pads, seen from the side: squat and lime green with a pale throat that swells when they croak;
+// stretched out with their legs trailing in a hop; a ring on the water where one dives in or climbs out.
+export function drawFrogs() {
+  for (const f of state.frogs) {
+    if (f.splash) {
+      const p = f.splash.t / 0.45;
+      ctx.globalAlpha = (1 - p) * 0.8;
+      ellipse(ctx, f.splash.x, f.splash.y, 2 + p * 5, (2 + p * 5) * 0.5, null, "#e3f2fd", 1);
+      ctx.globalAlpha = 1;
+    }
+    if (f.doing === "under") continue;
+    const k = 0.72 * depthScale(f.y), body = "#9bcb45", dark = "#5f8f2a", edge = "#4b7422";
+    ctx.save();
+    ctx.translate(f.x, f.y - f.z); ctx.scale(f.dir * k, k);
+    if (f.doing === "hop") {                                          // nose up on the way up, down on the way down, legs trailing
+      ctx.rotate(-Math.cos(Math.min(1, f.t / f.dur) * Math.PI) * 0.6);
+      line(ctx, -2, -1.2, -5.6, -0.2, dark, 1.1); line(ctx, -2, -2, -5.2, -2.2, dark, 1.1);
+      ellipse(ctx, 0, -1.8, 3.4, 1.7, body, edge, 0.5);
+    } else {
+      const swell = f.croak > 0 ? Math.abs(Math.sin(f.croak * 10)) : 0;
+      if (swell) circle(ctx, 2.4, -1, 1 + swell * 1.1, "#eef3c8", edge, 0.35);       // the throat swells with each croak
+      ellipse(ctx, -1.7, -0.9, 1.9, 1.1, dark, edge, 0.4);                           // folded back leg
+      line(ctx, -2.6, -0.2, -0.6, 0, dark, 0.8);                                     // its foot
+      ellipse(ctx, 0, -1.8, 3, 2, body, edge, 0.5);                                  // body
+      ellipse(ctx, 1.3, -1, 1.4, 0.9, "#e6edb5");                                    // pale belly
+      line(ctx, 1.6, -0.9, 2.6, 0, dark, 0.8);                                       // front leg
+    }
+    ellipse(ctx, 2.2, -2.5, 1.8, 1.4, body, edge, 0.5);                              // head
+    circle(ctx, 2.3, -3.7, 0.95, body, edge, 0.4); circle(ctx, 2.55, -3.7, 0.45, "#1b1b1b");   // the eye, on a bump
+    circle(ctx, -0.6, -2.4, 0.45, dark); circle(ctx, 0.7, -2.9, 0.35, dark);         // spots
+    ctx.restore();
+  }
+}
+
 // A duck or a swan floating on a pond: only the top half shows above the water
 export function drawWaterBird(kind, x, y, dir, t, black = false) {   // black: a black swan, not a white one
   const k = (CRITTER_ART[kind]?.scale || 1) * critterSizeFactor(kind) * (kind === "duck" ? FLOATING_DUCK : 1);

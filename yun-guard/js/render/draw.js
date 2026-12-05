@@ -11,7 +11,7 @@ import { drawTowerBadge } from "./tower-badges.js";
 import { drawBramblePatches, drawArcherAir, drawMoonShot } from "./archer.js";
 import { drawEnemy, drawCorpse } from "./creatures.js";
 import { drawSoldier } from "./soldiers.js";
-import { drawCritter, drawWaterBird, drawButterflies } from "./critters.js";
+import { drawCritter, drawWaterBird, drawButterflies, drawFrogs } from "./critters.js";
 import { drawLegend, drawDog, drawEagle } from "./legend.js";
 import { drawWeather, drawSnowCover } from "../weather.js";
 import { addLight, beginLights } from "./lights.js";
@@ -234,6 +234,7 @@ function drawWater() {
     drawWaterBird(b.kind, x, y, dir, T + b.a0, b.black);
     ctx.restore();
   }
+  drawFrogs();
   for (const f of state.fish) {
     const p = Math.min(1, f.t / f.dur);
     if (f.t < 0.15 || (!f.beached && f.t > f.dur - 0.05 && f.t < f.dur + 0.4)) {   // splash rings on the way out and, if it lands in the water, back in
@@ -698,7 +699,7 @@ export function draw() {
 
   // Blood splashes soak into the ground
   for (const b of state.blood) {
-    const fade = Math.min(1, b.life / 3);
+    const fade = Math.min(1, b.life / 3, b.seep ? (b.maxLife - b.life) / b.seep : 1);
     ctx.globalAlpha = 0.55 * fade;
     for (const d of b.drops) circle(ctx, b.x + d.x, b.y + d.y, d.r, "#8e1b1b");
     ctx.globalAlpha = 0.35 * fade;                                   // darker centres so the drops look wet

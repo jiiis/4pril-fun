@@ -69,15 +69,15 @@ export function addSmoke(x, y, count, spread = 6) {
 }
 
 // A small, subtle splash: a handful of dark red drops that soak away over time
-export function addBlood(x, y, size) {
+export function addBlood(x, y, size, amount = 1, seep = 0) {   // amount: under 1 for a smaller, subtler stain; seep: seconds it takes to appear, 0 for at once
   // One main pool under the body plus a spray of drops around it
-  const drops = [{ x: 0, y: 2, r: 3 + size * 0.12 }];
+  const drops = [{ x: 0, y: 2 * amount, r: (3 + size * 0.12) * amount }];
   const n = 4 + Math.floor(Math.random() * 4);
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, d = size * 0.15 + Math.random() * size * 0.5;
-    drops.push({ x: Math.cos(a) * d, y: Math.sin(a) * d * 0.6, r: 1.5 + Math.random() * (1.5 + size * 0.06) });
+    drops.push({ x: Math.cos(a) * d, y: Math.sin(a) * d * 0.6, r: (1.5 + Math.random() * (1.5 + size * 0.06)) * amount });
   }
-  state.blood.push({ x, y, drops, life: 5, maxLife: 5 });   // gone before the bones are (CORPSE_TIME)
+  state.blood.push({ x, y, drops, life: 5, maxLife: 5, seep });   // gone before the bones are (CORPSE_TIME)
 }
 
 export function addScorch(x, y, r) {

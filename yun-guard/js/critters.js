@@ -1,5 +1,5 @@
 import { state } from "./state.js";
-import { map, roadDistance } from "./map.js";
+import { map, roadDistance, pondPads, onWater } from "./map.js";
 import { W, H, ROAD_EDGE, critterSizeFactor } from "./config.js";
 import { dist } from "./util.js";
 import { addFloater, addBurst, addBlood, makeCorpse } from "./combat.js";
@@ -22,9 +22,9 @@ const POOPERS = { sheep: 1.2, cow: 1.8, deer: 1.3, bunny: 0.9 };   // who poops,
 const REAR = { sheep: 10, cow: 17, deer: 13, bunny: 7 };            // how far behind the animal's centre its rump is
 
 export function initCritters() {
-  state.poops = []; state.fish = []; state.butterflies = [];
+  state.poops = []; state.fish = []; state.butterflies = []; state.frogs = [];
   if (isPerformanceOption("lessAmbientLife")) { state.critters = []; return; }   // battery saver: no animals this round
-  initButterflies();
+  initButterflies(); initFrogs();
   state.critters = map.critters.map((c) => ({
     type: c.type, home: { x: c.x, y: c.y }, x: c.x, y: c.y,
     dir: Math.random() < 0.5 ? 1 : -1, phase: Math.random() * 6,
@@ -82,8 +82,63 @@ function updateButterflies(dt) {
   }
 }
 
+// ---------- Frogs ----------
+// A frog or two lives on nearly every pond. It sits on a lily pad, croaking now and then, until it hops to another pad or
+// dives in with a plop; a diver stays under a while, then climbs out onto a pad, or swims to the edge and hops up
+// onto the bank, where it sits until it jumps back in.
+const sitTime = () => 3 + Math.random() * 7;
+// A point on a pond's rim in direction a, `out` beyond its outline (negative: in the water)
+function pondRim(pond, a, out) {
+  const n = pond.wobble.length, at = (a / (Math.PI * 2)) * n, i = Math.floor(at) % n, k = pond.wobble[i] + (pond.wobble[(i + 1) % n] - pond.wobble[i]) * (at - Math.floor(at));
+  return { x: pond.x + Math.cos(a) * (pond.rx * k + out), y: pond.y + Math.sin(a) * (pond.ry * k + out) };
+}
+function initFrogs() {
+  for (const pond of map.ponds) {
+    const pads = pondPads(pond).filter((pad, i) => i > 0), count = Math.random() < 0.1 ? 0 : pond.rx >= 90 && Math.random() < 0.6 ? 2 : 1;   // not the pad with the flower
+    for (let i = 0; i < count; i++) {
+      const pad = pads[i % pads.length];
+      state.frogs.push({ pond, pads, pad, x: pad.x, y: pad.y, z: 0, dir: Math.random() < 0.5 ? 1 : -1, doing: "sit", wait: sitTime() * Math.random(), croak: 0, nextCroak: 1 + Math.random() * 6, splash: null });
+    }
+  }
+}
+function updateFrogs(dt) {
+  const leap = (f, to, dive) => Object.assign(f, { doing: "hop", from: { x: f.x, y: f.y }, to, dive, t: 0, dur: 0.32 + Math.hypot(to.x - f.x, to.y - f.y) / 130, dir: to.x >= f.x ? 1 : -1, croak: 0 });
+  for (const f of state.frogs) {
+    if (f.splash && (f.splash.t += dt) > 0.45) f.splash = null;
+    if (f.doing === "sit") {
+      if (f.croak > 0) f.croak -= dt;
+      else if ((f.nextCroak -= dt) <= 0) { f.croak = 0.9; f.nextCroak = 3 + Math.random() * 7; }
+      if ((f.wait -= dt) > 0) continue;
+      if (f.pad.bank) { leap(f, f.pad.water, true); continue; }     // off the bank and back into the pond
+      const free = f.pads.filter((pad) => pad !== f.pad && !state.frogs.some((g) => g !== f && (g.pad === pad || g.to === pad)));
+      const a = Math.random() * Math.PI * 2, water = { x: f.x + Math.cos(a) * (f.pad.r + 9), y: f.y + Math.sin(a) * (f.pad.r + 9) * 0.6 };
+      if (free.length && Math.random() < 0.5) leap(f, free[Math.floor(Math.random() * free.length)], false);
+      else if (onWater(water, -4)) leap(f, water, true);
+      else f.wait = 1;                                              // nowhere to go just now
+    } else if (f.doing === "hop") {
+      const p = Math.min(1, (f.t += dt) / f.dur);
+      f.x = f.from.x + (f.to.x - f.from.x) * p; f.y = f.from.y + (f.to.y - f.from.y) * p; f.z = Math.sin(p * Math.PI) * (5 + f.dur * 8);
+      if (p < 1) continue;
+      f.z = 0;
+      if (f.dive) { f.doing = "under"; f.pad = null; f.wait = 1.5 + Math.random() * 2.5; f.splash = { x: f.x, y: f.y, t: 0 }; }
+      else { f.doing = "sit"; f.pad = f.to; f.wait = sitTime(); }
+      f.to = null;
+    } else if ((f.wait -= dt) <= 0) {                               // under water: it comes up onto a free pad
+      const free = f.pads.filter((pad) => !state.frogs.some((g) => g !== f && (g.pad === pad || g.to === pad)));
+      if (!free.length || Math.random() < 0.35) {                   // to the edge, and up onto the bank
+        const a = Math.random() * Math.PI * 2, water = pondRim(f.pond, a, -7);
+        Object.assign(f, { x: water.x, y: water.y, splash: { ...water, t: 0 } });
+        leap(f, { ...pondRim(f.pond, a, 5), bank: true, water }, false);
+        continue;
+      }
+      f.pad = free[Math.floor(Math.random() * free.length)];
+      Object.assign(f, { doing: "sit", x: f.pad.x, y: f.pad.y, wait: sitTime(), splash: { x: f.pad.x, y: f.pad.y + 1, t: 0 } });
+    }
+  }
+}
+
 export function updateCritters(dt) {
-  updateButterflies(dt);
+  updateButterflies(dt); updateFrogs(dt);
   const hunters = state.legends.filter((h) => h.hp > 0 && h.hunt);
   const huntedBy = (c) => hunters.find((h) => h.hunt === c);
   for (const p of state.poops) { p.life -= dt; p.age += dt; }

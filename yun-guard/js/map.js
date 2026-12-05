@@ -325,6 +325,12 @@ const nearRiver = (p, extra) => map.rivers.some((r) => closestPointOnPath(r.poin
 const inPond = (p, pond, extra) => Math.hypot((p.x - pond.x), (p.y - pond.y) * (pond.rx / pond.ry)) < pond.rx * (pond.kmax || 1) + extra;
 const nearWater = (p, extra) => nearRiver(p, extra) || map.ponds.some((q) => inPond(p, q, extra));
 
+// A pond's three lily pads: where each floats and how big it is. The artwork draws them from the pond's own random
+// stream (which it passes in and carries on with); the frogs ask again and get the same pads.
+export function pondPads(p, rand = rng(p.seed)) {
+  return [0, 1, 2].map(() => { const a = rand() * Math.PI * 2, r = rand() * 0.55; return { x: p.x + Math.cos(a) * p.rx * r, y: p.y + Math.sin(a) * p.ry * r, r: 4.5 + rand() * 3.5 }; });
+}
+
 // Is this point on open water, or within `reach` of it? A river by its own width just there, a pond by its wobbly outline.
 export function onWater(p, reach = 0) {
   for (const r of map.rivers) for (let i = 0; i < r.points.length - 1; i++) {

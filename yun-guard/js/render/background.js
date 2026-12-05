@@ -1,6 +1,6 @@
 import { W, H, ROAD_WIDTH, ROAD_EDGE } from "../config.js";
 import { rng, pointsAlongPath, closestPointOnPath, pointAtArc } from "../util.js";
-import { map } from "../map.js";
+import { map, pondPads } from "../map.js";
 import { createCanvas, rect, circle, ellipse, poly, line, shadow } from "./gfx.js";
 import { addLight } from "./lights.js";
 import { state } from "../state.js";
@@ -467,13 +467,11 @@ function drawPond(c, p) {
   const g = c.createRadialGradient(p.x - p.rx * 0.2, p.y - p.ry * 0.3, 1, p.x, p.y, p.rx);
   g.addColorStop(0, "rgba(140,200,235,0.6)"); g.addColorStop(0.6, "rgba(74,147,196,0.5)"); g.addColorStop(1, "rgba(47,106,147,0)");
   blob(c, pondOutline(p, 0.85, 0), g);                                  // sunlit shallows
-  for (let i = 0; i < 3; i++) {                                         // lily pads, one with a flower
-    const a = rand() * Math.PI * 2, r = rand() * 0.55;
-    const lx = p.x + Math.cos(a) * p.rx * r, ly = p.y + Math.sin(a) * p.ry * r, lr = 4.5 + rand() * 3.5;
+  pondPads(p, rand).forEach(({ x: lx, y: ly, r: lr }, i) => {           // lily pads, one with a flower
     ellipse(c, lx, ly, lr, lr * 0.62, "#5faa4a", "rgba(50,110,40,0.5)", 0.7);                         // foreshortened like everything on the ground
     line(c, lx, ly, lx + lr, ly - lr * 0.25, "#3c7a2a", 1);
     if (i === 0) { for (let k = 0; k < 5; k++) { const fa = k * 1.26; ellipse(c, lx + Math.cos(fa) * 1.8, ly - 1 + Math.sin(fa) * 1.2, 1.6, 0.9, "#f8bbd0"); } circle(c, lx, ly - 1, 0.9, "#ffeb3b"); }
-  }
+  });
   for (let i = 0; i < 5; i++) {                                         // reeds around the edge
     const a = rand() * Math.PI * 2, rx = p.x + Math.cos(a) * (p.rx + 4), ry = p.y + Math.sin(a) * (p.ry + 4);
     for (let k = -1; k <= 1; k++) line(c, rx, ry, rx + k * 2.5, ry - 9 - rand() * 5, "#4f7f2a", 1.5);
