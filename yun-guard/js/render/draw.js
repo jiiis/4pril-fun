@@ -189,7 +189,7 @@ function drawWater() {
   for (const p of map.ponds) for (const b of p.birds || []) {
     const a = b.a0 + T * b.speed, x = p.x + Math.cos(a) * p.rx * b.r, y = p.y + Math.sin(a) * p.ry * b.r;
     const dir = -Math.sin(a) * b.speed >= 0 ? 1 : -1;                     // facing the way it drifts
-    drawWaterBird(b.kind, x, y, dir, T + b.a0);
+    drawWaterBird(b.kind, x, y, dir, T + b.a0, b.black);
   }
   for (const f of state.fish) {
     const p = Math.min(1, f.t / f.dur);

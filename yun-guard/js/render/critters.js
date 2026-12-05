@@ -29,7 +29,7 @@ export function drawCritter(c) {
 }
 
 // A duck or a swan floating on a pond: only the top half shows above the water
-export function drawWaterBird(kind, x, y, dir, t) {
+export function drawWaterBird(kind, x, y, dir, t, black = false) {   // black: a black swan, not a white one
   const k = (CRITTER_ART[kind]?.scale || 1) * critterSizeFactor(kind);
   ctx.save();
   ctx.translate(x, y);
@@ -40,9 +40,10 @@ export function drawWaterBird(kind, x, y, dir, t) {
   ctx.globalAlpha = 1;
   ctx.translate(0, Math.sin(t * 2) * 0.6);
   if (kind === "swan") {
-    poly(ctx, [[-8, -4], [-12.5, -7.5], [-8, -1.5]], "#fafafa", "#c3ccd1", 0.6);   // tail
-    ellipse(ctx, 0, -2.5, 9, 4, "#fafafa", "#c3ccd1", 0.7);                  // body
-    ellipse(ctx, -1.5, -4.6, 6, 3.2, "#ffffff", "#c3ccd1", 0.6);             // folded wing, raised a little
+    const [feathers, edge, wing, bill, eye] = black ? ["#2e2e33", "#141417", "#3d3d44", "#d6362f", "#e8483f"] : ["#fafafa", "#c3ccd1", "#ffffff", "#ff8f00", "#212121"];
+    poly(ctx, [[-8, -4], [-12.5, -7.5], [-8, -1.5]], feathers, edge, 0.6);   // tail
+    ellipse(ctx, 0, -2.5, 9, 4, feathers, edge, 0.7);                  // body
+    ellipse(ctx, -1.5, -4.6, 6, 3.2, wing, edge, 0.6);             // folded wing, raised a little
     {                                                                        // the neck: a gentle S rising from the chest, thick at the base and slim at the head
       const N = [[4.5, -3], [9, -8], [2.4, -12.5], [4.4, -17]], front = [], back = [];
       for (let i = 0; i <= 12; i++) {
@@ -52,14 +53,15 @@ export function drawWaterBird(kind, x, y, dir, t) {
         const dx = go(0), dy = go(1), l = Math.hypot(dx, dy) || 1;
         front.push([at(0) - dy / l * half, at(1) + dx / l * half]); back.unshift([at(0) + dy / l * half, at(1) - dx / l * half]);
       }
-      poly(ctx, [...front, ...back], "#fafafa", "#c3ccd1", 0.6);
-      ellipse(ctx, 4.6, -3.2, 2.4, 1.6, "#fafafa");                          // no seam where it joins the body
+      poly(ctx, [...front, ...back], feathers, edge, 0.6);
+      ellipse(ctx, 4.6, -3.2, 2.4, 1.6, feathers);                          // no seam where it joins the body
     }
     ctx.save(); ctx.translate(5.4, -17.2); ctx.rotate(Math.PI / 6);          // the head above the chest, face and bill tipped 30 degrees down
-    ellipse(ctx, 0, 0, 2.5, 2, "#fafafa", "#c3ccd1", 0.6);
-    poly(ctx, [[2, -0.9], [6, 0.3], [2, 1.1]], "#ff8f00");                   // bill
-    poly(ctx, [[1.9, -1.05], [2.6, -0.85], [2.5, 0.95], [1.9, 1.15]], "#212121");   // a thin black band where the bill meets the face
-    circle(ctx, 0.8, -0.65, 0.55, "#212121");                                // the eye, just behind it
+    ellipse(ctx, 0, 0, 2.5, 2, feathers, edge, 0.6);
+    poly(ctx, [[2, -0.9], [6, 0.3], [2, 1.1]], bill);                        // bill
+    if (black) poly(ctx, [[4.3, -0.25], [4.9, -0.05], [4.75, 0.52], [4.2, 0.62]], "#f5f5f5");   // a black swan's red bill has a pale bar near its tip
+    else poly(ctx, [[1.9, -1.05], [2.6, -0.85], [2.5, 0.95], [1.9, 1.15]], "#212121");            // a white swan's has a thin black band where it meets the face
+    circle(ctx, 0.8, -0.65, 0.55, eye);                                      // the eye, just behind the bill
     ctx.restore();
   } else {
     ellipse(ctx, 0, -1.5, 6.5, 3, "#8d6e63", "#75594c", 0.7);               // duck body

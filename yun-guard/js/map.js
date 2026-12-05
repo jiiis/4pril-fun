@@ -352,9 +352,16 @@ function makePonds(rand) {
     if (p.rx >= 70) {
       const n = 1 + Math.floor(rand() * 3);
       p.birds = Array.from({ length: n }, (_, k) => ({ kind: "duck", a0: rand() * Math.PI * 2 + k * 1.3, r: 0.25 + rand() * 0.4, speed: (0.05 + rand() * 0.06) * (rand() < 0.5 ? 1 : -1) }));
-      // ... and nearly half of them a swan, gliding more slowly. It is rolled from the pond's own place, so every seed keeps the map it had.
+      // A pond holds only as many birds as it has room for: one on the smallest, four on the very largest
+      const room = Math.floor((p.rx - 40) / 30);
+      p.birds.length = Math.min(p.birds.length, room);
+      // ... and on nearly half of the roomier ponds one of them is a swan, white or now and then black, gliding more slowly.
+      // It is rolled from the pond's own place, so every seed keeps the map it had.
       const swan = rng(Math.floor(p.x * 3 + p.y * 7));
-      if (swan() < 0.45) p.birds.push({ kind: "swan", a0: swan() * Math.PI * 2, r: 0.2 + swan() * 0.35, speed: (0.03 + swan() * 0.03) * (swan() < 0.5 ? 1 : -1) });
+      if (p.rx >= 90 && swan() < 0.45) {
+        if (p.birds.length === room) p.birds.pop();                 // it takes a duck's place when the pond is full
+        p.birds.push({ kind: "swan", a0: swan() * Math.PI * 2, r: 0.2 + swan() * 0.35, speed: (0.03 + swan() * 0.03) * (swan() < 0.5 ? 1 : -1), black: swan() < 0.3 });
+      }
     }
     map.ponds.push(p);
   }
