@@ -94,9 +94,8 @@ export function buildBackground(res = 1) {                      // res: device p
 
   // Ponds and rivers run under the road
   for (const p of map.ponds) drawPond(c, p);
-  const rivers = [...map.rivers].sort((a, b) => (a.parent ? 0 : 1) - (b.parent ? 0 : 1));   // tributaries first, so the river they join is painted over their end
-  for (const r of rivers) drawRiver(c, r, rand, 0);              // banks and mud for every river first ...
-  for (const r of rivers) drawRiver(c, r, rand, 1);              // ... then the water, so a tributary flows into its river
+  const rivers = [...map.rivers].sort((a, b) => (a.parent ? 0 : 1) - (b.parent ? 0 : 1));   // tributaries first
+  for (let pass = 0; pass < RIVER_PASSES; pass++) for (const r of rivers) drawRiver(c, r, rand, pass);   // layer by layer across all of them, so a tributary flows into its river
 
   const roadTufts = drawRoad(c, rand, map.paths);
   liftGrass(c);                                                  // the grass stands above the roads and rivers: a soil wall, a lit crest and a shadow
@@ -574,7 +573,9 @@ function patchyField(rand, len) {
   });
 }
 
-function drawRiver(c, r, rand, pass) {
+// The shape of a river: its points, their sideways normals, its wandering banks, and a tracer for the band of
+// ground or water between the banks
+function riverShape(r) {
   const pts = r.points;
   // Smooth sideways normals at every point (average of the two neighbouring segments)
   const normals = pts.map((p, i) => {
@@ -592,18 +593,33 @@ function drawRiver(c, r, rand, pass) {
   };
   const sd = Math.floor(pts[0].x * 3 + pts[0].y * 5) + 13;
   const nzL = nz(sd), nzR = nz(sd + 1), mudL = nz(sd + 2), mudR = nz(sd + 3);
-  // Fill the band between the two banks, scaled to a fraction of the local width, shifted sideways if asked
-  const band = (scale, color, extra = 0, shift = 0, mud = 0) => {
+  // Add to the current path the band between the two banks, scaled to a fraction of the local width, shifted sideways if asked
+  const trace = (c, scale, extra = 0, shift = 0, mud = 0) => {
     const sc = (i) => (typeof scale === "function" ? scale(i) : scale);
     const offL = (i) => pts[i].w * sc(i) / 2 + extra + shift + nzL[i] * 5 * Math.min(1, sc(i) + 0.3) + (mud ? mud * (1 + mudL[i]) : 0);
     const offR = (i) => -(pts[i].w * sc(i) / 2 + extra - shift + nzR[i] * 5 * Math.min(1, sc(i) + 0.3) + (mud ? mud * (1 + mudR[i]) : 0));
-    c.fillStyle = color;
-    c.beginPath();
     pts.forEach((p, i) => { const o = offL(i); const x = p.x + normals[i].x * o, y = p.y + normals[i].y * o; i ? c.lineTo(x, y) : c.moveTo(x, y); });
     for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i], o = offR(i); c.lineTo(p.x + normals[i].x * o, p.y + normals[i].y * o); }
     c.closePath();
-    c.fill();
   };
+  return { pts, normals, nzL, nzR, sd, trace };
+}
+
+// The water lightens toward the middle of a river in soft, wavering layers. Each is one opaque colour (what the old
+// see-through washes added up to), so where a tributary runs into its river the same layer of both simply merges
+const SHALLOWS = [
+  { width: 0.86, sway: 0.05, wave: 0.7, shift: 1, color: "#3878a4" },
+  { width: 0.68, sway: 0.07, wave: 0.9, shift: 2, color: "#4084b2" },
+  { width: 0.46, sway: 0.08, wave: 1.1, shift: 2.5, color: "#5497c2" },
+  { width: 0.22, sway: 0.06, wave: 1.4, shift: 2.5, color: "#6facd2" },
+];
+const RIVER_PASSES = 3 + SHALLOWS.length + 1;                     // banks, wet rim, deep water, each layer of the shallows, then the details
+
+// One river, one pass at a time (see RIVER_PASSES): every river gets a pass before any gets the next, so the banks
+// lie under all the water and each layer of water runs unbroken from a tributary into its river
+function drawRiver(c, r, rand, pass) {
+  const { pts, normals, nzL, nzR, sd, trace } = riverShape(r);
+  const band = (scale, color, extra, shift, mud) => { c.fillStyle = color; c.beginPath(); trace(c, scale, extra, shift, mud); c.fill(); };
   if (pass === 0) {
     band(1, "rgba(60,90,35,0.5)", 6, 0, 4.5);                           // damp bank, wider in places
     band(1, "rgba(70,58,38,0.7)", 3, 0, 2.4);                           // wet soil
@@ -619,14 +635,16 @@ function drawRiver(c, r, rand, pass) {
     }
     return;
   }
-  band(1, "rgba(25,45,40,0.4)", 1.8, 0, 0.8);                         // a dark wet rim hugging the water's edge
-  band(1, "#2f6a93");                                                 // deep water
-  // The shallows lighten toward the middle in soft, wavering layers rather than hard stripes
-  const ph = rand() * 6;
-  band((i) => 0.86 + Math.sin(i * 0.7 + ph) * 0.05, "rgba(74,147,196,0.35)", 0, 1);
-  band((i) => 0.68 + Math.sin(i * 0.9 + ph + 1) * 0.07, "rgba(74,147,196,0.45)", 0, 2);
-  band((i) => 0.46 + Math.sin(i * 1.1 + ph + 2) * 0.08, "rgba(120,185,225,0.35)", 0, 2.5);
-  band((i) => 0.22 + Math.sin(i * 1.4 + ph + 3) * 0.06, "rgba(160,210,240,0.35)", 0, 2.5);
+  if (pass === 1) { band(1, "rgba(25,45,40,0.4)", 1.8, 0, 0.8); return; }   // a dark wet rim hugging the water's edge
+  if (pass === 2) { band(1, "#2f6a93"); return; }                          // deep water
+  if (pass < 3 + SHALLOWS.length) {
+    const k = pass - 3, layer = SHALLOWS[k], ph = rng(sd + 7)() * 6;       // each river's layers waver to its own rhythm
+    band((i) => layer.width + Math.sin(i * layer.wave + ph + k) * layer.sway, layer.color, 0, layer.shift);
+    return;
+  }
+  // The details. A tributary's stop at its river's edge: no ripple, stone or reed of the smaller stream lies on the bigger one
+  c.save();
+  if (r.parent) { c.beginPath(); c.rect(-200, -200, W + 400, H + 400); riverShape(r.parent).trace(c, 1); c.clip("evenodd"); }
   // Ripples: short pale streaks along the flow, and a few darker eddies near the banks
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i], b = pts[i + 1], n = normals[i], tx = (b.x - a.x), ty = (b.y - a.y);
@@ -681,6 +699,7 @@ function drawRiver(c, r, rand, pass) {
       }
     }
   }
+  c.restore();
 }
 
 // A wooden plank bridge carrying the road over a river
