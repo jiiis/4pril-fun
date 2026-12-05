@@ -140,13 +140,13 @@ export function drawLegend(h) {
     reachOval(ctx, h.x, h.y + 6, healRange(h), accent);
     ctx.globalAlpha = 0.28 + breath * 0.16;
     reachOval(ctx, h.x, h.y + 6, healRange(h), null, accent, 1);        // a faint edge that breathes
-    for (let i = 0; i < 12; i++) {                                          // healing crosses of all sizes rise from the ground, nearly all of them just inside the rim
+    for (let i = 0; i < 12; i++) {                                          // healing crosses of all sizes rise from the ground, ever more of them toward the rim
       const turn = state.time * 0.4 + i / 12, rise = turn % 1, lap = Math.floor(turn), a = i * 2.4 + lap * 1.7;
-      const spread = healRange(h) * REACH_WIDE * (0.94 - 0.7 * (((i + lap * 3) * 0.37) % 1) ** 5);
-      const arm = 2.5 + ((i * 0.61 + lap * 0.29) % 1) * 2;
+      const spread = healRange(h) * REACH_WIDE * (0.95 - 0.75 * (((i + lap * 3) * 0.37) % 1) ** 3);
+      const arm = 1.5 + ((i * 0.61 + lap * 0.29) % 1) * 1.5;
       const x = h.x + Math.cos(a) * spread, y = h.y + 6 + Math.sin(a) * spread * SPOT_SQUASH - rise * 18;
       ctx.globalAlpha = Math.sin(rise * Math.PI);
-      line(ctx, x - arm, y, x + arm, y, accent, 1.2); line(ctx, x, y - arm, x, y + arm, accent, 1.2);
+      line(ctx, x - arm, y, x + arm, y, accent, 0.8); line(ctx, x, y - arm, x, y + arm, accent, 0.8);
     }
     ctx.globalAlpha = 1;
   }
