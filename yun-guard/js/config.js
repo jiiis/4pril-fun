@@ -223,7 +223,7 @@ export const BEAR = {
   name: "Bramble",
   hp: 440, damage: 20, rate: 0.9,
   speed: 125, armor: 0.3,
-  follow: 30,
+  follow: 42,                       // he lumbers along well behind her: he is big, and stays clear of her
   engage: 80,
   regen: 7,
   respawn: 10,

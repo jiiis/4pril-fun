@@ -868,6 +868,17 @@ export function cherryTone(r) {
 }
 export const cherryToneOf = (seed) => cherryTone(rng(seed || 1));
 
+// The trunk of a leafy tree, w wide at the waist: it flares into roots at the foot and narrows a little toward the crown,
+// with a shaded side, a lit edge, a few lines of bark and a knot. Each trunk's marks sit where its own place puts them.
+function treeTrunk(c, x, y, s, w, color) {
+  const hw = w / 2 * s, top = y - 18 * s, at = (n) => ((Math.abs(x * 7 + y * 3) + n * 2.7) % 5) / 5;   // 0..1, fixed for this tree
+  poly(c, [[x - hw * 1.6, y + 4 * s], [x - hw * 1.08, y + 1.4 * s], [x - hw * 0.86, top], [x + hw * 0.86, top], [x + hw * 1.08, y + 1.4 * s], [x + hw * 1.6, y + 4 * s]], color);
+  poly(c, [[x + hw * 0.25, top], [x + hw * 0.86, top], [x + hw * 1.08, y + 1.4 * s], [x + hw * 1.6, y + 4 * s], [x + hw * 0.5, y + 4 * s]], "rgba(0,0,0,0.17)");   // the shaded side
+  line(c, x - hw * 0.72, y + 1 * s, x - hw * 0.62, y - 11 * s, "rgba(255,255,255,0.12)", 0.8 * s);                                                           // light down the sunny edge
+  for (let i = 0; i < 3; i++) { const bx = x + (at(i) - 0.55) * hw * 1.1, by = y + 2 * s - at(i + 3) * 9 * s; line(c, bx, by, bx + (at(i + 5) - 0.5) * s, by - (2.2 + at(i + 1) * 2) * s, "rgba(0,0,0,0.24)", 0.7 * s); }   // bark
+  ellipse(c, x - hw * 0.1 + (at(7) - 0.5) * hw * 0.5, y - (2.5 + at(8) * 5) * s, 0.9 * s, 1.3 * s, "rgba(0,0,0,0.26)");                                    // a knot
+}
+
 const DRAW_DECO = {
   tree(c, x, y, s, v, r) {
     if (v === 1) s *= 1.35;                                                  // pines grow tall
@@ -875,7 +886,7 @@ const DRAW_DECO = {
     shadow(c, x, y + 4 * s, 14 * s, 5 * s, 34 * s);
     if (v === 0) {                                                           // broadleaf: a knobbly canopy of blobs
       const trunk = ["#6d4c41", "#5d4037", "#795548"][Math.floor(r() * 3)];
-      rect(c, x - 3 * s, y - 18 * s, 6 * s, 22 * s, trunk);                                             // runs up into the canopy
+      treeTrunk(c, x, y, s, 6, trunk);                                                                   // runs up into the canopy
       line(c, x - 1 * s, y - 8 * s, x - 5 * s, y - 14 * s, trunk, 2.5 * s);
       const tint = Math.floor(r() * 3), dark = ["#397a3c", "#4a6b2a", "#2b5c2e"][tint], light = ["#56964f", "#6c8a42", "#3f7a43"][tint];
       circle(c, x, y - 15 * s, 8 * s, dark);                                                             // the crown always sits on the trunk
@@ -897,7 +908,7 @@ const DRAW_DECO = {
       }
       if (r() < 0.3) for (let i = 0; i < 3; i++) circle(c, x + (r() - 0.5) * 10 * s, y - 12 * s - r() * 14 * s, 1.1 * s, "#8d6e63");   // cones
     } else if (v === 3) {                                                    // cherry: dark trunk, a cloud of blossom in its own shade of pink
-      rect(c, x - 2.5 * s, y - 18 * s, 5 * s, 22 * s, "#4e342e");
+      treeTrunk(c, x, y, s, 5, "#4e342e");
       line(c, x - 1 * s, y - 9 * s, x - 6 * s, y - 15 * s, "#4e342e", 2 * s); line(c, x + 1 * s, y - 10 * s, x + 6 * s, y - 15 * s, "#4e342e", 2 * s);
       const { hue, sat, lit } = cherryTone(r);                                                             // its own shade: peach-pink to magenta, or nearly white
       const pink = (dl, ds = 0) => `hsl(${hue},${sat + ds}%,${Math.min(97, lit + dl)}%)`;
@@ -909,7 +920,7 @@ const DRAW_DECO = {
       for (let i = 0; i < 3; i++) circle(c, x + (r() - 0.5) * 26 * s, y - 2 * s + r() * 3, 1 * s, pink(4));                        // fallen petals
     } else if (v === 4) {                                                    // autumn: a canopy turned gold, orange or red, leaves on the ground
       const trunk = ["#5d4037", "#4e342e", "#6d4c41"][Math.floor(r() * 3)];
-      rect(c, x - 3 * s, y - 18 * s, 6 * s, 22 * s, trunk);
+      treeTrunk(c, x, y, s, 6, trunk);
       line(c, x + 1 * s, y - 8 * s, x + 5 * s, y - 14 * s, trunk, 2.5 * s);
       const pal = [["#cf6424", "#dd8f3c", "#deae4c"], ["#d1a235", "#dcbd55", "#e5d07e"], ["#ad4a22", "#c35f33", "#d6835a"], ["#d2742c", "#d1a235", "#ab3f3a"]][Math.floor(r() * 4)];
       const blobs = 4 + Math.floor(r() * 3), thin = r() < 0.35;             // some have already dropped half their leaves

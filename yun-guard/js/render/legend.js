@@ -9,7 +9,7 @@ const RING = { april: "rgba(159,168,218,0.28)", avril: "rgba(244,143,177,0.25)",
 const BAR = { april: "#5c6bc0", avril: "#f06292", ember: "#ff7043", willow: "#8bc34a", meilin: "#4dd0e1", adrien: "#ffca28" };
 const LEGEND_SCALE = 0.58;                                         // legends and their companions: a legend stands about 21 world pixels to the top of the head, as the towers' crews do
 const legendScale = (h) => h.kind === "adrien" ? 0.62 : LEGEND_SCALE;   // Adrien, the paladin, is a little bigger than the rest
-const COMPANION_SCALE = { lion: 0.66, dragon: 0.8, bear: 0.8, loong: 0.8 };   // the big beasts keep their bulk beside the smaller legends; the dog and the eagle are sized with theirs
+const COMPANION_SCALE = { lion: 0.66, dragon: 0.72, bear: 0.8, loong: 0.8 };   // the big beasts keep their bulk beside the smaller legends; the dog and the eagle are sized with theirs
 const companionScale = (g) => COMPANION_SCALE[g.def.kind] ?? LEGEND_SCALE;
 // Where every legend's head sits. It holds still while the chest and shoulders breathe: a head rising and falling by a
 // fraction of a pixel slides its hairline, a long level edge of dark on pale, across the pixel rows, and the line pulses.
