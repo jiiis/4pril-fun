@@ -180,7 +180,6 @@ const ROOFS = [   // each: the tiles, the lines between their courses, the outli
   ["#d2a84a", "#b58c36", "#8f6d28"],   // straw
   ["#6b6f78", "#575b63", "#44474e"],   // charcoal
   ["#3f8f87", "#327770", "#285e59"],   // teal
-  ["#96653c", "#7c5230", "#614025"],   // brown shingle
 ];
 const CREW_HAIR = ["#5d4037", "#3e2723", "#2b2422", "#7b4a2a", "#a5502c", "#d98a3d", "#f0b84a", "#e6d9b8"];   // brown, dark brown, black, chestnut, auburn, ginger, blonde, platinum
 // Each style draws the hair behind the head (she faces right; sway is the wind): the cap over the top of the head is shared.
