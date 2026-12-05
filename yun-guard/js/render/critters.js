@@ -12,9 +12,9 @@ export function drawCritter(c) {
   else if (c === state.hoverCritter) {                                                   // mouse over it with a legend selected: show the target
     const pulse = 11 + Math.sin(state.time * 8) * 1.5;
     ctx.setLineDash([3, 3]);
-    ellipse(ctx, c.x, c.y + 1, pulse, pulse * SPOT_SQUASH, "rgba(255,213,79,0.18)", "#ffd54f", 1.5);
+    ellipse(ctx, c.x, c.y + 1, pulse, pulse * SPOT_SQUASH, "rgba(229,57,53,0.18)", "#e53935", 1.5);   // the red of the hunted ring: a click here is a kill
     ctx.setLineDash([]);
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) line(ctx, c.x + dx * (pulse + 2), c.y + 1 + dy * (pulse + 2), c.x + dx * (pulse + 6), c.y + 1 + dy * (pulse + 6), "#ffd54f", 1.5);
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) line(ctx, c.x + dx * (pulse + 2), c.y + 1 + dy * (pulse + 2), c.x + dx * (pulse + 6), c.y + 1 + dy * (pulse + 6), "#e53935", 1.5);
   }
   const body = CRITTER_ART[c.type], k = body.scale * critterSizeFactor(c.type);
   bodyShadow(ctx, c.x, c.y + 1, body.rx * k, body.ry * k);

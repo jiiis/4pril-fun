@@ -1,6 +1,6 @@
 import { ctx, withCtx, createCanvas, rect, circle, ellipse, reachOval, poly, line, shadow, bodyShadow, airShadow } from "./gfx.js";
 import { state } from "../state.js";
-import { SPOT_SQUASH, REACH_WIDE, LEGEND_TINT } from "../config.js";
+import { SPOT_SQUASH, REACH_WIDE, LEGEND_TINT, ORDER_TINT } from "../config.js";
 import { xpToNext, RETURN_TIME, healRange } from "../legend.js";
 import { addLight, lights } from "./lights.js";
 
@@ -10,6 +10,7 @@ const RING = { april: "rgba(159,168,218,0.28)", avril: "rgba(244,143,177,0.25)",
 // and the grass-like colours are lightened and strengthened, the bright ones held back
 const HALO = { april: ["#9fa8ff", 1.2], avril: ["#f06292", 1], adrien: ["#ffd54f", 0.72], ember: ["#ff7043", 0.9], willow: ["#d4ff7a", 0.9], meilin: ["#80deea", 0.72] };
 const BAR = { april: "#5c6bc0", avril: "#f06292", ember: "#ff7043", willow: "#8bc34a", meilin: "#4dd0e1", adrien: "#ffca28" };
+const ORDER_MARK = 0.7;                                            // seconds the mark of a fresh move order shows
 const LEGEND_SCALE = 0.58;                                         // legends and their companions: a legend stands about 21 world pixels to the top of the head, as the towers' crews do
 const legendScale = (h) => h.kind === "adrien" ? 0.62 : LEGEND_SCALE;   // Adrien, the paladin, is a little bigger than the rest
 const COMPANION_SCALE = { lion: 0.66, dragon: 0.72, bear: 0.8, loong: 0.8 };   // the big beasts keep their bulk beside the smaller legends; the dog and the eagle are sized with theirs
@@ -56,6 +57,36 @@ function drawFaded(alpha, drawFn) {
   ctx.restore();
 }
 
+// Where a legend has been sent: four chevrons close in on the spot from all sides when the order is given, then fade.
+// Painted on the ground by themselves (not with the legend, whose picture is scaled about their own feet), so they
+// stay exactly where they were put
+const orderTint = (h) => ORDER_TINT[h.kind] || ACCENT[h.kind] || "#90caf9";   // one colour per legend for everything that marks their orders
+export function drawOrderMark(h) {
+  if (h.hp <= 0) return;
+  if (h.moveTo) {                                                             // on their way: a small pulsing target where they are headed, until they arrive or are told otherwise
+    const accent = orderTint(h), pulse = 4 + Math.sin((state.time * 1000) / 150) * 2;
+    ellipse(ctx, h.moveTo.x, h.moveTo.y, pulse, pulse * SPOT_SQUASH, null, accent, 1.5);
+    line(ctx, h.moveTo.x - 7, h.moveTo.y, h.moveTo.x + 7, h.moveTo.y, accent, 1);
+    line(ctx, h.moveTo.x, h.moveTo.y - 7 * SPOT_SQUASH, h.moveTo.x, h.moveTo.y + 7 * SPOT_SQUASH, accent, 1);
+  }
+  if (!h.ordered || state.time - h.ordered.at >= ORDER_MARK) return;
+  const { x, y } = h.ordered, t = (state.time - h.ordered.at) / ORDER_MARK, tint = orderTint(h);
+  const reach = 22 - 15 * (1 - (1 - t) ** 3);                                  // they rush in and settle close to the spot
+  ctx.save();
+  ctx.translate(x, y); ctx.scale(1, SPOT_SQUASH);                              // lying on the ground, like the build pads
+  ctx.globalAlpha = Math.min(1, t * 8) * Math.min(1, (1 - t) * 2.5);
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.strokeStyle = tint; ctx.lineWidth = 2;
+  for (let k = 0; k < 4; k++) {
+    const dx = Math.cos(k * Math.PI / 2), dy = Math.sin(k * Math.PI / 2);
+    ctx.beginPath();
+    ctx.moveTo(dx * (reach + 4) - dy * 4.5, dy * (reach + 4) + dx * 4.5); ctx.lineTo(dx * reach, dy * reach); ctx.lineTo(dx * (reach + 4) + dy * 4.5, dy * (reach + 4) - dx * 4.5);
+    ctx.stroke();
+  }
+  circle(ctx, 0, 0, 1.8, tint);
+  ctx.restore();
+}
+
 // Draws whichever legend is in play. Shared: selection ring, movement animation, bars and badges.
 export function drawLegend(h) {
   if (h.hp <= 0) {                                                            // where they will return: the HUD badge's countdown, lying on the ground
@@ -80,12 +111,6 @@ export function drawLegend(h) {
     circle(ctx, h.x, h.y - 3, 25, halo); }
   if (h.selected) {
     ellipse(ctx, h.x, h.y + 11, 13, 13 * SPOT_SQUASH, RING[h.kind] || RING.april, LEGEND_TINT[h.kind] || accent, 1.4);   // lies on the ground like the build pads, in the legend's own strong colour
-    if (h.moveTo) {
-      const pulse = 4 + Math.sin((state.time * 1000) / 150) * 2;
-      ellipse(ctx, h.moveTo.x, h.moveTo.y, pulse, pulse * SPOT_SQUASH, null, accent, 1.5);
-      line(ctx, h.moveTo.x - 7, h.moveTo.y, h.moveTo.x + 7, h.moveTo.y, accent, 1);
-      line(ctx, h.moveTo.x, h.moveTo.y - 7 * SPOT_SQUASH, h.moveTo.x, h.moveTo.y + 7 * SPOT_SQUASH, accent, 1);
-    }
   }
   if (h.def.healRange) {                                                      // Avril's healing aura
     const breath = Math.sin(state.time * 2);

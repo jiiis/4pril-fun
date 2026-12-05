@@ -12,7 +12,7 @@ import { drawBramblePatches, drawArcherAir, drawMoonShot } from "./archer.js";
 import { drawEnemy, drawCorpse } from "./creatures.js";
 import { drawSoldier } from "./soldiers.js";
 import { drawCritter, drawWaterBird, drawButterfly, drawFrogs } from "./critters.js";
-import { drawLegend, drawDog, drawEagle } from "./legend.js";
+import { drawLegend, drawOrderMark, drawDog, drawEagle } from "./legend.js";
 import { drawWeather, drawSnowCover } from "../weather.js";
 import { addLight, beginLights } from "./lights.js";
 import { requestBackground } from "../map-loader.js";
@@ -556,6 +556,7 @@ export function draw() {
     addActor(h, x, y, y + 12, drawLegend);
   }
   if (state.dog && state.dog.hp > 0) addActor(state.dog, state.dog.x, state.dog.y, state.dog.y + (state.dog.def.kind === "bear" ? 10 : 8), drawDog);
+  for (const h of state.legends) drawOrderMark(h);              // on the ground, under everyone
   actors.sort(byDepth);
   // Merge fixed scenery with moving units. Scenery wins equal depths, matching the original stable sort.
   let sceneryIndex = 0;

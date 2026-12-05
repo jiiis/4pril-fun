@@ -76,6 +76,7 @@ export function sendLegend(p, h = selectedLegend()) {
   if (prey) { h.hunt = prey; h.moveTo = null; return; }
   h.hunt = null;
   h.moveTo = { x: clamp(p.x, 16, W - 16), y: clamp(p.y, 20, H - 10) };
+  h.ordered = { x: h.moveTo.x, y: h.moveTo.y, at: state.time };   // where and when the order was given: a brief mark shows there
 }
 
 // ---------- Stats that grow with level ----------

@@ -1,6 +1,6 @@
 import { canvas } from "./render/gfx.js";
 import { state } from "./state.js";
-import { W, H, SPOT_RADIUS, SPOT_SQUASH, ENEMY_SCALE, TOWERS, LEGEND_KINDS, LEGEND_TINT } from "./config.js";
+import { W, H, SPOT_RADIUS, SPOT_SQUASH, ENEMY_SCALE, TOWERS, LEGEND_KINDS, LEGEND_TINT, ORDER_TINT } from "./config.js";
 import { dist } from "./util.js";
 import { map } from "./map.js";
 import { requestMap } from "./map-loader.js";
@@ -229,7 +229,7 @@ legendBadge.addEventListener("click", () => {
     centerOn(h.hp > 0 ? h : h.spawn);
     lastLegendPress = -Infinity;
   } else lastLegendPress = now;
-  canvas.style.cursor = selectedLegend() ? "crosshair" : "default";
+  canvas.style.cursor = cursorNow();
   sfx("select");
 });
 function chooseLegend(kind, animate = false) {
@@ -329,8 +329,20 @@ canvas.addEventListener("click", (ev) => {
       else closeMenu();
     }
   }
-  canvas.style.cursor = selectedLegend() || state.rallyFor ? "crosshair" : state.hover !== null ? "pointer" : "default";
+  canvas.style.cursor = cursorNow();
 });
+
+// The mouse pointer says what a click will do: send the selected legend there (their travel marker), kill the
+// animal under it (a dagger, its tip on the animal), place a rally flag (crosshair), open a build pad (hand)
+const cursor = (size, svg, x, y, fallback) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">${svg}</svg>`)}") ${x} ${y}, ${fallback}`;
+// The travel marker itself (see drawOrderMark), in the same colour: what the pointer shows is what the click leaves on the ground
+const moveCursors = {};
+const moveCursor = (kind) => moveCursors[kind] ||= cursor(40, `<g fill="none" stroke="${ORDER_TINT[kind] || "#90caf9"}" stroke-linecap="round"><ellipse cx="20" cy="20" rx="9.5" ry="${9.5 * SPOT_SQUASH}" stroke-width="2.6"/><path d="M3 20H37M20 ${20 - 17 * SPOT_SQUASH}V${20 + 17 * SPOT_SQUASH}" stroke-width="1.9"/></g>`, 20, 20, "crosshair");
+const KILL_CURSOR = cursor(28, '<g transform="translate(2 2) rotate(-45)" stroke="#1a0d0d" stroke-width="1.2" stroke-linejoin="round"><path d="M0 0 3 6V16H-3V6Z" fill="#eceff1"/><path d="M0 2V16" stroke="#90a4ae" stroke-width="0.9"/><rect x="-6" y="16" width="12" height="2.8" rx="1.3" fill="#eceff1"/><rect x="-1.9" y="18.8" width="3.8" height="6.2" fill="#eceff1"/><circle cx="0" cy="26.5" r="2.3" fill="#eceff1"/></g>', 2, 2, "crosshair");
+function cursorNow() {
+  if (selectedLegend()) return state.hoverCritter ? KILL_CURSOR : moveCursor(selectedLegend().kind);
+  return state.rallyFor ? "crosshair" : state.hover !== null ? "pointer" : "default";
+}
 
 // Highlight the build spot under the mouse
 canvas.addEventListener("mousemove", (ev) => {
@@ -340,7 +352,7 @@ canvas.addEventListener("mousemove", (ev) => {
   state.hover = i >= 0 ? i : null;
   // With a legend selected, an animal under the mouse is marked as the would-be target
   state.hoverCritter = selectedLegend() ? state.critters.find((c) => dist(c, { x: p.x, y: p.y + 6 }) <= 16) || null : null;
-  if (!selectedLegend() && !state.rallyFor) canvas.style.cursor = state.hover !== null ? "pointer" : "default";
+  canvas.style.cursor = cursorNow();
 });
 canvas.addEventListener("mouseleave", () => { state.hover = null; state.hoverCritter = null; });
 
@@ -367,7 +379,7 @@ window.addEventListener("keydown", (ev) => {
     state.rallyFor = null;
     closeMenu();
   }
-  canvas.style.cursor = selectedLegend() || state.rallyFor ? "crosshair" : state.hover !== null ? "pointer" : "default";
+  canvas.style.cursor = cursorNow();
 });
 
 document.getElementById("next").addEventListener("click", startWave);
