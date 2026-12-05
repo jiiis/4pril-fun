@@ -1,8 +1,9 @@
 import { canvas, ctx, circle, ellipse, reachOval, rect, line, poly } from "./gfx.js";
 import { state } from "../state.js";
+import { rng } from "../util.js";
 import { view, viewport } from "../ui.js";
 import { map } from "../map.js";
-import { SPOT_RADIUS, SPOT_SQUASH, REACH_WIDE, W, H, TOWERS } from "../config.js";
+import { SPOT_RADIUS, SPOT_SQUASH, REACH_WIDE, W, H, TOWERS, FISH_BEACHED, FISH_DECAY } from "../config.js";
 import { towerRange, abilityDef } from "../towers.js";
 import { buildBackground, drawSign, CASTLE_STYLES, gatePillars, lairStakes, drawDecoItem, drawCastleAt, drawCastleDamage, drawGateStructure, gateAnchorY, drawLairStructure, lairAnchorY, lairParts, cherryToneOf } from "./background.js";
 import { drawTower, flag } from "./towers.js";
@@ -157,6 +158,21 @@ const FISH = [
   },
 ];
 
+// How far a stranded fish is thrown at this moment, from -1 to 1: it thrashes in a few bursts of its own, each
+// a different length and speed and weaker than the last, with pauses of stillness between, all inside FLOP_TIME.
+const FLOP_TIME = 2.6;
+function strandedFlop(f, lain) {
+  const r = rng(Math.floor(f.kind * 1e6));                               // the same bursts every frame, different for every fish
+  let start = 0.05 + r() * 0.15, strength = 1;
+  while (start < FLOP_TIME - 0.3) {
+    const length = Math.min(0.25 + r() * 0.45, FLOP_TIME - start), speed = 15 + r() * 11, pause = 0.1 + r() * 0.45, weaker = 0.55 + r() * 0.3;
+    if (lain < start) return 0;                                           // lying still, between bursts
+    if (lain < start + length) return Math.sin((lain - start) * speed) * Math.sin((lain - start) / length * Math.PI) * strength;
+    start += length + pause; strength *= weaker;
+  }
+  return 0;
+}
+
 // Living water: glints drifting along the current, and fish leaping out
 function drawWater() {
   if (isPerformanceOption("lessAmbientLife")) return;
@@ -193,7 +209,7 @@ function drawWater() {
   }
   for (const f of state.fish) {
     const p = Math.min(1, f.t / f.dur);
-    if (f.t < 0.15 || (f.t > f.dur - 0.05 && f.t < f.dur + 0.4)) {          // splash rings on the way out and back in
+    if (f.t < 0.15 || (!f.beached && f.t > f.dur - 0.05 && f.t < f.dur + 0.4)) {   // splash rings on the way out and, if it lands in the water, back in
       const k = f.t < 0.15 ? f.t / 0.15 : (f.t - (f.dur - 0.05)) / 0.45;
       const sx = f.x + (f.t < 0.15 ? 0 : f.dir * f.size * 4);
       ctx.globalAlpha = (1 - k) * 0.8;
@@ -201,12 +217,18 @@ function drawWater() {
       if (k < 0.5) for (let d = 0; d < 3; d++) circle(ctx, sx + (d - 1) * 3, f.y - 2 - k * 6, 0.8, "#e3f2fd");
       ctx.globalAlpha = 1;
     }
-    if (p >= 1) continue;
+    if (p >= 1 && !f.beached) continue;
     const x = f.x + f.dir * p * f.size * 4, y = f.y - Math.sin(p * Math.PI) * f.hop;
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(f.dir, 1);
-    ctx.rotate((0.5 - p) * 1.9);                                            // nose up leaving the water, nose down diving back
+    if (p < 1) ctx.rotate((0.5 - p) * 1.9);                                 // nose up leaving the water, nose down diving back
+    else {                                                                  // stranded on the bank: it flops, ever more weakly, then lies still and fades away over its bones (see drawCorpse)
+      const lain = f.t - f.dur, flop = strandedFlop(f, lain);
+      ctx.globalAlpha = Math.min(1, (FISH_BEACHED - lain) / FISH_DECAY);
+      ellipse(ctx, 0, f.size * 0.5, f.size * 1.2, f.size * 0.3, "rgba(20,30,10,0.25)");
+      ctx.translate(flop * 1.5, -Math.abs(flop) * 3.5); ctx.rotate(flop * 0.7);   // thrown up and a little along, and twisted
+    }
     FISH[Math.floor(f.kind * FISH.length)](f.size);
     ctx.restore();
   }

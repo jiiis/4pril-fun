@@ -325,6 +325,20 @@ const nearRiver = (p, extra) => map.rivers.some((r) => closestPointOnPath(r.poin
 const inPond = (p, pond, extra) => Math.hypot((p.x - pond.x), (p.y - pond.y) * (pond.rx / pond.ry)) < pond.rx * (pond.kmax || 1) + extra;
 const nearWater = (p, extra) => nearRiver(p, extra) || map.ponds.some((q) => inPond(p, q, extra));
 
+// Is this point on open water, or within `reach` of it? A river by its own width just there, a pond by its wobbly outline.
+export function onWater(p, reach = 0) {
+  for (const r of map.rivers) for (let i = 0; i < r.points.length - 1; i++) {
+    const a = r.points[i], b = r.points[i + 1], dx = b.x - a.x, dy = b.y - a.y;
+    const u = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy), 0, 1);
+    if (Math.hypot(p.x - a.x - dx * u, p.y - a.y - dy * u) < (a.w + (b.w - a.w) * u) / 2 + reach) return true;
+  }
+  return map.ponds.some((q) => {
+    const dx = p.x - q.x, dy = (p.y - q.y) * (q.rx / q.ry), n = q.wobble.length;
+    const at = ((Math.atan2(dy, dx) / (Math.PI * 2) + 1) % 1) * n, i = Math.floor(at) % n, k = q.wobble[i] + (q.wobble[(i + 1) % n] - q.wobble[i]) * (at - i);
+    return Math.hypot(dx, dy) < q.rx * k + reach;
+  });
+}
+
 // ---------- Ponds ----------
 // Up to four small ponds on open grass, well away from roads, rivers, castles and signposts.
 function makePonds(rand) {

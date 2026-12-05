@@ -1,7 +1,7 @@
 import { state } from "./state.js";
 import { ROAD_WIDTH } from "./config.js";
-import { map } from "./map.js";
-import { TOWERS, FIRE_ARROW } from "./config.js";
+import { map, onWater } from "./map.js";
+import { TOWERS, FIRE_ARROW, FISH_BEACHED, FISH_DECAY } from "./config.js";
 import { beginWave, spawnEnemy, spawnEnemyAt, waveFinished, canCallWave } from "./waves.js";
 import { updateSoldiers } from "./soldiers.js";
 import { updateArcher, updateMoonShot } from "./archer.js";
@@ -10,7 +10,7 @@ import { isPerformanceOption } from "./power.js";
 import { updateLegend } from "./legend.js";
 import { slayCritter } from "./critters.js";
 import { updateWeather } from "./weather.js";
-import { hurt, addFloater, addBurst, addGroundBurst, addSmoke, addScorch } from "./combat.js";
+import { hurt, addFloater, addBurst, addGroundBurst, addSmoke, addScorch, makeCorpse } from "./combat.js";
 import { towerRange, towerDamage, towerRate, shotOrigin, archerSlots, abilityDef, crewAim } from "./towers.js";
 import { dist, groundDist, clamp } from "./util.js";
 import { refreshHud, setWaveButton, endGame } from "./ui.js";
@@ -124,9 +124,13 @@ function cannonImpact(s) {
   if (ab?.fire) state.fires.push({ x: s.tx, y: s.ty, r: ab.fire.radius, dps: ab.fire.dps, life: ab.fire.time, maxLife: ab.fire.time, seed: Math.random() * 10 });   // napalm
 }
 
-// Now and then a fish leaps out of a river in a little arc and splashes back in.
+// Now and then a fish leaps out of the water in a little arc and splashes back in, unless it comes down on the bank.
 function updateFish(dt) {
   if (isPerformanceOption("lessAmbientLife")) return;
+  const leap = (x, y, dur, size, hop) => {                   // it travels four times its size; one that comes down wholly on the bank, nose to tail clear of the water, is stranded
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    state.fish.push({ x, y, t: 0, dur, dir, kind: Math.random(), size, hop, beached: !onWater({ x: x + dir * size * 4, y }, size * 1.1) });
+  };
   for (const r of map.rivers) {
     if (Math.random() < dt * 0.35) {
       const i = Math.floor(Math.random() * (r.points.length - 1));
@@ -135,17 +139,25 @@ function updateFish(dt) {
       const nx = -(b.y - a.y), ny = b.x - a.x, nl = Math.hypot(nx, ny) || 1;
       const fx = a.x + (b.x - a.x) * t + (nx / nl) * across, fy = a.y + (b.y - a.y) * t + (ny / nl) * across;
       if (map.bridges.some((br) => Math.hypot(br.x - fx, br.y - fy) < br.span / 2 + 16)) continue;   // never under a bridge
-      state.fish.push({ x: fx, y: fy, t: 0, dur: 0.85 + Math.random() * 0.3, dir: Math.random() < 0.5 ? 1 : -1, kind: Math.random(), size: 3.67 + Math.random() * 1.8, hop: 12 + Math.random() * 8.4 });
+      const big = clamp(((a.w + b.w) / 2 - 18) / 27, 0.15, 1);         // a narrow stretch holds only small fish; the full range needs a width of 45
+      leap(fx, fy, 0.85 + Math.random() * 0.3, 3.67 + Math.random() * 1.8 * big, 12 + Math.random() * 8.4);
     }
   }
   for (const p of map.ponds) {
     if (Math.random() < dt * 0.14) {
       const a = Math.random() * Math.PI * 2, r = Math.random() * 0.4;
-      state.fish.push({ x: p.x + Math.cos(a) * p.rx * r, y: p.y + Math.sin(a) * p.ry * r, t: 0, dur: 0.8 + Math.random() * 0.3, dir: Math.random() < 0.5 ? 1 : -1, kind: Math.random(), size: 3.24 + Math.random() * 1.5, hop: 10.8 + Math.random() * 7.2 });
+      const big = clamp((p.rx - 40) / 60, 0.15, 1);                    // likewise a small pond; the full range needs a half-width of 100
+      leap(p.x + Math.cos(a) * p.rx * r, p.y + Math.sin(a) * p.ry * r, 0.8 + Math.random() * 0.3, 3.24 + Math.random() * 1.5 * big, 10.8 + Math.random() * 7.2);
     }
   }
-  for (const f of state.fish) f.t += dt;
-  state.fish = state.fish.filter((f) => f.t < f.dur + 0.4);
+  for (const f of state.fish) {
+    f.t += dt;
+    if (f.beached && !f.bones && f.t >= f.dur + FISH_BEACHED - FISH_DECAY) {   // its bones begin to show under the fading body, then stay a while as any animal's
+      f.bones = true;
+      state.corpses.push(makeCorpse(f.x + f.dir * f.size * 4, f.y, "fish", { size: f.size }, f.dir, 0, { critter: true, angle: 0 }));
+    }
+  }
+  state.fish = state.fish.filter((f) => f.t < f.dur + (f.beached ? FISH_BEACHED : 0.4));
 }
 
 // One step of the game. dt = seconds since the last step.

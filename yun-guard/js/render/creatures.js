@@ -37,7 +37,7 @@ const ellipse = (c, x, y, rx, ry, fill, stroke, lw = 1.5) => ellipse0(c, x, y, r
 const poly = (c, pts, fill, stroke, lw = 2) => poly0(c, pts, fill, soft(stroke), lw * 0.7);
 import { state } from "../state.js";
 import { addLight } from "./lights.js";
-import { ENEMY_SCALE } from "../config.js";
+import { ENEMY_SCALE, FISH_DECAY } from "../config.js";
 
 // Monsters are drawn with shapes and animated by their walking "phase".
 // Each drawing faces right; we flip the canvas when a monster walks left.
@@ -81,7 +81,16 @@ export function drawCorpse(c) {
   const s = c.def.size / 26;
   ctx.save();
   ctx.translate(c.x, c.y);
-  if (age < 2 && !c.critter) {                                   // animals go straight to bones
+  if (c.type === "fish") {                                       // a stranded fish: a spine with fine ribs, a forked tail and a small pointed skull
+    const z = c.def.size, bone = "#e0e0e0";
+    ctx.globalAlpha = Math.min(1, age / FISH_DECAY, c.life / 1.5) * 0.95;   // they show through as the body fades, and fade in their turn
+    ctx.scale(c.dir, 1);
+    line(ctx, -z, 0, z * 0.55, 0, bone, 1);
+    for (let i = 0; i < 5; i++) { const x = -z * 0.7 + i * z * 0.27, reach = z * (0.2 + 0.07 * Math.min(i, 4 - i) * 2); line(ctx, x, -reach, x + z * 0.08, reach, bone, 0.8); }
+    line(ctx, -z, 0, -z * 1.5, -z * 0.45, bone, 0.9); line(ctx, -z, 0, -z * 1.5, z * 0.45, bone, 0.9);
+    poly(ctx, [[z * 0.5, -z * 0.3], [z * 1.05, 0], [z * 0.5, z * 0.3]], "#eeeeee", "#9e9e9e", 0.6);
+    circle(ctx, z * 0.68, -z * 0.05, z * 0.09, "#424242");
+  } else if (age < 2 && !c.critter) {                            // animals go straight to bones
     // The body lies where it fell, turned a random way and in one of three poses
     ctx.globalAlpha = 0.9;
     ctx.rotate(c.angle);
