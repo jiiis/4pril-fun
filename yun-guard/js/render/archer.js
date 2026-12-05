@@ -180,11 +180,10 @@ const CREW_DRESSES = [
 const DRESS_EDGE = new Map(CREW_DRESSES.flat().map((color) => [color, "#" + [1, 3, 5].map((i) => Math.round(parseInt(color.slice(i, i + 2), 16) * 0.6).toString(16).padStart(2, "0")).join("")]));
 
 // A small archer girl standing with her feet at (px, py). anim > 0 = just fired.
-// When idle she shifts her weight, glances around and lets her bow hang loose.
+// When idle she shifts her weight and lets her bow hang loose.
 function drawArcherGirl(px, py, dir, anim, hair, dress, angle, fire = false, idle = false, seed = 0) {
   const T = state.time + seed;
   const bob = idle ? Math.sin(T * 2) * 0.6 : 0;
-  const glance = idle ? Math.sin(T * 0.9) * 0.8 : 0;
   const hairSway = Math.sin(T * 2.6) * 0.6;
   ctx.save();
   ctx.translate(px, py - bob);
@@ -200,7 +199,6 @@ function drawArcherGirl(px, py, dir, anim, hair, dress, angle, fire = false, idl
   ellipse(ctx, -5 + hairSway, -16.5, 2, 3.5, hair);
   circle(ctx, 0, -18.5, 3.8, "#ffcc80");
   ctx.fillStyle = hair; ctx.beginPath(); ctx.arc(0, -18.5, 3.9, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
-  circle(ctx, 1.6 + glance, -18.5, 0.7, "#212121");
   // Bow arm: aimed at the target, or hanging loose and swaying when nothing is about
   let a;
   if (idle && anim <= 0) a = 0.75 + Math.sin(T * 1.3) * 0.08;
