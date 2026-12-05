@@ -66,7 +66,7 @@ export function drawLegend(h) {
 
   const accent = ACCENT[h.kind] || "#90caf9";
   if (h.selected) {
-    ellipse(ctx, h.x, h.y + 10, 16, 16 * SPOT_SQUASH, RING[h.kind] || RING.april, accent, 2);   // lies on the ground like the build pads
+    ellipse(ctx, h.x, h.y + 10, 16, 16 * SPOT_SQUASH, RING[h.kind] || RING.april, LEGEND_TINT[h.kind] || accent, 2.2);   // lies on the ground like the build pads, in the legend's own strong colour
     if (h.moveTo) {
       const pulse = 4 + Math.sin((state.time * 1000) / 150) * 2;
       ellipse(ctx, h.moveTo.x, h.moveTo.y, pulse, pulse * SPOT_SQUASH, null, accent, 1.5);
