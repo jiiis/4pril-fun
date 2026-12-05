@@ -16,6 +16,7 @@ const BEHAVIOUR = {
   chicken: { speed: 35, wander: 25, idleMin: 1.0, idleMax: 3.0 },
   cow:   { speed: 22, wander: 30, idleMin: 3.0, idleMax: 7.0 },
   duck:  { speed: 32, wander: 30, idleMin: 1.0, idleMax: 3.5 },
+  squirrel: { speed: 95, wander: 38, idleMin: 0.8, idleMax: 4.5, hops: true },   // dashes about its tree, then sits up to nibble
 };
 
 const POOPERS = { sheep: 1.2, cow: 1.8, deer: 1.3, bunny: 0.9 };   // who poops, and how big (ducks are too polite)
@@ -31,6 +32,14 @@ export function initCritters() {
     idle: 1 + Math.random() * 2, target: null,
     hp: 10, fleeing: false,
   }));
+  // Squirrels live at the foot of some of the trees. They are rolled here, not with the map, so every seed keeps the animals it had.
+  const trees = map.deco.filter((d) => d.type === "tree"), homes = [];
+  for (let tries = 0; tries < 40 && homes.length < Math.min(6, Math.round(trees.length / 5)); tries++) {
+    const tree = trees[Math.floor(Math.random() * trees.length)], home = { x: tree.x + (Math.random() < 0.5 ? -9 : 9), y: tree.y + 5 };
+    if (!offRoad(home) || onWater(home, 8) || homes.some((h) => dist(h, home) < 70)) continue;
+    homes.push(home);
+    state.critters.push({ type: "squirrel", home, x: home.x, y: home.y, dir: Math.random() < 0.5 ? 1 : -1, phase: Math.random() * 6, idle: 1 + Math.random() * 2, target: null, hp: 10, fleeing: false });
+  }
 }
 
 // A legend caught one. It vanishes in a puff, leaves a small splash, and earns a little gold.
@@ -40,7 +49,7 @@ export function slayCritter(c) {
   state.gold += 2;
   addFloater(c.x, c.y - 16, "+2", "#ffd54f");
   addBurst(c.x, c.y, 12, "rgba(255,255,255,0.8)");
-  const size = (c.type === "deer" || c.type === "cow" ? 22 : c.type === "chicken" || c.type === "duck" ? 10 : 16) * critterSizeFactor(c.type);
+  const size = (c.type === "deer" || c.type === "cow" ? 22 : c.type === "chicken" || c.type === "duck" || c.type === "squirrel" ? 10 : 16) * critterSizeFactor(c.type);
   addBlood(c.x, c.y, size);
   state.corpses.push(makeCorpse(c.x, c.y, c.type, { size }, c.dir, c.phase, { critter: true }));   // its little skeleton stays a while
   sfx("die", 0.08); sfx("coin", 0.12);

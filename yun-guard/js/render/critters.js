@@ -155,6 +155,7 @@ const CRITTER_ART = {
   duck: { scale: 0.72, rx: 7, ry: 4.5 },
   swan: { scale: 1.02, rx: 9, ry: 4 },                                       // only ever on the water
   fox: { scale: 0.72, rx: 11, ry: 5.5 },
+  squirrel: { scale: 0.62, rx: 5, ry: 3 },
   deer: { scale: 0.86, rx: 12, ry: 7 },
   cow: { scale: 1.2, rx: 14, ry: 8 },
   sheep: { scale: 1, rx: 12, ry: 8 },
@@ -256,6 +257,35 @@ const DRAW = {
     line(ctx, 3.8, -11.2, 6.7, -10.9, "#fafafa", 1.2);              // white collar
     poly(ctx, [[8, -14.5], [12, -13.5], [8, -12.5]], "#fdd835");     // bill
     circle(ctx, 6.3, -15.2, 0.8, "#212121");                        // eye
+  },
+
+  // A red squirrel: it bounds along with its bushy tail streaming, and sits up on its haunches to nibble a nut
+  squirrel(phase, moving) {
+    const fur = "#b5652c", edge = "#8a4a1e", tail = "#c9773a", pale = "#f1dcc0";
+    const brush = (pts) => { for (const [color, width] of [[tail, 4], ["#e2a468", 1.6]]) { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); ctx.bezierCurveTo(pts[2], pts[3], pts[4], pts[5], pts[6], pts[7]); ctx.stroke(); } };
+    if (moving) {
+      const s = Math.sin(phase), lift = Math.abs(s) * 1.6;
+      brush([-4.5, -4 - lift, -7, -6 - lift, -9, -4 - lift + s, -12, -6.5 - lift + s * 1.5]);        // tail streaming behind
+      line(ctx, 3.4, -2.6 - lift, 5.2 + s * 1.6, -0.2, edge, 1.2); line(ctx, -3, -2.6 - lift, -4.8 - s * 1.6, -0.2, edge, 1.2);   // legs reaching and gathering
+      ellipse(ctx, 0, -3.8 - lift, 5.2, 2.6, fur, edge, 0.6);                                       // body, stretched out
+      ellipse(ctx, 0.6, -2.9 - lift, 3.6, 1.2, pale);
+      ellipse(ctx, 5.6, -5.6 - lift, 2.6, 2.2, fur, edge, 0.6);                                     // head
+      poly(ctx, [[4.4, -7.4 - lift], [4.8, -9.8 - lift], [6, -7.6 - lift]], fur);                   // tufted ear
+      circle(ctx, 6.6, -5.9 - lift, 0.6, "#1b1b1b"); circle(ctx, 8.1, -5.3 - lift, 0.4, "#3a2416");
+      return;
+    }
+    const flick = Math.sin(phase * 0.8) * 0.8, nibble = Math.sin(phase * 6) * 0.3;
+    brush([-2.6, -1, -8.5, -3, -8 + flick, -11, -3.6 + flick, -13]);                                 // tail curled up behind its back
+    ellipse(ctx, 1.6, -0.4, 2, 0.8, edge);                                                           // feet
+    ellipse(ctx, -0.6, -1.9, 2.8, 2, "#a85c27", edge, 0.5);                                          // haunches
+    ellipse(ctx, 0, -4.6, 3.3, 4.5, fur, edge, 0.6);                                                 // body, upright
+    ellipse(ctx, 1.2, -4.2, 1.8, 3.1, pale);                                                         // pale belly
+    ellipse(ctx, 2.2, -10, 2.9, 2.5, fur, edge, 0.6);                                                // head
+    poly(ctx, [[0.9, -11.9], [1.4, -14.6], [2.7, -12.2]], fur);                                      // tufted ear
+    ellipse(ctx, 3.6, -9.2, 1.3, 0.9, pale);                                                         // cheek
+    circle(ctx, 3.3, -10.4, 0.6, "#1b1b1b"); circle(ctx, 5, -9.7, 0.4, "#3a2416");
+    line(ctx, 1.8, -6.8, 4.2, -7.6 + nibble, fur, 1.3);                                              // forepaws, holding ...
+    circle(ctx, 4.7, -7.9 + nibble, 1.1, "#8d5a2b", "#5d3a1a", 0.4);                                 // ... a nut
   },
 
   chicken(phase, moving) {
