@@ -668,9 +668,9 @@ function drawDragon(g) {
     ctx.globalAlpha = 1;
     addLight(ctx, tx - 0.8, ty - 2.5, 14, "flame");
   }
+  for (const lx of [-3, 3]) line(ctx, lx, 4, lx, 8.4, "#c62828", 2.2);          // stubby legs, tucked behind the body so they hang from under it
   ellipse(ctx, 0, 1, 7, 5, "#e53935", OUT, 0.8);                          // round body
   ellipse(ctx, 1, 2.5, 4, 3, "#ffe0b2");                                        // cream belly
-  for (const lx of [-3, 3]) line(ctx, lx, 5, lx, 8, "#c62828", 2.2);            // stubby legs
   circle(ctx, 7, -3, 5, "#e53935", OUT, 0.8);                             // head
   ellipse(ctx, 11, -1.5, 3.5, 2.5, "#ef5350");                                  // snout
   for (const hx of [5, 8]) poly(ctx, [[hx - 1, -7], [hx, -10.5], [hx + 1, -7]], "#ffe0b2", HORN_OUT, 0.5);   // horns
