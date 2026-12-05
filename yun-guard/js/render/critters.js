@@ -68,11 +68,12 @@ export function drawWaterBird(kind, x, y, dir, t, black = false) {   // black: a
     ellipse(ctx, 0, -1.5, 6.5, 3, "#8d6e63", "#75594c", 0.7);               // duck body
     ellipse(ctx, 0.5, -2, 4, 1.8, "#a1887f");
     poly(ctx, [[-6, -3], [-9.5, -5], [-6, -1]], "#5d4037");                // tail
-    line(ctx, 4.5, -3, 5.5, -7, "#2e7d32", 2.6);                            // neck
-    circle(ctx, 6, -8.5, 2.8, "#2e7d32", "#256a2a", 0.6);                   // green head
-    line(ctx, 4.5, -6, 7.5, -6, "#fafafa", 1);                              // collar
-    poly(ctx, [[8.3, -8.5], [11.8, -7.7], [8.3, -6.9]], "#fdd835");         // bill
-    circle(ctx, 7, -9.2, 0.7, "#212121");
+    ctx.strokeStyle = "#2e7d32"; ctx.lineWidth = 2.6; ctx.lineCap = "round";   // the neck curls back, drawing the head in close over the breast
+    ctx.beginPath(); ctx.moveTo(4.5, -2.6); ctx.quadraticCurveTo(5.2, -5, 3.4, -6.2); ctx.stroke();   // it rises from the front of the breast
+    line(ctx, 3.4, -3.8, 5.9, -3.6, "#fafafa", 1);                          // collar
+    ellipse(ctx, 3.4, -6.9, 3.1, 2.6, "#2e7d32", "#256a2a", 0.6);           // green head, longer than it is tall
+    poly(ctx, [[5.6, -6.9], [9.1, -6.1], [5.6, -5.3]], "#fdd835");          // bill
+    circle(ctx, 4.3, -7.6, 0.7, "#212121");
   }
   ctx.restore();
 }
@@ -173,16 +174,18 @@ const DRAW = {
   // A mallard duck: brown body, green head, yellow bill; waddles with a wagging tail
   duck(phase, moving) {
     const sw = moving ? Math.sin(phase) * 2 : 0, wag = Math.sin(phase * 2) * 1.5;
-    line(ctx, -1, -4, -1 + sw, 0, "#fb8c00", 1.5); line(ctx, 2, -4, 2 - sw, 0, "#fb8c00", 1.5);   // legs
-    poly(ctx, [[-2 + sw, 0], [-4 + sw, 0.5], [0 + sw, 0.5]], "#fb8c00"); poly(ctx, [[1 - sw, 0], [-1 - sw, 0.5], [3 - sw, 0.5]], "#fb8c00");   // webbed feet
+    for (const [hip, foot] of [[-1, -1 + sw], [2, 2 - sw]]) {                // legs, each ending in a webbed foot that points forward along the ground
+      line(ctx, hip, -4, foot, 0, "#fb8c00", 1.5);
+      poly(ctx, [[foot - 0.9, -0.3], [foot + 3.2, 0.5], [foot - 0.9, 1.1]], "#fb8c00", "#d06f00", 0.4);
+    }
     ellipse(ctx, 0, -7, 7, 4.5, "#8d6e63", "#75594c", 0.7);          // body
     ellipse(ctx, 1, -7.5, 4.5, 2.5, "#a1887f");                    // folded wing
     poly(ctx, [[-6, -9], [-10, -11 + wag], [-7, -6]], "#5d4037");  // tail
-    line(ctx, 5, -9, 6.5, -13, "#2e7d32", 3);                      // neck
-    circle(ctx, 7, -14.5, 3.2, "#2e7d32", "#256a2a", 0.6);           // green head
-    line(ctx, 5.5, -11.5, 8.5, -11.5, "#fafafa", 1.2);              // white collar
-    poly(ctx, [[9.5, -14.5], [13.5, -13.5], [9.5, -12.5]], "#fdd835"); // bill
-    circle(ctx, 8, -15.3, 0.8, "#212121");                          // eye
+    line(ctx, 5.6, -8.4, 4.9, -12.8, "#2e7d32", 3);                // neck, rising from the front of the breast
+    ellipse(ctx, 5, -14.5, 3.5, 2.9, "#2e7d32", "#256a2a", 0.6);     // green head, longer than it is tall
+    line(ctx, 3.8, -11.2, 6.7, -10.9, "#fafafa", 1.2);              // white collar
+    poly(ctx, [[8, -14.5], [12, -13.5], [8, -12.5]], "#fdd835");     // bill
+    circle(ctx, 6.3, -15.2, 0.8, "#212121");                        // eye
   },
 
   chicken(phase, moving) {
