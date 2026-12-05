@@ -903,15 +903,25 @@ export function cherryTone(r) {
 }
 export const cherryToneOf = (seed) => cherryTone(rng(seed || 1));
 
-// The trunk of a leafy tree, w wide at the waist: it flares into roots at the foot and narrows a little toward the crown,
-// with a shaded side, a lit edge, a few lines of bark and a knot. Each trunk's marks sit where its own place puts them.
-function treeTrunk(c, x, y, s, w, color) {
-  const hw = w / 2 * s, top = y - 18 * s, at = (n) => ((Math.abs(x * 7 + y * 3) + n * 2.7) % 5) / 5;   // 0..1, fixed for this tree
-  poly(c, [[x - hw * 1.6, y + 4 * s], [x - hw * 1.08, y + 1.4 * s], [x - hw * 0.86, top], [x + hw * 0.86, top], [x + hw * 1.08, y + 1.4 * s], [x + hw * 1.6, y + 4 * s]], color);
-  poly(c, [[x + hw * 0.25, top], [x + hw * 0.86, top], [x + hw * 1.08, y + 1.4 * s], [x + hw * 1.6, y + 4 * s], [x + hw * 0.5, y + 4 * s]], "rgba(0,0,0,0.17)");   // the shaded side
-  line(c, x - hw * 0.72, y + 1 * s, x - hw * 0.62, y - 11 * s, "rgba(255,255,255,0.12)", 0.8 * s);                                                           // light down the sunny edge
-  for (let i = 0; i < 3; i++) { const bx = x + (at(i) - 0.55) * hw * 1.1, by = y + 2 * s - at(i + 3) * 9 * s; line(c, bx, by, bx + (at(i + 5) - 0.5) * s, by - (2.2 + at(i + 1) * 2) * s, "rgba(0,0,0,0.24)", 0.7 * s); }   // bark
-  ellipse(c, x - hw * 0.1 + (at(7) - 0.5) * hw * 0.5, y - (2.5 + at(8) * 5) * s, 0.9 * s, 1.3 * s, "rgba(0,0,0,0.26)");                                    // a knot
+// A tree's trunk, w wide at the waist and `height` tall: it flares into roots at the foot (`flare` times as wide) and narrows toward
+// the top (to `taper` of its width). Old wood, coarse and worn: a lumpy edge, a shaded side, a lit edge, fissures and paler
+// weathered ridges in the bark, a crack and a knot. Each trunk's marks sit where its own place puts them.
+function treeTrunk(c, x, y, s, w, color, { height = 18, taper = 0.8, flare = 1.6, edge = null } = {}) {
+  const hw = w / 2 * s, foot = y + 1.4 * s, top = y - height * s, at = (n) => ((Math.abs(x * 7 + y * 3) + n * 2.7) % 5) / 5;   // 0..1, fixed for this tree
+  const half = (u, n) => hw * (1.08 + (taper - 1.08) * u) * (u > 0 && u < 1 ? 0.9 + at(n) * 0.2 : 1), steps = Math.max(3, Math.round(height / 4));
+  const left = [], right = [];
+  for (let i = 0; i <= steps; i++) { const u = i / steps, yy = foot + (top - foot) * u; left.push([x - half(u, i), yy]); right.push([x + half(u, i + 11), yy]); }
+  const roots = [[x - hw * flare, y + 4 * s], [x + hw * flare, y + 4 * s]];
+  poly(c, [roots[0], ...left, ...right.slice().reverse(), roots[1]], color, edge, 0.6);
+  poly(c, [[x + hw * 0.25, top], ...right.slice().reverse(), roots[1], [x + hw * 0.5, y + 4 * s]], "rgba(0,0,0,0.17)");                                       // the shaded side
+  line(c, x - hw * 0.72, y + 1 * s, x - hw * 0.62 * taper, top + (foot - top) * 0.3, "rgba(255,255,255,0.12)", 0.8 * s);                                      // light down the sunny edge
+  for (let i = 0, marks = 3 + Math.round(height / 5); i < marks; i++) {                                                                                       // bark: fissures, and every third a pale ridge
+    const u = (i + at(i + 3)) / marks, bx = x + (at(i) - 0.55) * hw * 1.2 * (1 + (taper - 1) * u), by = y + 2 * s - u * (height + 1) * s;
+    line(c, bx, by, bx + (at(i + 5) - 0.5) * s, by - (2.2 + at(i + 1) * 2.4) * s, i % 3 === 2 ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.26)", 0.7 * s);
+  }
+  const cx = x + (at(9) - 0.5) * hw * 0.7, cy = y + 3 * s;                                                                                                    // a crack wandering up from the roots
+  line(c, cx, cy, cx + (at(10) - 0.5) * 1.6 * s, cy - 3 * s, "rgba(0,0,0,0.3)", 0.6 * s); line(c, cx + (at(10) - 0.5) * 1.6 * s, cy - 3 * s, cx + (at(12) - 0.5) * 1.2 * s, cy - 6 * s, "rgba(0,0,0,0.3)", 0.6 * s);
+  ellipse(c, x - hw * 0.1 + (at(7) - 0.5) * hw * 0.5, y - (2.5 + at(8) * Math.min(5, height * 0.4)) * s, 0.9 * s, 1.3 * s, "rgba(0,0,0,0.26)");                 // a knot
 }
 
 const DRAW_DECO = {
@@ -931,7 +941,7 @@ const DRAW_DECO = {
       circle(c, x - 3 * s, y - 25 * s, 4 * s, "rgba(255,255,255,0.15)");
       if (r() < 0.35) for (let i = 0; i < 4; i++) circle(c, x + (r() - 0.5) * 16 * s, y - 16 * s + (r() - 0.5) * 10 * s, 1.3 * s, r() < 0.5 ? "#e53935" : "#ffb300");   // fruit
     } else if (v === 1) {                                                    // pine: stacked triangles
-      rect(c, x - 2.5 * s, y - 8 * s, 5 * s, 12 * s, "#5d4037");
+      treeTrunk(c, x, y, s, 5, "#5d4037", { height: 8, taper: 0.95 });
       const tiers = 3 + Math.floor(r() * 2), g1 = ["#1b5e20", "#2e7d32", "#245a1a"][Math.floor(r() * 3)];
       for (let i = 0; i < tiers; i++) {
         const w = (14 - i * 3) * s, ty = y - 6 * s - i * 9 * s;
@@ -966,8 +976,7 @@ const DRAW_DECO = {
       for (let i = 0; i < 6; i++) circle(c, x + (r() - 0.5) * 30 * s, y - 1 * s + r() * 4, 1.1 * s, pal[Math.floor(r() * 3)]);        // fallen leaves
     } else if (v === 5) {                                                    // bare: a leafless tree, a tapering trunk that forks into bending boughs and fine twigs
       const trunk = ["#5d4037", "#4e342e", "#6d4c41"][Math.floor(r() * 3)];
-      poly(c, [[x - 4.6 * s, y + 4 * s], [x - 3 * s, y + 1 * s], [x - 2.1 * s, y - 6 * s], [x - 1.5 * s, y - 15 * s], [x + 1.5 * s, y - 15 * s], [x + 2.1 * s, y - 6 * s], [x + 3 * s, y + 1 * s], [x + 4.6 * s, y + 4 * s]], trunk);   // flaring into roots at the foot
-      line(c, x - 1.1 * s, y + 1 * s, x - 0.6 * s, y - 13 * s, "rgba(255,255,255,0.13)", 1 * s);       // light down its sunny side
+      treeTrunk(c, x, y, s, 5.6, trunk, { height: 15, taper: 0.55 });                                  // slender, thinning toward the fork
       const bough = (bx, by, ang, len, wd, depth) => {
         let px = bx, py = by, a = ang;                                         // each bough bends as it rises and thins toward its tip
         for (let i = 0; i < 3; i++) {
@@ -987,7 +996,7 @@ const DRAW_DECO = {
       for (let i = 0; i < 4; i++) circle(c, x + (r() - 0.5) * 26 * s, y - 1 * s + r() * 4, 1 * s, r() < 0.5 ? "#bf360c" : "#f9a825");   // the last fallen leaves
     } else if (v === 6) {                                                    // dead oak: a stout, gnarled trunk, wide crooked limbs, a hollow, a few brown leaves still clinging
       const bark = ["#4e342e", "#3e2723", "#5d4037"][Math.floor(r() * 3)];
-      poly(c, [[x - 4.5 * s, y + 4 * s], [x - 3 * s, y - 10 * s], [x + 3 * s, y - 10 * s], [x + 4.5 * s, y + 4 * s]], bark);   // trunk, wider at the foot
+      treeTrunk(c, x, y, s, 6.4, bark, { height: 10, taper: 0.94 });                                   // stout, wider at the foot
       const limb = (bx, by, ang, len, wd, depth) => {
         // Each limb bends as it goes, so the tree looks twisted rather than drawn with a ruler
         let px = bx, py = by, a = ang; const steps = 3;
@@ -1001,8 +1010,8 @@ const DRAW_DECO = {
       ellipse(c, x + 1 * s, y - 3 * s, 1.6 * s, 2.4 * s, "#1b0f0a");                                     // the hollow
       for (let i = 0; i < 3; i++) circle(c, x + (r() - 0.5) * 24 * s, y - 1 * s + r() * 4, 1 * s, r() < 0.5 ? "#8d6e63" : "#a1887f");   // dry leaves on the ground
     } else {                                                                 // birch: pale trunk with bands, airy light canopy
-      rect(c, x - 2.5 * s, y - 24 * s, 5 * s, 28 * s, "#eceff1", "#9e9e9e", 0.6);
-      for (let i = 0; i < 4; i++) line(c, x - 2.5 * s, y - 12 * s + i * 4 * s + r() * 2, x + 2.5 * s, y - 11 * s + i * 4 * s, "#424242", 1);
+      treeTrunk(c, x, y, s, 5, "#eceff1", { height: 24, taper: 0.78, flare: 1.3, edge: "#9e9e9e" });
+      for (let i = 0; i < 4; i++) line(c, x - 2.2 * s, y - 12 * s + i * 4 * s + r() * 2, x + 2.2 * s, y - 11 * s + i * 4 * s, "#424242", 1);
       circle(c, x, y - 21 * s, 6.5 * s, "#93b86a");                                                      // the crown always sits on the trunk
       const blobs = 5 + Math.floor(r() * 3);
       for (let i = 0; i < blobs; i++) { const a = r() * Math.PI * 2, d = r() * 8 * s; circle(c, x + Math.cos(a) * d, y - 22 * s + Math.sin(a) * d * 0.8, (5 + r() * 4) * s, r() < 0.5 ? "#93b86a" : "#a6c484"); }
