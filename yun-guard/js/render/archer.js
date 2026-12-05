@@ -1,6 +1,7 @@
 import { ctx, rect, circle, ellipse, reachOval, poly, line } from "./gfx.js";
 import { state } from "../state.js";
 import { SPOT_SQUASH, REACH_WIDE } from "../config.js";
+import { rng } from "../util.js";
 import { addLight } from "./lights.js";
 import { masonry as stonework, timber as woodwork, tiledRoof as roofTiles, lantern, insetWindow } from "./tower-materials.js";
 import { specializationDef, skillRank, archerHeight, archerSlots, ARCHER_ART_SCALE, falconPerch } from "../towers.js";
@@ -135,15 +136,14 @@ export function drawArcherTower(t, x, y, lv) {
   if (t.specialization) drawArcherSpecialization(t, x, y);
   else {
     if (lv === 1) {
-      stone(x - 15, y - 4, 30, 14);
+      stone(x - 15, y - 4, 30, 14, true);
       for (const dx of [-12, 8]) beam(x + dx, y - h, 4, h - 4);
       brace(x - 9, y - h + 6, x + 9, y - 6); brace(x + 9, y - h + 6, x - 9, y - 6);
     } else {
-      stone(x - 18, y - 16, 36, 27);
+      stone(x - 18, y - 16, 36, 27, true);
       for (const dx of [-13, 8]) beam(x + dx, y - h, 5, h - 16);
-      if (lv === 3) stone(x - 12, y - h + 18, 24, h - 34);
+      if (lv === 3) { stone(x - 12, y - h + 18, 24, h - 34); rect(ctx, x - 3, y - 26, 6, 10, "#27332f", STONE_EDGE, 0.9); }   // the stone core and its window
       else brace(x - 9, y - h + 5, x + 9, y - 18);
-      rect(ctx, x - 3, y - 26, 6, 10, "#27332f", STONE_EDGE, 0.9);
     }
     if (lv < 3) {                                                    // a ladder up to the deck (the stone core hides it at tier 3)
       for (const dx of [-3.5, 3.5]) line(ctx, x + dx, y - h + 2, x + dx, y - (lv === 1 ? 5 : 17), WOOD_EDGE, 1);
@@ -151,7 +151,7 @@ export function drawArcherTower(t, x, y, lv) {
     }
     beam(x - 23, y - h - 6, 46, 6);                                  // the deck
     for (const dx of [-20, 18]) beam(x + dx, y - h - 15, 2.4, 9);    // its rail
-    line(ctx, x - 21, y - h - 15, x + 21, y - h - 15, WOOD_EDGE, 2.4); line(ctx, x - 21, y - h - 15.2, x + 21, y - h - 15.2, "#d9a25e", 1.2);
+    line(ctx, x - 21, y - h - 15, x + 21, y - h - 15, WOOD_EDGE, 2.4); line(ctx, x - 21, y - h - 15.2, x + 21, y - h - 15.2, "#c29c78", 1.2);
     if (lv === 3) {
       for (const dx of [-24, 21]) beam(x + dx, y - h - 42, 3, 36);
       beam(x - 8, y - h - 13, 16, 7);                                // the middle archer's step
@@ -196,7 +196,6 @@ const CREW_DRESSES = [
   ["#3f6fa8", "#4a7cb6", "#345f93"],   // denim
   ["#00796b", "#00897b", "#00695c"],   // teal
   ["#e08a1e", "#ef9a2b", "#c97612"],   // amber
-  ["#795548", "#8d6e63", "#6d4c41"],   // leather brown
   ["#e6dcc3", "#f1e9d2", "#d6caa9"],   // ivory
 ];
 // Every dress is outlined in a darker shade of its own colour, as the tower's materials are.
@@ -253,22 +252,41 @@ function pennant(x, y, length, [color, , edge], seed) {
 
 // The base tower's materials: flat fills, one shaded side and a dark outline of the same hue, as the rest of the map.
 // Nothing is drawn thinner than about a screen pixel, so the tower stays crisp at its small size.
-const STONE_EDGE = "#716c64", WOOD_EDGE = "#6e4726";
+const STONE_EDGE = "#5f5a53", WOOD_EDGE = "#5e432e";
 const outline = (x, y, w, h, color, width) => { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = "miter"; ctx.strokeRect(x, y, w, h); };
-function stone(x, y, w, h) {
-  rect(ctx, x, y, w, h, "#cdc8bc");
-  rect(ctx, x + w * 0.7, y, w * 0.3, h, "#aaa598");                  // the shaded side
-  const rows = Math.max(1, Math.round(h / 9)), step = h / rows;
-  for (let i = 1; i < rows; i++) line(ctx, x + 1, y + i * step, x + w - 1, y + i * step, "#9b968b", 0.9);
-  for (let row = 0; row < rows; row++) for (let xx = x + (row % 2 ? 6 : 12); xx < x + w - 3; xx += 12) line(ctx, xx, y + row * step + 1, xx, y + (row + 1) * step - 1, "#9b968b", 0.9);
+// A little wear, the same every frame because it is rolled from where the piece stands: stained and cracked stone with
+// moss at its foot, nicked and knotted timber, a few weathered tiles.
+const wear = (x, y) => rng(Math.floor(x * 7 + y * 13));
+function stone(x, y, w, h, footing = false) {
+  rect(ctx, x, y, w, h, "#b3aea2");
+  rect(ctx, x + w * 0.7, y, w * 0.3, h, "#948f84");                  // the shaded side
+  const rows = Math.max(1, Math.round(h / 9)), step = h / rows, r = wear(x, y);
+  for (let i = 0; i < 2; i++) {                                      // a couple of darker, stained blocks
+    const row = Math.floor(r() * rows), bx = x + (row % 2 ? 6 : 12) + Math.floor(r() * Math.max(1, (w - 16) / 12)) * 12;
+    rect(ctx, bx, y + row * step, Math.min(12, x + w - bx), step, "rgba(70,62,50,0.16)");
+  }
+  for (let i = 1; i < rows; i++) line(ctx, x + 1, y + i * step, x + w - 1, y + i * step, "#7f7a70", 0.9);
+  for (let row = 0; row < rows; row++) for (let xx = x + (row % 2 ? 6 : 12); xx < x + w - 3; xx += 12) line(ctx, xx, y + row * step + 1, xx, y + (row + 1) * step - 1, "#7f7a70", 0.9);
+  let cx = x + w * (0.2 + r() * 0.5), cy = y + 1;                      // a crack wandering down from the top
+  for (let i = 0; i < 3; i++) { const nx = cx + (r() - 0.5) * 5, ny = cy + h * (0.12 + r() * 0.12); line(ctx, cx, cy, nx, ny, "#6c675f", 0.8); cx = nx; cy = ny; }
+  if (footing) for (let i = 0; i < 3; i++) ellipse(ctx, x + 2 + r() * (w - 4), y + h - 1, 2.5 + r() * 3, 1.4 + r(), "#6f8f4c");   // moss creeping up from the grass
   outline(x, y, w, h, STONE_EDGE, 0.9);
 }
 function beam(x, y, w, h) {
-  rect(ctx, x, y, w, h, "#bb7a40");
-  if (w > h) rect(ctx, x, y + h * 0.55, w, h * 0.45, "#98592b"); else rect(ctx, x + w * 0.55, y, w * 0.45, h, "#98592b");   // the shaded side
+  rect(ctx, x, y, w, h, "#a37858");
+  if (w > h) rect(ctx, x, y + h * 0.55, w, h * 0.45, "#875f44"); else rect(ctx, x + w * 0.55, y, w * 0.45, h, "#875f44");   // the shaded side
+  if (Math.max(w, h) >= 20 && Math.min(w, h) >= 3) {                 // nicks along the grain and a knot, on the big timbers only
+    const r = wear(x, y), along = w > h;
+    for (let i = 0; i < 3; i++) {
+      const u = 0.1 + r() * 0.7, v = 0.2 + r() * 0.6, len = 3 + r() * 4;
+      if (along) line(ctx, x + w * u, y + h * v, x + w * u + len, y + h * v, "#6f4f38", 0.8); else line(ctx, x + w * v, y + h * u, x + w * v, y + h * u + len, "#6f4f38", 0.8);
+    }
+    const u = 0.15 + r() * 0.7;
+    circle(ctx, along ? x + w * u : x + w * 0.4, along ? y + h * 0.4 : y + h * u, 0.9, "#6f4f38");
+  }
   outline(x, y, w, h, WOOD_EDGE, 0.85);
 }
-function brace(x1, y1, x2, y2) { line(ctx, x1, y1, x2, y2, WOOD_EDGE, 3.3); line(ctx, x1, y1, x2, y2, "#a9682f", 1.8); }
+function brace(x1, y1, x2, y2) { line(ctx, x1, y1, x2, y2, WOOD_EDGE, 3.3); line(ctx, x1, y1, x2, y2, "#946a4c", 1.8); }
 function roof(x, y, halfWidth, height, [tiles, courses, edge]) {                            // a filled gable: swept slopes down to a straight eave
   const gable = new Path2D();
   gable.moveTo(x - halfWidth, y);
@@ -278,6 +296,9 @@ function roof(x, y, halfWidth, height, [tiles, courses, edge]) {                
   gable.quadraticCurveTo(x + halfWidth * 0.78, y - 2, x + halfWidth, y);
   gable.closePath();
   ctx.fillStyle = tiles; ctx.fill(gable);
+  ctx.save(); ctx.clip(gable);                                       // a few weathered tiles
+  for (let i = 0, r = wear(x, y); i < 4; i++) rect(ctx, x + (r() - 0.5) * halfWidth * 1.3, y - height * (0.08 + r() * 0.6), 4 + r() * 3, 3, i % 2 ? "rgba(0,0,0,0.13)" : "rgba(255,255,255,0.13)");
+  ctx.restore();
   for (const f of [0.42, 0.72]) {                                    // two courses of tiles
     const hw = halfWidth * f * 0.9, yy = y - height * (1 - f);
     line(ctx, x - hw, yy, x + hw, yy, courses, 0.9);
