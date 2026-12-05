@@ -6,6 +6,9 @@ import { addLight, lights } from "./lights.js";
 
 const ACCENT = { april: "#9fa8da", avril: "#f48fb1", ember: "#ffab91", willow: "#aed581", meilin: "#b2ebf2", adrien: "#ffe082" };
 const RING = { april: "rgba(159,168,218,0.28)", avril: "rgba(244,143,177,0.25)", ember: "rgba(255,171,145,0.25)", willow: "rgba(174,213,129,0.25)", meilin: "rgba(178,235,242,0.28)", adrien: "rgba(255,224,130,0.28)" };
+// Each legend's halo: its colour and how strong it is drawn. Tuned so all six stand out about equally: the dark
+// and the grass-like colours are lightened and strengthened, the bright ones held back
+const HALO = { april: ["#9fa8ff", 1.2], avril: ["#f06292", 1], adrien: ["#ffd54f", 0.72], ember: ["#ff7043", 0.9], willow: ["#d4ff7a", 0.9], meilin: ["#80deea", 0.72] };
 const BAR = { april: "#5c6bc0", avril: "#f06292", ember: "#ff7043", willow: "#8bc34a", meilin: "#4dd0e1", adrien: "#ffca28" };
 const LEGEND_SCALE = 0.58;                                         // legends and their companions: a legend stands about 21 world pixels to the top of the head, as the towers' crews do
 const legendScale = (h) => h.kind === "adrien" ? 0.62 : LEGEND_SCALE;   // Adrien, the paladin, is a little bigger than the rest
@@ -71,6 +74,10 @@ export function drawLegend(h) {
   }
 
   const accent = ACCENT[h.kind] || "#90caf9";
+  { const [tint, strength] = HALO[h.kind] || [accent, 1], halo = ctx.createRadialGradient(h.x, h.y - 3, 3, h.x, h.y - 3, 25);   // a soft halo of the legend's colour behind the figure, so they are easy to find in a crowd
+    const alpha = (a) => Math.round(Math.min(1, a * strength) * 255).toString(16).padStart(2, "0");
+    halo.addColorStop(0, tint + alpha(0.85)); halo.addColorStop(0.55, tint + alpha(0.45)); halo.addColorStop(1, tint + "00");
+    circle(ctx, h.x, h.y - 3, 25, halo); }
   if (h.selected) {
     ellipse(ctx, h.x, h.y + 11, 13, 13 * SPOT_SQUASH, RING[h.kind] || RING.april, LEGEND_TINT[h.kind] || accent, 1.4);   // lies on the ground like the build pads, in the legend's own strong colour
     if (h.moveTo) {
