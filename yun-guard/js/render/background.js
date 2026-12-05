@@ -286,13 +286,15 @@ function drawRoad(c, rand, paths) {
     fc.globalCompositeOperation = "destination-out"; fc.drawImage(strokes, 0, 0); fc.globalCompositeOperation = "source-over";
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(soft, Math.round(x0 * res), Math.round((y0 + dy) * res)); c.restore();
   };
+  // On a bridge the road has no verge: grass or earth along its edge would show past the deck, over the water
+  const overRiver = (q) => map.rivers.some((r) => closestPointOnPath(r.points, q).d < r.width / 2 + 24);   // the margin keeps the strokes' round ends off the water too
   // One layer = a chain of short strokes along EVERY route, so where routes meet the layers merge
   // into one surface with no bank line between them. scale/extra shape the layer, dy sinks it.
   const layer = (color, scale, extra, dy = 0, skip = 0, rgb = null) => {
     c.strokeStyle = color; c.lineCap = "round"; c.lineJoin = "round";
     for (const { pts, w } of roads) {
       for (let i = 0; i < pts.length - 1; i++) {
-        if (skip && rand() < skip) continue;                        // patchy layers leave gaps
+        if (skip && (rand() < skip || overRiver(pts[i]))) continue;   // patchy layers leave gaps, and stop at the water
         c.lineWidth = Math.max(2, w[i] * scale + extra + (skip ? (rand() - 0.5) * 8 : 0));
         c.beginPath(); c.moveTo(pts[i].x, pts[i].y + dy); c.lineTo(pts[i + 1].x, pts[i + 1].y + dy); c.stroke();
       }
@@ -317,7 +319,7 @@ function drawRoad(c, rand, paths) {
     }
     return false;
   };
-  const edgeOk = (k, q) => !onOtherRoad(k, q) && !inFillet(q);
+  const edgeOk = (k, q) => !onOtherRoad(k, q) && !inFillet(q) && !overRiver(q);
   roads.forEach(({ pts, w }, k) => {
     // Rough the edges: lumps of earth bulging out, grass creeping in, so the outline is ragged
     for (let i = 0; i < pts.length; i += 2) {
