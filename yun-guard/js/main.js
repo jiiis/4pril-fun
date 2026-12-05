@@ -272,6 +272,8 @@ document.getElementById("lvNext").addEventListener("click", () => goLevel(level 
 lvInput.addEventListener("change", () => goLevel(lvInput.value));
 lvInput.addEventListener("input", () => { if (lvInput.value !== "" && lvInput.validity.valid) goLevel(lvInput.value); });
 lvInput.addEventListener("keydown", (ev) => { ev.stopPropagation(); if (ev.key === "Enter") goLevel(lvInput.value); });
+// A tap anywhere else puts the on-screen keyboard away: phones keep a field focused when the tap lands on something that takes no focus
+document.addEventListener("pointerdown", (ev) => { if (ev.target !== lvInput && document.activeElement === lvInput) lvInput.blur(); }, true);
 document.getElementById("lvPrev").disabled = level <= 1; document.getElementById("lvNext").disabled = level >= MAX_LEVEL;
 window.addEventListener("keydown", (ev) => {
   const n = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6"].indexOf(ev.code);
