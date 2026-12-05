@@ -755,7 +755,9 @@ function drawBridge(c, b) {
       line(c, u[0], u[1], v[0], v[1], "#3e2723", 3);
       line(c, u[0], u[1], v[0], v[1], "#6d4c41", 1.2);
     }
-    line(c, fL[0], fL[1], fR[0], fR[1], "rgba(40,26,22,0.7)", 1.6);                           // a crisp end where the last plank meets the road
+    { const a = mix(fL, fR, 0.03), b = mix(fL, fR, 0.97);                                     // where the last plank meets the road: a soft shadow on the dirt ...
+      c.strokeStyle = "rgba(30,18,12,0.16)"; c.lineWidth = 3.2; c.lineCap = "round"; c.beginPath(); c.moveTo(a[0] + ax * 1.4, a[1] + ay * 1.4); c.lineTo(b[0] + ax * 1.4, b[1] + ay * 1.4); c.stroke(); }
+    line(c, fL[0], fL[1], fR[0], fR[1], "rgba(40,26,22,0.38)", 0.9);                          // ... and a thin, faint edge, not a ruled dark line
     for (let k = 0; k < 6; k++) { const pt = mix(mix(e.L, fL, 0.8 + r() * 0.2), mix(e.R, fR, 0.8 + r() * 0.2), r()); circle(c, pt[0], pt[1], 0.9 + r() * 1.3, "rgba(139,111,85,0.9)"); }   // a little crisp dirt trodden onto the last planks
     for (let k = 0; k < 5; k++) { const pt = mix(fR, fL, r()), d = 2 + r() * 8; circle(c, pt[0] + ax * d, pt[1] + ay * d, 0.8 + r() * 1.1, "rgba(150,140,125,0.7)"); }   // a few pebbles
   }
