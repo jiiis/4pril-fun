@@ -122,14 +122,20 @@ const homeEffects = initHomeEffects(legendPick);
 // to open, and the first tap chooses them.
 const legendCards = [...legendPick.querySelectorAll(".card[data-legend]")];
 const cardsDescribed = window.matchMedia("(min-width: 601px) and (min-height: 541px)");
+const CARD_DWELL_MS = 90;                                     // how long the mouse must stay on a card before it opens, so sweeping past opens nothing
+let dwelling = null, dwellTimer = 0;                           // the card the mouse is waiting on
 function openCard(card) {
+  clearTimeout(dwellTimer); dwelling = null;
   for (const other of legendCards) other.classList.toggle("open", other === card);
   if (card) homeEffects.play(card.dataset.legend); else homeEffects.stop();
 }
 let cardPointer = null;                                        // what last pressed a card: "mouse", "touch", "pen", or null for the keyboard
 for (const card of legendCards) {
   // The mouse must actually move over a card to open it: one that appears under a resting pointer stays shut
-  card.addEventListener("pointermove", (ev) => { if (ev.pointerType === "mouse" && (ev.movementX || ev.movementY) && !card.classList.contains("open")) openCard(card); });
+  card.addEventListener("pointermove", (ev) => {
+    if (ev.pointerType !== "mouse" || !(ev.movementX || ev.movementY) || dwelling === card || card.classList.contains("open")) return;
+    clearTimeout(dwellTimer); dwelling = card; dwellTimer = setTimeout(() => openCard(card), CARD_DWELL_MS);
+  });
   card.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse") openCard(null); });
   card.addEventListener("pointerdown", (ev) => { cardPointer = ev.pointerType; });
   card.addEventListener("keydown", () => { cardPointer = null; });
