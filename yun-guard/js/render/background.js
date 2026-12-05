@@ -126,9 +126,10 @@ export function buildBackground(res = 1) {                      // res: device p
 function liftGrass(c) {
   const res = c.getTransform().a, cv = c.canvas, W1 = cv.width, H1 = cv.height;   // the mask is found at full resolution, then blurred a hair so its edges run smooth
   const mk = createCanvas;
-  const S = mk(W1, H1), sctx = S.getContext("2d", { willReadFrequently: true });
-  sctx.drawImage(cv, 0, 0, W1, H1);
-  const img = sctx.getImageData(0, 0, W1, H1), d = img.data, n = W1 * H1;
+  const pad = Math.ceil(16 * res);                                                // the masks reach this far past the picture, where its edge rows carry on: a road or river running off the picture gets no wall along the edge
+  const S = mk(W1 + 2 * pad, H1 + 2 * pad), sctx = S.getContext("2d", { willReadFrequently: true });
+  sctx.drawImage(cv, pad, pad);
+  const img = sctx.getImageData(pad, pad, W1, H1), d = img.data, n = W1 * H1;
   for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2]; d[i + 3] = (g < r + 6 || b > g) ? 255 : 0; }   // not grass: road, mud or water
   const w = W1;
   { // small islands of green inside a road or the water (lily pads, tufts, specks) are not ground: fill them in
@@ -146,19 +147,22 @@ function liftGrass(c) {
       if (cn <= limit) for (let i = 0; i < cn; i++) d[comp[i] * 4 + 3] = 255;
     }
   }
-  sctx.putImageData(img, 0, 0);
-  const M = mk(cv.width, cv.height), mctx = M.getContext("2d");                              // the mask, edges smoothed
+  sctx.putImageData(img, pad, pad);
+  sctx.imageSmoothingEnabled = false;
+  sctx.drawImage(S, pad, pad, W1, 1, pad, 0, W1, pad); sctx.drawImage(S, pad, pad + H1 - 1, W1, 1, pad, pad + H1, W1, pad);                    // stretch the top and bottom rows outwards ...
+  sctx.drawImage(S, pad, 0, 1, S.height, 0, 0, pad, S.height); sctx.drawImage(S, pad + W1 - 1, 0, 1, S.height, pad + W1, 0, pad, S.height);    // ... then the left and right columns
+  const M = mk(S.width, S.height), mctx = M.getContext("2d");                                // the mask, edges smoothed
   drawBlurredMask(mctx, S, 1.4 * res);
-  { const q = mctx.getImageData(0, 0, cv.width, cv.height), qd = q.data;                       // blur then cut at half: a smooth outline with a crisp, anti-aliased edge
+  { const q = mctx.getImageData(0, 0, M.width, M.height), qd = q.data;                       // blur then cut at half: a smooth outline with a crisp, anti-aliased edge
     for (let i = 3; i < qd.length; i += 4) qd[i] = Math.max(0, Math.min(255, (qd[i] - 128) * 6 + 128));
     mctx.putImageData(q, 0, 0); }
   const K = mk(cv.width, cv.height), kc = K.getContext("2d");
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
   const lay = (keep, cut, fill, clip = false) => {                                              // M shifted by `keep` minus M shifted by `cut` (px, down is positive): a strip along the north edges
     kc.globalCompositeOperation = "source-over"; kc.clearRect(0, 0, K.width, K.height);
-    const shifted = (dy) => { kc.drawImage(M, 0, dy * res); if (dy > 0) kc.drawImage(M, 0, 0, M.width, 1, 0, 0, M.width, dy * res); };   // a road or river running off the top carries on above it: no wall along the screen's edge
+    const shifted = (dy) => kc.drawImage(M, -pad, dy * res - pad);
     shifted(keep); kc.globalCompositeOperation = "destination-out"; shifted(cut);
-    if (clip) { kc.globalCompositeOperation = "destination-in"; kc.drawImage(M, 0, 0); }
+    if (clip) { kc.globalCompositeOperation = "destination-in"; kc.drawImage(M, -pad, -pad); }
     kc.globalCompositeOperation = "source-in"; kc.fillStyle = fill; kc.fillRect(0, 0, K.width, K.height);
     c.drawImage(K, 0, 0);
   };
