@@ -149,7 +149,8 @@ export function drawArcherTower(t, x, y, lv) {
       for (const dx of [-3.5, 3.5]) line(ctx, x + dx, y - h + 2, x + dx, y + (lv === 1 ? 9 : -17), WOOD_EDGE, 1);   // down to the grass between the footings, or to the stone base
       for (let yy = y + (lv === 1 ? 5 : -21); yy > y - h + 2; yy -= 6) line(ctx, x - 3.5, yy, x + 3.5, yy, WOOD_EDGE, 1);
     }
-    beam(x - 23, y - h - 6, 46, 6);                                  // the deck
+    const reach = lv === 3 ? 26 : 23;                                // the deck: wider at tier 3, to carry the roof posts
+    beam(x - reach, y - h - 6, reach * 2, 6);
     for (const dx of [-20, 18]) beam(x + dx, y - h - 15, 2.4, 9);    // its rail
     line(ctx, x - 21, y - h - 15, x + 21, y - h - 15, WOOD_EDGE, 2.4); line(ctx, x - 21, y - h - 15.2, x + 21, y - h - 15.2, "#c29c78", 1.2);
     if (lv === 3) {

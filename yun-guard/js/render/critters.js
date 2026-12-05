@@ -54,7 +54,7 @@ export function drawWaterBird(kind, x, y, dir, t) {
 
 // Artwork scale and torso radii, excluding heads, tails, ears and antlers.
 const CRITTER_ART = {
-  bunny: { scale: 0.7, rx: 7, ry: 5 },
+  bunny: { scale: 0.56, rx: 7, ry: 5 },
   chicken: { scale: 0.8, rx: 6, ry: 4.5 },
   duck: { scale: 0.8, rx: 7, ry: 4.5 },
   fox: { scale: 0.72, rx: 11, ry: 5.5 },
