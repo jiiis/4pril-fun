@@ -127,6 +127,36 @@ function fitResolution() {
   ctx.setTransform(res, 0, 0, res, 0, 0);
 }
 
+// The fish that leap, each drawn nose to the right around its middle. s is the fish's size as rolled when it leapt
+// (half the length of the silver one); the others are scaled from it so each kind keeps its own build.
+const FISH = [
+  (s) => {                                                                // a silver fish with an orange tail
+    ellipse(ctx, 0, 0, s, s * 0.42, "#b0bec5");
+    ellipse(ctx, 0, s * 0.12, s * 0.8, s * 0.2, "#eceff1");                                                              // pale belly
+    poly(ctx, [[-s, 0], [-s * 1.6, -s * 0.5], [-s * 1.6, s * 0.5]], "#ff8a65", "#e64a19", 0.6);                          // tail
+    poly(ctx, [[-s * 0.2, -s * 0.4], [s * 0.2, -s * 0.4], [0, -s * 0.9]], "#ff8a65");                                    // dorsal fin
+    circle(ctx, s * 0.6, -s * 0.1, s * 0.12, "#212121");
+  },
+  (s) => {                                                                // a koi: shorter and rounder, orange with a white patch and a fan tail
+    s *= 0.9;
+    poly(ctx, [[-s * 0.85, 0], [-s * 1.7, -s * 0.7], [-s * 1.4, 0], [-s * 1.7, s * 0.7]], "#ffb74d", "#e65100", 0.6);    // fan tail
+    ellipse(ctx, 0, 0, s, s * 0.52, "#ff8f3d");
+    ellipse(ctx, 0, s * 0.2, s * 0.75, s * 0.2, "#ffd0a3");                                                              // pale belly
+    ellipse(ctx, s * 0.05, -s * 0.16, s * 0.38, s * 0.22, "#fff3e0");                                                    // white patch
+    poly(ctx, [[-s * 0.35, -s * 0.45], [s * 0.25, -s * 0.48], [-s * 0.1, -s * 0.9]], "#ffb74d");                         // dorsal fin
+    circle(ctx, s * 0.62, -s * 0.1, s * 0.12, "#212121");
+  },
+  (s) => {                                                                // a pike: longer and slender, green with a dark back and a forked tail
+    s *= 1.15;
+    poly(ctx, [[-s * 0.9, 0], [-s * 1.5, -s * 0.42], [-s * 1.28, 0], [-s * 1.5, s * 0.42]], "#8f8a4e", "#5d5a30", 0.6);  // forked tail
+    ellipse(ctx, 0, 0, s, s * 0.3, "#7f9d5c");
+    ellipse(ctx, -s * 0.05, -s * 0.1, s * 0.85, s * 0.13, "#5a7343");                                                    // dark back
+    ellipse(ctx, 0, s * 0.11, s * 0.8, s * 0.12, "#e6edd2");                                                             // pale belly
+    poly(ctx, [[-s * 0.6, -s * 0.24], [-s * 0.25, -s * 0.27], [-s * 0.55, -s * 0.58]], "#8f8a4e");                       // dorsal fin, set well back
+    circle(ctx, s * 0.68, -s * 0.06, s * 0.09, "#212121");
+  },
+];
+
 // Living water: glints drifting along the current, and fish leaping out
 function drawWater() {
   if (isPerformanceOption("lessAmbientLife")) return;
@@ -177,13 +207,7 @@ function drawWater() {
     ctx.translate(x, y);
     ctx.scale(f.dir, 1);
     ctx.rotate((0.5 - p) * 1.9);                                            // nose up leaving the water, nose down diving back
-    const s = f.size;
-    ctx.fillStyle = "#b0bec5";
-    ctx.beginPath(); ctx.ellipse(0, 0, s, s * 0.42, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#eceff1"; ctx.beginPath(); ctx.ellipse(0, s * 0.12, s * 0.8, s * 0.2, 0, 0, Math.PI * 2); ctx.fill();   // pale belly
-    poly(ctx, [[-s, 0], [-s * 1.6, -s * 0.5], [-s * 1.6, s * 0.5]], "#ff8a65", "#e64a19", 0.6);                          // tail
-    poly(ctx, [[-s * 0.2, -s * 0.4], [s * 0.2, -s * 0.4], [0, -s * 0.9]], "#ff8a65");                                       // dorsal fin
-    circle(ctx, s * 0.6, -s * 0.1, s * 0.12, "#212121");
+    FISH[Math.floor(f.kind * FISH.length)](f.size);
     ctx.restore();
   }
 }
