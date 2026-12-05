@@ -10,7 +10,7 @@ import { initUi, openMenu, openEnemyInfo, closeMenu, resetUiForLevel, centerOn, 
 import { startWave, spawnEnemy } from "./waves.js";
 import { createTower, setRally, archerHeight, mageHeight, teslaHeight, ballistaHeight, visLevel } from "./towers.js";
 import { initCritters } from "./critters.js";
-import { initLegend, sendLegend, selectedLegend, selectLegend, deselectLegends, legendAt } from "./legend.js";
+import { initLegend, sendLegend, preyAt, selectedLegend, selectLegend, deselectLegends, legendAt } from "./legend.js";
 import { initTouch } from "./touch.js";
 import { icon } from "./icons.js";
 import { unlockAudio, toggleMute, isMuted, sfx } from "./audio.js";
@@ -229,7 +229,7 @@ legendBadge.addEventListener("click", () => {
     centerOn(h.hp > 0 ? h : h.spawn);
     lastLegendPress = -Infinity;
   } else lastLegendPress = now;
-  canvas.style.cursor = cursorNow();
+  refreshPointer();
   sfx("select");
 });
 function chooseLegend(kind, animate = false) {
@@ -275,10 +275,6 @@ lvInput.addEventListener("keydown", (ev) => { ev.stopPropagation(); if (ev.key =
 // A tap anywhere else puts the on-screen keyboard away: phones keep a field focused when the tap lands on something that takes no focus
 document.addEventListener("pointerdown", (ev) => { if (ev.target !== lvInput && document.activeElement === lvInput) lvInput.blur(); }, true);
 document.getElementById("lvPrev").disabled = level <= 1; document.getElementById("lvNext").disabled = level >= MAX_LEVEL;
-window.addEventListener("keydown", (ev) => {
-  const n = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6"].indexOf(ev.code);
-  if (n >= 0 && !ev.metaKey && !ev.ctrlKey && legendPick.style.display !== "none") chooseLegend(["april", "avril", "adrien", "ember", "willow", "meilin"][n], true);
-});
 window.addEventListener("keydown", (ev) => { if (ev.code === "KeyW" && !ev.metaKey && !ev.ctrlKey && legendPick.style.display !== "none") startSolo(true); });
 document.getElementById("next").disabled = true;          // until a legend is chosen
 document.getElementById("pause").disabled = true;
@@ -329,19 +325,19 @@ canvas.addEventListener("click", (ev) => {
       else closeMenu();
     }
   }
-  canvas.style.cursor = cursorNow();
+  refreshPointer();
 });
 
 // The mouse pointer says what a click will do: send the selected legend there (their travel marker), kill the
 // animal under it (a dagger, its tip on the animal), place a rally flag (crosshair), open a build pad (hand)
 const cursor = (size, svg, x, y, fallback) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">${svg}</svg>`)}") ${x} ${y}, ${fallback}`;
-// The travel marker itself (see drawOrderMark) in the same colour and, at whatever zoom, the same size as the marker
-// at the widest of its pulse: what the pointer shows is what the click leaves on the ground
+// The travel marker itself (see drawOrderMark) in the same colour and, at whatever zoom, the same size (its ring
+// at 90% of the marker's widest pulse): what the pointer shows is what the click leaves on the ground
 const moveCursors = {};
 const moveCursor = (kind) => {
   const k = Math.round(canvas.getBoundingClientRect().width / W * 10) / 10 || 1;   // screen pixels per world pixel, in steps of a tenth
   return moveCursors[kind + k] ||= (() => {
-    const ring = 6 * k, arm = 7 * k, mid = Math.ceil(arm + 2), tint = ORDER_TINT[kind] || "#90caf9";
+    const ring = 6 * 0.9 * k, arm = 7 * k, mid = Math.ceil(arm + 2), tint = ORDER_TINT[kind] || "#90caf9";   // the ring a touch inside the marker's widest, so the four arms stick out of it clearly
     const thin = Math.max(1, Math.round(k)), c = mid + (thin % 2) / 2;       // whole pixels wide and laid exactly on them, as the marker's lines are: crisp, not blurred
     return cursor(mid * 2 + 1, `<g fill="none" stroke="${tint}"><ellipse cx="${c}" cy="${c}" rx="${ring}" ry="${ring * SPOT_SQUASH}" stroke-width="${1.2 * k}"/><path d="M${c - arm} ${c}H${c + arm}M${c} ${c - arm * SPOT_SQUASH}V${c + arm * SPOT_SQUASH}" stroke-width="${thin}"/></g>`, mid, mid, "crosshair");
   })();
@@ -351,18 +347,24 @@ function cursorNow() {
   if (selectedLegend()) return state.hoverCritter ? KILL_CURSOR : moveCursor(selectedLegend().kind);
   return state.rallyFor ? "crosshair" : state.hover !== null ? "pointer" : "default";
 }
-
-// Highlight the build spot under the mouse
+// What is under the mouse, and the pointer that says so. Worked out again every frame as well as on every move of
+// the mouse, because animals walk: the mark and the pointer must change when one wanders out from under a still mouse
+let pointer = null;                                              // where the mouse is on the map, or null when it is elsewhere
+function refreshPointer() {
+  if (!pointer) { state.hover = null; state.hoverCritter = null; return; }   // no mouse on the map (every touch device): nothing to work out
+  const legend = selectedLegend();
+  const i = legend ? -1 : spotAt(pointer);                       // with a legend selected a click sends them, so build pads do not light up
+  state.hover = i >= 0 ? i : null;
+  state.hoverCritter = legend ? preyAt(pointer) : null;          // an animal under the mouse is marked as the would-be target
+  const cursor = cursorNow();
+  if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
+}
 canvas.addEventListener("mousemove", (ev) => {
   const r = canvas.getBoundingClientRect();
-  const p = { x: (ev.clientX - r.left) * (W / r.width), y: (ev.clientY - r.top) * (H / r.height) };
-  const i = spotAt(p);
-  state.hover = i >= 0 ? i : null;
-  // With a legend selected, an animal under the mouse is marked as the would-be target
-  state.hoverCritter = selectedLegend() ? state.critters.find((c) => dist(c, { x: p.x, y: p.y + 6 }) <= 16) || null : null;
-  canvas.style.cursor = cursorNow();
+  pointer = { x: (ev.clientX - r.left) * (W / r.width), y: (ev.clientY - r.top) * (H / r.height) };
+  refreshPointer();
 });
-canvas.addEventListener("mouseleave", () => { state.hover = null; state.hoverCritter = null; });
+canvas.addEventListener("mouseleave", () => { pointer = null; refreshPointer(); });
 
 // Sound: browsers need a click or key press before audio may start
 for (const evt of ["pointerdown", "keydown"]) window.addEventListener(evt, unlockAudio);
@@ -371,10 +373,15 @@ muteBtn.innerHTML = icon(isMuted() ? "volumeOff" : "volume");
 const flipMute = () => { muteBtn.innerHTML = icon(toggleMute() ? "volumeOff" : "volume"); };
 muteBtn.addEventListener("click", flipMute);
 window.addEventListener("keydown", (ev) => { if (ev.code === "KeyM" && !ev.metaKey && !ev.ctrlKey) flipMute(); });
-// Keyboard: 1 selects the legend (press again to deselect, or twice quickly to center on them), Escape deselects everything
+// Keyboard. On the home screen 1 to 6 choose a legend and start; in the game 1 selects the legend (press again to
+// deselect, or twice quickly to center on them). One handler for both, so the key that starts the game does not also
+// select the legend it has just chosen. Escape deselects everything
 window.addEventListener("keydown", (ev) => {
   const legend = state.legends[0];
-  if (ev.key === "1" && !ev.repeat && legend) {
+  if (legendPick.style.display !== "none") {
+    const n = ["Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6"].indexOf(ev.code);
+    if (n >= 0 && !ev.metaKey && !ev.ctrlKey) chooseLegend(["april", "avril", "adrien", "ember", "willow", "meilin"][n], true);
+  } else if (ev.key === "1" && !ev.repeat && legend) {
     const now = performance.now(), alive = legend.hp > 0;
     if (now - lastLegendPress <= 350) {                 // pressed twice quickly: keep them selected and bring them, or where they will return, into view
       if (alive && !legend.selected) selectLegend(legend);
@@ -387,7 +394,7 @@ window.addEventListener("keydown", (ev) => {
     state.rallyFor = null;
     closeMenu();
   }
-  canvas.style.cursor = cursorNow();
+  refreshPointer();
 });
 
 document.getElementById("next").addEventListener("click", startWave);
@@ -513,6 +520,7 @@ function frame(now) {
     updateCamera(now);
     for (let i = 0; i < steps; i++) update(elapsed / steps);
     syncLegendBadge();
+    refreshPointer();                                            // the animals have moved: what is under the mouse may have changed
     draw();
   }
   requestAnimationFrame(frame);

@@ -68,11 +68,20 @@ export function deselectLegends() { for (const o of state.legends) o.selected = 
 export const RETURN_TIME = 1.2;   // seconds a returning legend takes to appear
 export const legendAt = (p) => state.legends.find((h) => h.hp > 0 && dist(p, { x: h.x, y: h.y - 8 }) <= 20) || null;
 
+// The animal a click at p would send a legend after. The one already marked under the mouse keeps the mark until
+// the pointer is well clear of it, so an animal that wanders a step is not lost between aiming and clicking
+const PREY_REACH = 16, PREY_HOLD = 26;
+export function preyAt(p, held = state.hoverCritter) {
+  const q = { x: p.x, y: p.y + 6 };
+  if (held && state.critters.includes(held) && dist(held, q) <= PREY_HOLD) return held;
+  return state.critters.find((c) => dist(c, q) <= PREY_REACH) || null;
+}
+
 // Player clicked somewhere while a legend is selected
 export function sendLegend(p, h = selectedLegend()) {
   if (!h || h.hp <= 0) return;
   h.target = null;
-  const prey = state.critters.find((c) => dist(c, { x: p.x, y: p.y + 6 }) <= 16);
+  const prey = preyAt(p);
   if (prey) { h.hunt = prey; h.moveTo = null; return; }
   h.hunt = null;
   h.moveTo = { x: clamp(p.x, 16, W - 16), y: clamp(p.y, 20, H - 10) };
