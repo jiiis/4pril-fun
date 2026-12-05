@@ -2,8 +2,8 @@
 // behind the home, pause and end screens, drop the blur behind panels, and leave out the wildlife. Each trades a little polish for less heat and battery use.
 const KEYS = { limitFps: "yunguard.limitFps", reducedResolution: "yunguard.reducedResolution", stillWhenIdle: "yunguard.stillWhenIdle", noBlur: "yunguard.noBlur", lessAmbientLife: "yunguard.lessAmbientLife" };
 const LEGACY_KEY = "yunguard.batterySaver";           // the earlier single switch only limited the frame rate
-// A device that has saved nothing yet starts with these: a touch-first device with the two options that save the most, anything else with none.
-const TOUCH_FIRST_DEFAULTS = ["limitFps", "reducedResolution"];
+// A device that has saved nothing yet starts with these: a touch-first device with the three options that save the most, anything else with none.
+const TOUCH_FIRST_DEFAULTS = ["limitFps", "reducedResolution", "lessAmbientLife"];
 // Touch is the main input. That is usually a phone or tablet, though the check reads how the device is used, not what it is;
 // a laptop that merely has a touchscreen does not count.
 const touchFirst = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
