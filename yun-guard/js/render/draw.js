@@ -344,25 +344,24 @@ export function draw() {
   const wave = (k) => { const p = ((state.time * 0.55 - k * 0.22) % 1 + 1) % 1; return Math.pow(Math.sin(p * Math.PI), 3); };
   const chevron = (cx, cy, ax, ay, glow, seed = 0) => {
     const px = -ay, py = ax;
-    // Wayside marker: pale stones set into the dirt roughly in a chevron, the way villagers mark a path. Each
-    // marker is its own loose arrangement: a different count of stones per arm, uneven spacing, stones of all
-    // sizes a touch off the line, the whole thing a little askew, and the odd stray pebble. The wave brightens them.
+    // Wayside marker: pale stones set into the dirt roughly in an arrowhead, the way villagers mark a path. Each
+    // marker is its own loose arrangement: three to six stones on each arm, unevenly spaced and of all sizes, a
+    // touch off the line, the whole thing a little askew, and a stray pebble or two beside it. A stone always
+    // sits at the point, so the way it points still reads. The wave brightens them.
     const j = (n) => Math.sin(seed * 12.9898 + n * 78.233) * 0.5;
-    const rot = j(0) * 0.45, cs = Math.cos(rot), sn = Math.sin(rot);
-    const at = (a, b) => [cx + (ax * cs - px * sn) * a + (px * cs + ax * sn) * b, cy + (ay * cs - py * sn) * a + (py * cs + ay * sn) * b];
-    const len = 15 + j(1) * 7, spread = 13 + j(2) * 5;
+    const rot = j(0) * 0.36, cs = Math.cos(rot), sn = Math.sin(rot);
+    const SIZE = 0.82;                                                                             // of the marker as a whole, and of each stone in it
+    const at = (a, b) => [cx + ((ax * cs - px * sn) * a + (px * cs + ax * sn) * b) * SIZE, cy + ((ay * cs - py * sn) * a + (py * cs + ay * sn) * b) * SIZE];
     const stones = [];
     for (const side of [1, -1]) {
-      const n = 3 + (j(3 + side) > -0.1 ? 1 : 0) + (j(5 + side) > 0.2 ? 1 : 0) + (j(6 + side) > 0.4 ? 1 : 0);   // 3 to 6 stones on each arm
-      const L = len + j(7 + side) * 5, sp = spread + j(9 + side) * 4;
-      for (let i = 0; i < n; i++) {
-        const t = (i + 0.5 + j(20 + i * 3 + side) * 0.7) / n;                                   // uneven spacing
-        const [x, y] = at(4 - t * L + j(30 + i + side * 7) * 4, side * t * sp + j(40 + i + side * 7) * 4);
-        stones.push({ x, y, r: 2 + Math.abs(j(50 + i + side * 7)) * 3.4 + (1 - t) * 0.8 });
+      const n = 3 + (j(3 + side) > -0.1 ? 1 : 0) + (j(5 + side) > 0.2 ? 1 : 0) + (j(6 + side) > 0.4 ? 1 : 0), L = 15 + j(7 + side) * 6, spread = 13 + j(9 + side) * 4;
+      for (let i = 1; i <= n; i++) {
+        const t = (i + j(20 + i * 3 + side) * 0.55) / n, [x, y] = at(6 - t * L + j(30 + i + side * 7) * 3.2, side * t * spread + j(40 + i + side * 7) * 3.2);
+        stones.push({ x, y, r: (1.9 + Math.abs(j(50 + i + side * 7)) * 3.1) * SIZE });
       }
     }
-    const [tx, ty] = at(6.5 + j(60) * 3, j(61) * 3.5); stones.push({ x: tx, y: ty, r: 3.2 + Math.abs(j(62)) * 2 });   // a stone at the point
-    for (let k = 0; k < 2; k++) if (j(63 + k * 5) > -0.15) { const [sx, sy] = at(-len * 0.6 + j(64 + k * 5) * 16, j(65 + k * 5) * 38); stones.push({ x: sx, y: sy, r: 1.4 + Math.abs(j(66 + k * 5)) * 1.6 }); }   // stray pebbles
+    const [tx, ty] = at(6.5 + j(60) * 2.4, j(61) * 2.6); stones.push({ x: tx, y: ty, r: (3.1 + Math.abs(j(62)) * 1.8) * SIZE });   // the stone at the point
+    for (let k = 0; k < 2; k++) if (j(63 + k * 5) > -0.1) { const [sx, sy] = at(-10 + j(64 + k * 5) * 14, j(65 + k * 5) * 36); stones.push({ x: sx, y: sy, r: (1.4 + Math.abs(j(66 + k * 5)) * 1.5) * SIZE }); }   // stray pebbles
     for (const st of stones) {
       const squash = 0.7 + Math.abs(j(70 + st.x)) * 0.3, tilt = j(80 + st.y) * 1.2;
       ctx.fillStyle = "rgba(50,32,16,0.35)"; ctx.beginPath(); ctx.ellipse(st.x + 0.6, st.y + 1.1, st.r + 0.5, st.r * squash + 0.4, tilt, 0, Math.PI * 2); ctx.fill();   // the dent it sits in

@@ -8,6 +8,9 @@ const ACCENT = { april: "#9fa8da", avril: "#f48fb1", ember: "#ffab91", willow: "
 const RING = { april: "rgba(159,168,218,0.28)", avril: "rgba(244,143,177,0.25)", ember: "rgba(255,171,145,0.25)", willow: "rgba(174,213,129,0.25)", meilin: "rgba(178,235,242,0.28)", adrien: "rgba(255,224,130,0.28)" };
 const BAR = { april: "#5c6bc0", avril: "#f06292", ember: "#ff7043", willow: "#8bc34a", meilin: "#4dd0e1", adrien: "#ffca28" };
 const LEGEND_SCALE = 0.8;
+// Where every legend's head sits. It holds still while the chest and shoulders breathe: a head rising and falling by a
+// fraction of a pixel slides its hairline, a long level edge of dark on pale, across the pixel rows, and the line pulses.
+const HEAD_Y = -18;
 
 // Scale artwork around its anchor without changing movement, attack ranges or hit areas.
 function scaleLegendAt(x, y) {
@@ -177,13 +180,14 @@ function drawApril(h, a) {
   const swing = Math.sin(h.phase - 0.8) * 3 * run + Math.sin(T * 1.8) * 0.5;
   poly(ctx, [[-2, -25 - breathe], [-7 - run * 2, -20 - breathe + swing], [-9 - run * 3, -11 + swing * 1.4], [-6 - run * 2, -8 + swing * 1.6], [-4, -14 - breathe]], hair, "#4a1f12", 0.6);
   line(ctx, -4.5, -22 - breathe, -7.5 - run * 2.5, -12 + swing * 1.3, hairLight, 1);                     // a glossy strand
-  const fy = -18 - breathe;
-  ellipse(ctx, -1, fy - 0.2, 5.3, 6, hair);                                                                // the back of the head
+  const fy = HEAD_Y;
+  circle(ctx, -0.4, fy - 0.1, 5.2, hair);                                                                  // the back of the head: the same round head as every legend, only a rim of hair showing behind the face
   circle(ctx, 0, fy, 5, skin);                                                                             // face
-  ctx.fillStyle = hair; ctx.beginPath(); ctx.arc(0, fy - 0.6, 5.3, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();   // hairline
+  ctx.fillStyle = hair; ctx.beginPath(); ctx.arc(0, fy - 0.5, 5.2, Math.PI * 1.07, Math.PI * 1.93); ctx.fill();   // the hair over the crown, ending above the fringe's lower edge: one clean hairline, not a hair's-width sliver below it that flickers as she breathes
   poly(ctx, [[-5.3, fy - 1.2], [-3, fy - 5.5], [0.5, fy - 3.5], [2, fy - 6], [5.3, fy - 1.2]], hair);       // side-parted fringe
   ellipse(ctx, -1.5, fy - 6.2, 3, 2.2, hair);                                                              // the knot of the ponytail
-  poly(ctx, [[-2.8, fy - 6.5], [-0.5, fy - 7.8], [-1.6, fy - 5.6], [-3.8, fy - 4.6]], sapphire);          // ribbon bow
+  poly(ctx, [[-5.4, fy - 1.3], [-5.4, fy - 2.9], [0, fy - 3.9], [5.4, fy - 2.9], [5.4, fy - 1.3], [0, fy - 2.1]], silver, silverDark, 0.5);   // a silver band across her brow ...
+  poly(ctx, [[0, fy - 4.3], [1.1, fy - 3], [0, fy - 1.7], [-1.1, fy - 3]], sapphire, navy, 0.4);           // ... with a sapphire at its centre
   circle(ctx, 3.6, fy + 1.2, 0.6, silver);                                                                 // a small silver earring
   ctx.globalAlpha = 0.08; ellipse(ctx, 0, fy + 2.6, 4.2, 2.2, "#000"); ctx.globalAlpha = 1;                // soft shade under the chin
   // Off hand: gloved, held back for balance like a duellist, with a steel vambrace
@@ -247,14 +251,14 @@ function drawAvril(h, a) {
   line(ctx, -5.5, -18, -7.5 - run * 3, -6 + hairSwing, "#8d6e63", 1.2);
   for (const wy of [-4, 0]) circle(ctx, -7.5 - run * 3.5, wy + hairSwing, 1.6, "#4e342e");
   poly(ctx, [[-5, -9], [-7, -11], [-8.5, -8.5], [-6.5, -7]], "#80deea", "#00acc1", 0.6);
-  const fy = -17.2 - breathe;
-  circle(ctx, 0, fy, 4.2, "#ffe0b2");                                                                       // a small, dainty face
-  ctx.fillStyle = "#4e342e"; ctx.beginPath(); ctx.arc(0, fy - 0.4, 4.4, Math.PI * 1.03, Math.PI * 1.97); ctx.fill();
-  line(ctx, -4, fy - 1.3, -1.2, fy - 3.6, "#6d4c41", 1);
-  poly(ctx, [[-3.8, fy - 2.6], [-2.1, fy - 5.2], [0, fy - 3.9], [2.1, fy - 6.4], [3.8, fy - 2.6]], "#ffd54f", "#f9a825", 0.7);   // tiara
-  circle(ctx, 2.1, fy - 5.6, 1, "#f06292", "#ad1457", 0.4);
-  circle(ctx, -2.1, fy - 4.5, 0.5, "#ffffff"); circle(ctx, 0, fy - 3.3, 0.5, "#ffffff");
-  ctx.globalAlpha = 0.08; ellipse(ctx, 0, fy + 2.1, 3.5, 1.9, "#000"); ctx.globalAlpha = 1;          // soft shade under the chin
+  const fy = HEAD_Y;
+  circle(ctx, 0, fy, 5, "#ffe0b2");                                                                         // the same round face as the other legends
+  ctx.fillStyle = "#4e342e"; ctx.beginPath(); ctx.arc(0, fy - 0.5, 5.2, Math.PI * 1.03, Math.PI * 1.97); ctx.fill();
+  line(ctx, -4.8, fy - 1.5, -1.4, fy - 4.3, "#6d4c41", 1);
+  poly(ctx, [[-5.4, fy - 2.2], [-5.4, fy - 3.8], [-3.3, fy - 6.8], [-1.7, fy - 4.5], [0, fy - 8.4], [1.7, fy - 4.5], [3.3, fy - 6.8], [5.4, fy - 3.8], [5.4, fy - 2.2]], "#ffd54f", "#f9a825", 0.7);   // a tiara right across her head: a band and three points
+  circle(ctx, 0, fy - 5.4, 1.2, "#f06292", "#ad1457", 0.4);
+  circle(ctx, -3.3, fy - 4.4, 0.6, "#ffffff"); circle(ctx, 3.3, fy - 4.4, 0.6, "#ffffff");
+  ctx.globalAlpha = 0.08; ellipse(ctx, 0, fy + 2.5, 4.2, 2.2, "#000"); ctx.globalAlpha = 1;          // soft shade under the chin
   const sp = (T * 0.7) % 1;
   if (sp < 0.5) { ctx.globalAlpha = Math.sin(sp * Math.PI * 2) * 0.8; const sx = -6 + Math.sin(T * 3) * 6, sy = -6 - sp * 16; line(ctx, sx - 2, sy, sx + 2, sy, "#fff", 1); line(ctx, sx, sy - 2, sx, sy + 2, "#fff", 1); ctx.globalAlpha = 1; }
   const armSwing = -sw * 0.8;
@@ -307,7 +311,7 @@ function drawEmber(h, a) {
   const hs = Math.sin(h.phase - 0.5) * 2 * run + Math.sin(T * 2) * 0.5;
   poly(ctx, [[-4, -22], [-8 - run * 3, -14 + hs], [-9 - run * 3, -3 + hs], [-5, -4], [-3, -9]], "#bf360c", "#7a2a08", 0.8);
   line(ctx, -5, -17, -7.5 - run * 3, -6 + hs, "#ff7043", 1.2);
-  const fy = -18 - breathe;
+  const fy = HEAD_Y;
   circle(ctx, 0, fy, 5, "#ffe0b2");
   ctx.fillStyle = "#bf360c"; ctx.beginPath(); ctx.arc(0, fy - 0.5, 5.2, Math.PI * 1.03, Math.PI * 1.97); ctx.fill();
   ctx.globalAlpha = 0.08; ellipse(ctx, 0, fy + 2.5, 4.2, 2.2, "#000"); ctx.globalAlpha = 1;          // soft shade under the chin
@@ -362,11 +366,12 @@ function drawWillow(h, a) {
   for (const by of [-11, -8, -5, -2]) circle(ctx, 4.5 + (by + 8) * 0.12 + bs * ((by + 14) / 12) * 0.5, by - breathe * 0.5, 1.9, "#6d4c41");
   circle(ctx, 6 + bs * 0.5, -1 + bs, 1.4, "#7cb342");                                                                 // leaf tie
   // Face with a leaf circlet and a tiny flower
-  const fy = -18 - breathe;
+  const fy = HEAD_Y;
   circle(ctx, 0, fy, 5, "#ffe0b2");
   ctx.fillStyle = "#5d4037"; ctx.beginPath(); ctx.arc(0, fy - 0.5, 5.2, Math.PI * 1.03, Math.PI * 1.97); ctx.fill();
-  for (const lx of [-4, -1.5, 1, 3.5]) poly(ctx, [[lx, fy - 4], [lx + 1.6, fy - 6.5], [lx + 2.6, fy - 4]], "#7cb342", "#33691e", 0.5);   // circlet leaves
-  circle(ctx, -3.5, fy - 3.5, 1.1, "#f48fb1"); circle(ctx, -3.5, fy - 3.5, 0.5, "#ffeb3b");                           // flower
+  line(ctx, -5.3, fy - 2.9, 5.3, fy - 2.9, "#33691e", 1.3);                                                          // a wreath right across her head: a vine ...
+  for (const lx of [-5.7, -3.4, -1.1, 1.2, 3.5]) poly(ctx, [[lx, fy - 3], [lx + 1.3, fy - 6.9], [lx + 2.6, fy - 3]], "#7cb342", "#33691e", 0.5);   // ... set with leaves
+  circle(ctx, -3.6, fy - 3.4, 1.4, "#f48fb1"); circle(ctx, -3.6, fy - 3.4, 0.6, "#ffeb3b");                           // flower
   ctx.globalAlpha = 0.08; ellipse(ctx, 0, fy + 2.5, 4.2, 2.2, "#000"); ctx.globalAlpha = 1;          // soft shade under the chin
   // Gnarled staff with a glowing leaf; slammed down when she casts, swung when she fights
   const armSwing = -sw * 0.8;
@@ -429,13 +434,13 @@ function drawMeiLin(h, a) {
   const hs = Math.sin(h.phase - 0.5) * 2 * run + Math.sin(T * 1.8) * 0.6;
   poly(ctx, [[-2, -24], [-7 - wind * 0.5, -21 + hs], [-11 - wind * 0.8, -16 + hs * 1.3], [-13 - wind, -10 + hs * 1.6], [-10 - wind * 0.6, -10 + hs], [-6 - wind * 0.3, -13.5 + hs], [-3, -15]], "#1b1b1b");
   line(ctx, -5, -21.5, -10.5 - wind * 0.8, -13 + hs * 1.3, "#607d8b", 1);                                             // glossy highlight
-  const fy = -18 - breathe;
+  const fy = HEAD_Y;
   // Thin side locks (鬓发) framing the face, swaying gently
   const lk = Math.sin(T * 2.2) * 0.5;
   poly(ctx, [[-4.8, fy - 1], [-5.2 + lk, fy + 3.8], [-4.4 + lk, fy + 4.2], [-4.2, fy + 0.5]], "#1b1b1b");
   poly(ctx, [[4.8, fy - 0.5], [5 - lk, fy + 3.6], [4.3 - lk, fy + 4], [4.2, fy + 0.5]], "#1b1b1b");
   // Back of the head is covered in hair: a dark mass behind and slightly left of the face, running down into the ponytail
-  ellipse(ctx, -1, fy - 0.2, 5.3, 6, "#1b1b1b");
+  circle(ctx, -0.4, fy - 0.1, 5.2, "#1b1b1b");
   poly(ctx, [[-5.5, fy - 1], [-5.3, fy + 3.2], [-4.3, fy + 4.2], [-4.1, fy + 1]], "#1b1b1b");
   // Face: fair porcelain skin, simple and clean like the other legends
   circle(ctx, 0, fy, 5, "#ffeadb");                                                                               // same round face size as April, Candice and Willow
@@ -443,11 +448,12 @@ function drawMeiLin(h, a) {
   line(ctx, -4.3, fy - 1.1, -1.1, fy - 4.2, "#546e7a", 0.8);                                                       // a glossy sweep in the fringe
   ellipse(ctx, -0.7, fy - 6.2, 2.2, 1.6, "#1b1b1b");                                                              // high ponytail knot
   circle(ctx, -1.1, fy - 6.6, 0.55, "#455a64");
-  rect(ctx, -1.8, fy - 5.4, 2.1, 0.8, "#eceff1");                                                                 // silver hair tie
-  // Small silver hairpin with two dangling blue beads
-  line(ctx, -2, fy - 6.6, 2.6, fy - 7.9, "#f5f7f8", 0.8);
-  circle(ctx, 2.7, fy - 8, 0.65, "#b2ebf2", "#4dd0e1", 0.5);
-  for (let i = 0; i < 2; i++) { const bx = 1.5 + i * 0.9, by = fy - 6.8 + i * 1.3 + Math.sin(T * 4 + i) * 0.4; line(ctx, 1.2 + i * 0.9, fy - 7.2, bx, by, "#eceff1", 0.5); circle(ctx, bx, by, 0.45, "#80deea"); }
+  poly(ctx, [[-3.4, fy - 5.6], [-3, fy - 9], [-1.5, fy - 7.6], [-0.6, fy - 9.8], [0.5, fy - 7.6], [1.9, fy - 8.8], [2.2, fy - 5.6]], "#eceff1", "#90a4ae", 0.4);   // a silver hair crown (发冠) over the knot
+  circle(ctx, -0.6, fy - 7, 0.7, "#4dd0e1");
+  // A long silver hairpin right through it, with two dangling blue beads
+  line(ctx, -5.4, fy - 6, 5.2, fy - 8.6, "#f5f7f8", 0.9);
+  circle(ctx, 5.4, fy - 8.7, 0.8, "#b2ebf2", "#4dd0e1", 0.5);
+  for (let i = 0; i < 2; i++) { const bx = 3.6 + i * 0.9, by = fy - 7 + i * 1.3 + Math.sin(T * 4 + i) * 0.4; line(ctx, 3.3 + i * 0.9, fy - 7.9, bx, by, "#eceff1", 0.5); circle(ctx, bx, by, 0.45, "#80deea"); }
   // A clean, featureless face like the other legends; only the tiny blue huadian (花钿) ornament on the brow
   circle(ctx, 0.35, fy - 1.2, 0.4, "#4dd0e1");
   ctx.globalAlpha = 0.08; ellipse(ctx, 0, fy + 2.5, 4.2, 2.2, "#000"); ctx.globalAlpha = 1;         // soft shade under the chin
@@ -502,12 +508,12 @@ function drawAdrien(h, a) {
   // Gold pauldrons
   ellipse(ctx, -6.5, -12 - breathe, 4.5, 2.8, gold, goldDark, 1); ellipse(ctx, 6.5, -12 - breathe, 4.5, 2.8, gold, goldDark, 1);
   // Head: fair skin, golden hair swept back, a slim gold circlet; a clean face like the other legends
-  const fy = -18 - breathe;
+  const fy = HEAD_Y;
   poly(ctx, [[-5, fy - 2], [-7, fy + 4], [-4, fy + 5], [-4, fy]], "#f0b84a");                                   // hair falling behind the jaw
-  circle(ctx, 0, fy, 5.2, "#ffe0b2");
-  ctx.fillStyle = "#f6c453"; ctx.beginPath(); ctx.arc(0, fy - 0.6, 5.4, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();   // hair
+  circle(ctx, 0, fy, 5, "#ffe0b2");
+  ctx.fillStyle = "#f6c453"; ctx.beginPath(); ctx.arc(0, fy - 0.5, 5.2, Math.PI * 1.03, Math.PI * 1.97); ctx.fill();   // hair
   poly(ctx, [[-5.2, fy - 1.5], [-2, fy - 6.5], [1.5, fy - 4.5], [3.5, fy - 6.8], [5.2, fy - 1.5]], "#f6c453");   // swept-back fringe
-  line(ctx, -5.2, fy - 1.2, 5.2, fy - 1.2, gold, 1.2); circle(ctx, 0, fy - 1.4, 0.9, "#64b5f6");                  // circlet with a sapphire
+  poly(ctx, [[-5.4, fy - 0.7], [-5.4, fy - 3.6], [-3.6, fy - 2.6], [-1.8, fy - 4.6], [0, fy - 3], [1.8, fy - 4.6], [3.6, fy - 2.6], [5.4, fy - 3.6], [5.4, fy - 0.7]], gold, goldDark, 0.5); circle(ctx, 0, fy - 1.8, 1, "#64b5f6");                  // circlet with a sapphire
   ctx.globalAlpha = 0.08; ellipse(ctx, 0, fy + 2.6, 4.2, 2.2, "#000"); ctx.globalAlpha = 1;                        // soft shade under the chin
   // Kite shield on the left arm: blue with a gold sun and rim
   const armSwing = -sw * 0.8;

@@ -271,8 +271,8 @@ const DRAW = {
 
   // A red squirrel: it bounds along with its bushy tail streaming, and sits up on its haunches to nibble a nut
   squirrel(phase, moving) {
-    const fur = "#b5652c", edge = "#8a4a1e", tail = "#c9773a", pale = "#f1dcc0";
-    const brush = (pts) => { for (const [color, width] of [[tail, 5.6], ["#e2a468", 2.2]]) { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); ctx.bezierCurveTo(pts[2], pts[3], pts[4], pts[5], pts[6], pts[7]); ctx.stroke(); } };
+    const fur = "#b5652c", edge = "#8a4a1e", pale = "#f1dcc0";
+    const brush = (pts) => { for (const [color, width] of [[fur, 5.6], ["#c57a3d", 2.2]]) { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); ctx.bezierCurveTo(pts[2], pts[3], pts[4], pts[5], pts[6], pts[7]); ctx.stroke(); } };
     if (moving) {
       const s = Math.sin(phase), lift = Math.abs(s) * 1.6;
       brush([-4.5, -4 - lift, -7, -6 - lift, -9, -4 - lift + s, -12, -6.5 - lift + s * 1.5]);        // tail streaming behind

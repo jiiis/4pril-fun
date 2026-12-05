@@ -346,10 +346,10 @@ export function onWater(p, reach = 0) {
 }
 
 // ---------- Ponds ----------
-// Up to four small ponds on open grass, well away from roads, rivers, castles and signposts.
+// Up to three small ponds on open grass, well away from roads, rivers, castles and signposts.
 function makePonds(rand) {
   map.ponds = [];
-  const want = rand() < 0.15 ? 0 : 1 + Math.floor(rand() * 4);
+  const want = rand() < 0.15 ? 0 : Math.min(3, 1 + Math.floor(rand() * 4));
   for (let attempt = 0; attempt < 160 && map.ponds.length < want; attempt++) {
     const p = { x: 60 + rand() * (W - 120), y: 60 + rand() * (H - 120), seed: Math.floor(rand() * 1e6) };
     // The pond grows to fit the open ground around it: a small pool squeezed between roads, a lake in a wide meadow

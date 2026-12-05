@@ -982,16 +982,31 @@ const DRAW_DECO = {
       ellipse(c, px - pr * 0.25, py - pr * 0.25, pr * 0.45, pr * 0.3, greys[1]);
     }
   },
-  rock(c, x, y, s, v, r) {
+  rock(c, x, y, s, v, r) {                                                   // a boulder: a lumpy outline with a flat foot, lit on its upper left, shaded on its right and underside
     shadow(c, x, y + 5 * s, 12 * s, 4 * s);
-    const greys = [["#8d8d8d", "#5f5f5f", "#aaaaaa"], ["#9e9789", "#6b655a", "#bdb5a6"], ["#7d8a92", "#4f5a61", "#9fadb5"]][v];
-    const n = 5 + Math.floor(r() * 3), pts = [];
-    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, rad = (6 + r() * 6) * s; pts.push([x + Math.cos(a) * rad, y + Math.sin(a) * rad * 0.65]); }
-    poly(c, pts, greys[0], "rgba(40,40,40,0.22)", 0.6);
-    poly(c, pts.slice(0, Math.ceil(n / 2)).map(([px, py]) => [x + (px - x) * 0.55, y - 3 * s + (py - y) * 0.45]), greys[2]);   // lit top facet
-    if (r() < 0.5) line(c, x - 3 * s, y + 1 * s, x + 2 * s, y - 3 * s, greys[1], 1);                                           // crack
-    if (r() < 0.5) { circle(c, x + (r() - 0.5) * 8 * s, y + 2 * s, 2.2 * s, "#5b8f33"); circle(c, x + (r() - 0.5) * 8 * s, y - 2 * s, 1.5 * s, "#6ea83f"); }   // moss
-    if (r() < 0.4) { const sx = x + 10 * s, sy = y + 3 * s; poly(c, [[sx - 3 * s, sy + 2 * s], [sx, sy - 2 * s], [sx + 4 * s, sy + 1 * s], [sx + 2 * s, sy + 3 * s]], greys[0], greys[1], 0.8); }   // a smaller stone beside it
+    const [mid, dark, light] = [["#8d8d8d", "#5f5f5f", "#aaaaaa"], ["#9e9789", "#6b655a", "#bdb5a6"], ["#7d8a92", "#4f5a61", "#9fadb5"]][v];
+    const n = 9, rx = (8.5 + r() * 3) * s, ry = (6 + r() * 2.5) * s, pts = [];
+    for (let i = 0; i < n; i++) {                                              // round the stone from its left side, over the top, to the right and along the foot
+      const a = -Math.PI + (i / n) * Math.PI * 2 + (r() - 0.5) * 0.3, k = 0.82 + r() * 0.3;
+      pts.push([x + Math.cos(a) * rx * k, y + Math.sin(a) * ry * k * (Math.sin(a) > 0 ? 0.55 : 1)]);   // the underside is flattened where it sits in the grass
+    }
+    const ridge = [x + (0.5 + r() * 2.5) * s, y - (0.5 + r() * 2) * s];        // where its three faces meet
+    const inward = ([px, py], f) => [px + (ridge[0] - px) * f, py + (ridge[1] - py) * f];
+    poly(c, pts, mid);
+    poly(c, [ridge, pts[4], pts[5], pts[6], pts[7]], dark);                    // the shaded right side and underside
+    poly(c, [inward(pts[0], 0.18), inward(pts[1], 0.1), inward(pts[2], 0.1), inward(pts[3], 0.14), ridge], light);   // the sunlit upper face
+    line(c, ridge[0], ridge[1], pts[8][0] + (ridge[0] - pts[8][0]) * 0.25, pts[8][1] + (ridge[1] - pts[8][1]) * 0.25, dark, 0.8 * s);   // the edge between the two front faces
+    if (r() < 0.6) { const kx = ridge[0] - (2 + r() * 3) * s, ky = ridge[1] - (1 + r() * 2) * s; line(c, kx, ky, kx - 1.5 * s, ky + 2.5 * s, dark, 0.8); line(c, kx - 1.5 * s, ky + 2.5 * s, kx - 0.5 * s, ky + 4.5 * s, dark, 0.8); }   // a crack down the lit face
+    for (let i = 0; i < 3; i++) circle(c, x + (r() - 0.5) * rx, y + (r() - 0.7) * ry * 0.7, (0.5 + r() * 0.5) * s, i ? "rgba(255,255,255,0.22)" : "rgba(0,0,0,0.18)");   // flecks in the stone
+    poly(c, pts, null, "rgba(45,45,45,0.4)", 0.7);                             // a soft outline round the whole of it
+    if (r() < 0.55) { const mx = x - rx * (0.2 + r() * 0.5); circle(c, mx, y + ry * 0.3, 2.3 * s, "#5b8f33"); circle(c, mx + 2.4 * s, y + ry * 0.42, 1.7 * s, "#6ea83f"); circle(c, mx - 1 * s, y - ry * 0.55, 1.5 * s, "#6ea83f"); }   // moss at its foot and on its shoulder
+    if (r() < 0.45) {                                                          // a smaller stone beside it, lit the same way
+      const sx = x + rx + 2.5 * s, sy = y + 2.5 * s, small = [[sx - 3.4 * s, sy + 1.2 * s], [sx - 2.4 * s, sy - 1.8 * s], [sx + 0.6 * s, sy - 2.6 * s], [sx + 3.4 * s, sy - 0.4 * s], [sx + 2.6 * s, sy + 1.8 * s]];
+      poly(c, small, mid);
+      poly(c, [small[1], small[2], [sx + 0.4 * s, sy - 0.4 * s], [sx - 2 * s, sy + 0.2 * s]], light);
+      poly(c, [[sx + 0.4 * s, sy - 0.4 * s], small[2], small[3], small[4]], dark);
+      poly(c, small, null, "rgba(45,45,45,0.4)", 0.7);
+    }
   },
   bush(c, x, y, s, v, r) {
     shadow(c, x, y + 6 * s, 12 * s, 4 * s);
@@ -1356,19 +1371,23 @@ export function drawSign(c, x, y, face = { dc: 1, dr: 0 }) {
   const bx = (px) => x + (px + 3) * flip - 3;
   const tilt = (r() - 0.5) * 0.14, cx = bx(-3), cy = y - 17;                // the board hangs a touch crooked on one rusty nail
   c.translate(cx, cy); c.rotate(tilt); c.translate(-cx, -cy);
-  const chip = r() < 0.6;                                                    // a corner has broken off
+  const chip = r() < 0.8;                                                    // a corner has broken off
   const board = [[bx(-18), y - 24], [bx(12), y - 24], [bx(20), y - 17], [bx(12), y - 10], [bx(-18), y - 10]];
   if (chip) board[0] = [bx(-15), y - 24], board.splice(1, 0, [bx(-18), y - 21]);
   const grain = c.createLinearGradient(0, y - 24, 0, y - 10); grain.addColorStop(0, "#8d6e63"); grain.addColorStop(0.5, "#7e6155"); grain.addColorStop(1, "#8a6a5a");
   poly(c, board, grain, "rgba(60,36,28,0.6)", 0.9);
   for (let i = 0; i < 3; i++) line(c, bx(-16), y - 22 + i * 4.5 + r() * 2, bx(10 + r() * 6), y - 22 + i * 4.5 + (r() - 0.5) * 2, "rgba(60,36,28,0.25)", 0.7);   // wood grain
   ellipse(c, bx(-8 + r() * 14), y - 20 + r() * 7, 3 + r() * 3, 1.5 + r(), "rgba(40,25,15,0.12)");                 // a dark water stain
-  if (r() < 0.5) line(c, bx(-6 + r() * 10), y - 24, bx(-8 + r() * 10), y - 17 - r() * 5, "rgba(40,25,18,0.45)", 0.8);   // a crack from the top edge
+  { const kx = -6 + r() * 10; line(c, bx(kx), y - 24, bx(kx - 2 + r() * 2), y - 17 - r() * 5, "rgba(40,25,18,0.5)", 0.8); }   // a crack from the top edge ...
+  { const kx = -12 + r() * 16; line(c, bx(kx), y - 10, bx(kx + 1.5), y - 13 - r() * 3, "rgba(40,25,18,0.45)", 0.8); }       // ... and a shorter one from the bottom
+  for (let i = 0; i < 2; i++) ellipse(c, bx(-14 + r() * 24), y - 21 + r() * 8, 2.5 + r() * 3.5, 1.2 + r() * 1.2, "rgba(225,215,200,0.16)");   // patches bleached by the sun
+  for (let i = 0; i < 3; i++) ellipse(c, bx(-16 + r() * 26), y - 10.6, 1.5 + r() * 2.2, 1 + r() * 0.8, "rgba(95,135,60,0.55)");             // moss along the lower edge
+  poly(c, [[bx(-6 + r() * 12), y - 10], [bx(-4 + r() * 12), y - 10], [bx(-5 + r() * 12), y - 11.8]], "#6aa53c");                             // a notch broken out of the bottom, the grass showing through
   circle(c, bx(-3), y - 22, 0.9, "#4e342e"); circle(c, bx(-3), y - 12, 0.9, "#4e342e");                           // nails
   line(c, bx(-3), y - 21, bx(-3), y - 18 - r() * 2, "rgba(140,70,30,0.45)", 1);                                     // rust running from the nail
-  line(c, bx(-12), y - 17, bx(8), y - 17, "rgba(62,39,35,0.85)", 2);
-  if (face.dr === 0) poly(c, [[bx(4), y - 21], [bx(10), y - 17], [bx(4), y - 13]], "rgba(62,39,35,0.85)");
-  else poly(c, [[x - 3, y - 17 + face.dr * 4], [x - 7, y - 17 - face.dr * 2], [x + 1, y - 17 - face.dr * 2]], "rgba(62,39,35,0.85)");   // arrow up or down
+  line(c, bx(-12), y - 17, bx(6), y - 17, "rgba(62,39,35,0.7)", 2);                                                // the painted arrow lies along the board, pointing the way its end does
+  poly(c, [[bx(4.5), y - 21], [bx(10.5), y - 17], [bx(4.5), y - 13]], "rgba(62,39,35,0.7)");
+  for (let i = 0; i < 3; i++) { const sx = -10 + r() * 18; line(c, bx(sx), y - 19 + r() * 4, bx(sx + 1.5 + r() * 2), y - 18.4 + r() * 3, "#84655a", 0.9); }   // its paint is flaking, the bare wood showing in scratches
   c.restore();
   // (the red flag on top is animated, drawn each frame in draw.js)
 }
