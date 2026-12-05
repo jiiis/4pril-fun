@@ -53,10 +53,13 @@ function drawBlurredMask(c, source, sigma) {
 
 // The scenery never changes, so we draw it once onto a hidden canvas
 // and then just copy that picture every frame.
+// The ground is painted a little past every edge and trimmed at the end, so a road or river leaving the map
+// carries on as it really runs and the lift of the grass along it is right all the way to the edge.
+const OVERSCAN = 16;                                            // world px painted past each edge
 export function buildBackground(res = 1) {                      // res: device pixels per world pixel
-  const off = createCanvas(Math.round(W * res), Math.round(H * res));
-  const c = off.getContext("2d");
-  c.scale(res, res);
+  const over = Math.round(OVERSCAN * res), wide = createCanvas(Math.round(W * res) + 2 * over, Math.round(H * res) + 2 * over);
+  const c = wide.getContext("2d");
+  c.setTransform(res, 0, 0, res, over, over);
   const rand = rng(1234);
   const Y0 = 0, HH = H;
 
@@ -65,7 +68,7 @@ export function buildBackground(res = 1) {                      // res: device p
   g.addColorStop(0, "#7bbb47");
   g.addColorStop(1, "#5a9a34");
   c.fillStyle = g;
-  c.fillRect(0, Y0, W, HH);
+  c.fillRect(-OVERSCAN, -OVERSCAN, W + 2 * OVERSCAN, H + 2 * OVERSCAN);
 
   // Rolling hills: lit from the top-left, shaded toward the bottom-right, with a soft shadow at their foot
   for (let i = 0; i < 14; i++) {
@@ -116,6 +119,8 @@ export function buildBackground(res = 1) {                      // res: device p
   sun.addColorStop(0, "rgba(255,255,200,0.10)");
   sun.addColorStop(1, "rgba(0,0,40,0.10)");
   c.fillStyle = sun; c.fillRect(0, Y0, W, HH);
+  const off = createCanvas(Math.round(W * res), Math.round(H * res));
+  off.getContext("2d").drawImage(wide, -over, -over);
   return off;
 }
 
@@ -126,10 +131,9 @@ export function buildBackground(res = 1) {                      // res: device p
 function liftGrass(c) {
   const res = c.getTransform().a, cv = c.canvas, W1 = cv.width, H1 = cv.height;   // the mask is found at full resolution, then blurred a hair so its edges run smooth
   const mk = createCanvas;
-  const pad = Math.ceil(16 * res);                                                // the masks reach this far past the picture, where its edge rows carry on: a road or river running off the picture gets no wall along the edge
-  const S = mk(W1 + 2 * pad, H1 + 2 * pad), sctx = S.getContext("2d", { willReadFrequently: true });
-  sctx.drawImage(cv, pad, pad);
-  const img = sctx.getImageData(pad, pad, W1, H1), d = img.data, n = W1 * H1;
+  const S = mk(W1, H1), sctx = S.getContext("2d", { willReadFrequently: true });
+  sctx.drawImage(cv, 0, 0);
+  const img = sctx.getImageData(0, 0, W1, H1), d = img.data, n = W1 * H1;
   for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2]; d[i + 3] = (g < r + 6 || b > g) ? 255 : 0; }   // not grass: road, mud or water
   const w = W1;
   { // small islands of green inside a road or the water (lily pads, tufts, specks) are not ground: fill them in
@@ -147,10 +151,7 @@ function liftGrass(c) {
       if (cn <= limit) for (let i = 0; i < cn; i++) d[comp[i] * 4 + 3] = 255;
     }
   }
-  sctx.putImageData(img, pad, pad);
-  sctx.imageSmoothingEnabled = false;
-  sctx.drawImage(S, pad, pad, W1, 1, pad, 0, W1, pad); sctx.drawImage(S, pad, pad + H1 - 1, W1, 1, pad, pad + H1, W1, pad);                    // stretch the top and bottom rows outwards ...
-  sctx.drawImage(S, pad, 0, 1, S.height, 0, 0, pad, S.height); sctx.drawImage(S, pad + W1 - 1, 0, 1, S.height, pad + W1, 0, pad, S.height);    // ... then the left and right columns
+  sctx.putImageData(img, 0, 0);
   const M = mk(S.width, S.height), mctx = M.getContext("2d");                                // the mask, edges smoothed
   drawBlurredMask(mctx, S, 1.4 * res);
   { const q = mctx.getImageData(0, 0, M.width, M.height), qd = q.data;                       // blur then cut at half: a smooth outline with a crisp, anti-aliased edge
@@ -160,9 +161,9 @@ function liftGrass(c) {
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
   const lay = (keep, cut, fill, clip = false) => {                                              // M shifted by `keep` minus M shifted by `cut` (px, down is positive): a strip along the north edges
     kc.globalCompositeOperation = "source-over"; kc.clearRect(0, 0, K.width, K.height);
-    const shifted = (dy) => kc.drawImage(M, -pad, dy * res - pad);
+    const shifted = (dy) => kc.drawImage(M, 0, dy * res);
     shifted(keep); kc.globalCompositeOperation = "destination-out"; shifted(cut);
-    if (clip) { kc.globalCompositeOperation = "destination-in"; kc.drawImage(M, -pad, -pad); }
+    if (clip) { kc.globalCompositeOperation = "destination-in"; kc.drawImage(M, 0, 0); }
     kc.globalCompositeOperation = "source-in"; kc.fillStyle = fill; kc.fillRect(0, 0, K.width, K.height);
     c.drawImage(K, 0, 0);
   };
@@ -247,7 +248,7 @@ function drawRoad(c, rand, paths) {
   }
   // Around each junction the layer is redrawn as a mask (strokes, blurred, cut at a threshold): that rounds
   // the corners where the roads meet, inside and out, and leaves straight stretches exactly as they were.
-  const res = c.getTransform().a, REG = Math.round(ROAD_WIDTH * 3.4), RP = Math.round(REG * res);
+  const origin = c.getTransform(), res = origin.a, REG = Math.round(ROAD_WIDTH * 3.4), RP = Math.round(REG * res);   // origin.e and .f: where the world's corner sits on this canvas
   const strokes = createCanvas(), soft = createCanvas();
   strokes.width = soft.width = RP; strokes.height = soft.height = RP;
   const sc = strokes.getContext("2d"), fc = soft.getContext("2d");
@@ -288,7 +289,7 @@ function drawRoad(c, rand, paths) {
       sc.lineWidth = Math.max(2, w[i] * scale + extra); sc.beginPath(); sc.moveTo(pts[i].x, pts[i].y); sc.lineTo(pts[i + 1].x, pts[i + 1].y); sc.stroke();
     }
     fc.globalCompositeOperation = "destination-out"; fc.drawImage(strokes, 0, 0); fc.globalCompositeOperation = "source-over";
-    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(soft, Math.round(x0 * res), Math.round((y0 + dy) * res)); c.restore();
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(soft, Math.round(x0 * res) + origin.e, Math.round((y0 + dy) * res) + origin.f); c.restore();
   };
   // On a bridge the road has no verge: grass or earth along its edge would show past the deck, over the water
   const overRiver = (q) => map.rivers.some((r) => closestPointOnPath(r.points, q).d < r.width / 2 + 24);   // the margin keeps the strokes' round ends off the water too
