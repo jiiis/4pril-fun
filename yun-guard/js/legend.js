@@ -87,6 +87,7 @@ export const legendMaxHp = (h) => Math.round(h.def.hp * levelGrowth(h.def.hpGrow
 const companionDamage = (def, h) => Math.round(def.damage * levelGrowth(h.def.damageGrowth, h.level));
 const companionMaxHp = (def, h) => Math.round(def.hp * levelGrowth(h.def.hpGrowth, h.level));
 export const xpToNext = (h) => h.def.xpPerLevel * h.level;
+export const healRange = (h) => h.def.healRange + h.def.healRangePerLevel * (h.level - 1);   // Avril's healing reaches further as she grows
 export const frostSlow = (h) => Math.min(0.8, h.def.frost.slow + h.def.frost.slowPerLevel * (h.level - 1));
 
 function gainXp(h, dt) {
@@ -311,7 +312,7 @@ function rootNearby(h, dt) {
 
 // Avril's gift: friends near her slowly recover
 function healNearby(h, dt) {
-  const amount = h.def.healPerSecond * dt, r = h.def.healRange;
+  const amount = h.def.healPerSecond * dt, r = healRange(h);
   const friends = [...state.legends.filter((o) => o !== h), state.dog, ...state.towers.flatMap((t) => t.soldiers)];
   for (const f of friends) if (f && f.hp > 0 && f.hp < f.maxHp && groundDist(f, h) <= r) f.hp = Math.min(f.maxHp, f.hp + amount);
 }
@@ -384,7 +385,7 @@ function updateFlyer(dt) {
   const g = state.eagle;
   if (!g) return;
   const F = g.def, owner = g.owner, home = owner.hp > 0 ? owner : owner.spawn;
-  const hover = F.kind === "eagle" ? 58 : F.kind === "loong" ? 170 : 65;    // the eagle, the loong and the dragon all ride high
+  const hover = F.kind === "eagle" ? 58 : F.kind === "loong" ? 220 : 65;    // the eagle, the loong and the dragon all ride high
   // The dragon trails its owner a little: it follows a point that eases toward her rather than her exact spot
   if (F.kind === "dragon") {
     if (!g.anchor) g.anchor = { x: home.x, y: home.y };

@@ -121,7 +121,7 @@ export const AVRIL = {
   engage: 40,
   ranged: { kind: "bow", range: 175, damage: 24, rate: 1.2 },    // she shoots at anything further away than melee reach
   frost: { slow: 0.35, slowPerLevel: 0.004, time: 2.4 },         // hit monsters are slowed; colder with her level (70% at level 90)
-  healRange: 100, healPerSecond: 6,                  // soothes soldiers, April and Max nearby
+  healRange: 60, healRangePerLevel: 0.45, healPerSecond: 6,   // soothes soldiers, April and Max nearby; the reach grows with her level, to 100 at level 90
   regen: 8,
   respawn: 12,
   xpPerLevel: 100, maxLevel: 90, damageGrowth: 0.02, hpGrowth: 0.015,

@@ -871,7 +871,7 @@ export const cherryToneOf = (seed) => cherryTone(rng(seed || 1));
 const DRAW_DECO = {
   tree(c, x, y, s, v, r) {
     if (v === 1) s *= 1.35;                                                  // pines grow tall
-    else if (v <= 4) s = 1.3 + (s - 0.95) * 0.35;                            // the leafy trees on a trunk (broadleaf, birch, cherry, autumn) stand in scale with the towers and animals, and close to one another in size: 0.95 to 1.4 becomes 1.3 to 1.46
+    else if (v <= 4) s = 1.2 + (s - 0.95) * 0.33;                            // the leafy trees on a trunk (broadleaf, birch, cherry, autumn) stand in scale with the towers and animals, and close to one another in size: 0.95 to 1.4 becomes 1.2 to 1.35
     shadow(c, x, y + 4 * s, 14 * s, 5 * s, 34 * s);
     if (v === 0) {                                                           // broadleaf: a knobbly canopy of blobs
       const trunk = ["#6d4c41", "#5d4037", "#795548"][Math.floor(r() * 3)];

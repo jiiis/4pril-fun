@@ -1,26 +1,29 @@
 import { ctx, withCtx, createCanvas, rect, circle, ellipse, reachOval, poly, line, shadow, bodyShadow, airShadow } from "./gfx.js";
 import { state } from "../state.js";
 import { SPOT_SQUASH, REACH_WIDE, LEGEND_TINT } from "../config.js";
-import { xpToNext, RETURN_TIME } from "../legend.js";
+import { xpToNext, RETURN_TIME, healRange } from "../legend.js";
 import { addLight, lights } from "./lights.js";
 
 const ACCENT = { april: "#9fa8da", avril: "#f48fb1", ember: "#ffab91", willow: "#aed581", meilin: "#b2ebf2", adrien: "#ffe082" };
 const RING = { april: "rgba(159,168,218,0.28)", avril: "rgba(244,143,177,0.25)", ember: "rgba(255,171,145,0.25)", willow: "rgba(174,213,129,0.25)", meilin: "rgba(178,235,242,0.28)", adrien: "rgba(255,224,130,0.28)" };
 const BAR = { april: "#5c6bc0", avril: "#f06292", ember: "#ff7043", willow: "#8bc34a", meilin: "#4dd0e1", adrien: "#ffca28" };
-const LEGEND_SCALE = 0.8;
+const LEGEND_SCALE = 0.58;                                         // legends and their companions: a legend stands about 21 world pixels to the top of the head, as the towers' crews do
+const legendScale = (h) => h.kind === "adrien" ? 0.62 : LEGEND_SCALE;   // Adrien, the paladin, is a little bigger than the rest
+const COMPANION_SCALE = { lion: 0.66, dragon: 0.8, bear: 0.8, loong: 0.8 };   // the big beasts keep their bulk beside the smaller legends; the dog and the eagle are sized with theirs
+const companionScale = (g) => COMPANION_SCALE[g.def.kind] ?? LEGEND_SCALE;
 // Where every legend's head sits. It holds still while the chest and shoulders breathe: a head rising and falling by a
 // fraction of a pixel slides its hairline, a long level edge of dark on pale, across the pixel rows, and the line pulses.
 const HEAD_Y = -18;
 
 // Scale artwork around its anchor without changing movement, attack ranges or hit areas.
-function scaleLegendAt(x, y) {
+function scaleLegendAt(x, y, scale = LEGEND_SCALE) {
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(LEGEND_SCALE, LEGEND_SCALE);
+  ctx.scale(scale, scale);
   ctx.translate(-x, -y);
 }
 
-const RETURN_RX = 18, RETURN_DROP = 10;   // the return marker: half its width, and how far below the legend's position their feet stand in it
+const RETURN_RX = 13, RETURN_DROP = 11;   // the return marker: half its width, and how far below the legend's position their feet stand in it
 
 // Light rising from the return marker's edge. The far half is drawn behind the legend and the near half in front.
 function returnGlow(h, tall, strength, near) {
@@ -56,20 +59,20 @@ export function drawLegend(h) {
     const x = h.spawn.x, y = h.spawn.y + RETURN_DROP, tint = LEGEND_TINT[h.kind], rx = RETURN_RX, ry = rx * SPOT_SQUASH;
     ellipse(ctx, x, y, rx, ry, "rgba(22,25,33,0.7)");
     ctx.globalAlpha = 0.18; ellipse(ctx, x, y, rx, ry, tint);
-    ctx.globalAlpha = 0.55; ellipse(ctx, x, y, rx, ry, null, tint, 1.5);
+    ctx.globalAlpha = 0.55; ellipse(ctx, x, y, rx, ry, null, tint, 0.8);
     ctx.globalAlpha = 1;
-    ctx.strokeStyle = tint; ctx.lineWidth = 2.5;                              // the clock: the edge fills clockwise from the top as the wait runs out
+    ctx.strokeStyle = tint; ctx.lineWidth = 1.4;                              // the clock: the edge fills clockwise from the top as the wait runs out
     ctx.save(); ctx.lineCap = "butt";                                         // square ends, like the badge's
     ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, -Math.PI / 2, -Math.PI / 2 + (1 - h.respawn / h.def.respawn) * Math.PI * 2); ctx.stroke();
     ctx.restore();
-    ctx.fillStyle = tint; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = tint; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(Math.ceil(h.respawn), x, y);
     return;
   }
 
   const accent = ACCENT[h.kind] || "#90caf9";
   if (h.selected) {
-    ellipse(ctx, h.x, h.y + 10, 16, 16 * SPOT_SQUASH, RING[h.kind] || RING.april, LEGEND_TINT[h.kind] || accent, 2.2);   // lies on the ground like the build pads, in the legend's own strong colour
+    ellipse(ctx, h.x, h.y + 11, 13, 13 * SPOT_SQUASH, RING[h.kind] || RING.april, LEGEND_TINT[h.kind] || accent, 1.4);   // lies on the ground like the build pads, in the legend's own strong colour
     if (h.moveTo) {
       const pulse = 4 + Math.sin((state.time * 1000) / 150) * 2;
       ellipse(ctx, h.moveTo.x, h.moveTo.y, pulse, pulse * SPOT_SQUASH, null, accent, 1.5);
@@ -80,12 +83,12 @@ export function drawLegend(h) {
   if (h.def.healRange) {                                                      // Avril's healing aura
     const breath = Math.sin(state.time * 2);
     ctx.globalAlpha = 0.22 + breath * 0.03;
-    reachOval(ctx, h.x, h.y + 6, h.def.healRange, accent);
+    reachOval(ctx, h.x, h.y + 6, healRange(h), accent);
     ctx.globalAlpha = 0.28 + breath * 0.16;
-    reachOval(ctx, h.x, h.y + 6, h.def.healRange, null, accent, 1);        // a faint edge that breathes
+    reachOval(ctx, h.x, h.y + 6, healRange(h), null, accent, 1);        // a faint edge that breathes
     for (let i = 0; i < 12; i++) {                                          // healing crosses of all sizes rise from the ground, nearly all of them just inside the rim
       const turn = state.time * 0.4 + i / 12, rise = turn % 1, lap = Math.floor(turn), a = i * 2.4 + lap * 1.7;
-      const spread = h.def.healRange * REACH_WIDE * (0.94 - 0.7 * (((i + lap * 3) * 0.37) % 1) ** 5);
+      const spread = healRange(h) * REACH_WIDE * (0.94 - 0.7 * (((i + lap * 3) * 0.37) % 1) ** 5);
       const arm = 2.5 + ((i * 0.61 + lap * 0.29) % 1) * 2;
       const x = h.x + Math.cos(a) * spread, y = h.y + 6 + Math.sin(a) * spread * SPOT_SQUASH - rise * 18;
       ctx.globalAlpha = Math.sin(rise * Math.PI);
@@ -104,9 +107,9 @@ export function drawLegend(h) {
     ctx.globalAlpha = 1;
   }
   const arriving = h.arrive > 0 ? h.arrive / RETURN_TIME : 0;                 // 1 the moment they return, falling to 0
-  const glowTall = 64 * Math.min(1, (1 - arriving) / 0.35), glowStrength = Math.min(1, arriving * 1.6) * 0.6;   // the light shoots up, then fades
+  const glowTall = 46 * Math.min(1, (1 - arriving) / 0.35), glowStrength = Math.min(1, arriving * 1.6) * 0.6;   // the light shoots up, then fades
   if (arriving) returnGlow(h, glowTall, glowStrength, false);
-  scaleLegendAt(h.x, h.y + 12);
+  scaleLegendAt(h.x, h.y + 12, legendScale(h));
   const run = Math.min(1, h.speedNow / h.def.speed);
   const anim = {
     run,
@@ -136,17 +139,17 @@ export function drawLegend(h) {
   if (arriving) returnGlow(h, glowTall, glowStrength, true);
   if (h.levelFlash > 0) {
     ctx.globalAlpha = h.levelFlash / 1.2 * 0.6;
-    circle(ctx, h.x, h.y - 5, 22 + (1.2 - h.levelFlash) * 20, null, "#80deea", 3);
+    circle(ctx, h.x, h.y - 1, 16 + (1.2 - h.levelFlash) * 15, null, "#80deea", 2.4);
     ctx.globalAlpha = 1;
   }
-  const w = 30, x = h.x - w / 2, y = h.y - 42 * LEGEND_SCALE;                   // keep bars readable above the smaller artwork
-  rect(ctx, x, y, w, 4, "#222");
-  rect(ctx, x, y, w * (h.hp / h.maxHp), 4, BAR[h.kind] || "#42a5f5");
-  rect(ctx, x, y + 5, w, 2, "#222");
-  rect(ctx, x, y + 5, w * Math.min(1, h.xp / xpToNext(h)), 2, "#80deea");
-  circle(ctx, x - 6, y + 3, 6, "#263238", "#80deea", 1.2);
-  ctx.fillStyle = "#e0f7fa"; ctx.font = "bold 8px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  ctx.fillText(h.level, x - 6, y + 3.5);
+  const w = 19, x = h.x - w / 2 + 2.2, y = h.y - 43 * legendScale(h);              // bars and badge sized to the figure, and still readable
+  rect(ctx, x, y, w, 2.6, "#222");
+  rect(ctx, x, y, w * (h.hp / h.maxHp), 2.6, BAR[h.kind] || "#42a5f5");
+  rect(ctx, x, y + 3.2, w, 1.4, "#222");
+  rect(ctx, x, y + 3.2, w * Math.min(1, h.xp / xpToNext(h)), 1.4, "#80deea");
+  circle(ctx, x - 4.4, y + 2.3, 4.4, "#263238", "#80deea", 0.9);
+  ctx.fillStyle = "#e0f7fa"; ctx.font = "bold 6px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(h.level, x - 4.4, y + 2.6);
 }
 
 // Aim angle toward h.aim in the legend's local (flipped) space, clamped so arms stay sensible
@@ -542,11 +545,11 @@ export function drawEagle() {
   const groundY = g.owner.hp > 0 ? g.owner.y : g.owner.spawn.y;
   const height = Math.max(0, groundY - g.y);
   // The higher it flies, the smaller and fainter its shadow, and the further it falls to the lower right.
-  const width = (g.def.kind === "loong" ? 16 : g.def.kind === "dragon" ? 13 : 9) * Math.max(0.5, 1 - height / 120) * LEGEND_SCALE;
+  const width = (g.def.kind === "loong" ? 16 : g.def.kind === "dragon" ? 13 : 9) * Math.max(0.5, 1 - height / 120) * companionScale(g);
   ctx.globalAlpha = Math.max(0.6, 1 - height / 80);
-  airShadow(ctx, g.x + height * 0.2, groundY + 10 + height * 0.04, width, 3.2 * LEGEND_SCALE);
+  airShadow(ctx, g.x + height * 0.2, groundY + 10 + height * 0.04, width, 3.2 * companionScale(g));
   ctx.globalAlpha = 1;
-  scaleLegendAt(g.x, g.y);
+  scaleLegendAt(g.x, g.y, companionScale(g));
   if (g.def.kind === "dragon") drawDragon(g); else if (g.def.kind === "loong") drawLoong(g); else drawBird(g);
   ctx.restore();
 }
@@ -690,7 +693,7 @@ function drawDragon(g) {
 export function drawDog() {
   const d = state.dog;
   if (!d || d.hp <= 0) return;
-  scaleLegendAt(d.x, d.y + (d.def.kind === "bear" ? 10 : 8));
+  scaleLegendAt(d.x, d.y + (d.def.kind === "bear" ? 10 : 8), companionScale(d));
   drawGroundPet(d);
   ctx.restore();
 }

@@ -158,7 +158,7 @@ const CRITTER_ART = {
   fox: { scale: 0.61, rx: 11, ry: 5.5 },
   squirrel: { scale: 0.62, rx: 5, ry: 3 },
   deer: { scale: 0.86, rx: 12, ry: 7 },
-  cow: { scale: 1.2, rx: 14, ry: 8 },
+  cow: { scale: 1.02, rx: 14, ry: 8 },
   sheep: { scale: 0.92, rx: 12, ry: 8 },
 };
 

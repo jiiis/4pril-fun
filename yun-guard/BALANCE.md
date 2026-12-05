@@ -188,7 +188,7 @@ One legend per round, each with a companion. All six are meant to be about equal
 | Adrien | 380 / 0.4 | 21 Steel × 1.0/s | Lance charge every 5s: 2.2× damage to all in a 130 path, 1.3s stun | Leon the lion: 280 HP, 18 × 1.1/s | Burst and stun on a line | Slow swings between charges; cannot reach flyers |
 | 寒 Hán | 330 / 0.25 | 19 Steel × 1.25/s | Cleave: up to 3 more within 38 for 75% | Yun the loong: 18 along a sweep every ~3s, reaches flyers | Best against crowds | Middling toughness; little against a lone big monster; no control |
 | Willow | 320 / 0.2 | 16 Steel × 1.1/s | Vines every 5s: root 2.8s within 110 | Bramble the bear: 440 HP, armor 0.3, 20 × 0.9/s | Control, and the sturdiest companion | Lowest personal damage; cannot reach flyers |
-| Avril | 240 / 0.1 | Bow 24 Piercing × 1.2/s at 175; melee 10 | Frost 35% slow for 2.4s (+0.4 points per level, 70% at 90); heals friends within 100 by 6/s | Sky the eagle: 13 × 0.9/s, reaches flyers | Range, slowing, healing, flyers | Fragile; frost-immune monsters ignore her slow |
+| Avril | 240 / 0.1 | Bow 24 Piercing × 1.2/s at 175; melee 10 | Frost 35% slow for 2.4s (+0.4 points per level, 70% at 90); heals friends by 6/s within a reach of 60 at level 1, +0.45 per level (100 at level 90) | Sky the eagle: 13 × 0.9/s, reaches flyers | Range, slowing, healing, flyers | Fragile; frost-immune monsters ignore her slow |
 | Candice | 210 / 0.05 | Fireball 28 Arcane × 0.8/s at 155, splash 40, burn 9/s for 3s; melee 9 | — | Cinder the dragon: 10 splash 26, burn 7/s for 2s, reaches flyers | Area damage and burning | Most fragile; warded and fortified monsters resist |
 
 Resting regeneration is 7–9 HP/s; every legend returns 12s after falling.
@@ -252,6 +252,11 @@ The three Archer and three Barracks designs are now playable as specified above.
 Future control mechanics require resistance, cooldowns, and stacking limits; summons require population caps. Skills must reinforce identities without removing every weakness. Candidate combinations: Colossus + Faultline; Rift + Ember Orchard; Skyhook + Prism. Eight new monster designs are a later workstream; none are added by this pass.
 
 ## Change record
+
+### 2026-12-05 — Avril's healing reach grows with her level
+
+- Avril's healing aura now reaches 60 at level 1 and gains 0.45 per level, back to the previous 100 at level 90 (was a flat 100 at every level). Healing stays 6/s. As with every reach it is an oval on the ground.
+- Reason: a full-sized aura from the first round covered most of a defence; a small aura that widens gives her levels something visible to earn. Estimated from the numbers, not playtested.
 
 ### 2026-11-29 — Stronger legends with lasting levels
 
