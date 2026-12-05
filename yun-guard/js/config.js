@@ -16,6 +16,13 @@ export const ROAD_WIDTH = 84;           // average width; the drawn road wanders
 export const ROAD_EDGE = ROAD_WIDTH * 0.55 + 8;    // how far from the centre line the drawn road (at its widest, +10%) plus its earthen bank reaches
 export const ENEMY_SCALE = 0.68;         // monsters are drawn at this fraction of their original artwork size
 // Visual adjustment for ambient animals and their remains; foxes and fish keep their current size.
+// Hunting: what a legend earns for each animal (before the level's reward multiplier, as for monsters) and how
+// many of their attacks it takes. Paid by size; the big ones need two blows. See BALANCE.md.
+export const ANIMALS = {
+  squirrel: { gold: 3, hits: 1 }, chicken: { gold: 5, hits: 1 }, bunny: { gold: 5, hits: 1 }, duck: { gold: 5, hits: 1 },
+  fox: { gold: 10, hits: 1 }, sheep: { gold: 10, hits: 1 },
+  deer: { gold: 18, hits: 2 }, cow: { gold: 20, hits: 2 },
+};
 export function critterSizeFactor(type) {
   if (type === "fox" || type === "fish") return 1;
   return type === "deer" || type === "cow" ? 0.9 : 0.8;

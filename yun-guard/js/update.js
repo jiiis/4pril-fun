@@ -359,7 +359,7 @@ export function update(dt) {
       const dp = Math.hypot(s.tx - s.x, s.ty - s.y), stepP = SHOT_SPEED * dt;
       if (dp <= stepP) {
         s.done = true;
-        s.target.hp -= s.dmg;
+        s.target.hp -= 1;                     // one arrow, one blow: big animals take two
         sfx("arrowHit", 0.06);
         if (s.target.hp <= 0) slayCritter(s.target);
       } else {

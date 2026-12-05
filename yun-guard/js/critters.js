@@ -1,6 +1,6 @@
 import { state } from "./state.js";
 import { map, roadDistance, pondPads, onWater } from "./map.js";
-import { W, H, ROAD_EDGE, critterSizeFactor } from "./config.js";
+import { W, H, ROAD_EDGE, ANIMALS, critterSizeFactor } from "./config.js";
 import { dist, rng } from "./util.js";
 import { addFloater, addBurst, addBlood, makeCorpse } from "./combat.js";
 import { sfx } from "./audio.js";
@@ -41,7 +41,7 @@ export function initCritters() {
     type: c.type, home: { x: c.x, y: c.y }, x: c.x, y: c.y,
     dir: Math.random() < 0.5 ? 1 : -1, phase: Math.random() * 6,
     idle: 1 + Math.random() * 2, target: null,
-    hp: 10, fleeing: false,
+    hp: ANIMALS[c.type].hits, fleeing: false,                    // counted in a legend's attacks, not in damage
   }));
   // Squirrels live at the foot of some of the trees. They are rolled here, not with the map, so every seed keeps the animals it had.
   const homes = [];
@@ -49,16 +49,17 @@ export function initCritters() {
     const tree = trees[Math.floor(Math.random() * trees.length)], home = { x: tree.x + (Math.random() < 0.5 ? -9 : 9), y: tree.y + 5 };
     if (!offRoad(home) || onWater(home, 8) || homes.some((h) => dist(h, home) < 70)) continue;
     homes.push(home);
-    state.critters.push({ type: "squirrel", home, x: home.x, y: home.y, dir: Math.random() < 0.5 ? 1 : -1, phase: Math.random() * 6, idle: 1 + Math.random() * 2, target: null, hp: 10, fleeing: false });
+    state.critters.push({ type: "squirrel", home, x: home.x, y: home.y, dir: Math.random() < 0.5 ? 1 : -1, phase: Math.random() * 6, idle: 1 + Math.random() * 2, target: null, hp: ANIMALS.squirrel.hits, fleeing: false });
   }
 }
 
-// A legend caught one. It vanishes in a puff, leaves a small splash, and earns a little gold.
+// A legend caught one. It vanishes in a puff, leaves a small splash, and earns some gold.
 export function slayCritter(c) {
   if (!state.critters.includes(c)) return;
   state.critters = state.critters.filter((x) => x !== c);
-  state.gold += 2;
-  addFloater(c.x, c.y - 16, "+2", "#ffd54f");
+  const reward = Math.round(ANIMALS[c.type].gold * state.diff.goldMul);   // by size, growing with the level as monsters' rewards do
+  state.gold += reward;
+  addFloater(c.x, c.y - 16, `+${reward}`, "#ffd54f");
   addBurst(c.x, c.y, 12, "rgba(255,255,255,0.8)");
   const size = (c.type === "deer" || c.type === "cow" ? 22 : c.type === "chicken" || c.type === "duck" || c.type === "squirrel" ? 10 : 16) * critterSizeFactor(c.type);
   addBlood(c.x, c.y, size);

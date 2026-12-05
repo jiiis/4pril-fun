@@ -193,6 +193,8 @@ One legend per round, each with a companion. All six are meant to be about equal
 
 Resting regeneration is 7–9 HP/s; every legend returns 12s after falling.
 
+**Hunting.** A selected legend can be sent after a land animal. Base gold: squirrel 3; chicken, bunny, duck 5; fox, sheep 10; deer 18; cow 20, times the level's kill reward multiplier. Deer and cows take two attacks, the rest one. Animals flee, do not return once killed, and give no XP.
+
 **Levels.** A legend's level and XP are saved on the device per legend and carry from round to round; "Reset progress" clears them. The cap is 90. A kill by the legend or companion earns 2.5× the monster's base gold in XP; level n → n+1 costs 100 × n XP (400,500 XP in total to reach 90). Each level adds 2% of base damage and 1.5% of base health, to the legend and companion alike: ×1.58 damage and ×1.44 health at level 30, ×2.78 and ×2.34 at level 90. Rough expectation, not measured: about level 4 after the first round, level 10 after eight or so, and level 90 only after most of the 100 game levels, so the legend's level roughly tracks the game level.
 
 ## Visual and upgrade quality contract
@@ -252,6 +254,13 @@ The three Archer and three Barracks designs are now playable as specified above.
 Future control mechanics require resistance, cooldowns, and stacking limits; summons require population caps. Skills must reinforce identities without removing every weakness. Candidate combinations: Colossus + Faultline; Rift + Ember Orchard; Skyhook + Prism. Eight new monster designs are a later workstream; none are added by this pass.
 
 ## Change record
+
+### 2026-12-06 — Hunting pays by size and grows with level
+
+- Animals a legend hunts now pay by size instead of a flat 2: squirrel 3; chicken, bunny, duck 5; fox, sheep 10; deer 18; cow 20. The level's kill reward multiplier applies, as for monsters (a cow pays 20 / 32 / 44 at levels 1 / 50 / 100).
+- Deer and cows take two of the legend's attacks; every other animal takes one. Animals are counted in attacks, not damage, so this holds at any legend level.
+- Scale: hunting everything on an average map (about 5 land animals and up to 6 squirrels, none of which return) pays about 69 gold at level 1, roughly an Archer tower or 3% of the round's income, and about 150 at level 100 (0.3%). The cost is the legend's time away from the road.
+- Reason: 2 gold for any animal made hunting pointless and a cow worth no more than a chicken. Estimated from map averages, not playtested.
 
 ### 2026-12-05 — Avril's healing reach grows with her level
 

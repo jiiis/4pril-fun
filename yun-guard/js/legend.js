@@ -171,7 +171,7 @@ function updateOne(h, dt) {
         h.dir = prey.x >= h.x ? 1 : -1;
         if (h.cd <= 0) {
           h.cd = 1 / def.rate; h.swing = 0.25; sfx("clash", 0.12);
-          prey.hp -= legendDamage(h);
+          prey.hp -= 1;                                      // one blow, whatever its strength: big animals take two
           if (prey.hp <= 0) { slayCritter(prey); h.hunt = null; }
         }
       }
