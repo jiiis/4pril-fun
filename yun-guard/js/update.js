@@ -11,7 +11,7 @@ import { updateLegend } from "./legend.js";
 import { slayCritter } from "./critters.js";
 import { updateWeather } from "./weather.js";
 import { hurt, addFloater, addBurst, addGroundBurst, addSmoke, addScorch } from "./combat.js";
-import { towerRange, towerDamage, towerRate, shotOrigin, archerSlots, abilityDef } from "./towers.js";
+import { towerRange, towerDamage, towerRate, shotOrigin, archerSlots, abilityDef, crewAim } from "./towers.js";
 import { dist, groundDist, clamp } from "./util.js";
 import { refreshHud, setWaveButton, endGame } from "./ui.js";
 import { t } from "./i18n.js";
@@ -293,7 +293,8 @@ export function update(dt) {
       for (const e of state.enemies) if (!e.dead && groundDist(t, e) <= towerRange(t)) { e.staticSlow = 0.2; hurt(e, ab.field.dps * dt, "magic", false); }
     }
     t.cd -= dt;
-    if (t.cd > 0) continue;
+    const ready = t.cd <= 0, archers = t.def === TOWERS.archer;
+    if (!ready && !archers) continue;         // archers keep their eyes on the target between shots
     // Target the monster furthest along the road, like Kingdom Rush.
     let best = null;
     for (const e of state.enemies) {
@@ -301,7 +302,8 @@ export function update(dt) {
       if (groundDist(t, e) <= towerRange(t) && (!best || e.travelled > best.travelled)) best = e;
     }
     if (best) {
-      t.angle = Math.atan2(best.y - t.y, best.x - t.x);
+      t.angle = archers ? crewAim(t, best) : Math.atan2(best.y - t.y, best.x - t.x);
+      if (!ready) continue;
       t.lastShot = state.time;                  // the crew relaxes when they haven't fired for a while
       if (t.def.line) fireBallista(t, best);
       else if (t.def.chain) fireLightning(t, best);

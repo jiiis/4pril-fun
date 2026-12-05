@@ -1,6 +1,6 @@
 import { state } from "./state.js";
 import { map } from "./map.js";
-import { specializationDef, skillRank, foundationDamage, foundationRate, foundationRange, shotOrigin, archerSlots, falconPerch, moonbowOrigin } from "./towers.js";
+import { specializationDef, skillRank, foundationDamage, foundationRate, foundationRange, shotOrigin, archerSlots, falconPerch, moonbowOrigin, crewAim } from "./towers.js";
 import { closestPointOnPath, pointsAlongPath, dist, groundDist, clamp } from "./util.js";
 import { hurt, addBurst } from "./combat.js";
 import { sfx } from "./audio.js";
@@ -24,13 +24,13 @@ function falconTarget(tower, spec, bird) {
 // Specialization attacks supplement the established crew instead of deleting its investment.
 function updateFoundationArrows(tower, dt) {
   tower.foundationCd = Math.max(0, (tower.foundationCd || 0) - dt);
-  if (tower.foundationCd > 0) return;
   let target = null;
   for (const enemy of state.enemies) {
     if (alive(enemy) && groundDist(tower, enemy) <= foundationRange(tower) && (!target || enemy.travelled > target.travelled)) target = enemy;
   }
   if (!target) return;
-  tower.angle = Math.atan2(target.y - tower.y, target.x - tower.x);
+  tower.angle = crewAim(tower, target);                    // the crew keeps its eyes on the target between shots
+  if (tower.foundationCd > 0) return;
   tower.shooter = (tower.shooter + 1) % archerSlots(3).length;
   const origin = shotOrigin(tower);
   state.shots.push({ ...origin, z: 0, total: dist(origin, target), target, tx: target.x, ty: target.y,
@@ -143,7 +143,6 @@ function fireMoonbow(tower, spec) {
     struck: new Set(), marks, life: spec.markTime, retention: spec.skills.silverthread.retention[skillRank(tower, "silverthread")] };
   tower.moonShots.push(shot); tower.moonFired = state.time;
   state.shots.push(shot);
-  tower.angle = Math.atan2(first.y - tower.y, first.x - tower.x);
   tower.anim = 0.4; tower.lastShot = state.time; tower.cd = 1 / spec.rate;
   sfx("arrow", 0.06);
 }

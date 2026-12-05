@@ -67,6 +67,9 @@ export const archerSlots = (lv) =>
   : lv === 2 ? [{ dx: -8, dy: 0 }, { dx: 8, dy: 0 }]
   : [{ dx: -11, dy: 0 }, { dx: 0, dy: -7 }, { dx: 11, dy: 0 }];
 
+// The way the archers on the deck look and aim: from the deck toward the target, not from the tower's foot.
+export const crewAim = (t, target) => Math.atan2(target.y - (t.y - (archerHeight(t.level) + 20) * ARCHER_ART_SCALE), target.x - t.x);
+
 // Where a shot leaves the tower: the active archer's bow, the wizard's staff, or the cannon barrel.
 export function shotOrigin(t) {
   if (t.def === TOWERS.archer) {
