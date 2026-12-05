@@ -232,8 +232,10 @@ legendBadge.addEventListener("click", () => {
   refreshPointer();
   sfx("select");
 });
+let playingAs = "none";                                          // the legend this game was begun with, or "none"
 function chooseLegend(kind, animate = false) {
   if (loadingMap) return;
+  playingAs = kind;
   initLegend(kind);
   showLegendBadge(kind);
   if (animate) leaveHome(legendPick.querySelector(`.card[data-legend="${kind}"]`)); else setHomeVisible(false);
@@ -244,6 +246,7 @@ function chooseLegend(kind, animate = false) {
 // Or go it alone: towers only, no legend on the field
 function startSolo(animate = false) {
   if (loadingMap) return;
+  playingAs = "none";
   state.legends = []; state.legend = null; state.dog = null; state.eagle = null;
   showLegendBadge(null);
   if (animate) leaveHome(document.getElementById("noLegend")); else setHomeVisible(false);   // the button takes the stage as a card would
@@ -400,7 +403,7 @@ window.addEventListener("keydown", (ev) => {
 document.getElementById("next").addEventListener("click", startWave);
 window.addEventListener("keydown", (ev) => { if (ev.code === "KeyN" && !ev.metaKey && !ev.ctrlKey && legendPick.style.display === "none" && !document.getElementById("next").disabled && !state.paused) startWave(); });   // N: next wave
 
-// Restart: home generates a fresh preview; gameplay offers the same map or a new one (R).
+// Restart: home generates a fresh preview; gameplay offers to start this map over as it was begun, or go back to the home screen with it (R).
 const confirmBox = document.getElementById("confirm");
 const startNewMap = () => startLevel({ level, seed: 1 + Math.floor(Math.random() * 999999), legend: "pick" });
 function restartLevel() {
@@ -416,9 +419,8 @@ const closeConfirm = () => {
   if (state.paused) setOverlayVisible("paused", true);
   pauseBtn.disabled = loadingMap || state.over || legendPick.style.display !== "none";
 };
-// Either way the legend screen comes back first
-document.getElementById("confirmSame").addEventListener("click", () => { closeConfirm(); startLevel({ level, seed: map.seed, legend: "pick" }); });
-document.getElementById("confirmNew").addEventListener("click", () => { closeConfirm(); startNewMap(); });
+document.getElementById("confirmRestart").addEventListener("click", () => { closeConfirm(); startLevel({ level, seed: map.seed, legend: playingAs }); });   // straight back in, same legend or none
+document.getElementById("confirmHome").addEventListener("click", () => { closeConfirm(); startLevel({ level, seed: map.seed, legend: "pick" }); });         // this map again, to pick a legend or roll another map
 confirmBox.addEventListener("click", (ev) => { if (ev.target === confirmBox) closeConfirm(); });
 window.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && isOverlayVisible("confirm")) closeConfirm(); });
 document.getElementById("restart-level").addEventListener("click", restartLevel);
