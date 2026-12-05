@@ -89,9 +89,14 @@ export function tiledRoof(x, y, halfWidth, height, color = "blue", style) {
   if (!style?.flat) line(ctx, x, y - height, x + halfWidth * 0.8, y - 3, colors[2], 1);
 }
 
-export function lantern(x, y, seed = 0, radius = 22) {
+export function lantern(x, y, seed = 0, radius = 22, glow = false) {
   // An enclosed oil flame stays at its wick; only its brightness and tip flicker.
   const flicker = Math.sin(state.time * 8 + seed) * 0.15 + Math.sin(state.time * 13 + seed) * 0.07;
+  if (glow) {                                                        // a warm halo round the lantern, seen by day as well as by night
+    const reach = 11 + flicker * 5, halo = ctx.createRadialGradient(x, y, 0.5, x, y, reach);
+    halo.addColorStop(0, "rgba(255,216,128,0.8)"); halo.addColorStop(0.45, "rgba(255,200,104,0.32)"); halo.addColorStop(1, "rgba(255,190,90,0)");
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(x, y, reach, 0, Math.PI * 2); ctx.fill();
+  }
   line(ctx, x, y - 8, x, y - 5, "#65716b", 0.8);
   rect(ctx, x - 2.7, y - 4, 5.4, 8, "#514e3c");
   rect(ctx, x - 1.9, y - 3, 3.8, 6, shaded(x - 2, y - 3, 4, 6, "#fff2bc", "#efba65", "#aa7038"));

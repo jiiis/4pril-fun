@@ -53,7 +53,7 @@ function drawRoost(t, x, y) {
       for (let i = 0; i < 4; i++) line(ctx, x + side * 30 - 4 + i * 2, y - 78, x + side * 30 - 2 + i * 2, y - 80, "#bda06a", 0.6);
     }
   }
-  lantern(x + 24, y - 43, x, 23);
+  lantern(x + 24, y - 43, x, 23, true);
   for (let i = 0; i < quarry; i++) {
     const xx = x - 12 + i * 8;
     rect(ctx, xx - 2, y - 7, 4, 10, "#776349");
@@ -89,7 +89,7 @@ function drawWeavers(t, x, y) {
     ellipse(ctx, xx, y + 4, 3, 1.4, "#45543a");
     line(ctx, xx, y + 4, xx - 1, y - 1 - roots, "#97a969", 1);
   }
-  lantern(x - 25, y - 45, x, 23);
+  lantern(x - 25, y - 45, x, 23, true);
   for (let i = 0; i < drift; i++) {
     const xx = x + 8 + i * 5;
     line(ctx, xx, y - 83, xx, y - 76, "#8e9569", 0.6);
@@ -158,7 +158,7 @@ export function drawArcherTower(t, x, y, lv) {
       roof(x, y - h - 41, 30, 19, chosen(ROOFS, looks.roof));
     }
     if (lv === 2) pennant(x - 20, y - h - 31, 16, chosen(ROOFS, looks.roof), x);   // the pennant flies the colour the roof will have
-    lantern(x + 19, y - h - 2, x, 22);
+    lantern(x + 19, y - h - 2, x, 22, true);
   }
   const dir = Math.cos(t.angle) >= 0 ? 1 : -1, idle = state.time - (t.lastShot ?? -99) > 2.5;
   const dresses = chosen(CREW_DRESSES, looks.dress);
