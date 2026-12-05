@@ -725,11 +725,21 @@ function pickSpots(cells, rand) {
     if (nearWater(p, 28)) return false;
     return true;
   };
-  candidates.sort((u, v) => v.score - u.score);
+  // The best place first, then each next pad where a good place and an unserved stretch of road meet, so that the
+  // few pads of an early level spread along the whole road instead of crowding its best bends
+  const SPREAD = 6, FAR = 420;                                            // how much being far from every pad is worth, and how far counts as far
+  const pool = candidates.filter(ok).map((p) => ({ ...p, away: Infinity }));
   const spots = [];
-  for (const p of candidates) {
-    if (spots.length >= map.opts.spots) break;
-    if (ok(p) && spots.every((sp) => dist(sp, p) >= 100)) spots.push({ x: p.x, y: p.y });
+  while (spots.length < map.opts.spots) {
+    let best = null;
+    for (const p of pool) {
+      if (p.away < 100) continue;
+      const value = p.score + SPREAD * Math.min(1, p.away / FAR);
+      if (!best || value > best.value) best = { p, value };
+    }
+    if (!best) break;
+    spots.push({ x: best.p.x, y: best.p.y });
+    for (const p of pool) p.away = Math.min(p.away, dist(p, best.p));
   }
   return spots;
 }
@@ -748,7 +758,7 @@ function clear(p, { road = ROAD_EDGE + 26, spots = 48, castle = 85, entry = 50, 
 
 // Occasionally a stretch of open grass is left deliberately empty, so the map has somewhere for the eye to rest
 function pickCalmZones(rand) {
-  const roll = rand(), want = roll < 0.3 ? 0 : roll < 0.75 ? 1 : 2, zones = [];
+  const roll = rand(), want = roll < 0.2 ? 0 : roll < 0.65 ? 1 : 2, zones = [];
   map.calm = [];
   for (let n = 0; n < want; n++) {
     let best = null;
