@@ -44,7 +44,9 @@ function updateFalcons(tower, spec, dt) {
   tower.falcons ||= [];
   const flight = spec.skills.huntingflight, rank = skillRank(tower, "huntingflight");
   while (tower.falcons.length < flight.count[rank]) {
-    tower.falcons.push({ ...falconPerch(tower, tower.falcons.length), target: null, returning: false, cd: 0, flight: 0, phase: 0 });
+    // A new falcon arrives on the wing: it starts high and off to its limb's side, and flies in to land.
+    const index = tower.falcons.length, perch = falconPerch(tower, index);
+    tower.falcons.push({ x: perch.x + (index === 1 ? 110 : -110), y: perch.y - 140, target: null, returning: true, cd: 0, flight: 0, phase: 0 });
   }
   tower.falcons.forEach((bird, index) => {
     bird.phase += dt * (bird.target || bird.returning ? 14 : 2);
