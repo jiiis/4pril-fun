@@ -103,7 +103,8 @@ export const soldierRate = (t) => specializationDef(t)?.skills.earthbreaker?.rat
 export function createTower(spotIndex, type) {
   const s = map.spots[spotIndex];
   const def = TOWERS[type];
-  const t = { spot: spotIndex, type, x: s.x, y: s.y, def, level: 1, cd: 0, spent: def.cost, soldiers: [], angle: -Math.PI / 2, anim: 0, recoil: 0, shooter: 0 };
+  const t = { spot: spotIndex, type, x: s.x, y: s.y, def, level: 1, cd: 0, spent: def.cost, soldiers: [], angle: -Math.PI / 2, anim: 0, recoil: 0, shooter: 0,
+    crew: Math.random() };                                   // which colours an archer crew wears (see CREW_DRESSES): chance, not the build spot
   if (def.soldiers) {
     // Rally on whichever road is nearest
     const p = map.paths.map((path) => closestPointOnPath(path, t)).sort((a, b) => a.d - b.d)[0];

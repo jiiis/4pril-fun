@@ -161,20 +161,23 @@ export function drawArcherTower(t, x, y, lv) {
     lantern(x + 19, y - h - 2, x, 22);
   }
   const dir = Math.cos(t.angle) >= 0 ? 1 : -1, idle = state.time - (t.lastShot ?? -99) > 2.5;
-  const dresses = CREW_DRESSES[t.spot % CREW_DRESSES.length];
+  const dresses = CREW_DRESSES[Math.floor((t.crew ?? 0) * CREW_DRESSES.length)];   // the build-menu ghost has no crew yet
   archerSlots(lv).forEach((s, i) => drawArcherGirl(x + s.dx, y - h - 6 + s.dy, dir, t.shooter === i ? t.anim : 0, CREW_HAIR[i], dresses[i], t.angle, lv === 3, idle, i * 2.1 + x * 0.01));
 }
 
-// Each tower's crew wears one colour in three close shades; the colour differs from tower to tower.
+// Each tower's crew wears one colour in three close shades, picked by chance when the tower is built.
 const CREW_HAIR = ["#5d4037", "#f9a825", "#3e2723"];
 const CREW_DRESSES = [
   ["#2e7d32", "#388e3c", "#1b5e20"],   // forest green
-  ["#c62828", "#d32f2f", "#b71c1c"],   // crimson
-  ["#1565c0", "#1976d2", "#0d47a1"],   // royal blue
-  ["#6a1b9a", "#7b1fa2", "#4a148c"],   // plum
+  ["#b03a3a", "#bd4646", "#9b3131"],   // soft crimson
+  ["#3f6fa8", "#4a7cb6", "#345f93"],   // denim
   ["#00796b", "#00897b", "#00695c"],   // teal
   ["#e08a1e", "#ef9a2b", "#c97612"],   // amber
+  ["#795548", "#8d6e63", "#6d4c41"],   // leather brown
+  ["#e6dcc3", "#f1e9d2", "#d6caa9"],   // ivory
 ];
+// Every dress is outlined in a darker shade of its own colour, as the tower's materials are.
+const DRESS_EDGE = new Map(CREW_DRESSES.flat().map((color) => [color, "#" + [1, 3, 5].map((i) => Math.round(parseInt(color.slice(i, i + 2), 16) * 0.6).toString(16).padStart(2, "0")).join("")]));
 
 // A small archer girl standing with her feet at (px, py). anim > 0 = just fired.
 // When idle she shifts her weight, glances around and lets her bow hang loose.
@@ -188,7 +191,7 @@ function drawArcherGirl(px, py, dir, anim, hair, dress, angle, fire = false, idl
   ctx.scale(dir, 1);
   line(ctx, -2, 0, -2, -5 + bob, "#5d4037", 2);
   line(ctx, 2, 0, 2, -5 + bob, "#5d4037", 2);
-  poly(ctx, [[-4.5, -5], [4.5, -5], [3, -12], [-3, -12]], dress, "#1b1b1b", 1);
+  poly(ctx, [[-4.5, -5], [4.5, -5], [3, -12], [-3, -12]], dress, DRESS_EDGE.get(dress), 1);
   rect(ctx, -3, -15, 6, 3.5, dress);
   rect(ctx, -3.5, -12, 7, 1.5, "#4e342e");
   rect(ctx, -5.5, -16, 2.5, 7, "#6d4c41");
