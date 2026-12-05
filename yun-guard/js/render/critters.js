@@ -155,7 +155,7 @@ const CRITTER_ART = {
   chicken: { scale: 0.8, rx: 6, ry: 4.5 },
   duck: { scale: 0.72, rx: 7, ry: 4.5 },
   swan: { scale: 1.02, rx: 9, ry: 4 },                                       // only ever on the water
-  fox: { scale: 0.72, rx: 11, ry: 5.5 },
+  fox: { scale: 0.66, rx: 11, ry: 5.5 },
   squirrel: { scale: 0.62, rx: 5, ry: 3 },
   deer: { scale: 0.86, rx: 12, ry: 7 },
   cow: { scale: 1.2, rx: 14, ry: 8 },
@@ -184,11 +184,11 @@ const DRAW = {
     const nod = moving ? 0 : Math.sin(phase) * 2.5;                 // head bobs while grazing
     const edge = "#8f6332", rim = 0.65;                              // a soft outline a shade or two darker than the coat, round the whole silhouette
     const legs = [[-8, 1], [-4, -1], [6, 1], [10, -1]];
-    for (const [lx, d] of legs) line(ctx, lx, -12, lx + sw * d, 0, edge, 1.6 + rim * 2);          // every outline first, so no leg is ringed where it crosses another
-    line(ctx, -9, -16, -16, -13, edge, 3 + rim * 2);
+    for (const [lx, d] of legs) line(ctx, lx, -12, lx + sw * d, 0, edge, 1.3 + rim * 2);          // every outline first, so no leg is ringed where it crosses another
+    line(ctx, -9, -16, -16, -13, edge, 2.2 + rim * 2);
     line(ctx, 10, -19, 15, -27 + nod, edge, 5 + rim * 2);          // neck outline sits behind the body
-    for (const [lx, d] of legs) line(ctx, lx, -12, lx + sw * d, 0, "#9c6a35", 1.6);
-    line(ctx, -9, -16, -16, -13, "#b07a3b", 3);                     // tail, rooted inside the body
+    for (const [lx, d] of legs) line(ctx, lx, -12, lx + sw * d, 0, "#9c6a35", 1.3);
+    line(ctx, -9, -16, -16, -13, "#b07a3b", 2.2);                   // tail, rooted inside the body
     ellipse(ctx, 0, -15, 12, 7, "#b07a3b", edge, rim);              // body
     // Pale spots in two loose rows along its back. Each deer shifts and sizes them a little in its own way, the same
     // every frame, and may lack one or two; they are spaced so that no two can ever touch.

@@ -832,6 +832,8 @@ function scatterDeco(rand) {
 // A random handful of animals: how many and which kinds changes every map.
 const ANIMAL_ODDS = [["bunny", 0.22], ["sheep", 0.18], ["chicken", 0.15], ["deer", 0.13], ["fox", 0.12], ["cow", 0.1], ["duck", 0.1]];
 
+const BIG_ANIMALS = ["deer", "cow"];
+
 function placeCritters(rand) {
   const out = [];
   map.critters = out;
@@ -842,6 +844,7 @@ function placeCritters(rand) {
     let roll = rand(), type = ANIMAL_ODDS[0][0];
     for (const [name, odds] of ANIMAL_ODDS) { roll -= odds; if (roll <= 0) { type = name; break; } }
     if (type === "cow" && out.some((a) => a.type === "cow")) type = "sheep";   // one cow is plenty
+    if (BIG_ANIMALS.includes(type) && out.filter((a) => BIG_ANIMALS.includes(a.type)).length >= 3) type = "bunny";   // and three big animals in all
     out.push({ type, x: p.x, y: p.y });
   }
   return out;
