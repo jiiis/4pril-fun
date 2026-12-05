@@ -172,19 +172,9 @@ function makeRivers(rand) {
   const count = roll < 0.1 ? 0 : roll < 0.5 ? 1 : 2;                         // a big world usually has a river or two, never more
   for (let n = 0; n < count; n++) {
     let river = null;
-    for (let attempt = 0; attempt < 240 && !river; attempt++) {
-      const vertical = rand() < 0.5;
-      const pts = [];
-      // Meandering course: a slow S-curve plus random wander, sampled closely so bends are smooth
-      const meanderAmp = 40 + rand() * 50, meanderFreq = 0.08 + rand() * 0.1, meanderPhase = rand() * 6;
-      if (vertical) {
-        let x = 120 + rand() * (W - 240);
-        for (let y = -30; y <= H + 30; y += 30) { x = Math.max(60, Math.min(W - 60, x + (rand() - 0.5) * 36)); pts.push({ x: x + Math.sin(y * meanderFreq + meanderPhase) * meanderAmp * 0.3, y }); }
-      } else {
-        let y = 80 + rand() * (H - 160);
-        for (let x = -30; x <= W + 30; x += 30) { y = Math.max(60, Math.min(H - 60, y + (rand() - 0.5) * 36)); pts.push({ x, y: y + Math.sin(x * meanderFreq + meanderPhase) * meanderAmp * 0.3 }); }
-      }
-      smoothPoints(pts, 3);
+    for (let attempt = 0; attempt < 320 && !river; attempt++) {
+      const pts = riverCourse(rand);
+      if (!pts) continue;
       river = finishRiver(pts, rand, { base: 38 + rand() * 18 });
     }
     if (!river) continue;
@@ -217,6 +207,45 @@ function makeRivers(rand) {
       }
     }
   }
+}
+
+// A river's course from one map edge to another. It may run straight across, slant from corner to corner, round a
+// corner between two neighbouring edges, or turn once in the middle; on top of that it meanders and wanders. Returns
+// the points of its centre line about 30 apart, or null when the roll makes a bad river (try again).
+function riverCourse(rand) {
+  const OUT = 30, onEdge = (e) => e === 0 ? { x: 120 + rand() * (W - 240), y: -OUT } : e === 1 ? { x: W + OUT, y: 80 + rand() * (H - 160) }
+    : e === 2 ? { x: 120 + rand() * (W - 240), y: H + OUT } : { x: -OUT, y: 80 + rand() * (H - 160) };   // edges: top, right, bottom, left
+  const from = Math.floor(rand() * 4), to = (from + (rand() < 0.55 ? 2 : rand() < 0.5 ? 1 : 3)) % 4;   // more often the far edge than a neighbouring one
+  const a = onEdge(from), b = onEdge(to), course = [a];
+  if ((from + to) % 2) {                                             // neighbouring edges: it must cut off a real piece of the map, not clip a corner
+    const corner = { x: from === 1 || to === 1 ? W : 0, y: from === 2 || to === 2 ? H : 0 };
+    if (dist(a, corner) < 300 || dist(b, corner) < 300) return null;
+  }
+  if (rand() < 0.55) {                                               // a waypoint inside the map: the river turns there, but never back on itself
+    const m = { x: W * (0.2 + rand() * 0.6), y: H * (0.2 + rand() * 0.6) };
+    const ux = m.x - a.x, uy = m.y - a.y, vx = b.x - m.x, vy = b.y - m.y;
+    if ((ux * vx + uy * vy) / ((Math.hypot(ux, uy) || 1) * (Math.hypot(vx, vy) || 1)) < 0.25) return null;   // a turn of more than about 75 degrees
+    if (Math.hypot(ux, uy) < 200 || Math.hypot(vx, vy) < 200) return null;
+    course.push(m);
+  }
+  course.push(b);
+  // Run both ends well off the map along their own direction, so a slanting river's square end never shows inside it
+  const stretch = (p, q) => { const l = dist(p, q) || 1; return { x: p.x + (p.x - q.x) / l * 110, y: p.y + (p.y - q.y) / l * 110 }; };
+  course.unshift(stretch(course[0], course[1])); course.push(stretch(course[course.length - 1], course[course.length - 2]));
+  const line = pointsAlongPath(course, 30).map((p) => ({ x: p.x, y: p.y }));
+  smoothPoints(line, 10);                                            // the turn becomes a long, easy bend
+  // Meandering: a slow S-curve plus a random wander, both sideways to the way it flows
+  const amp = 40 + rand() * 50, freq = 0.08 + rand() * 0.1, phase = rand() * 6;
+  let wander = 0;
+  const pts = line.map((p, i) => {
+    const u = line[Math.max(0, i - 1)], v = line[Math.min(line.length - 1, i + 1)], l = dist(u, v) || 1;
+    wander = wander * 0.96 + (rand() - 0.5) * 36;
+    const off = wander + Math.sin(i * 30 * freq + phase) * amp * 0.3;
+    return { x: p.x - (v.y - u.y) / l * off, y: p.y + (v.x - u.x) / l * off };
+  });
+  smoothPoints(pts, 3);
+  for (let i = 0; i < pts.length; i++) for (let j = i + 9; j < pts.length; j++) if (dist(pts[i], pts[j]) < 170) return null;   // it has looped back close to itself: a thin neck of land
+  return pts;
 }
 
 function smoothPoints(pts, passes) {
