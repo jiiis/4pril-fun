@@ -28,9 +28,10 @@ export function drawCritter(c) {
   ctx.restore();
 }
 
+const FLOATING_DUCK = 1.1;   // the floating duck is drawn a little smaller than the walking one: this makes the two the same size
 // A duck or a swan floating on a pond: only the top half shows above the water
 export function drawWaterBird(kind, x, y, dir, t, black = false) {   // black: a black swan, not a white one
-  const k = (CRITTER_ART[kind]?.scale || 1) * critterSizeFactor(kind);
+  const k = (CRITTER_ART[kind]?.scale || 1) * critterSizeFactor(kind) * (kind === "duck" ? FLOATING_DUCK : 1);
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(dir * k, k);
@@ -80,7 +81,7 @@ export function drawWaterBird(kind, x, y, dir, t, black = false) {   // black: a
 const CRITTER_ART = {
   bunny: { scale: 0.56, rx: 7, ry: 5 },
   chicken: { scale: 0.8, rx: 6, ry: 4.5 },
-  duck: { scale: 0.86, rx: 7, ry: 4.5 },
+  duck: { scale: 0.78, rx: 7, ry: 4.5 },
   swan: { scale: 1.1, rx: 9, ry: 4 },                                       // only ever on the water
   fox: { scale: 0.72, rx: 11, ry: 5.5 },
   deer: { scale: 0.86, rx: 12, ry: 7 },
