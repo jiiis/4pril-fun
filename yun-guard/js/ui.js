@@ -541,6 +541,13 @@ export function initUi() {
   const refit = () => { if (pageW() !== lastW || pageH() !== lastH) { lastW = pageW(); lastH = pageH(); fitToWindow(); } };   // only when the size really changed, so a player's zoom isn't reset for nothing
   if (window.ResizeObserver) new ResizeObserver(refit).observe(document.body);   // the body follows the dynamic viewport; the board follows the body
   window.visualViewport?.addEventListener("resize", refit);
+  // iOS slides the whole page up to keep a focused field above its keyboard, and can leave it there once the keyboard
+  // is gone: the controls are drawn in place but answer taps a little above themselves. Put the page back every time
+  const settle = () => { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); };
+  window.visualViewport?.addEventListener("resize", settle);
+  window.visualViewport?.addEventListener("scroll", settle);
+  window.addEventListener("scroll", settle);
+  document.addEventListener("focusout", () => { settle(); setTimeout(settle, 300); });   // again once the keyboard has finished sliding away
   window.addEventListener("orientationchange", () => { refit(); setTimeout(refit, 300); });
   window.addEventListener("pageshow", refit);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refit(); });
