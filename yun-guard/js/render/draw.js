@@ -83,7 +83,7 @@ function setScenery(cache) {
       after?.();
     };
   };
-  sceneryActors = map.deco.map((d, i) => ({ y: d.y, bounds: bounds("deco", i), draw: cached("deco", i, () => {
+  sceneryActors = map.deco.map((d, i) => ({ y: d.y + (d.type === "flower" ? 6 * d.s : 0), bounds: bounds("deco", i), draw: cached("deco", i, () => {
     const scale = decoScale(d);
     ctx.save(); ctx.translate(d.x, d.y); ctx.scale(scale, scale); ctx.translate(-d.x, -d.y);
     drawDecoItem(ctx, d); ctx.restore();
@@ -547,14 +547,14 @@ export function draw() {
   // Everything standing on the ground is scaled about its feet by depthScale (buildings excepted)
   actors.length = 0;
   for (const t of state.towers) addActor(t, t.x, t.y, t.y + 12, drawTowerWithLevel);
-  for (const t of state.towers) for (const s of t.soldiers) if (s.hp > 0) addActor(s, s.x, s.y, s.y, drawSoldier);
+  for (const t of state.towers) for (const s of t.soldiers) if (s.hp > 0) addActor(s, s.x, s.y, s.y + 9, drawSoldier);   // sorted by where their feet stand, not their middles
   for (const e of state.enemies) addActor(e, e.x, e.y, e.y, drawEnemy);
   for (const c of state.critters) addActor(c, c.x, c.y, c.y, drawCritter);
   for (const h of state.legends) {
     const x = h.hp > 0 ? h.x : h.spawn.x, y = h.hp > 0 ? h.y : h.spawn.y;
-    addActor(h, x, y, y, drawLegend);
+    addActor(h, x, y, y + 12, drawLegend);
   }
-  if (state.dog && state.dog.hp > 0) addActor(state.dog, state.dog.x, state.dog.y, state.dog.y, drawDog);
+  if (state.dog && state.dog.hp > 0) addActor(state.dog, state.dog.x, state.dog.y, state.dog.y + (state.dog.def.kind === "bear" ? 10 : 8), drawDog);
   actors.sort(byDepth);
   // Merge fixed scenery with moving units. Scenery wins equal depths, matching the original stable sort.
   let sceneryIndex = 0;
