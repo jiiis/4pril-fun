@@ -136,9 +136,9 @@ export function drawArcherTower(t, x, y, lv) {
   if (t.specialization) drawArcherSpecialization(t, x, y);
   else {
     if (lv === 1) {
-      stone(x - 15, y - 4, 30, 14, true);
-      for (const dx of [-12, 8]) beam(x + dx, y - h, 4, h - 4);
-      brace(x - 9, y - h + 6, x + 9, y - 6); brace(x + 9, y - h + 6, x - 9, y - 6);
+      for (const dx of [-21, 9]) stone(x + dx, y + 5, 12, 5, true);    // a low footing under each post
+      for (const dx of [-17, 13]) beam(x + dx, y - h, 4, h + 5);
+      brace(x - 14, y - h + 6, x + 14, y + 2); brace(x + 14, y - h + 6, x - 14, y + 2);
     } else {
       stone(x - 18, y - 16, 36, 27, true);
       for (const dx of [-13, 8]) beam(x + dx, y - h, 5, h - 16);
@@ -146,8 +146,8 @@ export function drawArcherTower(t, x, y, lv) {
       else brace(x - 9, y - h + 5, x + 9, y - 18);
     }
     if (lv < 3) {                                                    // a ladder up to the deck (the stone core hides it at tier 3)
-      for (const dx of [-3.5, 3.5]) line(ctx, x + dx, y - h + 2, x + dx, y - (lv === 1 ? 5 : 17), WOOD_EDGE, 1);
-      for (let yy = y - (lv === 1 ? 9 : 21); yy > y - h + 2; yy -= 6) line(ctx, x - 3.5, yy, x + 3.5, yy, WOOD_EDGE, 1);
+      for (const dx of [-3.5, 3.5]) line(ctx, x + dx, y - h + 2, x + dx, y + (lv === 1 ? 9 : -17), WOOD_EDGE, 1);   // down to the grass between the footings, or to the stone base
+      for (let yy = y + (lv === 1 ? 5 : -21); yy > y - h + 2; yy -= 6) line(ctx, x - 3.5, yy, x + 3.5, yy, WOOD_EDGE, 1);
     }
     beam(x - 23, y - h - 6, 46, 6);                                  // the deck
     for (const dx of [-20, 18]) beam(x + dx, y - h - 15, 2.4, 9);    // its rail
