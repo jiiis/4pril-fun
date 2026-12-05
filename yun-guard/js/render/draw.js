@@ -751,7 +751,7 @@ export function draw() {
   // Smoke
   for (const p of state.smoke) {
     ctx.globalAlpha = 0.5 * (p.life / p.maxLife);
-    circle(ctx, p.x, p.y, p.r, "#9e9e9e");
+    circle(ctx, p.x, p.y, p.r, p.color || "#9e9e9e");
     ctx.globalAlpha = 1;
   }
 

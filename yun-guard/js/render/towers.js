@@ -1,6 +1,7 @@
 import { ctx, rect, circle, ellipse, poly, line, shadow } from "./gfx.js";
 import { TOWERS } from "../config.js";
 import { state } from "../state.js";
+import { POP_TIME } from "../combat.js";
 import { drawArcherTower } from "./archer.js";
 import { addLight } from "./lights.js";
 import { masonry, timber, tiledRoof, lantern, insetWindow } from "./tower-materials.js";
@@ -13,6 +14,11 @@ import { archerHeight, mageHeight, teslaHeight, ballistaHeight, visLevel, ARCHER
 export function drawTower(t) {
   const { x, y } = t;
   ctx.save();
+  const pop = (state.time - (t.builtAt ?? -POP_TIME)) / POP_TIME;
+  if (pop < 1) {                                               // just built or upgraded: it springs up from its foot, a touch past full size, and settles
+    const k = 0.8 + 0.2 * (1 + 2.70158 * (pop - 1) ** 3 + 1.70158 * (pop - 1) ** 2);
+    ctx.translate(x, y + 10); ctx.scale(k, k); ctx.translate(-x, -y - 10);
+  }
   if (t.def === TOWERS.archer) {
     ctx.translate(x, y); ctx.scale(ARCHER_ART_SCALE, ARCHER_ART_SCALE); ctx.translate(-x, -y);
   }

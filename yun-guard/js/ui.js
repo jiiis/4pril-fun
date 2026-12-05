@@ -10,6 +10,7 @@ import { ABILITIES } from "./config.js";
 import { icon, applyIcons } from "./icons.js";
 import { clamp } from "./util.js";
 import { sfx } from "./audio.js";
+import { addBuildDust } from "./combat.js";
 import { t, language, translateMarkup } from "./i18n.js";
 import { shortcutLabel } from "./input-hints.js";
 import { isOverlayVisible, setOverlayVisible } from "./overlays.js";
@@ -374,17 +375,18 @@ function handleMenuClick(ev) {
     }
     if (state.gold >= def.cost) {
       state.gold -= def.cost;
-      state.towers.push(createTower(spot, btn.dataset.type));
+      const built = createTower(spot, btn.dataset.type);
+      state.towers.push(built); addBuildDust(built);
       sfx("build");
       openMenu(spot);
     }
   } else if (action === "upgrade" && tower && canUpgrade(tower)) {
     const c = upgradeCost(tower);
-    if (state.gold >= c) { state.gold -= c; tower.spent += c; tower.level++; if (canSpecialise(tower)) $("menu").dataset.tab = "upgrades"; sfx("upgrade"); }
+    if (state.gold >= c) { state.gold -= c; tower.spent += c; tower.level++; addBuildDust(tower); if (canSpecialise(tower)) $("menu").dataset.tab = "upgrades"; sfx("upgrade"); }
     openMenu(spot);
   } else if (action === "specialize" && tower && canSpecialise(tower)) {
     const key = btn.dataset.specialization, spec = SPECIALIZATIONS[tower.type]?.[key];
-    if (spec && state.gold >= spec.cost && specialize(tower, key)) { state.gold -= spec.cost; $("menu").dataset.tab = "upgrades"; radialPage = "skills"; radialPreview = null; sfx("upgrade"); }
+    if (spec && state.gold >= spec.cost && specialize(tower, key)) { state.gold -= spec.cost; addBuildDust(tower); $("menu").dataset.tab = "upgrades"; radialPage = "skills"; radialPreview = null; sfx("upgrade"); }
     openMenu(spot);
   } else if (action === "skill" && tower) {
     const cost = skillCost(tower, btn.dataset.skill);
@@ -392,7 +394,7 @@ function handleMenuClick(ev) {
     openMenu(spot);
   } else if (action === "ability" && tower && canSpecialise(tower) && ABILITIES[tower.type]?.[btn.dataset.ability]) {
     const c = abilityCost(tower);
-    if (state.gold >= c) { state.gold -= c; tower.spent += c; tower.level++; tower.ability = btn.dataset.ability; radialPage = "main"; radialPreview = "tower"; sfx("upgrade"); }
+    if (state.gold >= c) { state.gold -= c; tower.spent += c; tower.level++; tower.ability = btn.dataset.ability; addBuildDust(tower); radialPage = "main"; radialPreview = "tower"; sfx("upgrade"); }
     openMenu(spot);
   } else if (action === "rally" && tower) {
     state.rallyFor = tower;                       // the next click on the map places the flag
