@@ -406,7 +406,7 @@ const nearWater = (p, extra) => nearRiver(p, extra) || map.ponds.some((q) => inP
 // A pond's three lily pads: where each floats and how big it is. The artwork draws them from the pond's own random
 // stream (which it passes in and carries on with); the frogs ask again and get the same pads.
 export function pondPads(p, rand = rng(p.seed)) {
-  return [0, 1, 2].map(() => { const a = rand() * Math.PI * 2, r = rand() * 0.55; return { x: p.x + Math.cos(a) * p.rx * r, y: p.y + Math.sin(a) * p.ry * r, r: 4.5 + rand() * 3.5 }; });
+  return [0, 1, 2].map(() => { const a = rand() * Math.PI * 2, r = rand() * 0.55; return { x: p.x + Math.cos(a) * p.rx * r, y: p.y + Math.sin(a) * p.ry * r, r: 6.5 + rand() * 2.5 }; });
 }
 
 // Is this point on open water, or within `reach` of it? A river by its own width just there, a pond by its wobbly outline.
@@ -428,14 +428,14 @@ export function onWater(p, reach = 0) {
 function makePonds(rand) {
   map.ponds = [];
   const want = rand() < 0.15 ? 0 : Math.min(3, 1 + Math.floor(rand() * 4));
-  for (let attempt = 0; attempt < 160 && map.ponds.length < want; attempt++) {
+  for (let attempt = 0; attempt < 240 && map.ponds.length < want; attempt++) {
     const p = { x: 60 + rand() * (W - 120), y: 60 + rand() * (H - 120), seed: Math.floor(rand() * 1e6) };
     // The pond grows to fit the open ground around it: a small pool squeezed between roads, a lake in a wide meadow
     const riverRoom = map.rivers.length ? Math.min(...map.rivers.map((r) => closestPointOnPath(r.points, p).d - r.width / 2)) : Infinity;
     const room = Math.min(roadDistance(p), riverRoom, ...map.castles.map((k) => dist(p, k) - 60 * k.scale), ...map.entries.map((e) => dist(p, e) - 40), ...map.ponds.map((q) => dist(p, q) - q.rx * (q.kmax || 1) - 30));
     const rx = Math.min(170, (room - 72) * 1.0);                            // keeps a clear bank of grass between the water and the road
-    if (rx < 60) continue;                                                   // no puddles: too cramped here, try elsewhere
-    p.rx = rx * (0.85 + rand() * 0.15); p.ry = p.rx * (0.6 + rand() * 0.25);
+    if (rx < 80) continue;                                                   // no puddles: too cramped here, try elsewhere
+    p.rx = rx * (0.9 + rand() * 0.1); p.ry = p.rx * (0.6 + rand() * 0.25);
     // The outline is a smooth, low-frequency wobble around the ellipse: some ponds stretch long, some bend
     // into a kidney, most are gently uneven. Radius factors for 24 directions, never below 0.72 so the
     // ducks and fish near the middle always stay in the water.
@@ -859,14 +859,42 @@ function scatterDeco(rand) {
     if (v === 3 && ++cherries > 3) v = rand() < 0.5 ? 0 : 4;
     return v;
   };
+  // The odd different tree in a group. Among trees in leaf a leafless one is rarer still: three in four of them
+  // turn out to be one of the group's own kind after all.
+  const stranger = (kind) => { const v = treeVariant(); return kind < 5 && v >= 5 && rand() < 0.75 ? kind : v; };
   const ground = worldArea();                                            // a bigger world gets scenery in proportion, so it is no barer than a small one
+  // Forests and big thickets first, while the ground is still free: each takes the roomiest open grass it can find
+  // and fills it out to its own edge, so some maps get a real forest and others none. A forest is one kind of tree
+  // with the odd stranger, or a mixed wood; it may reach round a road or a pad, which simply stay clear.
+  const stand = (type, far, n, gap, size, variantOf) => {
+    let best = null;
+    for (let i = 0; i < 60; i++) {
+      const p = { x: 20 + rand() * (W - 40), y: 20 + rand() * (H - 40) };
+      if (!clear(p, { deco: 40 }) || map.areas.some((g) => dist(p, g) < g.r + far + 34)) continue;
+      const room = Math.min(roadDistance(p), far) + rand() * 40;
+      if (!best || room > best.room) best = { ...p, room };
+    }
+    if (!best) return;
+    const area = { x: best.x, y: best.y, r: far + 8 }; map.areas.push(area);
+    for (let k = 0, tries = 0; k < n && tries < n * 6; tries++) {
+      const a = rand() * Math.PI * 2, d = far * Math.sqrt(rand()) * (0.8 + rand() * 0.2), q = { x: best.x + Math.cos(a) * d, y: best.y + Math.sin(a) * d * 0.7 };
+      if (q.x < 20 || q.x > W - 20 || q.y < 20 || q.y > H - 20 || !clear(q, { deco: gap, own: area })) continue;
+      out.push({ type, x: q.x, y: q.y, s: size(), variant: variantOf(), seed: Math.floor(rand() * 1e6) });
+      k++;
+    }
+  };
+  for (let n = Math.round((rand() < 0.25 ? 0 : 1 + rand() * 1.4) * ground); n > 0; n--) {
+    const far = 130 + rand() * 110, mixed = rand() < 0.15; let kind = treeVariant(); if (kind === 3) kind = 0;   // (no cherry forests: they stay a treat)
+    stand("tree", far, Math.min(60, Math.round(far * far * (0.0008 + rand() * 0.0005))), 24, () => 0.95 + rand() * 0.4, () => mixed ? stranger(0) : rand() < 0.92 ? kind : stranger(kind));
+  }
+  if (rand() < 0.4) { const kind = Math.floor(rand() * 3); stand("bush", 70 + rand() * 40, 9 + Math.floor(rand() * 10), 20, () => 0.75 + rand() * 0.4, () => rand() < 0.8 ? kind : Math.floor(rand() * 3)); }
   for (let i = 0; i < 700 * ground && placed < 48 * ground; i++) {
     const p = { x: 20 + rand() * (W - 40), y: 20 + rand() * (H - 40) };
     if (!clear(p, { deco: 40 })) continue;
     placed++;
     const startLen = out.length;
     const roll = rand();
-    const type = roll < 0.3 ? "tree" : roll < 0.46 ? "bush" : roll < 0.56 ? "rock" : roll < 0.66 ? "pebbles" : roll < 0.85 ? "flower" : roll < 0.93 ? "mushroom" : "stump";
+    const type = roll < 0.38 ? "tree" : roll < 0.52 ? "bush" : roll < 0.61 ? "rock" : roll < 0.7 ? "pebbles" : roll < 0.87 ? "flower" : roll < 0.94 ? "mushroom" : "stump";
     // Every piece of scenery gets its own look: a variant, a size and a seed for its small random details
     const size = type === "flower" ? 0.5 + rand() * 0.15 : type === "pebbles" ? 0.7 + rand() * 0.5 : type === "mushroom" ? 0.42 + rand() * 0.2 : type === "stump" ? 0.6 + rand() * 0.2 : type === "tree" ? 1.0 + rand() * 0.4 : 0.8 + rand() * 0.5;   // small things stay small, trees stand tall
     const item = { type, x: p.x, y: p.y, s: size, variant: type === "tree" ? treeVariant() : Math.floor(rand() * 3), seed: Math.floor(rand() * 1e6) };
@@ -889,7 +917,7 @@ function scatterDeco(rand) {
         const q = { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d * 0.7 };
         if (q.x < 20 || q.x > W - 20 || q.y < 20 || q.y > H - 20 || !clear(q, { deco: group.gap, own: area })) continue;
         // Trees in a wood mostly match their neighbours (a birch grove, a pine stand); the odd different one slips in
-        const variant = type === "tree" ? (rand() < 0.72 ? item.variant : treeVariant()) : type === "bush" && rand() < 0.8 ? item.variant : Math.floor(rand() * 3);
+        const variant = type === "tree" ? (rand() < 0.9 ? item.variant : stranger(item.variant)) : type === "bush" && rand() < 0.8 ? item.variant : Math.floor(rand() * 3);
         out.push({ type, x: q.x, y: q.y, s: group.s(), variant, seed: Math.floor(rand() * 1e6) });
         k++;
       }

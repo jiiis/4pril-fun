@@ -365,8 +365,8 @@ function drawRoad(c, rand, paths) {
         const o = (rand() - 0.5) * (w[i] - 16);
         ellipse(c, p.x + p.nx * o, p.y + p.ny * o + 3, 5 + rand() * 6, 2 + rand() * 2, "rgba(255,230,180,0.12)");
       }
-      if (rand() < 0.03 + 1.0 * verge[i]) {                                  // grass tufts along the verge, bunched in clumps
-        const o = (rand() < 0.5 ? 1 : -1) * (half + 2 + rand() * 6);
+      for (const side of [1, -1]) if (rand() < 0.06 + 0.9 * verge[i]) {      // grass tufts along the verge on both sides, bunched in clumps
+        const o = side * (half + 2 + rand() * 6);
         const q = { x: p.x + p.nx * o, y: p.y + p.ny * o };
         if (edgeOk(k, q)) tufts.push({ ...q, s: 0.7 + rand() * 0.3, variant: Math.floor(rand() * TUFT_KINDS), seed: Math.floor(rand() * 1e6) });
       }
@@ -814,7 +814,7 @@ function drawRiver(c, r, rand, pass) {
       }
       if (w > 22 && rand() < 0.1) {                                   // lily pads only on the wide pools
         const o = (rand() - 0.5) * w * 0.7;
-        { const lr = 4 + rand() * 3; ellipse(c, x + n.x * o, y + n.y * o, lr, lr * 0.62, "#5faa4a", "rgba(50,110,40,0.5)", 0.7); }
+        { const lr = 6 + rand() * 2.5; ellipse(c, x + n.x * o, y + n.y * o, lr, lr * 0.62, "#5faa4a", "rgba(50,110,40,0.5)", 0.7); }
       }
       if (w < 18 && rand() < 0.12) {                                  // white water in the narrow runs
         const o = (rand() - 0.5) * w * 0.6;
@@ -828,8 +828,8 @@ function drawRiver(c, r, rand, pass) {
     const p = pts[i], n = normals[i];
     for (const side of [1, -1]) {
       const nzv = side > 0 ? nzL[i] : nzR[i], crowd = side > 0 ? crowdL[i] : crowdR[i];
-      for (let k = 0; k < 2; k++) {
-        if (rand() > 0.06 + 1.3 * crowd) continue;
+      for (let k = 0; k < 3; k++) {
+        if (rand() > 0.12 + 1.4 * crowd) continue;
         const o = side * (p.w / 2 + nzv * 5 + 2 + rand() * 9), x = p.x + n.x * o + (rand() - 0.5) * 4, y = p.y + n.y * o + (rand() - 0.5) * 4, v = rand();
         if (v < 0.55) drawTuft(c, x, y, 1, Math.floor(rand() * TUFT_KINDS), rand);
         else if (v < 0.88) drawWeed(c, x, y, 1, Math.floor(rand() * WEED_KINDS), rand);
