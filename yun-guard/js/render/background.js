@@ -700,6 +700,7 @@ function patchyField(rand, len) {
 
 // The shape of a river: its points, their sideways normals, its wandering banks, and a tracer for the band of
 // ground or water between the banks
+const RIVER_SUB = 4;                                             // a bank is followed in this many steps between one river point and the next (the points are some 30 apart)
 function riverShape(r) {
   const pts = r.points;
   // Smooth sideways normals at every point (average of the two neighbouring segments)
@@ -718,26 +719,42 @@ function riverShape(r) {
   };
   const sd = Math.floor(pts[0].x * 3 + pts[0].y * 5) + 13;
   const nzL = nz(sd), nzR = nz(sd + 1), mudL = nz(sd + 2), mudR = nz(sd + 3);
+  // The fine roughness of each bank, one value for every short step along it: a swell some 20 long with a shorter bite on top
+  const fine = (seed) => {
+    const r2 = rng(seed), n = (pts.length - 1) * RIVER_SUB + 1;
+    const wave = (step, amp) => { const k = Array.from({ length: Math.ceil(n / step) + 2 }, () => (r2() * 2 - 1) * amp); return (j) => { const t = j / step, a = Math.floor(t), f = t - a, e = f * f * (3 - 2 * f); return k[a] * (1 - e) + k[a + 1] * e; }; };
+    const swell = wave(3.2, 2.4), bite = wave(1.4, 1.3);
+    return Array.from({ length: n }, (_, j) => swell(j) + bite(j));
+  };
+  const fineL = fine(sd + 4), fineR = fine(sd + 5);
   // Add to the current path the band between the two banks, scaled to a fraction of the local width, shifted sideways if asked
   const trace = (c, scale, extra = 0, shift = 0, mud = 0) => {
     const sc = (i) => (typeof scale === "function" ? scale(i) : scale);
     const offL = (i) => pts[i].w * sc(i) / 2 + extra + shift + nzL[i] * 5 * Math.min(1, sc(i) + 0.3) + (mud ? mud * (1 + mudL[i]) : 0);
     const offR = (i) => -(pts[i].w * sc(i) / 2 + extra - shift + nzR[i] * 5 * Math.min(1, sc(i) + 0.3) + (mud ? mud * (1 + mudR[i]) : 0));
-    // Each bank is a curve through its points, not straight runs between them: it bends at every point's own
-    // pace (a curve from the middle of one run to the middle of the next), so no corner shows however sharply the river turns
-    const bank = (off, from, to, step) => {
-      const at = (i) => { const o = off(i); return [pts[i].x + normals[i].x * o, pts[i].y + normals[i].y * o]; };
-      let [x, y] = at(from);
-      if (step > 0) c.moveTo(x, y); else c.lineTo(x, y);
-      for (let i = from + step; i !== to; i += step) {
-        const [nx, ny] = at(i + step);
-        [x, y] = at(i);
-        c.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2);
+    // Each bank is a curve through its points, not straight runs between them, so no corner shows however sharply
+    // the river turns. The points are far apart, so the curve is followed in short steps and each step is nudged in
+    // or out by the bank's own fine roughness: little bites and lumps on top of the long coves and points.
+    const bank = (off, fine, side) => {
+      const P = pts.map((p, i) => { const o = off(i); return [p.x + normals[i].x * o, p.y + normals[i].y * o]; }), last = pts.length - 1, out = [];
+      for (let i = 0; i < last; i++) {
+        const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(last, i + 2)], k = Math.min(1, sc(i) + 0.3) * side;
+        for (let j = 0; j < RIVER_SUB; j++) {
+          const t = j / RIVER_SUB, t2 = t * t, t3 = t2 * t, f = fine[i * RIVER_SUB + j] * k, nx = normals[i].x + (normals[i + 1].x - normals[i].x) * t, ny = normals[i].y + (normals[i + 1].y - normals[i].y) * t;
+          const at = (d) => 0.5 * (2 * p1[d] + (p2[d] - p0[d]) * t + (2 * p0[d] - 5 * p1[d] + 4 * p2[d] - p3[d]) * t2 + (3 * p1[d] - p0[d] - 3 * p2[d] + p3[d]) * t3);
+          out.push([at(0) + nx * f, at(1) + ny * f]);
+        }
       }
-      c.lineTo(...at(to));
+      out.push(P[last]);
+      return out;
     };
-    bank(offL, 0, pts.length - 1, 1);
-    bank(offR, pts.length - 1, 0, -1);
+    const run = (line, first) => {
+      if (first) c.moveTo(...line[0]); else c.lineTo(...line[0]);
+      for (let i = 1; i < line.length - 1; i++) c.quadraticCurveTo(line[i][0], line[i][1], (line[i][0] + line[i + 1][0]) / 2, (line[i][1] + line[i + 1][1]) / 2);
+      c.lineTo(...line[line.length - 1]);
+    };
+    run(bank(offL, fineL, 1), true);
+    run(bank(offR, fineR, -1).reverse(), false);
     c.closePath();
   };
   return { pts, normals, nzL, nzR, sd, trace };
