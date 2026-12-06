@@ -725,25 +725,45 @@ function drawBridge(c, b) {
     for (const s of roadSamples) { const d = (s.x - p.x) ** 2 + (s.y - p.y) ** 2; if (d < bd) { bd = d; best = s; } }
     return roadReach(best ? best.w : ROAD_WIDTH) - 6;   // just past the road's bank (its ragged fringe can show)
   };
-  // Plank edges every ~7px along the road; on a bend the inner side bunches up, so an edge is only kept
-  // when both sides have moved forward (no plank ever crosses its neighbour)
-  const edges = [];
-  const n = Math.max(8, Math.round(b.span / 7));
+  // Plank edges every ~7px along the road, each a cross-line from the deck's left side to its right
+  const n = Math.max(8, Math.round(b.span / 7)), cross = [];
   for (let i = 0; i <= n; i++) {
     // Left and right sides each run over their own stretch of road, so the ends come out slanted on a skew crossing
     const t = i / n, qL = pointAtArc(b.path, b.s1L + (b.s2L - b.s1L) * t), qR = pointAtArc(b.path, b.s1R + (b.s2R - b.s1R) * t);
     const q = pointAtArc(b.path, (b.s1L + (b.s2L - b.s1L) * t + b.s1R + (b.s2R - b.s1R) * t) / 2), hwL = widthAt(qL), hwR = widthAt(qR);
-    const e = { q, L: [qL.x + qL.nx * hwL, qL.y + qL.ny * hwL], R: [qR.x - qR.nx * hwR, qR.y - qR.ny * hwR] };
-    const last = edges[edges.length - 1];
-    if (last && i < n) {
-      const fwd = (a, bb) => (bb[0] - a[0]) * q.tx + (bb[1] - a[1]) * q.ty;
-      if (fwd(last.L, e.L) < 3 || fwd(last.R, e.R) < 3) continue;
-    }
-    if (last && i === n && (((e.L[0] - last.L[0]) * q.tx + (e.L[1] - last.L[1]) * q.ty) < 3 || ((e.R[0] - last.R[0]) * q.tx + (e.R[1] - last.R[1]) * q.ty) < 3)) edges.pop();
-    edges.push(e);
+    cross.push({ q, L: [qL.x + qL.nx * hwL, qL.y + qL.ny * hwL], R: [qR.x - qR.nx * hwR, qR.y - qR.ny * hwR] });
   }
+  // Round a bend tighter than the road is wide, the inner side doubles back on itself in a loop. The road's real edge there is a
+  // corner, where the loop crosses itself: every cross-line caught in the loop is pinned to that corner, so the planks fan out
+  // from it and the deck reaches the edge of the road all the way round, instead of leaving a notch of road beside the water.
+  const meet = (a, b2, c2, d) => {                                // where segments a-b2 and c2-d cross, if they do
+    const rx = b2[0] - a[0], ry = b2[1] - a[1], sx = d[0] - c2[0], sy = d[1] - c2[1], den = rx * sy - ry * sx;
+    if (Math.abs(den) < 1e-9) return null;
+    const u = ((c2[0] - a[0]) * sy - (c2[1] - a[1]) * sx) / den, v = ((c2[0] - a[0]) * ry - (c2[1] - a[1]) * rx) / den;
+    return u >= 0 && u <= 1 && v >= 0 && v <= 1 ? [a[0] + rx * u, a[1] + ry * u] : null;
+  };
+  for (const side of ["L", "R"]) {
+    for (let i = 0; i < cross.length - 2; i++) for (let j = cross.length - 2; j > i + 1; j--) {
+      const corner = meet(cross[i][side], cross[i + 1][side], cross[j][side], cross[j + 1][side]);
+      if (!corner) continue;
+      for (let k = i + 1; k <= j; k++) { cross[k][side] = corner; cross[k]["pinned" + side] = true; }
+      break;
+    }
+  }
+  // On a gentler bend the inner side only bunches up, so an edge is kept when both sides have moved forward
+  // (no plank ever crosses its neighbour); a side pinned to a corner need not move
+  const edges = [];
+  cross.forEach((e, i) => {
+    const last = edges[edges.length - 1];
+    if (last) {
+      const fwd = (side) => e["pinned" + side] || (e[side][0] - last[side][0]) * e.q.tx + (e[side][1] - last[side][1]) * e.q.ty >= 3;
+      if (!fwd("L") || !fwd("R")) { if (i < n) return; edges.pop(); }   // the last edge always stands, in place of the one before it
+    }
+    edges.push(e);
+  });
   const lampRand = rng(Math.floor(b.x * 5 + b.y * 11) + 77); b.lamps = [];
-  const left = edges.map((e) => e.L), right = edges.map((e) => e.R);
+  const once = (pts) => pts.filter((pt, i) => !i || pt !== pts[i - 1]);   // a corner shared by several planks is one point of the outline, with one rail post
+  const left = once(edges.map((e) => e.L)), right = once(edges.map((e) => e.R));
   const deck = [...left, ...right.slice().reverse()];
   // One weathered plank between two cross-lines (each [left, right]): its own shade, uneven corners, grain,
   // cracks, knots, stains, moss, nails; some planks are split, shortened, bleached, rotten or missing
