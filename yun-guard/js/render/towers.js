@@ -13,17 +13,16 @@ import { archerHeight, mageHeight, teslaHeight, ballistaHeight, visLevel, towerS
 // t.anim counts down after a shot, t.lastShot is when the crew last fired.
 export function drawTower(t) {
   const { x, y } = t;
+  const art = t.def === TOWERS.archer ? ARCHER_ART_SCALE : t.def === TOWERS.barracks ? BARRACKS_ART_SCALE : 1;
   ctx.save();
-  if (t.def === TOWERS.archer) {
-    ctx.translate(x, y); ctx.scale(ARCHER_ART_SCALE, ARCHER_ART_SCALE); ctx.translate(-x, -y);
-  }
-  if (t.def === TOWERS.barracks) {
-    ctx.translate(x, y); ctx.scale(BARRACKS_ART_SCALE, BARRACKS_ART_SCALE); ctx.translate(-x, -y);
-  }
+  ctx.translate(x, y); ctx.scale(art, art); ctx.translate(-x, -y);
   const lv = visLevel(t);                                      // specializations supply their own buildings; legacy abilities add ornaments
   // Taller towers get a slightly larger shadow.
   const tall = t.def === TOWERS.archer ? archerHeight(lv) : t.def === TOWERS.mage ? mageHeight(lv) : t.def === TOWERS.tesla ? teslaHeight(lv) : t.def === TOWERS.ballista ? ballistaHeight(lv) + 8 : 30;
   shadow(ctx, x, y + 10, 22, 8, tall);
+  ctx.save(); ctx.translate(x, y); ctx.scale(1 / art, 1 / art); ctx.translate(-x, -y);   // the scaffold stands outside the art scaling: every one is built of the same timber
+  drawScaffold(t, x, y, true);                                 // its back frame, behind the building
+  ctx.restore();
   if (t.def === TOWERS.archer) drawArcherTower(t, x, y, lv);
   else if (t.def === TOWERS.mage) drawMage(t, x, y, lv);
   else if (t.def === TOWERS.barracks) drawBarracks(t, x, y, lv);
@@ -32,43 +31,54 @@ export function drawTower(t) {
   else drawCannon(t, x, y, lv);
   if (t.ability) drawAbility(t, x, y);
   ctx.restore();
-  drawScaffold(t, x, y);                                       // outside the art scaling: every scaffold is built of the same timber
+  drawScaffold(t, x, y, false);                                // its front frame, over the building
 }
 
-// The builders' scaffold round a tower just built or upgraded: poles, ledgers and braces with a hammer at work on it.
+// The builders' scaffold round a tower just built or upgraded: a box of poles, ledgers and braces with a hammer at work on it.
+// It is two frames, a darker one behind the building and one in front, tied together at the corners; drawTower paints each in turn.
 // It is fitted to the tower (towerSize): the poles stand just clear of its walls, and a taller tower gets more bays, never bigger ones.
 // It stands for most of BUILD_TIME, then drops away and fades.
 const BAY = 15;                                                // how far apart the scaffold's ledgers are
-function drawScaffold(t, x, y) {
+const SCAFFOLD_DEPTH = { x: 5, y: 8 };                         // the back frame stands this much narrower each side and higher up the screen
+function drawScaffold(t, x, y, back) {
   const u = (state.time - (t.builtAt ?? -BUILD_TIME)) / BUILD_TIME;
   if (u >= 1) return;
-  const fall = Math.max(0, (u - 0.7) / 0.3), foot = y + 11, { half, height } = towerSize(t), reach = half + 6, top = y - height - 10, EDGE = "#5e432b", ROPE = "#d9c79c", NICK = "#7a5a3a";
-  const WOODS = ["#b89466", "#a5825a", "#c2a077", "#94754f"];   // weathered poles, no two quite the same
+  const fall = Math.max(0, (u - 0.7) / 0.3), foot = y + 11, { half, height } = towerSize(t), reach = half + 6, top = y - height - 10, NICK = "#7a5a3a";
+  const EDGE = back ? "#4a3521" : "#5e432b", ROPE = back ? "#a8986f" : "#d9c79c";
+  const WOODS = back ? ["#8f7350", "#80653f", "#977a57", "#735a3c"] : ["#b89466", "#a5825a", "#c2a077", "#94754f"];   // weathered poles, no two quite the same
   const at = n => { const v = Math.sin((t.spot + 1) * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };   // this tower's own unevenness
-  const beam = (x1, y1, x2, y2, w, n) => { line(ctx, x1, y1, x2, y2, EDGE, w + 1.4); line(ctx, x1, y1, x2, y2, WOODS[Math.floor(at(n) * 4)], w); };
+  const squeeze = (reach - SCAFFOLD_DEPTH.x) / reach, bx = v => x + (v - x) * squeeze;   // where a point of the front frame falls on the back one
+  const seg = (x1, y1, x2, y2, color, w) => back ? line(ctx, bx(x1), y1 - SCAFFOLD_DEPTH.y, bx(x2), y2 - SCAFFOLD_DEPTH.y, color, w) : line(ctx, x1, y1, x2, y2, color, w);
+  const beam = (x1, y1, x2, y2, w, n) => { seg(x1, y1, x2, y2, EDGE, w + 1.4); seg(x1, y1, x2, y2, WOODS[Math.floor(at(n) * 4)], w); };
   const poles = (reach > 27 ? [-1, 1, 0] : [-1, 1]).map((side, i) => ({ fx: x + side * reach + (at(i) - 0.5) * 1.5, tx: x + side * reach + (at(i + 2) - 0.5) * 2.5, ty: top - at(i + 4) * 4 }));   // crooked, and cut to no particular length; a wide frame gets a third pole up its middle
   const poleX = (pole, yy) => pole.fx + (pole.tx - pole.fx) * (foot - yy) / (foot - pole.ty);
   ctx.save(); ctx.globalAlpha = 1 - fall; ctx.translate(0, fall * fall * 26);
+  if (back) for (const pole of poles) for (const [fx, fy] of [[pole.fx, foot], [bx(pole.fx), foot - SCAFFOLD_DEPTH.y]]) ellipse(ctx, fx, fy + 1, 4.5, 1.6, "rgba(0, 0, 0, 0.2)");   // every pole of both frames stands on the ground
   poles.forEach((pole, i) => {
     beam(pole.fx, foot, pole.tx, pole.ty, 1.7 + at(i + 6) * 0.7, i + 8);
-    for (let k = 0; k < 3; k++) { const ny = foot - (foot - pole.ty) * (0.15 + at(i * 3 + k + 10) * 0.75), nx = poleX(pole, ny); line(ctx, nx - 0.9, ny, nx + 0.5, ny + 2.2, NICK, 0.6); }   // nicks and splits
+    if (!back) for (let k = 0; k < 3; k++) { const ny = foot - (foot - pole.ty) * (0.15 + at(i * 3 + k + 10) * 0.75), nx = poleX(pole, ny); line(ctx, nx - 0.9, ny, nx + 0.5, ny + 2.2, NICK, 0.6); }   // nicks and splits
   });
   const joints = [];
   for (let yy = foot - BAY, bay = 0; yy > top + 4; yy -= BAY, bay++) {
     const lean = bay % 2 ? 1 : -1, n = 20 + bay * 7, ly = yy + (at(n) - 0.5) * 2, ry = yy + (at(n + 1) - 0.5) * 2, lx = poleX(poles[0], ly), rx = poleX(poles[1], ry);
-    if (at(n + 2) > 0.12) {                                     // the braces zigzag up the frame, though a builder may have left one out
-      const [bx, by, ex, ey] = lean > 0 ? [poleX(poles[0], ly + BAY), ly + BAY, rx, ry] : [poleX(poles[1], ry + BAY), ry + BAY, lx, ly], over = (2 + at(n + 3) * 2.5) / Math.hypot(ex - bx, ey - by);   // its ends pass their poles by a few pixels
-      beam(bx - (ex - bx) * over, by - (ey - by) * over, ex + (ex - bx) * over, ey + (ey - by) * over, 0.9, n + 4);
+    if (at(n + 2) > 0.12 && !(back && bay % 2)) {               // the braces zigzag up the frame, though a builder may have left one out; the back frame makes do with half as many
+      const [sx, sy, ex, ey] = lean > 0 ? [poleX(poles[0], ly + BAY), ly + BAY, rx, ry] : [poleX(poles[1], ry + BAY), ry + BAY, lx, ly], over = (2 + at(n + 3) * 2.5) / Math.hypot(ex - sx, ey - sy);   // its ends pass their poles by a few pixels
+      beam(sx - (ex - sx) * over, sy - (ey - sy) * over, ex + (ex - sx) * over, ey + (ey - sy) * over, 0.9, n + 4);
     }
     const tilt = (ry - ly) / (rx - lx), outL = 2.5 + at(n + 5) * 2, outR = 2.5 + at(n + 6) * 2;   // ledgers stick out past the poles by whatever was left over
     beam(lx - outL, ly - outL * tilt, rx + outR, ry + outR * tilt, 1.5 + at(n + 5) * 0.6, n + 6);
+    if (!back) for (const [jx, jy] of [[lx, ly], [rx, ry]]) {   // a short tie at each corner joins the two frames into a box
+      line(ctx, jx, jy, bx(jx), jy - SCAFFOLD_DEPTH.y, EDGE, 2.6); line(ctx, jx, jy, bx(jx), jy - SCAFFOLD_DEPTH.y, WOODS[Math.floor(at(n + 7) * 4)], 1.2);
+    }
     joints.push([lx, ly], [rx, ry]);
     if (poles[2]) joints.push([poleX(poles[2], (ly + ry) / 2), (ly + ry) / 2]);
   }
-  for (const [jx, jy] of joints) { line(ctx, jx - 2.2, jy - 2.4, jx + 2.2, jy + 2.4, ROPE, 0.9); line(ctx, jx + 2.2, jy - 2.4, jx - 2.2, jy + 2.4, ROPE, 0.9); }   // rope lashings, over every piece they bind
-  const turn = Math.min(2.999, u / 0.7 * 3), place = Math.floor(turn), side = place === 1 ? -1 : 1;   // the hammer strikes twice at each of three places: low right, halfway up the left, high right
-  ctx.translate(x + side * (reach + 4), foot - (foot - top) * [0.3, 0.55, 0.8][place]); ctx.scale(side, 1); ctx.rotate(-1.9 + Math.abs(Math.sin((turn - place) * Math.PI * 2)) * 1.1);
-  line(ctx, 0, 0, 0, -9, EDGE, 1.6); rect(ctx, -3, -12.4, 6, 3.4, "#78838a", "#3f474c", 0.7);
+  for (const [jx, jy] of joints) { seg(jx - 2.2, jy - 2.4, jx + 2.2, jy + 2.4, ROPE, 0.9); seg(jx + 2.2, jy - 2.4, jx - 2.2, jy + 2.4, ROPE, 0.9); }   // rope lashings, over every piece they bind
+  if (!back) {
+    const turn = Math.min(2.999, u / 0.7 * 3), place = Math.floor(turn), side = place === 1 ? -1 : 1;   // the hammer strikes twice at each of three places: low right, halfway up the left, high right
+    ctx.translate(x + side * (reach + 4), foot - (foot - top) * [0.3, 0.55, 0.8][place]); ctx.scale(side, 1); ctx.rotate(-1.9 + Math.abs(Math.sin((turn - place) * Math.PI * 2)) * 1.1);
+    line(ctx, 0, 0, 0, -9, EDGE, 1.6); rect(ctx, -3, -12.4, 6, 3.4, "#78838a", "#3f474c", 0.7);
+  }
   ctx.restore();
 }
 
