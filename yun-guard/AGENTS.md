@@ -24,3 +24,19 @@ The approved reference for outlines is the archer tower in `js/render/archer.js`
 # Tower sizes
 
 `TOWER_SIZES` in `js/towers.js` declares how much room each tower's building takes up on screen (half its width and its height above the build spot) for every look: levels 1 to 3, and each specialization or ability that changes the building. The builders' scaffold is fitted to it. Nothing measures the artwork automatically, so whenever a tower's artwork changes size, or a tower type, specialization or building-changing ability is added, update its row in the same change, measuring the rendered building rather than estimating.
+
+# Building viewpoint
+
+Buildings (home castles, gates, towers) are drawn as seen a little from above and from the right. The approved reference is the stone castle and its gate posts (`drawCastle` and `drawStoneGate` in `js/render/background.js`). Follow it for new or reworked buildings unless explicitly directed otherwise:
+
+- Tilt: gentle. A horizontal ring flattens to about 0.16 of its radius (`T = 0.16` in the castle; the temple uses `PAGODA_TILT = 0.145`). Do not go steeper.
+- Slant: a top face runs back up and to the right, 2.5 right for every 4 up (`D = 4`, `SX = 2.5` for the thickness of a wall or post). Steeper slants (3.5 or 5 right per 4 up) were rejected as tilted too much. Deeper tops keep roughly the same direction: the castle's platform runs back 7 up and 4.5 right (`PD`, `PX`).
+- Faces: every square part shows three faces: its front (lit on the left, darkening to the right), its top (pale, `#c6c2b7`) and its right-hand side in shade (`#625e57`; `#55514b` on merlons and plinths). The left-hand side never shows. Anything lying on the ground toward the viewer runs down and to the left (the drawbridge: 4 left over 7 down).
+- Round parts look the same from either side: courses, feet and eaves curve as front half-ellipses at the tilt above. Only what sits on them shifts: on a round tower the front lies left of the middle, so its arrow slits sit 3 left of centre on a radius of 12 and are narrowed to 0.85.
+- Openings cut through a wall show its thickness: a shaded reveal down the left-hand side (`#7b776f`) and a pale sill along the bottom (`#bdb9ae`).
+- Parapets: two rows of merlons, a far row in shade (`#8d8981`) at the back edge of the top and a near row at the front edge, with the walk showing between them. Each merlon is a small block 3 wide and 5 tall with its own top and right-hand side, spaced about 6.5 apart. The near row is drawn before the wall face, so it stands behind the wall's top edge.
+- Stacking: an upper part stands wholly on the top of the part below it, clear of both rows of merlons, and casts a soft shadow on it (the castle's central tower on the wall's platform). Parts that stand out from a wall (the gatehouse) show their own top and side in front of it.
+- Live details drawn each frame in `js/render/draw.js` (banners, pennants, torches, lanterns, glints) are anchored to the artwork: move them whenever the part they sit on moves. The castle's central tower stands `KEEP_DX` (1.5) right of centre and `KEEP_TOP` (76) high, and its banner follows.
+- Outlines and stone lines follow the outline preference above; all grey stonework shares `STONE_EDGE` and `STONE_LINE`.
+
+Status: the stone castle and stone gate posts follow this in full. The Temple of Heaven is round, so only the tilt applies. The temple's gate is seen from above but dead-centre, without right-hand sides. The palace and its Moorish gate are still drawn flat.
