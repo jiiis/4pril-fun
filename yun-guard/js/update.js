@@ -9,7 +9,7 @@ import { updateCritters } from "./critters.js";
 import { updateLegend } from "./legend.js";
 import { slayCritter } from "./critters.js";
 import { updateWeather } from "./weather.js";
-import { hurt, addFloater, addBurst, addGroundBurst, addSmoke, addScorch, addBlood, makeCorpse } from "./combat.js";
+import { hurt, addFloater, addBurst, addGroundBurst, addSmoke, addScorch, addBlood, makeCorpse, SELL_TIME } from "./combat.js";
 import { towerRange, towerDamage, towerRate, shotOrigin, archerSlots, abilityDef, crewAim } from "./towers.js";
 import { dist, groundDist, clamp } from "./util.js";
 import { refreshHud, setWaveButton, endGame } from "./ui.js";
@@ -439,6 +439,7 @@ export function update(dt) {
   state.bursts = state.bursts.filter((b) => b.life > 0);
   for (const p of state.smoke) { if (p.wait > 0) { p.wait -= dt; continue; } p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += 10 * dt; }
   state.smoke = state.smoke.filter((p) => p.life > 0);
+  state.ruins = state.ruins.filter((r) => state.time - r.soldAt < SELL_TIME);
   for (const sc of state.scorches) sc.life -= dt;
   state.scorches = state.scorches.filter((sc) => sc.life > 0);
   for (const c of state.corpses) c.life -= dt;

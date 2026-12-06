@@ -61,8 +61,21 @@ export function addGroundBurst(x, y, r, color) {
 export const BUILD_TIME = 1;
 export function addBuildDust(t) {
   t.builtAt = state.time;
-  for (let i = 0; i < 28; i++) {
-    const life = 0.3 + Math.random() * 0.3, wait = i < 10 ? 0 : Math.random() * (BUILD_TIME - 0.3),   // a first burst, then puffs until the scaffold comes down
+  groundDust(t, 28, BUILD_TIME - 0.3);                          // until the scaffold comes down
+}
+
+// A tower just sold crumbles where it stood for a moment (see drawRuin), in dust, as its refund floats up.
+export const SELL_TIME = 0.6;
+export function addRuin(t, refund, height) {
+  state.ruins.push({ tower: t, x: t.x, y: t.y, soldAt: state.time });
+  groundDust(t, 20, SELL_TIME - 0.3);
+  addFloater(t.x, t.y - height, `+${refund}`, "#ffd54f");
+}
+
+// Dust kicked up round a tower's foot: a first burst, then more puffs at random moments over the next `lasting` seconds.
+function groundDust(t, count, lasting) {
+  for (let i = 0; i < count; i++) {
+    const life = 0.3 + Math.random() * 0.3, wait = i < 10 ? 0 : Math.random() * lasting,
       side = i % 2 ? 1 : -1, high = i % 7 > 4;   // most hug the ground and roll outward; a few rise up the walls
     state.smoke.push({ x: t.x + side * Math.random() * 16, y: t.y + (high ? -6 - Math.random() * 22 : 6 + Math.random() * 6), r: 3 + Math.random() * 4,
       vx: side * (high ? 6 + Math.random() * 14 : 30 + Math.random() * 50), vy: high ? -22 - Math.random() * 18 : -6 - Math.random() * 12, life, maxLife: life, wait, color: i % 3 ? "#cbb690" : "#a8916c" });

@@ -6,7 +6,7 @@ import { map } from "../map.js";
 import { SPOT_RADIUS, SPOT_SQUASH, REACH_WIDE, W, H, TOWERS, FISH_BEACHED, FISH_DECAY } from "../config.js";
 import { towerRange, abilityDef } from "../towers.js";
 import { buildBackground, drawSign, CASTLE_STYLES, gatePillars, lairStakes, drawDecoItem, drawCastleAt, drawCastleDamage, drawGateStructure, gateAnchorY, drawLairStructure, lairAnchorY, lairParts, LAIR_SCALE, cherryToneOf } from "./background.js";
-import { drawTower, flag } from "./towers.js";
+import { drawTower, drawRuin, flag } from "./towers.js";
 import { drawTowerBadge } from "./tower-badges.js";
 import { drawBramblePatches, drawArcherAir, drawMoonShot } from "./archer.js";
 import { drawEnemy, drawCorpse } from "./creatures.js";
@@ -547,6 +547,7 @@ export function draw() {
   // Everything standing on the ground is scaled about its feet by depthScale (buildings excepted)
   actors.length = 0;
   for (const t of state.towers) addActor(t, t.x, t.y, t.y + 12, drawTowerWithLevel);
+  for (const r of state.ruins) addActor(r, r.x, r.y, r.y + 12, drawRuin);
   for (const t of state.towers) for (const s of t.soldiers) if (s.hp > 0) addActor(s, s.x, s.y, s.y + 9, drawSoldier);   // sorted by where their feet stand, not their middles
   for (const e of state.enemies) addActor(e, e.x, e.y, e.y, drawEnemy);
   for (const c of state.critters) addActor(c, c.x, c.y, c.y, drawCritter);

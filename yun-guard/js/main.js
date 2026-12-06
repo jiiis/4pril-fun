@@ -80,7 +80,7 @@ async function startLevel({ level: L, seed, legend, debounce = false }) {
   const d = levelConfig(level);
   state.level = level; state.diff = d; state.totalWaves = d.waves; state.gold = d.gold + carryFor(level); state.lives = d.lives;
   state.wave = 0; state.over = false; state.paused = false; state.countdown = null; state.spawnTimer = 0; state.waveTotal = 0;
-  for (const k of ["enemies", "towers", "shots", "floaters", "bursts", "bolts", "fires", "smoke", "scorches", "blood", "corpses", "spawnQueue", "fish", "poops", "legends"]) state[k] = [];
+  for (const k of ["enemies", "towers", "shots", "floaters", "bursts", "bolts", "fires", "smoke", "ruins", "scorches", "blood", "corpses", "spawnQueue", "fish", "poops", "legends"]) state[k] = [];
   state.legend = null; state.dog = null; state.eagle = null;
   state.selected = null; state.hover = null; state.rallyFor = null; state.hoverCritter = null; state.preview = null;
   setBackground(generated.background, generated.res, generated.scenery);

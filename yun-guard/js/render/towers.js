@@ -1,7 +1,7 @@
-import { ctx, rect, circle, ellipse, poly, line, shadow } from "./gfx.js";
+import { ctx, rect, circle, ellipse, poly, line, shadow, withCtx } from "./gfx.js";
 import { TOWERS } from "../config.js";
 import { state } from "../state.js";
-import { BUILD_TIME } from "../combat.js";
+import { BUILD_TIME, SELL_TIME } from "../combat.js";
 import { drawArcherTower } from "./archer.js";
 import { addLight } from "./lights.js";
 import { masonry, timber, tiledRoof, lantern, insetWindow } from "./tower-materials.js";
@@ -32,6 +32,38 @@ export function drawTower(t) {
   if (t.ability) drawAbility(t, x, y);
   ctx.restore();
   drawScaffold(t, x, y, false);                                // its front frame, over the building
+}
+
+// A tower just sold: it breaks into courses that drop and tumble, the top one first, while coins fountain up out of it.
+// The courses are slices of one picture of the tower, taken as it stood when it was sold.
+const RUIN_COURSES = 6, RUIN_COINS = 12;
+export function drawRuin(r) {
+  const t = r.tower, { half, height } = towerSize(t), wide = half + 16, course = Math.ceil((height + 38) / RUIN_COURSES), top = t.y - course * RUIN_COURSES + 16, ground = t.y + 12, sharp = 2;
+  if (!r.picture) {
+    r.picture = document.createElement("canvas"); r.picture.width = wide * 2 * sharp; r.picture.height = course * RUIN_COURSES * sharp;
+    const c = r.picture.getContext("2d");
+    c.scale(sharp, sharp); c.translate(wide - t.x, -top);
+    withCtx(c, () => drawTower({ ...t, builtAt: undefined }));   // without any scaffold it was sold in
+  }
+  const p = (state.time - r.soldAt) / SELL_TIME;
+  if (p >= 1) return;
+  const at = n => { const v = Math.sin((t.spot + 1) * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
+  for (let i = RUIN_COURSES - 1; i >= 0; i--) {
+    const q = Math.max(0, Math.min(1, p * 1.9 - i * 0.13)), y = top + i * course;   // how far gone this course is; each waits for the one above
+    if (q >= 1) continue;
+    ctx.save(); ctx.globalAlpha = q > 0.6 ? 1 - (q - 0.6) / 0.4 : 1;
+    const loose = i < RUIN_COURSES - 1 ? q : 0;                 // the bottom course, with the tower's shadow, stays where it is and fades
+    ctx.translate(t.x + (at(i) - 0.5) * 22 * loose, y + course / 2 + loose * loose * Math.max(0, ground - y - course)); ctx.rotate((at(i + 9) - 0.5) * 1.1 * loose);
+    ctx.drawImage(r.picture, 0, i * course * sharp, wide * 2 * sharp, course * sharp, -wide, -course / 2, wide * 2, course);
+    ctx.restore();
+  }
+  for (let i = 0; i < RUIN_COINS; i++) {
+    const q = p * 1.5 - at(40 + i) * 0.5;                       // each coin leaves at its own moment, flies up and out, and falls back
+    if (q <= 0 || q >= 1) continue;
+    ctx.globalAlpha = q > 0.8 ? (1 - q) * 5 : 1;
+    ellipse(ctx, t.x + (at(50 + i) - 0.5) * 60 * q, t.y - height * 0.45 - (70 + at(60 + i) * 30) * q + 120 * q * q, Math.max(0.5, 2.6 * Math.abs(Math.cos(q * 9 + i))), 2.6, "#f5c842", "#a87a12", 0.7);
+  }
+  ctx.globalAlpha = 1;
 }
 
 // The builders' scaffold round a tower just built or upgraded: a box of poles, ledgers and braces with a hammer at work on it.

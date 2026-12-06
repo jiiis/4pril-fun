@@ -17,6 +17,7 @@ export const state = {
   bolts: [],         // chain-lightning flashes from the Lightning Spire
   fires: [],         // patches of burning ground left by napalm shells
   smoke: [],         // drifting smoke puffs
+  ruins: [],         // towers just sold, crumbling where they stood
   scorches: [],      // dark marks left on the ground by cannonballs
   blood: [],         // small splashes where monsters fell
   wildlife: new Set(),   // the kinds of ambient life this map shows: at most seven, or three with fewer animals (see critters.js)

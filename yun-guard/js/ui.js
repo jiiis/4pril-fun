@@ -2,7 +2,7 @@ import { state } from "./state.js";
 import { TOWERS, W, H, SPOT_RADIUS } from "./config.js";
 import { MAX_LEVEL, saveLevel, saveCarry } from "./levels.js";
 import { map } from "./map.js";
-import { upgradeCost, sellValue, canUpgrade, canSpecialise, abilityCost, createTower, skillCost, specialize, trainSkill, archerHeight, mageHeight, teslaHeight, ballistaHeight, visLevel } from "./towers.js";
+import { upgradeCost, sellValue, canUpgrade, canSpecialise, abilityCost, createTower, skillCost, specialize, trainSkill, archerHeight, mageHeight, teslaHeight, ballistaHeight, visLevel, towerSize } from "./towers.js";
 import { towerInspector, buildInspector, enemyInspector } from "./inspector.js";
 import { radialMenu, placeRadial } from "./radial.js";
 import { SPECIALIZATIONS } from "./specializations.js";
@@ -10,7 +10,7 @@ import { ABILITIES } from "./config.js";
 import { icon, applyIcons } from "./icons.js";
 import { clamp } from "./util.js";
 import { sfx } from "./audio.js";
-import { addBuildDust } from "./combat.js";
+import { addBuildDust, addRuin } from "./combat.js";
 import { t, language, translateMarkup } from "./i18n.js";
 import { shortcutLabel } from "./input-hints.js";
 import { isOverlayVisible, setOverlayVisible } from "./overlays.js";
@@ -402,8 +402,10 @@ function handleMenuClick(ev) {
     sfx("click");
     closeMenu();
   } else if (action === "sell" && tower) {
-    state.gold += sellValue(tower);
+    const refund = sellValue(tower);
+    state.gold += refund;
     state.towers = state.towers.filter((t) => t !== tower);
+    addRuin(tower, refund, towerSize(tower).height * depthScale(tower.y));
     sfx("sell");
     closeMenu();
   } else {
