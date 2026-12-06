@@ -60,7 +60,7 @@ export function drawRuin(r) {
     ctx.drawImage(r.picture, 0, i * course * sharp, wide * 2 * sharp, course * sharp, -wide, -course / 2, wide * 2, course);
     ctx.restore();
   }
-  drawScaffold(t, t.x, t.y, false, strip);
+  drawScaffold(t, t.x, t.y, false, strip, p < 0.7 ? p / 0.7 : -1, true);   // the mallet is put down once the last courses are falling
   for (let i = 0; i < RUIN_COINS; i++) {
     const q = p * 1.5 - at(40 + i) * 0.5;                       // each coin leaves at its own moment, flies up and out, and falls back
     if (q <= 0 || q >= 1) continue;
@@ -70,14 +70,14 @@ export function drawRuin(r) {
   ctx.globalAlpha = 1;
 }
 
-// The builders' scaffold round a tower being built, upgraded or pulled down: a box of poles, ledgers and braces, with a hammer at work on it
-// while `work` runs from 0 to 1.
+// The builders' scaffold round a tower being built, upgraded or pulled down: a box of poles, ledgers and braces, with a tool at work on it
+// while `work` runs from 0 to 1: the builders' hammer, or the wreckers' mallet.
 // It is two frames, a darker one behind the building and one in front, tied together at the corners; drawTower paints each in turn.
 // It is fitted to the tower (towerSize): the poles stand just clear of its walls, and a taller tower gets more bays, never bigger ones.
 // `fall` runs from 0 (standing) to 1 as it is taken apart by hand: piece by piece from the top down, each at its own moment, and the bare poles one at a time last.
 const BAY = 15;                                                // how far apart the scaffold's ledgers are
 const SCAFFOLD_DEPTH = { x: 5, y: 8 };                         // the back frame stands this much narrower each side and higher up the screen
-function drawScaffold(t, x, y, back, fall, work = -1) {
+function drawScaffold(t, x, y, back, fall, work = -1, wrecking = false) {
   const foot = y + 11, { half, height } = towerSize(t), reach = half + 6, top = y - height - 10, NICK = "#7a5a3a";
   const EDGE = back ? "#4a3521" : "#5e432b", ROPE = back ? "#a8986f" : "#d9c79c";
   const WOODS = back ? ["#8f7350", "#80653f", "#977a57", "#735a3c"] : ["#b89466", "#a5825a", "#c2a077", "#94754f"];   // weathered poles, no two quite the same
@@ -121,9 +121,16 @@ function drawScaffold(t, x, y, back, fall, work = -1) {
   }
   for (const [jx, jy] of joints) { seg(jx - 2.2, jy - 2.4, jx + 2.2, jy + 2.4, ROPE, 0.9); seg(jx + 2.2, jy - 2.4, jx - 2.2, jy + 2.4, ROPE, 0.9); }   // rope lashings, over every piece they bind
   if (!back && work >= 0) {
-    const turn = Math.min(2.999, work * 3), place = Math.floor(turn), side = place === 1 ? -1 : 1;   // the hammer strikes twice at each of three places: low right, halfway up the left, high right
-    ctx.translate(x + side * (reach + 4), foot - (foot - top) * [0.3, 0.55, 0.8][place]); ctx.scale(side, 1); ctx.rotate(-1.9 + Math.abs(Math.sin((turn - place) * Math.PI * 2)) * 1.1);
-    line(ctx, 0, 0, 0, -9, EDGE, 1.6); rect(ctx, -3, -12.4, 6, 3.4, "#78838a", "#3f474c", 0.7);
+    // The builders' hammer strikes twice at each of three places: low right, halfway up the left, high right.
+    // The wreckers' mallet works downward instead: twice high on the right, then twice halfway up the left.
+    const places = wrecking ? [0.75, 0.45] : [0.3, 0.55, 0.8];
+    const turn = Math.min(places.length - 0.001, work * places.length), place = Math.floor(turn), side = place % 2 ? -1 : 1;
+    ctx.translate(x + side * (reach + 4), foot - (foot - top) * places[place]); ctx.scale(side, 1); ctx.rotate(-1.9 + Math.abs(Math.sin((turn - place) * Math.PI * 2)) * 1.1);
+    if (wrecking) {
+      line(ctx, 0, 0, 0, -10, EDGE, 1.6);
+      rect(ctx, -5.5, -15, 11, 5.6, "#a5825a", EDGE, 0.7);        // a heavy wooden head, bound at each end
+      rect(ctx, -5.5, -15, 1.8, 5.6, "#735a3c"); rect(ctx, 3.7, -15, 1.8, 5.6, "#735a3c");
+    } else { line(ctx, 0, 0, 0, -9, EDGE, 1.6); rect(ctx, -3, -12.4, 6, 3.4, "#78838a", "#3f474c", 0.7); }
   }
   ctx.restore();
 }
