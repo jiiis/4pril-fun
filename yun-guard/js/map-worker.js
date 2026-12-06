@@ -1,4 +1,5 @@
 import { map, generateMap } from "./map.js";
+import { setWorld } from "./config.js";
 import { buildBackground } from "./render/background.js";
 import { buildScenery } from "./render/scenery.js";
 
@@ -17,7 +18,7 @@ self.onmessage = ({ data: { id, type, seed, opts, res, map: suppliedMap } }) => 
   let background = null, scenery = null;
   try {
     if (type === "map") generateMap(seed, opts);
-    else Object.assign(map, suppliedMap);
+    else { Object.assign(map, suppliedMap); setWorld(map.w, map.h); }
     background = renderBackground(res);
     if (background) {
       try { scenery = buildScenery(res); }

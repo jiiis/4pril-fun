@@ -1,4 +1,4 @@
-import { W, H, ROWS, COLS, CELL, ROAD_WIDTH, ROAD_EDGE, SPOT_RADIUS, SLANT, depthScale, roadSpread } from "./config.js";
+import { W, H, ROWS, COLS, MARGIN_X, MARGIN_Y, cellX, cellY, setWorld, worldArea, WORLD_BASE, CELL, ROAD_WIDTH, ROAD_EDGE, SPOT_RADIUS, SLANT, depthScale, roadSpread } from "./config.js";
 import { rng, dist, closestPointOnPath, clamp, arcLengthAt, pointAtArc, pointsAlongPath } from "./util.js";
 
 // The generated world. Built in the worker, then copied here before gameplay starts.
@@ -23,14 +23,18 @@ export const map = {
 
 // Roads keep to the middle rows, leaving the same two-cell margin at the top and the bottom. The margins are
 // drawn exactly like the rest of the map (grass, rivers, ponds, scenery, weather) and give tall towers room.
-const ROAD_MIN_ROW = 2, ROAD_MAX_ROW = ROWS - 3;
+const ROAD_MIN_ROW = 2; let ROAD_MAX_ROW = ROWS - 3;                 // the far limits follow the size of the world (set in generateMap)
 // The same margin on the left and right: roads only bend in the middle columns, and cross the margins as
 // straight entries and exits that run to the edge of the map.
-const ROAD_MIN_COL = 2, ROAD_MAX_COL = COLS - 3;
+const ROAD_MIN_COL = 2; let ROAD_MAX_COL = COLS - 3;
 
 export function generateMap(seed, opts = {}) {
   const rand = rng(seed);
   map.seed = seed;
+  setWorld(...(opts.world || []));                                  // this level's world size
+  map.w = W; map.h = H;
+  map.plainRoad = false;
+  ROAD_MAX_ROW = ROWS - 3; ROAD_MAX_COL = COLS - 3;
   map.opts = { spots: 20, secondRoute: 0.85, ...opts };            // how much world this level gets (see levels.js)
 
   // Lay out the roads: a main route, then the extra routes this level asks for. An extra route can fork off a
@@ -38,24 +42,31 @@ export function generateMap(seed, opts = {}) {
   // Some main roads leave no room for branches, so when the level insists on a minimum number of roads the
   // whole layout is tried again (keeping the best so far).
   const chance = (ps) => ps.reduce((n, q) => n + (rand() < q ? 1 : 0), 1);             // 1, plus one for every chance that comes up
-  const minIn = chance(map.opts.entryChances || []), minOut = chance(map.opts.exitChances || []);
+  const minIn = Math.min(map.opts.maxEntries || 3, chance(map.opts.entryChances || [])), minOut = Math.min(map.opts.maxExits || 3, chance(map.opts.exitChances || []));   // how many entrances and exits this map is to have: no fewer if they can be fitted, and no more
   const wanted0 = (map.opts.extraRoutes || [map.opts.secondRoute || 0, map.opts.thirdRoute || 0]).reduce((n, p) => n + (rand() < p ? 1 : 0), 0);   // roads beyond the main one
   const wanted = Math.max(wanted0, minIn - 1, minOut - 1);
   const need = Math.min(1 + wanted, Math.max(map.opts.minRoutes || 1, minIn, minOut));
   let keepMain = null;
   const layout = (reuse) => {
+    farScale = 1;
     const main = reuse && keepMain ? keepMain : (keepMain = generateMainRoute(rand));       // retries first try other branches off the same main road (far cheaper than a new one)
     const routes = [main], paths = [cellsToWaypoints(main.cells, rand)];
     map.routes = routes; map.paths = paths;                                       // the kinds below read map.paths / map.routes
     let allCells = main.cells;
-    for (let n = 0; n < wanted; n++) {
+    const count = (k) => new Set(routes.map((r) => r[k].edge + ":" + r[k].pos)).size;
+    const maxRoads = map.opts.maxRoads || 4;
+    // The roads the level rolled, and then, while an entrance or exit is still owed and this size of world has room for another road, one more for each
+    for (let n = 0; n < wanted || (routes.length < maxRoads && n < wanted + 2 && (count("entry") < minIn || count("exit") < minOut)); n++) {
       const ends = routes.flatMap((r) => [r.entry, r.exit]).filter(Boolean);
       let added = null;
-      for (let round = 0; round < (map.opts.rounds || 3) && !added; round++) {   // several tries, each with the kinds in a fresh order
-        const count = (k) => new Set(routes.map((r) => r[k].edge + ":" + r[k].pos)).size;
-        const needIn = count("entry") < (minIn), needOut = count("exit") < (minOut);
-        const kinds = round >= 2 || !(needIn || needOut) ? [forkAndRejoin, separateEntry, forkToExit, separateRoute]   // levels that want several entrances / exits ask for them first
-          : needIn && needOut ? [separateRoute] : needIn ? [separateEntry, separateRoute] : [forkToExit, separateRoute];
+      const needIn = count("entry") < minIn, needOut = count("exit") < minOut, fullIn = !needIn, fullOut = !needOut;
+      const rounds = (map.opts.rounds || 3) + (needIn || needOut ? 3 : 0);       // a road that brings a wanted entrance or exit is tried harder
+      const lastRoad = routes.length + 1 >= maxRoads;                            // no road after this one: if both are owed, only a road with both will do
+      for (let round = 0; round < rounds && !added; round++) {                   // several tries, each with the kinds in a fresh order
+        farScale = (needIn || needOut) && round >= 3 ? 0.7 : 1;                  // the later tries for a wanted end settle for ends a little closer together
+        const kinds = (!(needIn || needOut) ? [forkAndRejoin, separateEntry, forkToExit, separateRoute]   // a map that wants another entrance or exit asks for a road that brings one
+          : needIn && needOut ? (lastRoad && round < rounds - 2 ? [separateRoute] : [separateRoute, separateEntry, forkToExit]) : needIn ? [separateEntry, separateRoute] : [forkToExit, separateRoute])
+          .filter((make) => !(fullIn && (make === separateEntry || make === separateRoute)) && !(fullOut && (make === forkToExit || make === separateRoute)));
         shuffle(kinds, rand);
         for (const make of kinds) {
           const from = routes[Math.floor(rand() * routes.length)];                // branch off any road so far
@@ -66,6 +77,7 @@ export function generateMap(seed, opts = {}) {
       if (!added) continue;                                                       // no room for this one; still try for the next
       routes.push(added); paths.push(cellsToWaypoints(added.cells, rand)); allCells = [...allCells, ...added.cells];
     }
+    farScale = 1;
     return { routes, paths, allCells };
   };
   const distinct = (l, k) => new Set(l.routes.map((r) => r[k].edge + ":" + r[k].pos)).size;
@@ -213,16 +225,16 @@ function makeRivers(rand, most = 2) {
         const tEdge = Math.min(nx > 0 ? (W + 30 - join.x) / nx : nx < 0 ? (-30 - join.x) / nx : Infinity, ny > 0 ? (H + 30 - join.y) / ny : ny < 0 ? (-30 - join.y) / ny : Infinity);
         if (!isFinite(tEdge) || tEdge < 220) continue;                     // too short to look like a stream
         const start = { x: join.x + nx * tEdge, y: join.y + ny * tEdge };
-        const steps = Math.max(8, Math.round(tEdge / 30)), amp = 30 + rand() * 40, freq = 0.5 + rand() * 0.5, ph = rand() * 6;
+        const steps = Math.max(8, Math.round(tEdge / 30)), amp = 40 + rand() * 50, freq = 0.1 + rand() * 0.12, ph = rand() * 6;   // one or two long sweeps along its length, never a string of quick wiggles
         const pts = [];
         for (let k = 0; k <= steps; k++) {
-          const t = k / steps, wob = Math.sin(k * freq + ph) * amp * Math.sin(t * Math.PI) + (rand() - 0.5) * 20 * Math.sin(t * Math.PI);
+          const t = k / steps, wob = Math.sin(k * freq + ph) * amp * Math.sin(t * Math.PI) + (rand() - 0.5) * 6 * Math.sin(t * Math.PI);
           pts.push({ x: start.x + (join.x - start.x) * t - ny * wob, y: start.y + (join.y - start.y) * t + nx * wob });
         }
         // The stream reaches the river's centre line at `join`; it carries on a little past it (never doubling back,
         // which folded its outline and tore a gap at the mouth). The river's water covers the overlap.
         pts.push({ x: join.x - bnx * join.w * 0.15, y: join.y - bny * join.w * 0.15 });
-        smoothPoints(pts, 2);
+        smoothPoints(pts, 4);
         const trib = finishRiver(pts, rand, { base: river.base * (0.7 + rand() * 0.15), taper: true, parent: river, joinAt: join });
         if (trib) { river.tributary = trib; break; }
       }
@@ -261,16 +273,17 @@ function riverCourse(rand, bend = false) {
   course.unshift(stretch(course[0], course[1])); course.push(stretch(course[course.length - 1], course[course.length - 2]));
   const line = pointsAlongPath(course, 30).map((p) => ({ x: p.x, y: p.y }));
   smoothPoints(line, 5);                                             // each turn becomes a rounded bend, still clearly a turn
-  // Meandering: a slow S-curve plus a random wander, both sideways to the way it flows
-  const amp = 40 + rand() * 50, freq = 0.08 + rand() * 0.1, phase = rand() * 6;
+  // Meandering: a slow S-curve plus a slow random wander, both sideways to the way it flows. Both are long (the
+  // S-curve 600 to 1,100 from crest to crest), so the river sweeps and never wiggles: its turns are few and far apart
+  const amp = 25 + rand() * 30, wave = 600 + rand() * 500, phase = rand() * 6;
   let wander = 0;
   const pts = line.map((p, i) => {
     const u = line[Math.max(0, i - 1)], v = line[Math.min(line.length - 1, i + 1)], l = dist(u, v) || 1;
-    wander = wander * 0.96 + (rand() - 0.5) * 36;
-    const off = wander + Math.sin(i * 30 * freq + phase) * amp * 0.3;
+    wander = wander * 0.985 + (rand() - 0.5) * 9;
+    const off = wander + Math.sin(i * 30 / wave * Math.PI * 2 + phase) * amp;
     return { x: p.x - (v.y - u.y) / l * off, y: p.y + (v.x - u.x) / l * off };
   });
-  smoothPoints(pts, 3);
+  smoothPoints(pts, 8);
   for (let i = 0; i < pts.length; i++) for (let j = i + 9; j < pts.length; j++) if (dist(pts[i], pts[j]) < 170) return null;   // it has looped back close to itself: a thin neck of land
   return pts;
 }
@@ -452,7 +465,7 @@ function makePonds(rand) {
 // ---------- Roads ----------
 // Roads enter and leave through any of the four edges. Each route is a chain of grid cells: two straight
 // margin cells at the entry, a winding walk through the middle, and two straight margin cells at the exit.
-const center = (cell) => ({ x: cell.c * CELL + CELL / 2, y: cell.r * CELL + CELL / 2 + (H - ROWS * CELL) / 2 });
+const center = (cell) => ({ x: cellX(cell.c), y: cellY(cell.r) });
 const key = (c, r) => c * 100 + r;
 const NEIGHBOURS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const STEPS = [...NEIGHBOURS, [1, 1], [1, -1], [-1, 1], [-1, -1]];       // roads may also run diagonally
@@ -464,9 +477,11 @@ const INWARD = { left: { dc: 1, dr: 0 }, right: { dc: -1, dr: 0 }, top: { dc: 0,
 const edgePositions = (edge) => (edge === "left" || edge === "right" ? [ROAD_MIN_ROW, ROAD_MAX_ROW] : [ROAD_MIN_COL, ROAD_MAX_COL]);
 const edgeCell = (edge, pos) => edge === "left" ? { c: 0, r: pos } : edge === "right" ? { c: COLS - 1, r: pos } : edge === "top" ? { c: pos, r: 0 } : { c: pos, r: ROWS - 1 };
 const stepCell = (cell, d, n = 1) => ({ c: cell.c + d.dc * n, r: cell.r + d.dr * n });
-// The straight run through the margin: edge cell and the one after it; the walk starts two cells in
-const marginCells = (edge, pos) => { const e = edgeCell(edge, pos), inn = INWARD[edge]; return [e, stepCell(e, inn)]; };
-const interiorCell = (edge, pos) => stepCell(edgeCell(edge, pos), INWARD[edge], 2);
+// The straight run at a road's end: the two cells across the margin at an entrance (LEAD_IN), and one cell more at an
+// exit (LEAD_OUT), so the road runs straight for longer where the gate and the home stand. The walk starts just after it.
+const LEAD_IN = 2, LEAD_OUT = 3;
+const marginCells = (edge, pos, n = LEAD_IN) => { const e = edgeCell(edge, pos), inn = INWARD[edge]; return [...Array(n)].map((_, i) => stepCell(e, inn, i)); };
+const interiorCell = (edge, pos, n = LEAD_IN) => stepCell(edgeCell(edge, pos), INWARD[edge], n);
 const inInterior = (c, r) => c >= ROAD_MIN_COL && c <= ROAD_MAX_COL && r >= ROAD_MIN_ROW && r <= ROAD_MAX_ROW;
 const isStraight = (cells, i) => {                                                  // the road runs on (nearly) straight here, so a branch can leave or join cleanly
   if (i <= 0 || i >= cells.length - 1) return false;
@@ -553,7 +568,8 @@ function walk(rand, start, goal, { avoid = [], allowedNear = [], reserved = [], 
 
 // Entrances and exits must be far apart (in pixels, edge point to edge point), so no route is a short dash
 const FAR_ENDS = 760, FAR_ENDS_SIDE = 640;
-const farApart = (a, b, min) => dist(center(edgeCell(a.edge, a.pos)), center(edgeCell(b.edge, b.pos))) >= min;
+let farScale = 1;                                                        // eased by the layout for its later tries at a wanted entrance or exit
+const farApart = (a, b, min) => dist(center(edgeCell(a.edge, a.pos)), center(edgeCell(b.edge, b.pos))) >= min * farScale * W / WORLD_BASE[0];   // in proportion to the world
 
 // The main road: in through one edge, a long wander, out through a different edge. To spread the road over
 // the whole map it first heads for a detour point well away from the straight line between entry and exit,
@@ -565,7 +581,7 @@ function generateMainRoute(rand) {
     const others = EDGES.filter((e) => e !== entryEdge);
     const exitEdge = others[Math.floor(rand() * others.length)];
     const entry = { edge: entryEdge, pos: randomEdgePos(rand, entryEdge) }, exit = { edge: exitEdge, pos: randomEdgePos(rand, exitEdge) };
-    const start = interiorCell(entry.edge, entry.pos), goal = interiorCell(exit.edge, exit.pos);
+    const start = interiorCell(entry.edge, entry.pos), goal = interiorCell(exit.edge, exit.pos, LEAD_OUT);
     if (start.c === goal.c && start.r === goal.r) continue;
     if (!farApart(entry, exit, FAR_ENDS)) continue;                                   // the way in and the way out are far apart
     // A detour point on the far side of the map from the start-to-goal line
@@ -575,15 +591,15 @@ function generateMainRoute(rand) {
       c: Math.round(Math.min(ROAD_MAX_COL - 1, Math.max(ROAD_MIN_COL + 1, (start.c + goal.c) / 2 + nx * side * 4 + (rand() - 0.5) * 4))),
       r: Math.round(Math.min(ROAD_MAX_ROW - 1, Math.max(ROAD_MIN_ROW + 1, (start.r + goal.r) / 2 + ny * side * 3 + (rand() - 0.5) * 2))),
     };
-    const reserved = [...marginCells(entry.edge, entry.pos), ...marginCells(exit.edge, exit.pos)];
+    const reserved = [...marginCells(entry.edge, entry.pos), ...marginCells(exit.edge, exit.pos, LEAD_OUT)];
     const bias = map.opts.bias || 1.3;
     const first = walk(rand, start, detour, { reserved, includeGoal: true, bias, minLen: 8, attempts: 40 });
     if (!first) continue;
     const sofar = [start, ...first];
     const second = walk(rand, detour, goal, { avoid: sofar.slice(0, -1), reserved, includeGoal: true, bias, minLen: 8, attempts: 40 });
     if (!second) continue;
-    const cells = [...marginCells(entry.edge, entry.pos), ...sofar, ...second, ...marginCells(exit.edge, exit.pos).reverse()];
-    if (cells.length < (map.opts.minCells || 36)) continue;                         // a long, meandering road (36 cells is about 2.6 screens of travel; more on high levels)
+    const cells = [...marginCells(entry.edge, entry.pos), ...sofar, ...second, ...marginCells(exit.edge, exit.pos, LEAD_OUT).reverse()];
+    if (cells.length < (map.opts.minCells || Math.max(24, Math.min(36, Math.round(0.2 * (COLS - 4) * (ROWS - 4)))))) continue;   // about a fifth of the cells on the two smallest worlds, and no more than 36 on the larger ones, which leaves their extra ground to the other roads                         // a long, meandering road (36 cells is about 2.6 screens of travel; more on high levels)
     // The road must visit every one of six blocks (3 across, 2 down) of the middle, so no big area is left empty
     const bw = (ROAD_MAX_COL - ROAD_MIN_COL + 1) / 3, bh = (ROAD_MAX_ROW - ROAD_MIN_ROW + 1) / 2;
     const blocks = new Set(cells.filter((c) => inInterior(c.c, c.r)).map((c) => Math.floor((c.c - ROAD_MIN_COL) / bw) + 3 * Math.floor((c.r - ROAD_MIN_ROW) / bh)));
@@ -591,24 +607,25 @@ function generateMainRoute(rand) {
     return { cells, entry, exit };
   }
   // Fallback: a plain left-to-right zigzag (practically never needed)
+  map.plainRoad = true;                                                              // noted, so a check can count how often it happens
   const cells = [...Array(COLS)].map((_, c) => ({ c, r: 4 + (c >= 2 && c <= 13 && c % 4 < 2 ? 0 : 1) }));
   return { cells, entry: { edge: "left", pos: cells[0].r }, exit: { edge: "right", pos: cells[COLS - 1].r } };
 }
 
 // A fresh entrance or exit for a second route: a different spot on any edge, clear of the main road
-function freeEdgeSpot(rand, allCells, avoid) {
+function freeEdgeSpot(rand, allCells, avoid, lead = LEAD_IN) {
   const mainSet = new Set(allCells.map((c) => key(c.c, c.r)));
   for (let attempt = 0; attempt < 30; attempt++) {
     const edge = EDGES[Math.floor(rand() * 4)], pos = randomEdgePos(rand, edge);
     if (avoid.some((a) => a.edge === edge && Math.abs(a.pos - pos) < 3)) continue;
-    const cells = [...marginCells(edge, pos), interiorCell(edge, pos)];
+    const cells = [...marginCells(edge, pos, lead), interiorCell(edge, pos, lead)];
     if (cells.some((c) => mainSet.has(key(c.c, c.r)) || touches(c, mainSet))) continue;
     return { edge, pos };
   }
   return null;
 }
 // Interior indices of the main road (skipping the margin cells at both ends)
-const interiorRange = (cells) => [2, cells.length - 3];
+const interiorRange = (cells) => [LEAD_IN, cells.length - 1 - LEAD_OUT];
 
 // Second route A: leaves the main road at a straight stretch and rejoins it further on
 function forkAndRejoin(main, rand, allCells = main.cells) {
@@ -645,14 +662,14 @@ function separateEntry(main, rand, allCells = main.cells, ends = [main.entry, ma
 function forkToExit(main, rand, allCells = main.cells, ends = [main.entry, main.exit]) {
   const { cells } = main, [lo, hi] = interiorRange(cells);
   for (let attempt = 0; attempt < 40; attempt++) {
-    const exit = freeEdgeSpot(rand, allCells, ends);
+    const exit = freeEdgeSpot(rand, allCells, ends, LEAD_OUT);
     if (!exit || !farApart(main.entry, exit, FAR_ENDS_SIDE)) continue;
     const i = lo + Math.floor(rand() * Math.floor((hi - lo) * 0.7));
     if (!isStraight(cells, i)) continue;
-    const goal = interiorCell(exit.edge, exit.pos);
-    const walked = walk(rand, cells[i], goal, { avoid: allCells, allowedNear: [cells[i]], reserved: marginCells(exit.edge, exit.pos), includeGoal: true, bias: 2, minLen: 8, attempts: 40 });
+    const goal = interiorCell(exit.edge, exit.pos, LEAD_OUT);
+    const walked = walk(rand, cells[i], goal, { avoid: allCells, allowedNear: [cells[i]], reserved: marginCells(exit.edge, exit.pos, LEAD_OUT), includeGoal: true, bias: 2, minLen: 8, attempts: 40 });
     if (!walked) continue;
-    return { cells: [...cells.slice(0, i + 1), ...walked, ...marginCells(exit.edge, exit.pos).reverse()], entry: main.entry, exit };
+    return { cells: [...cells.slice(0, i + 1), ...walked, ...marginCells(exit.edge, exit.pos, LEAD_OUT).reverse()], entry: main.entry, exit };
   }
   return null;
 }
@@ -661,13 +678,13 @@ function forkToExit(main, rand, allCells = main.cells, ends = [main.entry, main.
 function separateRoute(main, rand, allCells = main.cells, ends = [main.entry, main.exit]) {
   for (let attempt = 0; attempt < 40; attempt++) {
     const entry = freeEdgeSpot(rand, allCells, ends);
-    const exit = entry && freeEdgeSpot(rand, allCells, [...ends, entry]);
+    const exit = entry && freeEdgeSpot(rand, allCells, [...ends, entry], LEAD_OUT);
     if (!entry || !exit) continue;
-    const start = interiorCell(entry.edge, entry.pos), goal = interiorCell(exit.edge, exit.pos);
+    const start = interiorCell(entry.edge, entry.pos), goal = interiorCell(exit.edge, exit.pos, LEAD_OUT);
     if (!farApart(entry, exit, FAR_ENDS_SIDE)) continue;                                 // ends too close together
-    const walked = walk(rand, start, goal, { avoid: allCells, reserved: [...marginCells(entry.edge, entry.pos), ...marginCells(exit.edge, exit.pos)], includeGoal: true, bias: 2, minLen: 16, attempts: 40 });
+    const walked = walk(rand, start, goal, { avoid: allCells, reserved: [...marginCells(entry.edge, entry.pos), ...marginCells(exit.edge, exit.pos, LEAD_OUT)], includeGoal: true, bias: 2, minLen: 16, attempts: 40 });
     if (!walked) continue;
-    return { cells: [...marginCells(entry.edge, entry.pos), start, ...walked, ...marginCells(exit.edge, exit.pos).reverse()], entry, exit };
+    return { cells: [...marginCells(entry.edge, entry.pos), start, ...walked, ...marginCells(exit.edge, exit.pos, LEAD_OUT).reverse()], entry, exit };
   }
   return null;
 }
@@ -684,10 +701,10 @@ export function roadDistance(p) {
 // ends are kept exact so gates and signposts sit square on the road.
 function cellsToWaypoints(cells, rand) {
   const pts = cells.map(center);
-  for (let i = 3; i < pts.length - 3; i++) { pts[i] = { x: pts[i].x + (rand() - 0.5) * 14, y: pts[i].y + (rand() - 0.5) * 14 }; }
+  for (let i = 3; i < pts.length - 4; i++) { pts[i] = { x: pts[i].x + (rand() - 0.5) * 14, y: pts[i].y + (rand() - 0.5) * 14 }; }
   for (let pass = 0; pass < 4; pass++) {                                         // relax: each point eases toward its neighbours, rounding every bend
     const prev = pts.map((p) => ({ ...p }));
-    for (let i = 3; i < pts.length - 3; i++) pts[i] = { x: 0.5 * prev[i].x + 0.25 * (prev[i - 1].x + prev[i + 1].x), y: 0.5 * prev[i].y + 0.25 * (prev[i - 1].y + prev[i + 1].y) };
+    for (let i = 2; i < pts.length - 3; i++) pts[i] = { x: 0.5 * prev[i].x + 0.25 * (prev[i - 1].x + prev[i + 1].x), y: 0.5 * prev[i].y + 0.25 * (prev[i - 1].y + prev[i + 1].y) };
   }
   const first = pts[0], second = pts[1], last = pts[pts.length - 1], before = pts[pts.length - 2];
   const startOff = { x: first.x + Math.sign(first.x - second.x) * 70, y: first.y + Math.sign(first.y - second.y) * 70 };
@@ -765,7 +782,7 @@ function pickSpots(cells, rand) {
   }
   const ok = (p) => {
     if (p.x < 40 || p.x > W - 40 || p.y < 40 || p.y > H - 40) return false;
-    if (!inInterior(Math.floor(p.x / CELL), Math.floor(p.y / CELL))) return false;   // no building in any margin
+    if (p.x < MARGIN_X || p.x > W - MARGIN_X || p.y < MARGIN_Y || p.y > H - MARGIN_Y) return false;   // no building in any margin
     if (roadDistance(p) + roadSpread(p.y) < wantAt(p.y) - 2) return false;                                      // squeezed against another road
     if (map.castles.some((k) => { const cdx = p.x - k.x, cdy = p.y - k.y; return Math.abs(cdx) < 92 * k.scale && cdy > -135 * k.scale && cdy < 42 * k.scale; })) return false;
     if (map.entries.some((e) => dist(p, e) < 55 || dist(p, { x: e.rx, y: e.ry }) < 78)) return false;   // not on the signpost or the lair stakes
@@ -839,7 +856,8 @@ function scatterDeco(rand) {
     if (v === 3 && ++cherries > 3) v = rand() < 0.5 ? 0 : 4;
     return v;
   };
-  for (let i = 0; i < 700 && placed < 48; i++) {
+  const ground = worldArea();                                            // a bigger world gets scenery in proportion, so it is no barer than a small one
+  for (let i = 0; i < 700 * ground && placed < 48 * ground; i++) {
     const p = { x: 20 + rand() * (W - 40), y: 20 + rand() * (H - 40) };
     if (!clear(p, { deco: 40 })) continue;
     placed++;
@@ -875,7 +893,7 @@ function scatterDeco(rand) {
     }
   }
   // Tufts and weeds scattered over the grass: some standing alone, some in loose patches
-  for (let i = 0, count = 0; i < 1400 && count < 190; i++) {
+  for (let i = 0, count = 0; i < 1400 * ground && count < 190 * ground; i++) {
     const p = { x: 14 + rand() * (W - 28), y: 14 + rand() * (H - 28) };
     if (!clear(p, { deco: 12 })) continue;
     const type = rand() < 0.62 ? "tuft" : "weed", kinds = 4, v = Math.floor(rand() * kinds), alone = rand() < 0.45, bigPatch = rand() < 0.1;
@@ -926,8 +944,8 @@ const BIG_ANIMALS = ["deer", "cow"];
 function placeCritters(rand) {
   const out = [];
   map.critters = out;
-  const count = 5 + Math.floor(rand() * 6);                        // 5 to 10 animals
-  for (let i = 0; i < 400 && out.length < count; i++) {
+  const count = Math.round((5 + Math.floor(rand() * 6)) * worldArea());   // 5 to 10 animals on a base-sized world, more on a bigger one
+  for (let i = 0; i < 400 * worldArea() && out.length < count; i++) {
     const p = { x: 40 + rand() * (W - 80), y: 40 + rand() * (H - 80) };
     if (!clear(p, { road: ROAD_EDGE + 16, spots: 55, deco: 32, critters: 60, river: 50 })) continue;
     let roll = rand(), type = ANIMAL_ODDS[0][0];

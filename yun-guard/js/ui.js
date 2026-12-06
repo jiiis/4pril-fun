@@ -1,5 +1,5 @@
 import { state } from "./state.js";
-import { TOWERS, W, H, SPOT_RADIUS } from "./config.js";
+import { TOWERS, W, H, WORLD_BASE, SPOT_RADIUS } from "./config.js";
 import { MAX_LEVEL, saveLevel, saveCarry } from "./levels.js";
 import { map } from "./map.js";
 import { upgradeCost, sellValue, canUpgrade, canSpecialise, abilityCost, createTower, skillCost, specialize, trainSkill, archerHeight, mageHeight, teslaHeight, ballistaHeight, visLevel, towerSize } from "./towers.js";
@@ -420,7 +420,10 @@ export const view = { k: 1, fit: 1, panX: 0, panY: 0, mobile: false };
 let cameraMove = null;
 const CAMERA_FOCUS_MS = 240;
 export const viewport = { left: 0, top: 0, right: W, bottom: H };
-const MAX_ZOOM = 2.2, MIN_ZOOM = 0.6;                              // keep the fitted board usable on short screens
+// Zoom is screen pixels per world pixel, so its limits mean the same on-screen size of things on every map, whatever
+// the size of its world: MIN_ZOOM is the smallest things may be drawn (a short screen then pans up and down), and the
+// most one can zoom in is worked out against the base world, not the one loaded (see zoomTo).
+const MAX_ZOOM = 2.2, MIN_ZOOM = 0.6;
 const hudH = () => 0;                                           // the HUD floats over the board, so the whole window is for the map
 // The page (html/body) is sized to the dynamic viewport; measure it rather than window.innerHeight, which
 // phones report late and inconsistently while their toolbars slide
@@ -442,7 +445,8 @@ export function zoomTo(k, sx, sy) {
   cameraMove = null;
   const origin = document.body.getBoundingClientRect();
   sx -= origin.left; sy -= origin.top;                          // pointer coordinates stay correct when the wider page is scrolled
-  k = clamp(k, view.fit, Math.min(MAX_ZOOM, Math.max(view.fit, 1) * 1.8));   // never shrink below the fitted view; a short screen (a phone on its side) fits the board small, and still zooms in as far as a tablet
+  const baseFit = clamp((pageH() - hudH()) / WORLD_BASE[1], MIN_ZOOM, MAX_ZOOM);   // how the base world would fit this screen
+  k = clamp(k, view.fit, Math.max(view.fit, Math.min(MAX_ZOOM, Math.max(baseFit, 1) * 1.8)));   // never shrink below the fitted view; a short screen (a phone on its side) fits the board small, and still zooms in as far as a tablet; a bigger world zooms in to the same size of things, so by a bigger ratio
   const cx = pageW() / 2, cy = (pageH() - hudH()) / 2;
   const ux = (sx - cx - view.panX) / view.k, uy = (sy - cy - view.panY) / view.k;   // board offset (from its centre) under the finger
   view.panX = sx - cx - ux * k; view.panY = sy - cy - uy * k; view.k = k;
@@ -479,6 +483,7 @@ function applyView() {
   viewport.top = H / 2 - (height / 2 + view.panY) / view.k;
   viewport.right = viewport.left + width / view.k;
   viewport.bottom = viewport.top + height / view.k;
+  $("wrap").style.width = `${W}px`;
   $("wrap").style.transform = `translate(calc(-50% + ${view.panX}px), calc(-50% + ${view.panY}px)) scale(${view.k})`;
   placeMenu();                                                  // keep the dock clear of the HUD as the viewport changes
 }

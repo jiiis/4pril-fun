@@ -8,6 +8,8 @@ Update this file whenever balance changes. Record the actual values and rational
 
 ## Implemented: world dimensions
 
+**Since 2026-12-06 the world grows with the level** (see `MAP_SIZING.md` for the plan, the tables and the measurements): 1280 × 720 for levels 1–20, 1408 × 792 for 21–40, 1536 × 864 for 41–60, 1664 × 936 for 61–80 and 1760 × 990 for 81–100. Pads rise evenly from 8 at level 1 to 26 at level 100 (`8 + round((L − 1) × 18 / 99)`; before, 8 rising to 20 by level 28). A margin of at least 150 runs round the road grid (before, 120), and every exit has one more straight cell of road. Entrances and exits per level follow the chances in `mapOptionsFor`, capped by size (a third entrance from the fourth size, a third exit only on the largest). The main road measures about 1,800 on the smallest world and more on the larger ones (2,850 was measured on a 1920 × 1080 largest world, since reduced); it was about 2,500 at levels 1–20, so early levels now give towers about 28% less road to work with. Waves, gold and monsters were not retuned for this. The paragraph below describes the single 1440 × 810 world this replaced.
+
 The world is 1440 × 810 (16:9), previously 1440 × 840. World-unit sizes are unchanged. Display scale and rendering resolution are each capped at 2.2× (previously 2×), allowing up to 3168 × 1782 displayed CSS pixels and buffer pixels respectively. The larger caps reduce borders on large screens and permit more detail, with up to 21% more buffer pixels; the minimum scale and relative zoom range are unchanged. The 60-pixel road grid uses 24 columns and 13 whole rows, centered with 15 pixels of vertical remainder on each side. The shorter world changes generated layouts and can affect route lengths and tower coverage; combat stats, costs and road-placement buffers are unchanged.
 
 ## Implemented: road geometry
@@ -254,6 +256,14 @@ The three Archer and three Barracks designs are now playable as specified above.
 Future control mechanics require resistance, cooldowns, and stacking limits; summons require population caps. Skills must reinforce identities without removing every weakness. Candidate combinations: Colossus + Faultline; Rift + Ember Orchard; Skyhook + Prism. Eight new monster designs are a later workstream; none are added by this pass.
 
 ## Change record
+
+### 2026-12-06 — World size by level
+
+- Five world sizes stepping every 20 levels, 1280 × 720 to 1760 × 990 (was 1440 × 810 throughout).
+- Pads 8 → 26 over levels 1–100, one more every five or six levels (was 8 → 20 by level 28): fewer pads than before on levels 4–64, more from level 68.
+- Road ends: margin 150 (was 120), plus one straight cell at every exit.
+- Second entrance from level 10 (certain at 70), third from level 61 (85% at 100); second exit from level 10 (certain at 60), third from level 81 (50% at 100). A map never has more entrances or exits than it rolled.
+- Not retuned: waves, gold, monster counts. The shorter main road on levels 1–20 (about 1,800, was about 2,500) makes those levels harder until they are.
 
 ### 2026-12-06 — Hunting Flight: three equal falcons
 

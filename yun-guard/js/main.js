@@ -1,12 +1,12 @@
 import { canvas } from "./render/gfx.js";
 import { state } from "./state.js";
-import { W, H, SPOT_RADIUS, SPOT_SQUASH, ENEMY_SCALE, TOWERS, LEGEND_KINDS, LEGEND_TINT, ORDER_TINT } from "./config.js";
+import { W, H, setWorld, SPOT_RADIUS, SPOT_SQUASH, ENEMY_SCALE, TOWERS, LEGEND_KINDS, LEGEND_TINT, ORDER_TINT } from "./config.js";
 import { dist } from "./util.js";
 import { map } from "./map.js";
 import { requestMap } from "./map-loader.js";
 import { update } from "./update.js";
 import { draw, depthScale, backgroundResolution, setBackground } from "./render/draw.js";
-import { initUi, openMenu, openEnemyInfo, closeMenu, resetUiForLevel, centerOn, updateCamera, view } from "./ui.js";
+import { initUi, openMenu, openEnemyInfo, closeMenu, resetUiForLevel, centerOn, updateCamera, view, fitToWindow } from "./ui.js";
 import { startWave, spawnEnemy } from "./waves.js";
 import { createTower, setRally, archerHeight, mageHeight, teslaHeight, ballistaHeight, visLevel } from "./towers.js";
 import { initCritters } from "./critters.js";
@@ -77,6 +77,9 @@ async function startLevel({ level: L, seed, legend, debounce = false }) {
   }
   if (request !== mapRequest) { generated.background?.close(); generated.scenery?.image.close(); return; } // a newer selection owns the preview now
   Object.assign(map, generated.map);                             // preserve the map object imported throughout the game
+  const resized = map.w !== W || map.h !== H;
+  setWorld(map.w, map.h);                                        // the worker made it at this level's world size: the page follows
+  if (resized) fitToWindow();                                    // and the view is fitted afresh, but only when the size has changed
   const d = levelConfig(level);
   state.level = level; state.diff = d; state.totalWaves = d.waves; state.gold = d.gold + carryFor(level); state.lives = d.lives;
   state.wave = 0; state.over = false; state.paused = false; state.countdown = null; state.spawnTimer = 0; state.waveTotal = 0;

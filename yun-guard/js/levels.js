@@ -1,4 +1,4 @@
-import { TOTAL_WAVES } from "./config.js";
+import { TOTAL_WAVES, WORLD_SIZES } from "./config.js";
 
 // Levels 1 to 100. Each level has its own fixed map and a difficulty that climbs steadily:
 // more waves, tougher and faster monsters, bigger crowds, and the nastier kinds showing up sooner.
@@ -58,8 +58,11 @@ export function navigate(query = "") {
 // How much world a level gets: early levels have a handful of build pads and one road; by level 30 the full set
 export function mapOptionsFor(L) {
   L = clampLevel(L);
+  const size = Math.min(WORLD_SIZES.length - 1, Math.floor((L - 1) / 20));   // 0 to 4 (XS to XL): the world grows a size every 20 levels (MAP_SIZING.md)
+  const chance = (from, over) => Math.min(1, Math.max(0, (L - from) / over));   // nothing up to level `from`, then rising evenly to certain `over` levels later
   return {
-    spots: Math.min(20, 8 + Math.floor((L - 1) * 0.45)),              // 8 pads at level 1, 20 from level 28
+    world: WORLD_SIZES[size],
+    spots: 8 + Math.round((L - 1) * 18 / 99),                         // 8 pads at level 1, one more every five or six levels, 26 at level 100
     // Roads beyond the main one, each with its own chance: a second creeps in early and is the rule from level 20,
     // a third from level 25 on (certain by 60), a fourth from level 45 (likely by 100). High levels are a tangle.
     extraRoutes: [
@@ -68,8 +71,12 @@ export function mapOptionsFor(L) {
       L < 45 ? 0 : Math.min(0.85, (L - 45) * 0.016),
     ],
     rounds: 2 + Math.floor(L / 40),                                    // how hard the map tries to fit each extra road (up to 4 rounds at 100)
-    entryChances: [L < 10 ? 0 : Math.min(1, (L - 10) / 60), L < 40 ? 0 : Math.min(0.85, (L - 40) / 70)],   // chance of a 2nd and a 3rd entrance, growing with level
-    exitChances: [L < 10 ? 0 : Math.min(1, (L - 10) / 50)],               // chance of a 2nd exit
+    // Everything below rises a small step each level; only the world steps, and what it may hold: each size adds
+    // one thing (a third road, a fourth road, a third entrance, a third exit)
+    entryChances: [chance(10, 60), chance(60, 47)],                      // chance of a 2nd entrance (certain at level 70) and a 3rd (from the fourth size, 85% at level 100)
+    exitChances: [chance(10, 50), chance(80, 40)],                       // chance of a 2nd exit (certain at level 60) and a 3rd (the largest size only, 50% at level 100)
+    maxEntries: size < 3 ? 2 : 3, maxExits: size < 4 ? 2 : 3,            // never more than this many, however the roads fall
+    maxRoads: Math.min(4, size + 2),                                     // 2 roads on the smallest world, 3 on the next, 4 from there on
     minRoutes: L < 20 ? 1 : L < 60 ? 2 : 3,                              // and the layout is redone until at least this many roads exist (when wanted)
   };
 }

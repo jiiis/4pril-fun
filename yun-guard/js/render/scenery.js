@@ -1,4 +1,4 @@
-import { depthScale } from "../config.js";
+import { depthScale, worldArea } from "../config.js";
 export { depthScale };
 import { map } from "../map.js";
 import { createCanvas } from "./gfx.js";
@@ -36,13 +36,14 @@ export function buildScenery(res) {
     bounds: [k.x - 180 * k.scale, k.y - 200 * k.scale, k.x + 220 * k.scale, k.y + 90 * k.scale],
     paint: c => drawCastleAt(c, k, false),
   }));
+  const budget = MAX_PIXELS * Math.max(1, worldArea());   // a bigger world has scenery in proportion, so its cache may be bigger in proportion too (up to 1.78x on the largest)
   for (let attempt = 0; attempt < 4; attempt++) {
     const layout = pack(objects.map(object => {
       const [left, top, right, bottom] = object.bounds.map((v, i) => i < 2 ? Math.floor(v * res) : Math.ceil(v * res));
       return { object, left, top, w: right - left, h: bottom - top };
     }));
-    // Allow larger temporary bounds, but keep the retained atlas within 32 MiB.
-    if (ATLAS_WIDTH * layout.height > MAX_PIXELS * 2) throw new Error("Scenery scratch atlas exceeds its memory budget");
+    // Allow larger temporary bounds, but keep the retained atlas within 32 MiB on a base-sized world.
+    if (ATLAS_WIDTH * layout.height > budget * 2) throw new Error("Scenery scratch atlas exceeds its memory budget");
     const scratch = createCanvas(ATLAS_WIDTH, layout.height);
     let atlas;
     try {
@@ -74,7 +75,7 @@ export function buildScenery(res) {
       });
       if (clipped) continue;                          // grow bounds instead of losing a branch or shadow
       const packed = pack(cropped);
-      if (ATLAS_WIDTH * packed.height > MAX_PIXELS) throw new Error("Scenery cache exceeds its memory budget");
+      if (ATLAS_WIDTH * packed.height > budget) throw new Error("Scenery cache exceeds its memory budget");
       atlas = createCanvas(ATLAS_WIDTH, packed.height);
       const ac = atlas.getContext("2d");
       const entries = packed.entries.map(({ sourceX, sourceY, ...e }) => {

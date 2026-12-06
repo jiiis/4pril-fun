@@ -2,8 +2,12 @@
 //  GAME SETTINGS - change these to make the game your own!
 // ============================================================
 
-export const W = 1440;                  // a bigger world than the screen: you pan around it
-export const H = 810;                   // 16:9 world, with the existing world-unit scale
+// The world is bigger than the screen (you pan around it) and grows with the level: five 16:9 sizes, see MAP_SIZING.md.
+// W and H are the size of the map now loaded; every module reads them live, and setWorld changes them (map.js calls
+// it when a map is generated, and so does whoever receives a map made elsewhere: the page from its worker).
+export const WORLD_SIZES = [[1280, 720], [1408, 792], [1536, 864], [1664, 936], [1760, 990]];
+export const WORLD_BASE = [1440, 810];                    // the size all on-screen sizes and scenery counts are measured against (the one world there used to be)
+export let W = WORLD_BASE[0], H = WORLD_BASE[1];
 
 export const START_GOLD = 400;
 export const START_LIVES = 20;
@@ -42,8 +46,21 @@ export const REACH_WIDE = 1.2;          // a range of 100 reaches 120 across the
 // The world is generated randomly on a grid every time the game starts (see map.js).
 // The road, build spots, scenery and animals all come from that generator.
 export const CELL = 60;                 // grid cell size in pixels
-export const COLS = W / CELL;           // 24
-export const ROWS = Math.floor(H / CELL); // 13 whole rows; center the grid within the world
+// The road grid: whole cells fill the middle of the world, and a margin at least MARGIN wide runs round it, crossed
+// by two cells of straight road at every entrance and exit (the margin takes up whatever the whole cells leave over).
+// COLS and ROWS count the two margin cells at each end as well; cellX and cellY give a cell's centre.
+export const MARGIN = 150;              // room for the lair and the road arrows at an entrance, the gate at an exit
+export let COLS, ROWS, MARGIN_X, MARGIN_Y;
+export function setWorld(w = WORLD_BASE[0], h = WORLD_BASE[1]) {
+  W = w; H = h;
+  const cols = Math.floor((W - 2 * MARGIN) / CELL), rows = Math.floor((H - 2 * MARGIN) / CELL);
+  COLS = cols + 4; ROWS = rows + 4;
+  MARGIN_X = (W - cols * CELL) / 2; MARGIN_Y = (H - rows * CELL) / 2;
+}
+setWorld();
+const cellAt = (i, n, margin, size) => i === 0 ? 30 : i === 1 ? margin / 2 + 30 : i === n - 2 ? size - margin / 2 - 30 : i === n - 1 ? size - 30 : margin + (i - 1.5) * CELL;   // the edge cell 30 in from the edge, the second half way to the first whole cell
+export const cellX = (c) => cellAt(c, COLS, MARGIN_X, W), cellY = (r) => cellAt(r, ROWS, MARGIN_Y, H);
+export const worldArea = () => (W * H) / (WORLD_BASE[0] * WORLD_BASE[1]);   // how much ground this map has, against the base size: scenery is scattered in proportion
 
 // Armor class determines matchups; armor amount then mitigates the attack according to its penetration.
 // Keep these values and all balance changes documented in ../BALANCE.md.

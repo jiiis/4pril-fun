@@ -21,7 +21,7 @@ import { isPerformanceOption } from "../power.js";
 export { depthScale } from "./scenery.js";
 
 let background = null;   // received from the worker along with the generated map
-// Resolution: the canvas keeps its 1440×810 world size on screen, but its pixel buffer follows the
+// Resolution: the canvas keeps the world's own size on screen (W × H, which differs by level), but its pixel buffer follows the
 // device pixel ratio and the current zoom (in quarter steps, capped) so nothing goes soft when zoomed in.
 // The static background is re-rasterized to match, a moment after the zoom settles.
 let res = 0, bgRes = 0, resChangedAt = 0;
@@ -120,7 +120,7 @@ function refreshBackground() {
 }
 function fitResolution() {
   const want = backgroundResolution();
-  if (want !== res) {
+  if (want !== res || canvas.style.width !== `${W}px`) {      // a new resolution, or a map of another size
     res = want; resChangedAt = performance.now();
     canvas.width = Math.round(W * res); canvas.height = Math.round(H * res);
     canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
