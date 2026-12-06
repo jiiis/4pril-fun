@@ -650,15 +650,15 @@ export function draw() {
   map.castles.forEach((k, i) => {
     if (k.style === 2) {                                                    // the temple flies no flag: lanterns sway gently by the doors
       // The gold finial catches the sun: a soft glow and a four-point glint that pulses
-      const fx = k.x, fy = k.y - 114 * k.scale, tw = 0.5 + 0.5 * Math.sin(state.time * 2.2 + i);
+      const fx = k.x, fy = k.y - 107 * k.scale, tw = 0.5 + 0.5 * Math.sin(state.time * 2.2 + i);
       ctx.globalAlpha = 0.12 + tw * 0.18; circle(ctx, fx, fy, (5 + tw * 3) * k.scale, "rgba(255,225,130,0.7)"); ctx.globalAlpha = 1;
       const r = (2 + tw * 3.5) * k.scale;
       ctx.strokeStyle = `rgba(255,250,220,${0.25 + tw * 0.45})`; ctx.lineWidth = 1; ctx.beginPath();
       ctx.moveTo(fx - r, fy); ctx.lineTo(fx + r, fy); ctx.moveTo(fx, fy - r); ctx.lineTo(fx, fy + r); ctx.stroke();
       addLight(ctx, fx, fy, 12 * k.scale, "gold");
       for (const side of [-1, 1]) {
-        const sway = Math.sin(state.time * 1.4 + i + side) * 1.6 * k.scale, lx = k.x + side * 45 * k.scale + sway, ly = k.y - 23 * k.scale;
-        line(ctx, k.x + side * 45 * k.scale, ly - 8 * k.scale, lx, ly - 4 * k.scale, "rgba(90,26,22,0.3)", 0.5);   // a barely-there string
+        const sway = Math.sin(state.time * 1.4 + i + side) * 1.6 * k.scale, lx = k.x + side * 43 * k.scale + sway, ly = k.y - 23 * k.scale;
+        line(ctx, k.x + side * 43 * k.scale, ly - 10 * k.scale, lx, ly - 4 * k.scale, "rgba(90,26,22,0.3)", 0.5);   // a barely-there string, from the eave
         ctx.globalAlpha = 0.28; circle(ctx, lx, ly, 9 * k.scale, "rgba(255,120,60,0.6)"); ctx.globalAlpha = 1;
         addLight(ctx, lx, ly, 26 * k.scale, "lantern");
         ellipse(ctx, lx, ly, 2.6 * k.scale, 3.4 * k.scale, "#c84a3f", "#7a2420", 0.8);

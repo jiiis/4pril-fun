@@ -946,11 +946,11 @@ function battleWear(c, seed, regions, count) {
 // Where a castle meets the ground: half its width, how far below its anchor, how far a round terrace bows, and half its doorway
 function castleFoot(k) {
   const S = CASTLE_STYLES[k.style] || CASTLE_STYLES[0];
-  return S.pagoda ? [56, 3, 8, 12] : [52, 4, 0, 10];
+  return S.pagoda ? [PAGODA_TIERS[0][0], PAGODA_TIERS[0][1], PAGODA_TIERS[0][0] * PAGODA_TILT, 9] : [52, 4, 0, 10];
 }
 function castleRegions(k) {
   const S = CASTLE_STYLES[k.style] || CASTLE_STYLES[0];
-  return S.pagoda ? [[-38, -34, 76, 20], [-28, -60, 56, 10]]
+  return S.pagoda ? [[-33, -29, 66, 12], [-26, -56, 52, 9]]
     : S.palace ? [[-44, -36, 88, 40], [-18, -60, 36, 26]]
     : [[-44, -36, 88, 40], [-16, -70, 32, 36], [-52, -64, 24, 68], [28, -64, 24, 68]];
 }
@@ -1436,66 +1436,119 @@ function drawPalace(c, x, y) {
 // The Temple of Heaven (祈年殿): a round hall on a wide three-tier white marble terrace with balustrades,
 // soft vermilion walls with gold-framed doors, and three conical roofs of deep-blue glazed tiles whose
 // eaves flare out at the bottom, crowned by a gold finial.
+// The Temple of Heaven is round all the way up, seen from the front and a little above. Every level circle on it
+// (a terrace rim, the foot of a hall, a roof's eave) is therefore the same squashed ellipse, TILT times as tall as it
+// is wide, and anything on a round wall sits lower and wider the nearer it is to the viewer.
+const PAGODA_TILT = 0.145, PAGODA_TIERS = [[58, 3], [46, -4]];   // each marble tier: its radius, and its foot below the anchor
 function drawPagoda(c, x, y) {
-  const red = "#a8382f", redDark = "#7a2420", redEdge = "rgba(122,36,32,0.55)", redDeep = "#8e2f29", gold = "#e9c55a", goldDark = "#b8902a";
-  const blue = "#2d4e9e", blueDark = "#1c3470", blueLight = "#4a6fc2";
+  const K = PAGODA_TILT, rad = (deg) => deg * Math.PI / 180;
+  const red = "#a8382f", redDark = "#7a2420", redLight = "#c4503f", redEdge = "#6a231e", redDeep = "#8e2f29", gold = "#e9c55a", goldDark = "#b8902a";
+  const blue = "#2d4e9e", blueDark = "#1c3470", blueLight = "#4a6fc2", blueEdge = "#1b2f60";
+  const EDGE = "#8c877c", LINE = 0.8;                                         // the marble's outline
   // One shared shadow, sized for the broad marble foundation.
   shadow(c, x, y + 6, 60, 11, 70);
-  // Marble terrace: three wide round tiers with balustrades, a stair up the middle
-  for (const [hw, hh, ty] of [[56, 8, y + 3], [46, 7, y - 4], [36, 6, y - 10]]) {
-    const EDGE = "#6f685a", wall = c.createLinearGradient(0, ty - 6, 0, ty);                          // stone with a lit top and a shaded front: it has weight
-    wall.addColorStop(0, "#d6d0c2"); wall.addColorStop(1, "#b3ab99");
-    ellipse(c, x, ty, hw, hh, "#b3ab99", EDGE, 0.9);
-    rect(c, x - hw, ty - 6, hw * 2, 6, wall, EDGE, 0.9);
-    ellipse(c, x, ty - 6, hw, hh, "#eeeadf", EDGE, 0.9);                                              // the lit top of the tier
-    // A solid parapet wall: a firm band with a coping on top and stubby pillars along it, nothing to see through
-    rect(c, x - hw + 2, ty - 12, hw * 2 - 4, 6, "#d9d3c5", EDGE, 0.8);
-    for (let i = -hw + 4; i <= hw - 4; i += 8) rect(c, x + i - 1.6, ty - 13, 3.2, 8, "#c3bcab", EDGE, 0.6);
-    rect(c, x - hw + 1, ty - 14, hw * 2 - 2, 2.4, "#ece7da", EDGE, 0.7);                              // the coping, catching the light
-  }
-  rect(c, x - 6, y - 2, 12, 12, "#d9d4ca", "rgba(184,178,166,0.6)", 0.6); for (let s = 0; s < 4; s++) line(c, x - 6, y + s * 3, x + 6, y + s * 3, "rgba(184,178,166,0.7)", 0.7);
-  // A conical roof: flaring eaves at the base, straight-ish sides rising to a ring at the top
-  const cone = (base, hw, top, topHw) => {
-    const g = c.createLinearGradient(x - hw, 0, x + hw, 0);
-    g.addColorStop(0, blueLight); g.addColorStop(0.5, blue); g.addColorStop(1, blueDark);
-    c.fillStyle = g; c.beginPath();
-    c.moveTo(x - hw - 5, base - 2); c.quadraticCurveTo(x - hw + 2, base + 3, x - hw + 8, base + 3);
-    c.lineTo(x + hw - 8, base + 3); c.quadraticCurveTo(x + hw - 2, base + 3, x + hw + 5, base - 2);
-    c.quadraticCurveTo(x + hw * 0.55, base - (base - top) * 0.55, x + topHw, top);
-    c.lineTo(x - topHw, top);
-    c.quadraticCurveTo(x - hw * 0.55, base - (base - top) * 0.55, x - hw - 5, base - 2);
-    c.closePath(); c.fill(); c.strokeStyle = "rgba(28,52,112,0.55)"; c.lineWidth = 0.7; c.stroke();
-    for (let k = -3; k <= 3; k++) { const t = k / 3.6; line(c, x + t * topHw, top + 1, x + t * hw * 0.92, base + 1, "rgba(28,52,112,0.45)", 1); }   // tile seams fanning down
-    line(c, x - hw - 3, base + 1, x + hw + 3, base + 1, goldDark, 1.2);                                  // gold eave
-    ellipse(c, x, top, topHw, 1.6, goldDark);                                                             // gold ring at the top
+  // Marble terrace: two round tiers, each with a balustrade standing on its rim
+  const rail = (hw, top, from, to, shade) => {                                // the stretch of balustrade between two angles round the rim
+    const R = hw - 1, ry = R * K;
+    c.beginPath(); c.ellipse(x, top, R, ry, 0, from, to); c.ellipse(x, top - 5, R, ry, 0, to, from, true); c.closePath();
+    c.fillStyle = shade; c.fill(); c.strokeStyle = EDGE; c.lineWidth = LINE * 0.85; c.stroke();
+    for (let i = 0, n = Math.round(hw / 4.2); i <= n; i++) {                   // posts evenly spaced round the rim, so they crowd and narrow toward the sides
+      const a = from + (to - from) * i / n, w = 1.4 + 1.6 * Math.abs(Math.sin(a));
+      rect(c, x + Math.cos(a) * R - w / 2, top + Math.sin(a) * ry - 7, w, 7, "#c3bcab", EDGE, LINE * 0.7);
+    }
+    for (const [color, lw] of [[EDGE, 2.6], ["#ece7da", 1.5]]) { c.beginPath(); c.ellipse(x, top - 5.6, R, ry, 0, from, to); c.strokeStyle = color; c.lineWidth = lw; c.stroke(); }   // the coping, catching the light
   };
-  // Lower hall: a wide red drum with doors
-  rect(c, x - 38, y - 34, 76, 20, red, redEdge, 0.8);
-  ellipse(c, x, y - 14, 38, 5, redDeep, redEdge, 0.8);
-  line(c, x - 38, y - 31, x + 38, y - 31, goldDark, 1.4);
-  for (const dx of [-27, -9, 9, 27]) { rect(c, x + dx - 4, y - 29, 8, 13, "#5a1a16", "rgba(233,197,90,0.7)", 0.7); line(c, x + dx, y - 29, x + dx, y - 16, gold, 0.7); line(c, x + dx - 4, y - 23, x + dx + 4, y - 23, gold, 0.7); }
-  cone(y - 36, 50, y - 50, 32);
-  // Middle drum and roof
-  rect(c, x - 28, y - 60, 56, 10, red, redEdge, 0.8); line(c, x - 28, y - 57, x + 28, y - 57, goldDark, 1.2);
-  for (const dx of [-15, 0, 15]) rect(c, x + dx - 2.5, y - 56, 5, 6, "#5a1a16", gold, 0.6);
-  cone(y - 62, 40, y - 75, 21);
-  // Upper drum and the top cone
-  rect(c, x - 18, y - 83, 36, 8, red, redEdge, 0.8); line(c, x - 18, y - 80, x + 18, y - 80, goldDark, 1);
-  cone(y - 85, 28, y - 106, 3.5);
+  const tier = (hw, ty, h, railed) => {                                       // a round marble step with its foot at ty
+    const wall = c.createLinearGradient(0, ty - h, 0, ty);                    // stone with a lit top and a shaded front: it has weight
+    wall.addColorStop(0, "#d6d0c2"); wall.addColorStop(1, "#b3ab99");
+    ellipse(c, x, ty, hw, hw * K, "#b3ab99", EDGE, LINE);
+    rect(c, x - hw, ty - h, hw * 2, h, wall, EDGE, LINE);
+    if (railed) rail(hw, ty - h, Math.PI, Math.PI * 2, "#c9c3b4");            // the far half of the balustrade, behind whatever stands on the tier
+    ellipse(c, x, ty - h, hw - 1.5, (hw - 1.5) * K, "#eeeadf", railed ? null : EDGE, LINE);   // the lit top
+  };
+  for (const [hw, drop] of PAGODA_TIERS) tier(hw, y + drop, 6, true);
+  // A round red hall of radius hw standing on the level at `foot`: lit from the left, with a painted beam under the
+  // eave and columns between its openings, which are doors when `door` is set
+  const hall = (hw, top, foot, openings, ow, oh, sill, door) => {
+    const g = c.createLinearGradient(x - hw, 0, x + hw, 0), near = (deg) => hw * K * Math.cos(rad(deg)), across = (deg) => x + hw * Math.sin(rad(deg));
+    g.addColorStop(0, redLight); g.addColorStop(0.45, red); g.addColorStop(1, redDark);
+    c.beginPath(); c.moveTo(x - hw, top); c.lineTo(x + hw, top); c.ellipse(x, foot, hw, hw * K, 0, 0, Math.PI); c.closePath();
+    c.fillStyle = g; c.fill(); c.strokeStyle = redEdge; c.lineWidth = 0.8; c.stroke();
+    c.save(); c.clip();
+    for (const deg of ow ? openings : []) {
+      const w = ow * Math.cos(rad(deg)), px = across(deg), rim = (at) => foot + hw * K * Math.sqrt(Math.max(0, 1 - ((at - x) / hw) ** 2));
+      const py = Math.min(rim(px - w / 2), rim(px + w / 2)) - sill - oh;   // its whole foot stands clear of the curving base of the wall
+      rect(c, px - w / 2, py, w, oh, "#5a1a16", "rgba(233,197,90,0.8)", 0.6);
+      if (door) { line(c, px, py, px, py + oh, gold, 0.6); line(c, px - w / 2, py + oh * 0.45, px + w / 2, py + oh * 0.45, gold, 0.6); }
+    }
+    const gap = openings[1] - openings[0];
+    for (let deg = openings[0] - gap / 2; deg < 90; deg += gap) {              // a column between each pair of openings
+      const w = 0.8 + 1.5 * Math.cos(rad(deg)), px = across(deg);
+      rect(c, px - w / 2, top, w, foot + near(deg) - top, redDeep, redEdge, 0.4); line(c, px - w / 2 + 0.4, top + 2, px - w / 2 + 0.4, foot, "rgba(255,200,170,0.25)", 0.5);
+    }
+    c.beginPath(); c.moveTo(x - hw, top); c.lineTo(x + hw, top); c.ellipse(x, top + 3.4, hw, hw * K, 0, 0, Math.PI); c.closePath();   // the painted beam, running round the wall under the eave
+    c.fillStyle = "#1f6f6a"; c.fill(); c.strokeStyle = "#0f4744"; c.lineWidth = 0.5; c.stroke();
+    for (let deg = -80; deg <= 80; deg += 10) circle(c, across(deg), top + 1.7 + near(deg), 0.75, gold);
+    c.beginPath(); c.ellipse(x, top + 3.4, hw, hw * K, 0, 0, Math.PI); c.strokeStyle = goldDark; c.lineWidth = 0.8; c.stroke();
+    for (let i = 0; i < 6; i++) { c.beginPath(); c.ellipse(x, top + 1 + i, hw, hw * K, 0, 0, Math.PI); c.strokeStyle = `rgba(20,5,5,${0.3 * (1 - i / 6)})`; c.lineWidth = 1.3; c.stroke(); }   // the roof's shadow on the wall, deepest under the eave
+    c.restore();
+  };
+  // A conical roof over radius hw: its eave is a full circle, so the near edge hangs low in the middle; its sides
+  // sweep in to a ring of radius topHw, and its tile ridges fan evenly round it, crowding toward the sides
+  const cone = (base, hw, top, topHw) => {
+    const R = hw + 5, eave = base - 2, g = c.createLinearGradient(x - hw, 0, x + hw, 0);
+    const ridge = (deg, path = c) => {                                         // one ridge, from the ring down to the eave
+      const sn = Math.sin(rad(deg)), cs = Math.cos(rad(deg)), mid = base - (base - top) * 0.55;
+      path.lineTo(x + topHw * sn, top + topHw * K * cs); path.quadraticCurveTo(x + hw * 0.55 * sn, mid + hw * 0.55 * K * cs, x + R * sn, eave + R * K * cs);
+    };
+    g.addColorStop(0, blueLight); g.addColorStop(0.5, blue); g.addColorStop(1, blueDark);
+    const shape = new Path2D();
+    shape.moveTo(x - R, eave); shape.ellipse(x, eave, R, R * K, 0, Math.PI, 0, true);
+    shape.quadraticCurveTo(x + hw * 0.55, base - (base - top) * 0.55, x + topHw, top); shape.lineTo(x - topHw, top);
+    shape.quadraticCurveTo(x - hw * 0.55, base - (base - top) * 0.55, x - R, eave); shape.closePath();
+    c.fillStyle = g; c.fill(shape);
+    c.save(); c.clip(shape);
+    c.strokeStyle = "rgba(28,52,112,0.5)"; c.lineWidth = 0.8;
+    for (let deg = -84; deg <= 84; deg += 168 / Math.round(hw / 1.6)) { c.beginPath(); ridge(deg); c.stroke(); }
+    c.beginPath(); ridge(-52); c.lineTo(x + R * Math.sin(rad(-30)), eave + R * K * Math.cos(rad(-30)));   // glaze catching the sun, between two ridges
+    c.quadraticCurveTo(x + hw * 0.55 * Math.sin(rad(-30)), base - (base - top) * 0.55 + hw * 0.55 * K * Math.cos(rad(-30)), x + topHw * Math.sin(rad(-30)), top + topHw * K * Math.cos(rad(-30)));
+    c.closePath(); c.fillStyle = "rgba(255,255,255,0.13)"; c.fill();
+    c.restore();
+    c.strokeStyle = blueEdge; c.lineWidth = 0.9; c.stroke(shape);
+    c.beginPath(); c.ellipse(x, eave - 1, R - 1, (R - 1) * K, 0, 0, Math.PI); c.strokeStyle = goldDark; c.lineWidth = 1.2; c.stroke();   // gold eave
+    for (let deg = -80; deg <= 80; deg += 10) circle(c, x + (R - 2) * Math.sin(rad(deg)), eave + 0.6 + (R - 2) * K * Math.cos(rad(deg)), 0.9, gold, "#8f6f1f", 0.3);   // round tile ends along it
+    ellipse(c, x, top, topHw, topHw * K, goldDark);                            // the gold ring the next hall stands in
+  };
+  // Lower hall, raised on a plain plinth so its doors clear the balustrade: the near halves of the balustrades and the stair go in front of it
+  const PLINTH = 38, floor = y + PAGODA_TIERS.at(-1)[1] - 13;
+  tier(PLINTH, floor + 7, 7, false);
+  hall(35, y - 34, floor, [-52, -26, 0, 26, 52], 9, 10.5, 1.2, true);
+  for (const [hw, drop] of [...PAGODA_TIERS].reverse()) rail(hw, y + drop - 6, 0, Math.PI, "#d9d3c5");   // from the top tier down, each over the wall of the tier above
+  const stairTop = floor + PLINTH * K, stairFoot = y + PAGODA_TIERS[0][1] + PAGODA_TIERS[0][0] * K + 2;
+  rect(c, x - 5, stairTop, 10, stairFoot - stairTop, "#e4dfd3", EDGE, LINE);                              // one straight flight down the front, cutting through the balustrades
+  for (let sy = stairTop + 2.2; sy < stairFoot; sy += 2.2) line(c, x - 5, sy, x + 5, sy, "rgba(140,135,124,0.75)", 0.6);
+  for (const side of [-1, 1]) rect(c, x + side * 6 - 1, stairTop, 2, stairFoot - stairTop, "#d0cabb", EDGE, LINE * 0.85);   // its cheek walls
+  cone(y - 36, 45, y - 50, 32);
+  // Middle hall and roof
+  hall(28, y - 60, y - 50, [-52, -26, 0, 26, 52], 5.5, 5, 1.5, false);
+  cone(y - 62, 36, y - 75, 21);
+  // Upper hall and the top cone
+  hall(18, y - 83, y - 75, [-40, 0, 40], 0, 0, 0, false);
+  cone(y - 85, 25, y - 99, 3.5);
   // The gilded 宝顶 on the real Temple of Heaven is a gourd-like stack: a flared base, a squat bulb, a smaller
   // bulb above it and a little pointed knob on top (it glints live in draw.js)
   const fg = c.createLinearGradient(x - 4, 0, x + 4, 0);
   fg.addColorStop(0, "#c9a227"); fg.addColorStop(0.45, "#fff3b0"); fg.addColorStop(1, "#b8902a");
-  ellipse(c, x, y - 106.5, 4.6, 1.5, fg, "#b8902a", 0.6);                                                 // flared base plate
+  ellipse(c, x, y - 99.5, 4.6, 1.5, fg, "#b8902a", 0.6);                                                 // flared base plate
   c.fillStyle = fg; c.strokeStyle = "#b8902a"; c.lineWidth = 0.6; c.beginPath();                          // lower bulb: wide, slightly pear-shaped
-  c.moveTo(x - 3.6, y - 107); c.bezierCurveTo(x - 4.6, y - 110.5, x - 2.6, y - 112.5, x - 1.4, y - 113);
-  c.lineTo(x + 1.4, y - 113); c.bezierCurveTo(x + 2.6, y - 112.5, x + 4.6, y - 110.5, x + 3.6, y - 107); c.closePath(); c.fill(); c.stroke();
-  ellipse(c, x, y - 113.2, 1.9, 0.7, "#c9a227");                                                           // waist ring
+  c.moveTo(x - 3.6, y - 100); c.bezierCurveTo(x - 4.6, y - 103.5, x - 2.6, y - 105.5, x - 1.4, y - 106);
+  c.lineTo(x + 1.4, y - 106); c.bezierCurveTo(x + 2.6, y - 105.5, x + 4.6, y - 103.5, x + 3.6, y - 100); c.closePath(); c.fill(); c.stroke();
+  ellipse(c, x, y - 106.2, 1.9, 0.7, "#c9a227");                                                           // waist ring
   c.beginPath();                                                                                            // upper bulb, smaller
-  c.moveTo(x - 1.8, y - 113.6); c.bezierCurveTo(x - 2.9, y - 116, x - 1.6, y - 117.6, x - 0.7, y - 118);
-  c.lineTo(x + 0.7, y - 118); c.bezierCurveTo(x + 1.6, y - 117.6, x + 2.9, y - 116, x + 1.8, y - 113.6); c.closePath(); c.fill(); c.stroke();
-  poly(c, [[x - 0.9, y - 118], [x + 0.9, y - 118], [x, y - 121]], "#ffe082", "#b8902a", 0.5);             // the pointed knob
-  circle(c, x - 1.3, y - 110.5, 0.9, "rgba(255,255,255,0.85)");                                            // highlight on the bulb                                                         // gold finial (the banner pole stands on it)
+  c.moveTo(x - 1.8, y - 106.6); c.bezierCurveTo(x - 2.9, y - 109, x - 1.6, y - 110.6, x - 0.7, y - 111);
+  c.lineTo(x + 0.7, y - 111); c.bezierCurveTo(x + 1.6, y - 110.6, x + 2.9, y - 109, x + 1.8, y - 106.6); c.closePath(); c.fill(); c.stroke();
+  poly(c, [[x - 0.9, y - 111], [x + 0.9, y - 111], [x, y - 114]], "#ffe082", "#b8902a", 0.5);             // the pointed knob
+  circle(c, x - 1.3, y - 103.5, 0.9, "rgba(255,255,255,0.85)");                                            // highlight on the bulb                                                         // gold finial (the banner pole stands on it)
 }
 
 export function drawSign(c, x, y, face = { dc: 1, dr: 0 }) {
