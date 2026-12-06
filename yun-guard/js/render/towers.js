@@ -37,7 +37,7 @@ export function drawTower(t) {
 // The builders' scaffold round a tower just built or upgraded: a box of poles, ledgers and braces with a hammer at work on it.
 // It is two frames, a darker one behind the building and one in front, tied together at the corners; drawTower paints each in turn.
 // It is fitted to the tower (towerSize): the poles stand just clear of its walls, and a taller tower gets more bays, never bigger ones.
-// It stands for most of BUILD_TIME, then drops away and fades.
+// It stands for most of BUILD_TIME, then is taken apart: the ledgers go one by one from the top down, and the bare poles last.
 const BAY = 15;                                                // how far apart the scaffold's ledgers are
 const SCAFFOLD_DEPTH = { x: 5, y: 8 };                         // the back frame stands this much narrower each side and higher up the screen
 function drawScaffold(t, x, y, back) {
@@ -52,7 +52,9 @@ function drawScaffold(t, x, y, back) {
   const beam = (x1, y1, x2, y2, w, n) => { seg(x1, y1, x2, y2, EDGE, w + 1.4); seg(x1, y1, x2, y2, WOODS[Math.floor(at(n) * 4)], w); };
   const poles = (reach > 27 ? [-1, 1, 0] : [-1, 1]).map((side, i) => ({ fx: x + side * reach + (at(i) - 0.5) * 1.5, tx: x + side * reach + (at(i + 2) - 0.5) * 2.5, ty: top - at(i + 4) * 4 }));   // crooked, and cut to no particular length; a wide frame gets a third pole up its middle
   const poleX = (pole, yy) => pole.fx + (pole.tx - pole.fx) * (foot - yy) / (foot - pole.ty);
-  ctx.save(); ctx.globalAlpha = 1 - fall; ctx.translate(0, fall * fall * 26);
+  const bays = Math.ceil((foot - top - 4) / BAY) - 1, polesLeft = 1 - Math.max(0, (fall - 0.75) / 0.25);
+  const bayLeft = bay => Math.max(0, Math.min(1, (bays - bay + 0.5 - fall / 0.8 * (bays + 0.5)) * 2));   // how much of a bay is still up: the top one goes first
+  ctx.save(); ctx.globalAlpha = polesLeft;
   if (back) for (const pole of poles) for (const [fx, fy] of [[pole.fx, foot], [bx(pole.fx), foot - SCAFFOLD_DEPTH.y]]) ellipse(ctx, fx, fy + 1, 4.5, 1.6, "rgba(0, 0, 0, 0.2)");   // every pole of both frames stands on the ground
   poles.forEach((pole, i) => {
     beam(pole.fx, foot, pole.tx, pole.ty, 1.7 + at(i + 6) * 0.7, i + 8);
@@ -60,6 +62,9 @@ function drawScaffold(t, x, y, back) {
   });
   const joints = [];
   for (let yy = foot - BAY, bay = 0; yy > top + 4; yy -= BAY, bay++) {
+    const left = bayLeft(bay);
+    if (!left) break;                                           // this bay and all above it are down
+    ctx.globalAlpha = left;
     const lean = bay % 2 ? 1 : -1, n = 20 + bay * 7, ly = yy + (at(n) - 0.5) * 2, ry = yy + (at(n + 1) - 0.5) * 2, lx = poleX(poles[0], ly), rx = poleX(poles[1], ry);
     if (at(n + 2) > 0.12 && !(back && bay % 2)) {               // the braces zigzag up the frame, though a builder may have left one out; the back frame makes do with half as many
       const [sx, sy, ex, ey] = lean > 0 ? [poleX(poles[0], ly + BAY), ly + BAY, rx, ry] : [poleX(poles[1], ry + BAY), ry + BAY, lx, ly], over = (2 + at(n + 3) * 2.5) / Math.hypot(ex - sx, ey - sy);   // its ends pass their poles by a few pixels
@@ -70,11 +75,12 @@ function drawScaffold(t, x, y, back) {
     if (!back) for (const [jx, jy] of [[lx, ly], [rx, ry]]) {   // a short tie at each corner joins the two frames into a box
       line(ctx, jx, jy, bx(jx), jy - SCAFFOLD_DEPTH.y, EDGE, 2.6); line(ctx, jx, jy, bx(jx), jy - SCAFFOLD_DEPTH.y, WOODS[Math.floor(at(n + 7) * 4)], 1.2);
     }
-    joints.push([lx, ly], [rx, ry]);
-    if (poles[2]) joints.push([poleX(poles[2], (ly + ry) / 2), (ly + ry) / 2]);
+    joints.push([lx, ly, left], [rx, ry, left]);
+    if (poles[2]) joints.push([poleX(poles[2], (ly + ry) / 2), (ly + ry) / 2, left]);
   }
-  for (const [jx, jy] of joints) { seg(jx - 2.2, jy - 2.4, jx + 2.2, jy + 2.4, ROPE, 0.9); seg(jx + 2.2, jy - 2.4, jx - 2.2, jy + 2.4, ROPE, 0.9); }   // rope lashings, over every piece they bind
-  if (!back) {
+  for (const [jx, jy, left] of joints) { ctx.globalAlpha = left; seg(jx - 2.2, jy - 2.4, jx + 2.2, jy + 2.4, ROPE, 0.9); seg(jx + 2.2, jy - 2.4, jx - 2.2, jy + 2.4, ROPE, 0.9); }   // rope lashings, over every piece they bind
+  ctx.globalAlpha = 1;
+  if (!back && !fall) {                                         // the hammer is put down when the taking apart begins
     const turn = Math.min(2.999, u / 0.7 * 3), place = Math.floor(turn), side = place === 1 ? -1 : 1;   // the hammer strikes twice at each of three places: low right, halfway up the left, high right
     ctx.translate(x + side * (reach + 4), foot - (foot - top) * [0.3, 0.55, 0.8][place]); ctx.scale(side, 1); ctx.rotate(-1.9 + Math.abs(Math.sin((turn - place) * Math.PI * 2)) * 1.1);
     line(ctx, 0, 0, 0, -9, EDGE, 1.6); rect(ctx, -3, -12.4, 6, 3.4, "#78838a", "#3f474c", 0.7);
