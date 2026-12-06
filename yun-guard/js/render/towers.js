@@ -5,7 +5,7 @@ import { BUILD_TIME, SELL_TIME } from "../combat.js";
 import { drawArcherTower } from "./archer.js";
 import { addLight } from "./lights.js";
 import { masonry, timber, tiledRoof, lantern, insetWindow } from "./tower-materials.js";
-import { footingUnder, footingOver } from "./footing.js";
+import { footingUnder, footingOver } from "./background.js";
 import { drawSummoningHall, BARRACKS_ART_SCALE, BARRACKS_MATERIAL_STYLE } from "./barracks.js";
 import { archerHeight, mageHeight, teslaHeight, ballistaHeight, visLevel, towerSize, ARCHER_ART_SCALE } from "../towers.js";
 
