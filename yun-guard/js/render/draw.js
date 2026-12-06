@@ -44,6 +44,25 @@ function drawTowerWithLevel(t) {
   drawTower(t);
   drawTowerBadge(t);
 }
+// Falling blossom and leaves: cherry trees shed petals, autumn trees shed leaves. Both loosen from the
+// canopy, flutter down on the breeze with a tumbling spin and fade as they reach the grass. Drawn with their
+// tree, so whatever stands in front of the tree covers them too.
+const AUTUMN = ["#e65100", "#f9a825", "#bf360c", "#ffb300", "#d84315"];
+const sheds = d => d.type === "tree" && (d.variant === 3 || d.variant === 4);
+function drawTreeFall(d) {
+  const autumn = d.variant === 4, s = d.s, topY = d.y - 22 * s, h0 = (d.seed % 1000) / 1000, tone = autumn ? null : cherryToneOf(d.seed);
+  const n = autumn ? 4 : 5, speed = autumn ? 0.16 : 0.22;                   // leaves are heavier and fewer
+  for (let i = 0; i < n; i++) {
+    const p = ((state.time * speed + i * 0.23 + h0) % 1);                   // 0 at the canopy, 1 on the ground
+    const px = d.x + Math.sin(h0 * 6.3 + i * 2.1) * 12 * s + Math.sin(state.time * 1.6 + i) * 4 + p * 14;   // drifting on the breeze
+    const py = topY + p * (d.y + 2 - topY), rot = state.time * (autumn ? 2.2 : 3) + i;
+    ctx.save(); ctx.globalAlpha = Math.min(1, Math.sin(Math.min(1, p / 0.9) * Math.PI) * 1.4) * 0.9;
+    ctx.translate(px, py); ctx.rotate(rot); ctx.scale(1, 0.55 + 0.45 * Math.abs(Math.cos(rot * 0.7)));
+    if (autumn) ellipse(ctx, 0, 0, 2.3, 1.3, AUTUMN[(d.seed + i) % AUTUMN.length]);
+    else ellipse(ctx, 0, 0, 1.9, 1.2, `hsl(${tone.hue},${tone.sat}%,${Math.min(97, tone.lit + (i % 2 ? 6 : -4))}%)`);
+    ctx.restore();
+  }
+}
 function drawScenery(actor) {
   if (fullMapVisible || sceneryCache?.res !== res || !actor.bounds || inView(...actor.bounds)) actor.draw();
 }
@@ -83,11 +102,14 @@ function setScenery(cache) {
       after?.();
     };
   };
-  sceneryActors = map.deco.map((d, i) => ({ y: d.y + (d.type === "flower" ? 6 * d.s : 0), bounds: bounds("deco", i), draw: cached("deco", i, () => {
-    const scale = decoScale(d);
-    ctx.save(); ctx.translate(d.x, d.y); ctx.scale(scale, scale); ctx.translate(-d.x, -d.y);
-    drawDecoItem(ctx, d); ctx.restore();
-  }) }));
+  sceneryActors = map.deco.map((d, i) => {
+    const tree = cached("deco", i, () => {
+      const scale = decoScale(d);
+      ctx.save(); ctx.translate(d.x, d.y); ctx.scale(scale, scale); ctx.translate(-d.x, -d.y);
+      drawDecoItem(ctx, d); ctx.restore();
+    });
+    return { y: d.y + (d.type === "flower" ? 6 * d.s : 0), bounds: bounds("deco", i), draw: sheds(d) ? () => { tree(); drawTreeFall(d); } : tree };
+  });
   map.castles.forEach((k, i) => sceneryActors.push({ y: k.y + 8 * k.scale, draw: cached("castle", i, () => drawCastleAt(ctx, k), () => drawCastleDamage(ctx, k)) }));
   map.exits.forEach(g => sceneryActors.push({ y: gateAnchorY(g), draw: () => drawGateStructure(ctx, g) }));
   map.entries.forEach((e, i) => { for (const p of lairParts(e)) sceneryActors.push({ y: p.y, draw: () => p.draw(ctx, state.time + i * 1.7) }); });
@@ -567,24 +589,6 @@ export function draw() {
   }
   while (sceneryIndex < sceneryActors.length) drawScenery(sceneryActors[sceneryIndex++]);
   for (const tower of state.towers) drawArcherAir(tower);
-  // Falling blossom and leaves: cherry trees shed petals, autumn trees shed leaves. Both loosen from the
-  // canopy, flutter down on the breeze with a tumbling spin and fade as they reach the grass.
-  const AUTUMN = ["#e65100", "#f9a825", "#bf360c", "#ffb300", "#d84315"];
-  for (const d of map.deco) {
-    if (d.type !== "tree" || (d.variant !== 3 && d.variant !== 4)) continue;
-    const autumn = d.variant === 4, s = d.s, topY = d.y - 22 * s, h0 = (d.seed % 1000) / 1000, tone = autumn ? null : cherryToneOf(d.seed);
-    const n = autumn ? 4 : 5, speed = autumn ? 0.16 : 0.22;                   // leaves are heavier and fewer
-    for (let i = 0; i < n; i++) {
-      const p = ((state.time * speed + i * 0.23 + h0) % 1);                   // 0 at the canopy, 1 on the ground
-      const px = d.x + Math.sin(h0 * 6.3 + i * 2.1) * 12 * s + Math.sin(state.time * 1.6 + i) * 4 + p * 14;   // drifting on the breeze
-      const py = topY + p * (d.y + 2 - topY), rot = state.time * (autumn ? 2.2 : 3) + i;
-      ctx.save(); ctx.globalAlpha = Math.min(1, Math.sin(Math.min(1, p / 0.9) * Math.PI) * 1.4) * 0.9;
-      ctx.translate(px, py); ctx.rotate(rot); ctx.scale(1, 0.55 + 0.45 * Math.abs(Math.cos(rot * 0.7)));
-      if (autumn) ellipse(ctx, 0, 0, 2.3, 1.3, AUTUMN[(d.seed + i) % AUTUMN.length]);
-      else ellipse(ctx, 0, 0, 1.9, 1.2, `hsl(${tone.hue},${tone.sat}%,${Math.min(97, tone.lit + (i % 2 ? 6 : -4))}%)`);
-      ctx.restore();
-    }
-  }
   ctx.globalAlpha = 1;
   // Living details on the structures, drawn over them: lantern glows, torches, banners, the temple's glint, the fountain
   // Lairs: the skulls' eyes glow and green mist seeps out of the entrance
