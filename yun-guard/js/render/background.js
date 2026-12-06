@@ -1439,22 +1439,23 @@ function drawPalace(c, x, y) {
 // The Temple of Heaven is round all the way up, seen from the front and a little above. Every level circle on it
 // (a terrace rim, the foot of a hall, a roof's eave) is therefore the same squashed ellipse, TILT times as tall as it
 // is wide, and anything on a round wall sits lower and wider the nearer it is to the viewer.
-const PAGODA_TILT = 0.145, PAGODA_TIERS = [[58, 3], [46, -4]];   // each marble tier: its radius, and its foot below the anchor
-function drawPagoda(c, x, y) {
+const PAGODA_TILT = 0.145, PAGODA_TIERS = [[64, 3], [51, -4]];   // each marble tier: its radius, and its foot below the anchor
+function drawPagoda(c, x, y, r) {
   const K = PAGODA_TILT, rad = (deg) => deg * Math.PI / 180;
   const red = "#a8382f", redDark = "#7a2420", redLight = "#c4503f", redEdge = "#6a231e", redDeep = "#8e2f29", gold = "#e9c55a", goldDark = "#b8902a";
   const blue = "#2d4e9e", blueDark = "#1c3470", blueLight = "#4a6fc2", blueEdge = "#1b2f60";
   const EDGE = "#8c877c", LINE = 0.8;                                         // the marble's outline
   // One shared shadow, sized for the broad marble foundation.
-  shadow(c, x, y + 6, 60, 11, 70);
+  shadow(c, x, y + 6, 66, 12, 70);
   // Marble terrace: two round tiers, each with a balustrade standing on its rim
   const rail = (hw, top, from, to, shade) => {                                // the stretch of balustrade between two angles round the rim
     const R = hw - 1, ry = R * K;
     c.beginPath(); c.ellipse(x, top, R, ry, 0, from, to); c.ellipse(x, top - 5, R, ry, 0, to, from, true); c.closePath();
     c.fillStyle = shade; c.fill(); c.strokeStyle = EDGE; c.lineWidth = LINE * 0.85; c.stroke();
+    for (let n = 0; n < hw / 9; n++) { const a = from + (to - from) * r(); ellipse(c, x + Math.cos(a) * R, top + Math.sin(a) * ry - 2.5, 1.5 + r() * 3, 1.8, r() < 0.6 ? "rgba(96,86,66,0.14)" : "rgba(255,255,255,0.25)"); }   // weathered panels
     for (let i = 0, n = Math.round(hw / 4.2); i <= n; i++) {                   // posts evenly spaced round the rim, so they crowd and narrow toward the sides
-      const a = from + (to - from) * i / n, w = 1.4 + 1.6 * Math.abs(Math.sin(a));
-      rect(c, x + Math.cos(a) * R - w / 2, top + Math.sin(a) * ry - 7, w, 7, "#c3bcab", EDGE, LINE * 0.7);
+      const a = from + (to - from) * i / n, w = 1.4 + 1.6 * Math.abs(Math.sin(a)), tall = r() < 0.15 ? 5.6 : 7;   // a post here and there has lost its cap
+      rect(c, x + Math.cos(a) * R - w / 2, top + Math.sin(a) * ry - tall, w, tall, "#c3bcab", EDGE, LINE * 0.7);
     }
     for (const [color, lw] of [[EDGE, 2.6], ["#ece7da", 1.5]]) { c.beginPath(); c.ellipse(x, top - 5.6, R, ry, 0, from, to); c.strokeStyle = color; c.lineWidth = lw; c.stroke(); }   // the coping, catching the light
   };
@@ -1463,8 +1464,17 @@ function drawPagoda(c, x, y) {
     wall.addColorStop(0, "#d6d0c2"); wall.addColorStop(1, "#b3ab99");
     ellipse(c, x, ty, hw, hw * K, "#b3ab99", EDGE, LINE);
     rect(c, x - hw, ty - h, hw * 2, h, wall, EDGE, LINE);
+    const face = (a) => [x + Math.cos(a) * hw, ty + Math.sin(a) * hw * K];    // a point at the foot of the wall, a radians round from its right-hand side
+    for (let a = 0.15 + r() * 0.15; a < Math.PI - 0.15; a += 0.16 + r() * 0.16) {   // old marble: blocks of uneven length ...
+      const [px, py] = face(a);
+      if (r() < 0.3) ellipse(c, px, py - h / 2, 2 + r() * 4, h * 0.35, r() < 0.6 ? "rgba(96,86,66,0.13)" : "rgba(255,255,255,0.2)");   // ... some stained, some bleached ...
+      line(c, px + (r() - 0.5) * 0.6, py - h + 0.6, px + (r() - 0.5) * 0.6, py - 0.6, "rgba(124,118,106,0.75)", 0.6);
+      if (r() < 0.22) { const cx = px + 1 + r() * 3; c.strokeStyle = "rgba(70,64,54,0.5)"; c.lineWidth = 0.5; c.beginPath(); c.moveTo(cx, py - h + 0.5); c.lineTo(cx + (r() - 0.5) * 2, py - h * 0.55); c.lineTo(cx + (r() - 0.5) * 3, py - h * (0.1 + r() * 0.3)); c.stroke(); }   // ... a few cracked
+    }
+    c.beginPath(); c.ellipse(x, ty - 0.8, hw - 0.5, hw * K, 0, 0.1, Math.PI - 0.1); c.strokeStyle = "rgba(92,96,62,0.3)"; c.lineWidth = 1.6; c.stroke();   // damp and grime gathered along the foot
     if (railed) rail(hw, ty - h, Math.PI, Math.PI * 2, "#c9c3b4");            // the far half of the balustrade, behind whatever stands on the tier
     ellipse(c, x, ty - h, hw - 1.5, (hw - 1.5) * K, "#eeeadf", railed ? null : EDGE, LINE);   // the lit top
+    for (let n = 0; n < hw / 12; n++) { const a = r() * Math.PI * 2, d = 0.75 + r() * 0.2; ellipse(c, x + Math.cos(a) * hw * d, ty - h + Math.sin(a) * hw * K * d, 2 + r() * 4, 0.8 + r() * 0.8, "rgba(96,86,66,0.12)"); }   // worn paving round its edge
   };
   for (const [hw, drop] of PAGODA_TIERS) tier(hw, y + drop, 6, true);
   // A round red hall of radius hw standing on the level at `foot`: lit from the left, with a painted beam under the
@@ -1520,13 +1530,17 @@ function drawPagoda(c, x, y) {
     ellipse(c, x, top, topHw, topHw * K, goldDark);                            // the gold ring the next hall stands in
   };
   // Lower hall, raised on a plain plinth so its doors clear the balustrade: the near halves of the balustrades and the stair go in front of it
-  const PLINTH = 38, floor = y + PAGODA_TIERS.at(-1)[1] - 13;
+  const PLINTH = 40, floor = y + PAGODA_TIERS.at(-1)[1] - 13;
   tier(PLINTH, floor + 7, 7, false);
   hall(35, y - 34, floor, [-52, -26, 0, 26, 52], 9, 10.5, 1.2, true);
   for (const [hw, drop] of [...PAGODA_TIERS].reverse()) rail(hw, y + drop - 6, 0, Math.PI, "#d9d3c5");   // from the top tier down, each over the wall of the tier above
   const stairTop = floor + PLINTH * K, stairFoot = y + PAGODA_TIERS[0][1] + PAGODA_TIERS[0][0] * K + 2;
   rect(c, x - 5, stairTop, 10, stairFoot - stairTop, "#e4dfd3", EDGE, LINE);                              // one straight flight down the front, cutting through the balustrades
-  for (let sy = stairTop + 2.2; sy < stairFoot; sy += 2.2) line(c, x - 5, sy, x + 5, sy, "rgba(140,135,124,0.75)", 0.6);
+  for (let sy = stairTop + 2.2; sy < stairFoot; sy += 2.2) {                                               // worn steps: each a slightly different shade, its edge dipped where feet have fallen, a corner chipped off here and there
+    if (r() < 0.5) rect(c, x - 5, sy - 2.2, 10, 2.2, r() < 0.5 ? "rgba(96,86,66,0.1)" : "rgba(255,255,255,0.22)");
+    c.strokeStyle = "rgba(124,118,106,0.8)"; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x - 5, sy); c.quadraticCurveTo(x + (r() - 0.5) * 3, sy + 0.3 + r() * 0.6, x + 5, sy); c.stroke();
+    if (r() < 0.3) { const cx = x + (r() - 0.5) * 8; poly(c, [[cx - 1, sy], [cx + 1, sy], [cx + 0.3, sy + 0.9]], "rgba(110,102,88,0.7)"); }
+  }
   for (const side of [-1, 1]) rect(c, x + side * 6 - 1, stairTop, 2, stairFoot - stairTop, "#d0cabb", EDGE, LINE * 0.85);   // its cheek walls
   cone(y - 36, 45, y - 50, 32);
   // Middle hall and roof
@@ -1596,7 +1610,7 @@ export const CASTLE_STYLES = [
 ];
 function drawCastle(c, x, y, styleIndex, r) {
   const S = CASTLE_STYLES[styleIndex] || CASTLE_STYLES[0];
-  if (S.pagoda) return drawPagoda(c, x, y);
+  if (S.pagoda) return drawPagoda(c, x, y, r);
   if (S.palace) return drawPalace(c, x, y);
   const stone = (x0, y0, w, h, light = S.light, dark = S.dark) => {
     const g = c.createLinearGradient(x0, 0, x0 + w, 0);
