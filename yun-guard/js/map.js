@@ -108,7 +108,7 @@ export function generateMap(seed, opts = {}) {
     return g;
   });
   // A home's size where depthScale is 1; like everything else it is drawn smaller the farther away it stands, but never smaller than homeMin
-  const fullScale = 1.25, homeMin = 1.12, homeScale = (base, y) => Math.max(homeMin * base / fullScale, base * depthScale(y));
+  const fullScale = 1.4, homeMin = 1.26, homeScale = (base, y) => Math.max(homeMin * base / fullScale, base * depthScale(y));
   // How much grass is around a castle of size sc at (x, y)? The least distance from its walls to any road.
   const roomAround = (x, y, sc) => {
     const hw = 52 * sc, top = y - 96 * sc, bot = y + 12 * sc;
