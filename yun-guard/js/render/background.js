@@ -199,7 +199,7 @@ function drawRoad(c, rand, paths) {
     const pts = pointsAlongPath(path, 4);
     pts.push({ ...path[path.length - 1], nx: 0, ny: 1 });
     const ph1 = rand() * 6, ph2 = rand() * 6;
-    let w = pts.map((p, i) => ROAD_WIDTH * depthScale(p.y) * (1 + 0.07 * Math.sin(i * 0.06 + ph1) + 0.03 * Math.sin(i * 0.19 + ph2)));   // gentle: within ±10%
+    let w = pts.map((p, i) => ROAD_WIDTH * depthScale(p.y) * (1 + 0.054 * Math.sin(i * 0.06 + ph1) + 0.023 * Math.sin(i * 0.19 + ph2)));   // gentle: 72 to 84 at full size
     for (let pass = 0; pass < 3; pass++) w = w.map((v, i) => (w[Math.max(0, i - 1)] + v + w[Math.min(w.length - 1, i + 1)]) / 3);
     pts.forEach((p, i) => roadSamples.push({ x: p.x, y: p.y, w: w[i] }));
     return { path, pts, w };

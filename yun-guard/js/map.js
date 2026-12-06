@@ -191,7 +191,7 @@ function makeRivers(rand) {
     for (let attempt = 0; attempt < 320 && !river; attempt++) {
       const pts = riverCourse(rand);
       if (!pts) continue;
-      river = finishRiver(pts, rand, { base: 38 + rand() * 18 });
+      river = finishRiver(pts, rand, { base: 58 + rand() * 12 });
     }
     if (!river) continue;
     // Maybe a tributary: a narrower stream from a map edge that winds in and joins this river
@@ -292,7 +292,7 @@ function finishRiver(pts, rand, { base, taper = false, parent = null, joinAt = n
     }
   }
   for (let pass = 0; pass < 5; pass++) for (let i = 1; i < pts.length - 1; i++) pts[i].w = (pts[i - 1].w + pts[i].w + pts[i + 1].w) / 3;   // well smoothed
-  pts.forEach((p) => { p.w = Math.max(taper ? 28 : 34, Math.min(80, p.w)) * depthScale(p.y); });   // and, like everything else, wider the nearer it is
+  pts.forEach((p) => { p.w = Math.max(taper ? 40 : 54, Math.min(84, p.w)) * depthScale(p.y); });   // and, like everything else, wider the nearer it is
   if (taper) { const n = pts.length; pts[n - 1].w *= 1.3; pts[n - 2].w *= 1.15; }   // the mouth widens a little where it meets the river
   const river = { points: pts, width: Math.max(...pts.map((p) => p.w)), base, parent };   // width = the widest point (used for clearances)
   // Wherever the water so much as touches the road there must be a bridge. Walk along the river,
