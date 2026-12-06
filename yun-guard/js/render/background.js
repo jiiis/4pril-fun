@@ -1157,21 +1157,41 @@ const DRAW_DECO = {
       bough(x - 0.5 * s, y - 14.5 * s, -Math.PI / 2 - 0.28, 11 * s, 2.3 * s, 2);                        // ... and the crown forking in two
       bough(x + 0.5 * s, y - 14.5 * s, -Math.PI / 2 + 0.3, 10.5 * s, 2.2 * s, 2);
       for (let i = 0; i < 4; i++) circle(c, x + (r() - 0.5) * 26 * s, y - 1 * s + r() * 4, 1 * s, r() < 0.5 ? "#bf360c" : "#f9a825");   // the last fallen leaves
-    } else if (v === 6) {                                                    // dead oak: a stout, gnarled trunk, wide crooked limbs, a hollow, a few brown leaves still clinging
+    } else if (v === 6) {                                                    // dead oak: a stout, gnarled trunk that forks into heavy crooked limbs, a broken stub, a hollow, a few brown leaves still clinging
       const bark = ["#4e342e", "#3e2723", "#5d4037"][Math.floor(r() * 3)];
-      treeTrunk(c, x, y, s, 6.4, bark, { height: 10, taper: 0.94 });                                   // stout, wider at the foot
+      // A limb is solid wood, not a stroke: thick where it leaves the trunk and thinning along a crooked path, shaded
+      // underneath and lit along the top. It forks at its end, down to fine twigs.
       const limb = (bx, by, ang, len, wd, depth) => {
-        // Each limb bends as it goes, so the tree looks twisted rather than drawn with a ruler
-        let px = bx, py = by, a = ang; const steps = 3;
-        for (let i = 0; i < steps; i++) { const nx = px + Math.cos(a) * len / steps, ny = py + Math.sin(a) * len / steps; line(c, px, py, nx, ny, bark, wd * (1 - i * 0.2)); px = nx; py = ny; a += (r() - 0.5) * 0.7; }
-        if (depth > 0) { limb(px, py, a - 0.5 - r() * 0.5, len * 0.6, wd * 0.6, depth - 1); limb(px, py, a + 0.3 + r() * 0.6, len * 0.6, wd * 0.6, depth - 1); }
-        else if (r() < 0.4) circle(c, px, py, 1.2 * s, "#8d6e63");                                       // a clinging dead leaf
+        const steps = 4, pts = [[bx, by]], L = [], R = []; let a = ang, px = bx, py = by;
+        for (let i = 0; i < steps; i++) { px += Math.cos(a) * len / steps; py += Math.sin(a) * len / steps; pts.push([px, py]); a += (r() - 0.5) * 0.8 + (-Math.PI / 2 - a) * 0.12; }
+        const half = (i) => wd / 2 * (1 - 0.58 * i / steps);
+        pts.forEach(([qx, qy], i) => { const n = pts[Math.min(i + 1, steps)], m = pts[Math.max(i - 1, 0)], dx = n[0] - m[0], dy = n[1] - m[1], l = Math.hypot(dx, dy) || 1, h = half(i); L.push([qx + dy / l * h, qy - dx / l * h]); R.push([qx - dy / l * h, qy + dx / l * h]); });
+        poly(c, [...L, ...R.reverse()], bark);
+        for (let i = 0; i < steps; i++) {
+          const h0 = half(i), h1 = half(i + 1);
+          line(c, pts[i][0] + h0 * 0.3, pts[i][1] + h0 * 0.45, pts[i + 1][0] + h1 * 0.3, pts[i + 1][1] + h1 * 0.45, "rgba(0,0,0,0.2)", (h0 + h1) * 0.45);            // shaded below and to the right
+          line(c, pts[i][0] - h0 * 0.45, pts[i][1] - h0 * 0.5, pts[i + 1][0] - h1 * 0.45, pts[i + 1][1] - h1 * 0.5, "rgba(255,255,255,0.13)", Math.max(0.4, (h0 + h1) * 0.16));   // lit from the upper left
+        }
+        const tip = wd * 0.42;
+        if (depth > 0) { limb(px, py, a - 0.45 - r() * 0.45, len * 0.64, tip * 1.05, depth - 1); limb(px, py, a + 0.35 + r() * 0.5, len * 0.6, tip, depth - 1); }
+        else {
+          for (const da of [-0.5 - r() * 0.3, 0.3 + r() * 0.4]) line(c, px, py, px + Math.cos(a + da) * len * 0.5, py + Math.sin(a + da) * len * 0.5, bark, Math.max(0.5, tip * 0.8));   // twigs
+          if (r() < 0.3) ellipse(c, px + (r() - 0.5) * 2 * s, py + 1 * s, 1.3 * s, 0.8 * s, r() < 0.5 ? "#8d6e63" : "#9c6b3f");                                                 // a clinging dead leaf
+        }
+        if (depth > 0 && r() < 0.6) { const [qx, qy] = pts[2], da = (r() < 0.5 ? -1 : 1) * (0.7 + r() * 0.4); line(c, qx, qy, qx + Math.cos(a + da) * len * 0.35, qy + Math.sin(a + da) * len * 0.35, bark, Math.max(0.5, wd * 0.22)); }   // a side twig
       };
-      limb(x - 2 * s, y - 9 * s, -Math.PI / 2 - 1.1, 11 * s, 2.6 * s, 2);                               // a limb reaching out left...
-      limb(x + 2 * s, y - 9 * s, -Math.PI / 2 + 1.0, 10 * s, 2.4 * s, 2);                               // ...and right
-      limb(x, y - 10 * s, -Math.PI / 2 + (r() - 0.5) * 0.4, 9 * s, 2.2 * s, 1);                         // a shorter one up the middle
-      ellipse(c, x + 1 * s, y - 3 * s, 1.6 * s, 2.4 * s, "#1b0f0a");                                     // the hollow
-      for (let i = 0; i < 3; i++) circle(c, x + (r() - 0.5) * 24 * s, y - 1 * s + r() * 4, 1 * s, r() < 0.5 ? "#8d6e63" : "#a1887f");   // dry leaves on the ground
+      const flip = r() < 0.5 ? -1 : 1;                                                                    // which way the tree is turned
+      limb(x - flip * 2 * s, y - 8 * s, -Math.PI / 2 - flip * 1.05, 11 * s, 3 * s, 1);                    // a low limb reaching out one way (behind the trunk where it leaves it) ...
+      { const bx = x + flip * 2.4 * s, by = y - 6.5 * s, ex = bx + flip * 4.2 * s, ey = by - 2.6 * s;    // ... and on the other side the stub of one that broke off, its pale heartwood showing
+        poly(c, [[bx, by - 1.5 * s], [ex, ey - 1.1 * s], [ex + flip * 0.5 * s, ey + 1 * s], [bx, by + 1.7 * s]], bark);
+        line(c, bx, by + 1.2 * s, ex, ey + 0.7 * s, "rgba(0,0,0,0.2)", 0.9 * s);
+        ellipse(c, ex + flip * 0.2 * s, ey, 0.7 * s, 1.15 * s, "#b39a7c", "#6f5a44", 0.4 * s); }
+      treeTrunk(c, x, y, s, 7.6, bark, { height: 13, taper: 0.8, flare: 1.8 });                           // stout, spreading at the roots
+      limb(x - 1.1 * s, y - 11 * s, -Math.PI / 2 - 0.5 - r() * 0.2, 10.5 * s, 3.9 * s, 2);                // the trunk forks in two heavy limbs
+      limb(x + 1.2 * s, y - 11 * s, -Math.PI / 2 + 0.4 + r() * 0.25, 10 * s, 3.7 * s, 2);
+      ellipse(c, x - flip * 0.6 * s, y - 4.6 * s, 1.9 * s, 2.7 * s, "#1b0f0a", "rgba(0,0,0,0.35)", 0.7 * s);   // the hollow: dark, with a worn rim ...
+      line(c, x - flip * 0.6 * s - 1.5 * s, y - 3.4 * s, x - flip * 0.6 * s - 0.3 * s, y - 2.1 * s, "rgba(255,255,255,0.16)", 0.6 * s);   // ... that catches the light on its lower lip
+      for (let i = 0; i < 4; i++) ellipse(c, x + (r() - 0.5) * 26 * s, y + r() * 4 * s, 1.3 * s, 0.75 * s, r() < 0.5 ? "#8d6e63" : "#9c6b3f");   // dry leaves on the ground
     } else {                                                                 // birch: pale trunk with bands, airy light canopy
       treeTrunk(c, x, y, s, 5, "#eceff1", { height: 24, taper: 0.78, flare: 1.3, edge: "#9e9e9e" });
       for (let i = 0; i < 4; i++) line(c, x - 2.2 * s, y - 12 * s + i * 4 * s + r() * 2, x + 2.2 * s, y - 11 * s + i * 4 * s, "#424242", 1);
