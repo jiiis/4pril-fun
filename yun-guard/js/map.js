@@ -107,7 +107,8 @@ export function generateMap(seed, opts = {}) {
     }
     return g;
   });
-  const fullScale = 1.12;                                                  // a home's size where depthScale is 1; like everything else it is drawn bigger nearer and smaller farther
+  // A home's size where depthScale is 1; like everything else it is drawn smaller the farther away it stands, but never smaller than homeMin
+  const fullScale = 1.25, homeMin = 1.12, homeScale = (base, y) => Math.max(homeMin * base / fullScale, base * depthScale(y));
   // How much grass is around a castle of size sc at (x, y)? The least distance from its walls to any road.
   const roomAround = (x, y, sc) => {
     const hw = 52 * sc, top = y - 96 * sc, bot = y + 12 * sc;
@@ -115,7 +116,7 @@ export function generateMap(seed, opts = {}) {
     for (let i = 0; i <= 6; i++) for (const [px, py] of [[x - hw + (2 * hw * i) / 6, top], [x - hw + (2 * hw * i) / 6, bot], [x - hw, top + ((bot - top) * i) / 6], [x + hw, top + ((bot - top) * i) / 6]]) best = Math.min(best, roadDistance({ x: px, y: py }));
     return best;
   };
-  const gateClear = (x, y, sc) => map.exits.every((g) => gatePillarPoints(g).every((pp) => Math.abs(pp.x - x) > 52 * sc + 14 || pp.y < y - 96 * sc - 10 || pp.y > y + 12 * sc + 60));
+  const gateClear = (x, y, sc) => map.exits.every((g) => gatePillarPoints(g).every((pp) => Math.abs(pp.x - x) > 80 * sc + 10 ||   /* the widest home (the temple's terrace) and the worn earth around it */ pp.y < y - 96 * sc - 10 || pp.y > y + 12 * sc + 60));
   // Enough room around it first (a road's width of grass), then as close to its own road as possible, full size preferred
   const placed = [];                                                                                      // homes already placed: never two on the same ground
   const overlaps = (o) => placed.some((k) => Math.hypot(k.x - o.x, k.y - o.y) < 60 * (k.scale + o.sc) + 24);
@@ -149,14 +150,14 @@ export function generateMap(seed, opts = {}) {
       }
     }
     for (const o of options) for (let n = 0; n < 3; n++) {                  // each place at the size it is drawn at its own depth, still clear of the map's edges at that size
-      const sc = o.sc = o.base * depthScale(o.y), yLo = 146 * sc + 10, yHi = H - 26 * sc - 12, xLo = 56 * sc + 12, xHi = W - 56 * sc - 12;
+      const sc = o.sc = homeScale(o.base, o.y), yLo = 146 * sc + 10, yHi = H - 26 * sc - 12, xLo = 56 * sc + 12, xHi = W - 56 * sc - 12;
       if (o.y0 !== undefined) { o.x = ex.edge === "right" ? xHi : xLo; o.y = clamp(o.y0, yLo, yHi); } else { o.y = ex.edge === "top" ? yLo : yHi; o.x = clamp(o.x0, xLo, xHi); }
     }
     let best = options.sort((p, q) => score(q) - score(p))[0];
     if (roomAround(best.x, best.y, best.sc) < ROAD_EDGE + 6) {             // every place along its edge is on a road: the clear ground nearest its gate, wherever that is
       const big = fullScale * depthScale(H);
       for (let x = 56 * big + 12, near = Infinity; x <= W - 56 * big - 12; x += 30) for (let y = 146 * big + 10; y <= H - 26 * big - 12; y += 30) {
-        const d = Math.hypot(x - c.x, y - c.y), sc = fullScale * depthScale(y);
+        const d = Math.hypot(x - c.x, y - c.y), sc = homeScale(fullScale, y);
         if (d < near && roomAround(x, y, sc) >= ROAD_EDGE + 6 && gateClear(x, y, sc) && !overlaps({ x, y, sc })) { near = d; best = { x, y, sc }; }
       }
     }
