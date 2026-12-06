@@ -288,11 +288,7 @@ function drawRoad(c, rand, paths) {
       if (Math.abs(pts[i].x - J.x) > REG || Math.abs(pts[i].y - J.y) > REG) continue;
       sc.lineWidth = Math.max(2, w[i] * scale + extra); sc.beginPath(); sc.moveTo(pts[i].x, pts[i].y); sc.lineTo(pts[i + 1].x, pts[i + 1].y); sc.stroke();
     }
-    fc.globalCompositeOperation = "destination-out"; fc.drawImage(strokes, 0, 0);
-    // ... and none of it over a river, where a bridge's deck follows the road's plain edge
-    fc.setTransform(res, 0, 0, res, -x0 * res, -y0 * res); fc.lineCap = "round"; fc.lineJoin = "round";
-    for (const r of map.rivers) { fc.lineWidth = r.width + 48; fc.beginPath(); r.points.forEach((p, i) => i ? fc.lineTo(p.x, p.y) : fc.moveTo(p.x, p.y)); fc.stroke(); }
-    fc.globalCompositeOperation = "source-over";
+    fc.globalCompositeOperation = "destination-out"; fc.drawImage(strokes, 0, 0); fc.globalCompositeOperation = "source-over";
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(soft, Math.round(x0 * res) + origin.e, Math.round((y0 + dy) * res) + origin.f); c.restore();
   };
   // On a bridge the road has no verge: grass or earth along its edge would show past the deck, over the water
