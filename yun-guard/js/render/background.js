@@ -1661,7 +1661,7 @@ function drawCastle(c, x, y, styleIndex, r) {
   // Curtain wall
   battlements(x - 44, y - 36, 88);
   wall(x - 44, y - 36, 88, 40);
-  slit(x - 24, y - 26); slit(x + 24, y - 26);
+  slit(x - 20.5, y - 26); slit(x + 20.5, y - 26);                 // centred in the wall showing between the gatehouse and each tower
   // Central keep rising behind the wall
   if (!S.square) battlements(x - 16, y - 70, 32, S.keepLight, S.keepDark);
   wall(x - 16, y - 70, 32, 36, S.keepLight, S.keepDark);
