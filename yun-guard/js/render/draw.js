@@ -227,7 +227,7 @@ function drawWater() {
   ctx.globalAlpha = 1;
   // Ducks paddle slowly around the bigger ponds
   for (const p of map.ponds) for (const b of (p.birds || []).filter((b) => state.wildlife.has(b.kind)).slice(0, state.fewAnimals ? 1 : Infinity)) {   // only this map's kinds of ambient life, and one bird a pond with fewer animals
-    const a = b.a0 + T * b.speed, x = p.x + Math.cos(a) * p.rx * b.r, y = p.y + Math.sin(a) * p.ry * b.r;
+    const a = b.a0 + T * b.speed, x = p.x + Math.cos(a) * p.rx * b.ring, y = p.y + Math.sin(a) * p.ry * b.ring;
     const dir = -Math.sin(a) * b.speed >= 0 ? 1 : -1;                     // facing the way it drifts
     const ds = depthScale(y);                                             // nearer birds are bigger, as the animals on the grass are
     ctx.save(); ctx.translate(x, y); ctx.scale(ds, ds); ctx.translate(-x, -y);

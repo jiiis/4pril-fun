@@ -37,6 +37,7 @@ export function initCritters() {
   state.wildlife = new Set(kinds.slice(0, few ? 3 : 7));
   if (state.wildlife.has("butterfly")) initButterflies(few);
   if (state.wildlife.has("frog")) initFrogs(few);
+  for (const p of map.ponds) for (const b of p.birds || []) b.ring = birdRing(p, b);
   state.critters = map.critters.filter((c) => state.wildlife.has(c.type)).filter((c, i) => !few || i % 2 === 0).map((c) => ({
     type: c.type, home: { x: c.x, y: c.y }, x: c.x, y: c.y,
     dir: Math.random() < 0.5 ? 1 : -1, phase: Math.random() * 6,
@@ -51,6 +52,23 @@ export function initCritters() {
     homes.push(home);
     state.critters.push({ type: "squirrel", home, x: home.x, y: home.y, dir: Math.random() < 0.5 ? 1 : -1, phase: Math.random() * 6, idle: 1 + Math.random() * 2, target: null, hp: ANIMALS.squirrel.hits, fleeing: false });
   }
+}
+
+// The ring a pond's duck or swan paddles round: its own, or the nearest one that keeps it clear of every lily pad. On a crowded
+// pond it passes the pads more closely, and where they leave no clear ring at all it keeps its own and swims over them.
+const BERTH = { duck: 9, swan: 13 };                                // how wide of a pad's edge each keeps
+const RING_MIN = 0.1, SHORE_GAP = 0.07;                             // as fractions of the pond's radius: the tightest ring, and how near the bank one may run
+export function birdRing(p, b) {
+  const widest = Math.max(b.r, Math.min(...p.wobble) - SHORE_GAP);
+  for (const berth of [BERTH[b.kind], BERTH[b.kind] / 2, 0]) {
+    const bands = pondPads(p).map((pad) => {                        // the rings each pad blocks, from its near edge to its far one
+      const reach = pad.r + berth, spots = Array.from({ length: 16 }, (_, k) => Math.hypot((pad.x + Math.cos(k * Math.PI / 8) * reach - p.x) / p.rx, (pad.y + Math.sin(k * Math.PI / 8) * reach - p.y) / p.ry));
+      return [dist(pad, p) <= reach ? 0 : Math.min(...spots), Math.max(...spots)];
+    });
+    const clear = [b.r, ...bands.flat()].filter((r) => r >= RING_MIN && r <= widest && bands.every(([near, far]) => r <= near || r >= far));
+    if (clear.length) return clear.sort((r, q) => Math.abs(r - b.r) - Math.abs(q - b.r))[0];
+  }
+  return b.r;
 }
 
 // A legend caught one. It vanishes in a puff, leaves a small splash, and earns some gold.
