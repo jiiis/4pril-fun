@@ -187,6 +187,7 @@ function strokePath(c, width, color) {
 // short, round-capped strokes whose width wanders along the way, then the edges are roughed up
 // with earth lumps and grass creeping in, so there is no clean outline anywhere.
 let roadSamples = [];                                           // every road sample with its drawn width (bridges read these)
+let roadFillet = () => false;                                    // is this point inside a rounded corner of the road? (bridges ask this too)
 const ROAD_BANK = 8;                                             // the earthen bank layer is this much wider than the surface
 const ROAD_RAGGED = 10;                                          // how far lumps of earth and grass can bulge past the bank
 const roadReach = (w) => w / 2 + ROAD_BANK / 2 + ROAD_RAGGED;    // from the centre line to the outermost bit of road at width w
@@ -287,7 +288,11 @@ function drawRoad(c, rand, paths) {
       if (Math.abs(pts[i].x - J.x) > REG || Math.abs(pts[i].y - J.y) > REG) continue;
       sc.lineWidth = Math.max(2, w[i] * scale + extra); sc.beginPath(); sc.moveTo(pts[i].x, pts[i].y); sc.lineTo(pts[i + 1].x, pts[i + 1].y); sc.stroke();
     }
-    fc.globalCompositeOperation = "destination-out"; fc.drawImage(strokes, 0, 0); fc.globalCompositeOperation = "source-over";
+    fc.globalCompositeOperation = "destination-out"; fc.drawImage(strokes, 0, 0);
+    // ... and none of it over a river, where a bridge's deck follows the road's plain edge
+    fc.setTransform(res, 0, 0, res, -x0 * res, -y0 * res); fc.lineCap = "round"; fc.lineJoin = "round";
+    for (const r of map.rivers) { fc.lineWidth = r.width + 48; fc.beginPath(); r.points.forEach((p, i) => i ? fc.lineTo(p.x, p.y) : fc.moveTo(p.x, p.y)); fc.stroke(); }
+    fc.globalCompositeOperation = "source-over";
     c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(soft, Math.round(x0 * res) + origin.e, Math.round((y0 + dy) * res) + origin.f); c.restore();
   };
   // On a bridge the road has no verge: grass or earth along its edge would show past the deck, over the water
@@ -312,17 +317,18 @@ function drawRoad(c, rand, paths) {
   layer("#b8864f", 1, -20, 6, 0, [184, 134, 79]);                // worn centre
 
   // Inside the rounded corner of a junction? (edge details follow the strokes, so they must stay out of the fillet)
-  const inFillet = (q) => {
+  const inFillet = (q, past = -4) => {                           // past: how far outside the rounded edge still counts
     for (const J of junctions) {
       if (Math.abs(q.x - J.x) > REG / 2 - 2 || Math.abs(q.y - J.y) > REG / 2 - 2) continue;
       const f = fields.get(J); if (!f) continue;
       const px = Math.round((q.x - (J.x - REG / 2)) * res), py = Math.round((q.y - (J.y - REG / 2)) * res);
       // Edge details sit just outside their own road's stroke, where the field reads a little under 128 on a
       // plain stretch; well above 128 means the rounded surface has swallowed this spot
-      if (f.data[(py * RP + px) * 4 + 3] >= 128 + 4 * slopeOf(J)) return true;
+      if (f.data[(py * RP + px) * 4 + 3] >= 128 - past * slopeOf(J)) return true;
     }
     return false;
   };
+  roadFillet = inFillet;
   const edgeOk = (k, q) => !onOtherRoad(k, q) && !inFillet(q) && !overRiver(q);
   roads.forEach(({ pts, w }, k) => {
     // Rough the edges: lumps of earth bulging out, grass creeping in, so the outline is ragged
@@ -716,6 +722,7 @@ function drawRiver(c, r, rand, pass) {
 }
 
 // A wooden plank bridge carrying the road over a river
+const FILLET_REACH = 60, FILLET_BANK = 6;                        // how far a deck's side may follow a rounded corner out, and how far past the rounding its bank lies
 function drawBridge(c, b) {
   // The deck is a ribbon laid along the road's own centre line, a little wider than the road (its bank and
   // ragged edge included), so its sides follow the road's edges round any bend
@@ -731,7 +738,7 @@ function drawBridge(c, b) {
     // Left and right sides each run over their own stretch of road, so the ends come out slanted on a skew crossing
     const t = i / n, qL = pointAtArc(b.path, b.s1L + (b.s2L - b.s1L) * t), qR = pointAtArc(b.path, b.s1R + (b.s2R - b.s1R) * t);
     const q = pointAtArc(b.path, (b.s1L + (b.s2L - b.s1L) * t + b.s1R + (b.s2R - b.s1R) * t) / 2), hwL = widthAt(qL), hwR = widthAt(qR);
-    cross.push({ q, L: [qL.x + qL.nx * hwL, qL.y + qL.ny * hwL], R: [qR.x - qR.nx * hwR, qR.y - qR.ny * hwR] });
+    cross.push({ q, qL, qR, L: [qL.x + qL.nx * hwL, qL.y + qL.ny * hwL], R: [qR.x - qR.nx * hwR, qR.y - qR.ny * hwR] });
   }
   // Round a bend tighter than the road is wide, the inner side doubles back on itself in a loop. The road's real edge there is a
   // corner, where the loop crosses itself: every cross-line caught in the loop is pinned to that corner, so the planks fan out
@@ -750,6 +757,15 @@ function drawBridge(c, b) {
       break;
     }
   }
+  // Where the road rounds off the inside of a bend or a junction, it is wider than its strokes: there each side is pushed on
+  // outward, away from the centre line, until it is past the rounding and its bank
+  const pastFillet = (from, pt) => {
+    const [x, y] = pt, far = Math.hypot(x - from.x, y - from.y) || 1, ux = (x - from.x) / far, uy = (y - from.y) / far;
+    let out = 0;
+    while (out < FILLET_REACH && roadFillet({ x: x + ux * (out + 2), y: y + uy * (out + 2) }, FILLET_BANK)) out += 2;
+    return out ? [x + ux * out, y + uy * out] : pt;
+  };
+  for (const e of cross) for (const side of ["L", "R"]) e[side] = pastFillet(e["q" + side], e[side]);
   // On a gentler bend the inner side only bunches up, so an edge is kept when both sides have moved forward
   // (no plank ever crosses its neighbour); a side pinned to a corner need not move
   const edges = [];
@@ -797,7 +813,7 @@ function drawBridge(c, b) {
     const q = e.q, ax = q.tx * dir, ay = q.ty * dir, L = 34, flare = 9;
     const nL = [e.L[0] - e.R[0], e.L[1] - e.R[1]], nl = Math.hypot(nL[0], nL[1]) || 1, ux = nL[0] / nl, uy = nL[1] / nl;
     const far = (pt, sgn) => [pt[0] + ax * L + ux * flare * sgn, pt[1] + ay * L + uy * flare * sgn];
-    const fL = far(e.L, 1), fR = far(e.R, -1);
+    const foot = { x: q.x + ax * L, y: q.y + ay * L }, fL = pastFillet(foot, far(e.L, 1)), fR = pastFillet(foot, far(e.R, -1));   // the foot is as wide as the road there
     poly(c, [e.L, fL, fR, e.R], "#8d6e63");
     const planks = 8;
     for (let k = 0; k < planks; k++) {                                                      // planks bunch up toward the foot, as the slope foreshortens
