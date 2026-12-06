@@ -423,7 +423,7 @@ export const viewport = { left: 0, top: 0, right: W, bottom: H };
 // Zoom is screen pixels per world pixel, so its limits mean the same on-screen size of things on every map, whatever
 // the size of its world: MIN_ZOOM is the smallest things may be drawn (a short screen then pans up and down), and the
 // most one can zoom in is worked out against the base world, not the one loaded (see zoomTo).
-const MAX_ZOOM = 2.2, MIN_ZOOM = 0.6, ZOOM_IN = 1.5, SHORT_ZOOM = 1.4;   // zooming in stops at ZOOM_IN times the fitted base world, never below SHORT_ZOOM nor above MAX_ZOOM
+const MAX_ZOOM = 2.2, MIN_ZOOM = 0.6, ZOOM_IN = 1.5, SHORT_ZOOM = 1.08;   // zooming in stops at ZOOM_IN times the fitted base world, never below SHORT_ZOOM nor above MAX_ZOOM
 const hudH = () => 0;                                           // the HUD floats over the board, so the whole window is for the map
 // The page (html/body) is sized to the dynamic viewport; measure it rather than window.innerHeight, which
 // phones report late and inconsistently while their toolbars slide
@@ -441,7 +441,6 @@ export function fitToWindow() {
 }
 // Zoom so the board point under the screen position (sx, sy) stays put: pinch on a phone, ctrl+wheel on a trackpad
 export function zoomTo(k, sx, sy) {
-  if (document.fullscreenElement) return;                        // full screen is the fixed, fitted view: no zooming
   cameraMove = null;
   const origin = document.body.getBoundingClientRect();
   sx -= origin.left; sy -= origin.top;                          // pointer coordinates stay correct when the wider page is scrolled
