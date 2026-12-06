@@ -131,7 +131,10 @@ export function generateMap(seed, opts = {}) {
   const gateClear = (x, y, sc) => map.exits.every((g) => gatePillarPoints(g).every((pp) => Math.abs(pp.x - x) > 80 * sc + 10 ||   /* the widest home (the temple's terrace) and the worn earth around it */ pp.y < y - 96 * sc - 10 || pp.y > y + 12 * sc + 60));
   // Enough room around it first (a road's width of grass), then as close to its own road as possible, full size preferred
   const placed = [];                                                                                      // homes already placed: never two on the same ground
-  const overlaps = (o) => placed.some((k) => Math.hypot(k.x - o.x, k.y - o.y) < 60 * (k.scale + o.sc) + 24);
+  // Two homes overlap when their pictures would: each is as wide as the widest design (the temple's terrace) and as tall as the
+  // tallest (its banner), so one standing just in front of another counts too, not only two side by side
+  const overlaps = (o) => placed.some((k) => Math.abs(k.x - o.x) < 80 * (k.scale + o.sc) + 12
+    && o.y - 146 * o.sc - 12 < k.y + 26 * k.scale && k.y - 146 * k.scale - 12 < o.y + 26 * o.sc);
   const score = (o) => {
     const room = roomAround(o.x, o.y, o.sc);
     return (gateClear(o.x, o.y, o.sc) ? 0 : -1000) + (overlaps(o) ? -2000 : 0) + (room < ROAD_EDGE + 6 ? -1500 : 0)   // never on a road, if there is anywhere else
@@ -166,7 +169,7 @@ export function generateMap(seed, opts = {}) {
       if (o.y0 !== undefined) { o.x = ex.edge === "right" ? xHi : xLo; o.y = clamp(o.y0, yLo, yHi); } else { o.y = ex.edge === "top" ? yLo : yHi; o.x = clamp(o.x0, xLo, xHi); }
     }
     let best = options.sort((p, q) => score(q) - score(p))[0];
-    if (roomAround(best.x, best.y, best.sc) < ROAD_EDGE + 6) {             // every place along its edge is on a road: the clear ground nearest its gate, wherever that is
+    if (roomAround(best.x, best.y, best.sc) < ROAD_EDGE + 6 || overlaps(best)) {   // every place along its edge is on a road or on another home: the clear ground nearest its gate, wherever that is
       const big = fullScale * depthScale(H);
       for (let x = 56 * big + 12, near = Infinity; x <= W - 56 * big - 12; x += 30) for (let y = 146 * big + 10; y <= H - 26 * big - 12; y += 30) {
         const d = Math.hypot(x - c.x, y - c.y), sc = homeScale(fullScale, y);
