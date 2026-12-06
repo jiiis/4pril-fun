@@ -508,25 +508,78 @@ function beginSmallPlant(c, x, y) {
 const GREENS = ["#4f8a34", "#5f9e3d", "#3e7a2c", "#6aa845", "#487a30"];
 const pick = (arr, r) => arr[Math.floor(r() * arr.length)];
 export const TUFT_KINDS = 4, WEED_KINDS = 4;
+// Small plants are lit from the top left like everything else and stand on the ground: each throws a little shadow at
+// its foot, its far blades and leaves are darker than its near ones, and a flower's head is a disc seen a little from above.
+const tone = (hex, k) => {                                   // a darker (k < 0) or lighter (k > 0) shade of a #rgb or #rrggbb colour
+  const h = hex.length === 4 ? [...hex.slice(1)].map((ch) => ch + ch).join("") : hex.slice(1), to = k < 0 ? 0 : 255, a = Math.abs(k);
+  return "#" + [0, 2, 4].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - a) + to * a).toString(16).padStart(2, "0")).join("");
+};
+const HEAD_SQUASH = 0.62;                                    // how flat a flower's disc looks from this viewpoint
+const plantShade = (c, x, y, rx) => ellipse(c, x + rx * 0.3, y + 0.5, rx, Math.max(0.9, rx * 0.36), "rgba(16,44,12,0.3)");
+function blade(c, x, y, tx, ty, w, col) {                    // a tapering blade that bends on its way up, its right-hand edge in shade
+  const mx = x + (tx - x) * 0.3, my = y + (ty - y) * 0.62;
+  c.beginPath(); c.moveTo(x - w / 2, y); c.quadraticCurveTo(mx - w * 0.35, my, tx, ty); c.quadraticCurveTo(mx + w * 0.35, my, x + w / 2, y); c.closePath();
+  c.fillStyle = col; c.fill();
+  c.strokeStyle = tone(col, -0.3); c.lineWidth = Math.min(0.6, w * 0.4); c.lineCap = "round";
+  c.beginPath(); c.moveTo(x + w / 2, y); c.quadraticCurveTo(mx + w * 0.35, my, tx, ty); c.stroke();
+}
+function leaf(c, ax, ay, bx, by, wid, col) {                 // a leaf from its stalk a to its tip b: the half turned up is lit, the half turned down is dark
+  const l = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / l * wid, ny = (bx - ax) / l * wid, mx = (ax + bx) / 2, my = (ay + by) / 2;
+  const up = ny < 0 ? 1 : -1;
+  poly(c, [[ax, ay], [mx - nx * up, my - ny * up], [bx, by]], tone(col, -0.22));
+  poly(c, [[ax, ay], [mx + nx * up, my + ny * up], [bx, by]], tone(col, 0.12));
+}
+function flowerHead(c, x, y, rad, petals, rot, petal, heart) {   // a ring of petals round a domed heart, seen a little from above: the petals' undersides show below
+  const ring = (dy, col) => { for (let i = 0; i < petals; i++) { const a = rot + (i / petals) * Math.PI * 2; ellipse(c, x + Math.cos(a) * rad, y + dy + Math.sin(a) * rad * HEAD_SQUASH, rad * 0.75, rad * 0.75 * HEAD_SQUASH, col); } };
+  ring(rad * 0.38, tone(petal, -0.3)); ring(0, petal);
+  ellipse(c, x, y + rad * 0.1, rad * 0.63, rad * 0.63 * HEAD_SQUASH + rad * 0.12, tone(heart, -0.25));
+  ellipse(c, x, y - rad * 0.06, rad * 0.63, rad * 0.63 * HEAD_SQUASH, heart);
+  ellipse(c, x - rad * 0.2, y - rad * 0.16, rad * 0.22, rad * 0.14, tone(heart, 0.5));
+}
 // Grass tufts: 0 a fan of curved blades, 1 a seeding grass with tiny golden heads, 2 a low dense clump, 3 a clover patch
 function drawTuft(c, x, y, s, v, r) {
   beginSmallPlant(c, x, y);
   const col = pick(GREENS, r);
   if (v === 0) {
     const blades = 4 + Math.floor(r() * 4), h = (5 + r() * 6) * s;
-    for (let q = 0; q < blades; q++) line(c, x, y, x + (q - (blades - 1) / 2) * (1.4 + r() * 0.8) * s + (r() - 0.5) * 2, y - h * (0.65 + r() * 0.5), col, 1.2);
+    plantShade(c, x, y, (2 + blades * 0.7) * s);
+    for (const near of [0, 1]) for (let q = 0; q < blades; q++) {                    // the far blades first, darker and a little taller
+      if ((q % 2 === 0) !== !near) continue;
+      const lean = (q - (blades - 1) / 2) * (1.4 + r() * 0.8) * s + (r() - 0.5) * 2;
+      blade(c, x + lean * 0.25, y + (near ? 0.7 : -0.8), x + lean, y - h * (0.65 + r() * 0.5) - (near ? 0 : 0.8), 1.7 * s, tone(col, near ? 0.1 : -0.2));
+    }
   } else if (v === 1) {
     const n = 3 + Math.floor(r() * 3);
-    for (let q = 0; q < n; q++) { const lean = (q - (n - 1) / 2) * 2.4 * s + (r() - 0.5) * 2, h = (9 + r() * 6) * s; line(c, x, y, x + lean, y - h, "#8aa84a", 1.1); ellipse(c, x + lean, y - h - 1.5 * s, 1 * s, 2.2 * s, "#d8b84a"); }
+    plantShade(c, x, y, (2 + n * 0.6) * s);
+    for (let q = 0; q < 4; q++) blade(c, x + (q - 1.5) * 1.1 * s, y + (q % 2 ? 0.6 : -0.5), x + (q - 1.5) * 2.6 * s, y - (3 + r() * 2.5) * s, 1.5 * s, tone(col, q % 2 ? 0.08 : -0.18));   // short leaves at its foot
+    for (let q = 0; q < n; q++) {
+      const lean = (q - (n - 1) / 2) * 2.4 * s + (r() - 0.5) * 2, h = (9 + r() * 6) * s, far = q % 2 === 0;
+      blade(c, x + lean * 0.15, y + (far ? -0.5 : 0.5), x + lean, y - h, 1.1 * s, far ? "#73913c" : "#8aa84a");
+      ellipse(c, x + lean + 0.3 * s, y - h - 1.3 * s, 1.1 * s, 2.3 * s, far ? "#a98c30" : "#b4963a");                                   // the seed head: shaded on the right, lit on the left
+      ellipse(c, x + lean - 0.25 * s, y - h - 1.7 * s, 0.7 * s, 1.9 * s, far ? "#cfb046" : "#e2c458");
+    }
   } else if (v === 2) {
     const n = 8 + Math.floor(r() * 6);
-    for (let q = 0; q < n; q++) { const a = -Math.PI / 2 + (r() - 0.5) * 2.2, h = (3 + r() * 4) * s; line(c, x + (r() - 0.5) * 5 * s, y, x + Math.cos(a) * h * 1.2, y + Math.sin(a) * h, pick(GREENS, r), 1.1); }
+    plantShade(c, x, y, 4.6 * s);
+    ellipse(c, x, y - 0.6 * s, 3.6 * s, 1.7 * s, tone(col, -0.3));                                                                   // the dark heart of the clump
+    for (const near of [0, 1]) for (let q = 0; q < n; q++) {
+      const a = -Math.PI / 2 + (r() - 0.5) * 2.2, h = (3 + r() * 4) * s, bx = x + (r() - 0.5) * 5 * s;
+      if ((q % 2 === 0) !== !near) continue;
+      blade(c, bx, y + (near ? 0.8 : -0.7), x + Math.cos(a) * h * 1.2, y + Math.sin(a) * h - (near ? 0 : 0.7), 1.5 * s, tone(pick(GREENS, r), near ? 0.1 : -0.22));
+    }
   } else {
-    const n = 3 + Math.floor(r() * 4);
-    for (let q = 0; q < n; q++) {
-      const px = x + (r() - 0.5) * 12 * s, py = y + (r() - 0.5) * 5 * s;
-      line(c, px, py, px, py - 3 * s, "#4f8a34", 0.9);
-      for (let k = 0; k < 3; k++) { const a = -Math.PI / 2 + (k - 1) * 0.9; circle(c, px + Math.cos(a) * 1.7 * s, py - 3 * s + Math.sin(a) * 1.7 * s, 1.5 * s, k === 1 ? "#6aa845" : "#58a03c"); }
+    const n = 3 + Math.floor(r() * 4), leaves = [];
+    for (let q = 0; q < n; q++) leaves.push({ px: x + (r() - 0.5) * 12 * s, py: y + (r() - 0.5) * 5 * s });
+    leaves.sort((a, b) => a.py - b.py);
+    for (const { px, py } of leaves) ellipse(c, px + 0.9 * s, py + 0.3, 3.2 * s, 1.3 * s, "rgba(16,44,12,0.28)");                    // each leaf's shadow on the grass under it
+    for (const { px, py } of leaves) {
+      line(c, px, py, px, py - 3 * s, "#3f7430", 0.9);
+      for (let k = 0; k < 3; k++) {                                                                                                // three leaflets held flat, their undersides showing below
+        const a = -Math.PI / 2 + (k - 1) * 0.9, lx = px + Math.cos(a) * 1.7 * s, ly = py - 3 * s + Math.sin(a) * 1.7 * s * 0.75;
+        ellipse(c, lx, ly + 0.6 * s, 1.5 * s, 1.15 * s, "#3d7a2c");
+        ellipse(c, lx, ly, 1.5 * s, 1.1 * s, k === 1 ? "#6aa845" : "#58a03c");
+        ellipse(c, lx - 0.4 * s, ly - 0.3 * s, 0.6 * s, 0.4 * s, "#8cc462");
+      }
     }
   }
   c.restore();
@@ -537,29 +590,49 @@ function drawWeed(c, x, y, s, v, r) {
   const col = pick(GREENS, r);
   if (v === 0) {
     const h = (10 + r() * 9) * s, lean = (r() - 0.5) * 6;
-    line(c, x, y, x + lean, y - h, col, 1.4);
-    for (let q = 1; q <= 3; q++) { const t = q / 4, lx = x + lean * t, ly = y - h * t, d = (q % 2 ? 1 : -1) * (3 + r() * 2) * s; line(c, lx, ly, lx + d, ly - (3 + r() * 2) * s, col, 1.2); }
-    if (r() < 0.3) circle(c, x + lean, y - h, 1.3 * s, pick(["#ffeb3b", "#fff", "#f48fb1", "#ce93d8"], r));
+    plantShade(c, x, y, 3.4 * s);
+    blade(c, x, y, x + lean, y - h, 1.8 * s, col);
+    for (let q = 1; q <= 3; q++) { const t = q / 4, lx = x + lean * t, ly = y - h * t, d = (q % 2 ? 1 : -1) * (3 + r() * 2) * s; leaf(c, lx, ly, lx + d * 1.25, ly - (3 + r() * 2) * s, 1.25 * s, col); }
+    if (r() < 0.3) flowerHead(c, x + lean, y - h, 1.5 * s, 5, r() * 3, pick(["#ffeb3b", "#ffffff", "#f48fb1", "#ce93d8"], r), "#f9a825");
   } else if (v === 1) {
     const n = 5 + Math.floor(r() * 3);
-    for (let q = 0; q < n; q++) {
-      const side = q % 2 ? 1 : -1, len = (9 + r() * 6) * s, a = side * (0.5 + (q >> 1) * 0.28 + r() * 0.15);
+    plantShade(c, x, y, 6.5 * s);
+    for (let q = n - 1; q >= 0; q--) {                                              // the outer fronds lie low and far, the inner ones stand up nearer and lighter
+      const side = q % 2 ? 1 : -1, len = (9 + r() * 6) * s, a = side * (0.5 + (q >> 1) * 0.28 + r() * 0.15), near = q < 2;
       const ex = x + Math.sin(a) * len, ey = y - Math.cos(a) * len * 0.8 + len * 0.18 * Math.abs(Math.sin(a));
-      c.strokeStyle = "#3f7a33"; c.lineWidth = 1.2; c.lineCap = "round"; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.sin(a) * len * 0.45, y - len * 0.85, ex, ey); c.stroke();
-      for (let k = 1; k <= 4; k++) { const t = k / 5, bx = x + (ex - x) * t, by = y + (ey - y) * t - Math.sin(t * 2.2) * len * 0.3; line(c, bx, by, bx + side * 1.8 * s, by - 1.6 * s, "#4f8f3d", 1); line(c, bx, by, bx - side * 1.4 * s, by - 1.2 * s, "#4f8f3d", 1); }
+      const rib = near ? "#4a8a3a" : "#33692b", frond = near ? "#5c9d47" : "#437f36";
+      c.strokeStyle = rib; c.lineWidth = 1.2; c.lineCap = "round"; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.sin(a) * len * 0.45, y - len * 0.85, ex, ey); c.stroke();
+      for (let k = 1; k <= 4; k++) {
+        const t = k / 5, bx = x + (ex - x) * t, by = y + (ey - y) * t - Math.sin(t * 2.2) * len * 0.3;
+        line(c, bx, by, bx - side * 1.4 * s, by + 1 * s, tone(frond, -0.25), 1);                                                    // the leaflet hanging toward us, in the frond's own shade
+        line(c, bx, by, bx + side * 1.8 * s, by - 1.6 * s, frond, 1);
+      }
     }
   } else if (v === 2) {
     const h = (11 + r() * 7) * s;
-    line(c, x, y, x, y - h, "#5a8a3a", 1.5);
-    for (const d of [-1, 1]) { poly(c, [[x, y - h * 0.3], [x + d * 5 * s, y - h * 0.42], [x + d * 2.6 * s, y - h * 0.2]], "#6f9a4a"); poly(c, [[x, y - h * 0.55], [x + d * 4 * s, y - h * 0.7], [x + d * 2 * s, y - h * 0.46]], "#6f9a4a"); }
-    circle(c, x, y - h - 1 * s, 2.6 * s, "#8e6bb0"); for (let k = -2; k <= 2; k++) line(c, x + k * 0.9 * s, y - h - 2 * s, x + k * 1.4 * s, y - h - 5 * s, "#b995d6", 1);
-    ellipse(c, x, y - h + 1.5 * s, 2.8 * s, 1.6 * s, "#5f9e3d");
+    plantShade(c, x, y, 4 * s);
+    line(c, x, y, x, y - h, "#5a8a3a", 1.6); line(c, x + 0.5, y, x + 0.5, y - h, "#3f6a2c", 0.6);                                   // the stem, its right side in shade
+    for (const d of [-1, 1]) { leaf(c, x, y - h * 0.22, x + d * 5 * s, y - h * 0.42, 1.5 * s, "#6f9a4a"); leaf(c, x, y - h * 0.48, x + d * 4 * s, y - h * 0.7, 1.3 * s, "#6f9a4a"); }
+    for (let k = -2; k <= 2; k++) line(c, x + k * 0.9 * s, y - h - 2 * s, x + k * 1.4 * s, y - h - 5 * s, k > 0 ? "#9a78bd" : "#c6a5e0", 1);   // the purple brush, lit from the left
+    circle(c, x, y - h - 1 * s, 2.6 * s, "#6f4f92");                                                                                 // the head: a ball, dark below and to the right
+    circle(c, x - 0.5 * s, y - h - 1.5 * s, 2 * s, "#8e6bb0");
+    circle(c, x - 1 * s, y - h - 2.1 * s, 0.8 * s, "#b995d6");
+    ellipse(c, x, y - h + 1.6 * s, 2.8 * s, 1.6 * s, "#47802f");                                                                     // the green cup under it
+    ellipse(c, x - 0.4 * s, y - h + 1.2 * s, 2.2 * s, 1.1 * s, "#5f9e3d");
   } else {
     const h = (8 + r() * 5) * s, lean = (r() - 0.5) * 3;
-    for (let q = -1; q <= 1; q++) poly(c, [[x, y], [x + q * 5 * s - 1, y - 3 * s], [x + q * 5 * s + 1, y - 2.5 * s]], "#5f9e3d");
-    line(c, x, y, x + lean, y - h, "#6aa845", 1.1);
-    if (r() < 0.55) { circle(c, x + lean, y - h, 2.3 * s, "#ffd600"); for (let k = 0; k < 8; k++) { const a = k * 0.785; line(c, x + lean, y - h, x + lean + Math.cos(a) * 3.3 * s, y - h + Math.sin(a) * 3.3 * s, "#ffeb3b", 1); } }
-    else { circle(c, x + lean, y - h, 2.8 * s, "rgba(255,255,255,0.75)"); for (let k = 0; k < 9; k++) { const a = k * 0.7; line(c, x + lean, y - h, x + lean + Math.cos(a) * 3.8 * s, y - h + Math.sin(a) * 3.8 * s, "rgba(255,255,255,0.8)", 0.8); } }
+    plantShade(c, x, y, 5 * s);
+    for (let q = -1; q <= 1; q++) leaf(c, x, y, x + q * 5.4 * s, y - (q ? 2.6 : 3.4) * s, 1.3 * s, "#5f9e3d");                        // the rosette of leaves flat on the ground
+    line(c, x, y, x + lean, y - h, "#6aa845", 1.2); line(c, x + 0.4, y, x + lean + 0.4, y - h, "#4b8232", 0.5);
+    const hx = x + lean, hy = y - h;
+    if (r() < 0.55) {                                                                                                                // in flower: a flat golden disc, its underside showing
+      ellipse(c, hx, hy + 1.1 * s, 3.3 * s, 3.3 * s * HEAD_SQUASH, "#c79a00");
+      for (let k = 0; k < 10; k++) { const a = k * 0.628; line(c, hx, hy, hx + Math.cos(a) * 3.4 * s, hy + Math.sin(a) * 3.4 * s * HEAD_SQUASH, "#ffeb3b", 1); }
+      ellipse(c, hx, hy, 2.3 * s, 2.3 * s * HEAD_SQUASH, "#ffd600"); ellipse(c, hx - 0.6 * s, hy - 0.4 * s, 0.9 * s, 0.5 * s, "#fff59d");
+    } else {                                                                                                                         // gone to seed: a soft ball, brighter at the top left
+      for (let k = 0; k < 9; k++) { const a = k * 0.7; line(c, hx, hy, hx + Math.cos(a) * 3.8 * s, hy + Math.sin(a) * 3.8 * s, "rgba(255,255,255,0.8)", 0.8); }
+      circle(c, hx, hy, 2.9 * s, "rgba(200,208,214,0.55)"); circle(c, hx - 0.5 * s, hy - 0.5 * s, 2.2 * s, "rgba(255,255,255,0.7)"); circle(c, hx - 1 * s, hy - 1 * s, 0.9 * s, "rgba(255,255,255,0.9)");
+    }
   }
   c.restore();
 }
@@ -1173,11 +1246,11 @@ const DRAW_DECO = {
     const count = 1 + Math.floor(r() * 3);
     for (let k = 0; k < count; k++) {
       const fx = x + (k ? (r() - 0.5) * 14 : 0), fy = y + (k ? (r() - 0.5) * 8 : 0), fs = s * (0.7 + r() * 0.5);
-      line(c, fx, fy + 1, fx + 1, fy + 6 * fs, "#4f7f2a", 1.2);                                             // stem
-      poly(c, [[fx + 1, fy + 4 * fs], [fx + 4 * fs, fy + 2 * fs], [fx + 2 * fs, fy + 6 * fs]], "#5b8f33");  // leaf
+      plantShade(c, fx + 1, fy + 6 * fs, 3.6 * fs);                                                         // its shadow where the stem meets the ground
+      line(c, fx, fy + 1, fx + 1, fy + 6 * fs, "#4f7f2a", 1.3); line(c, fx + 0.5, fy + 1, fx + 1.5, fy + 6 * fs, "#39601f", 0.5);   // stem, its right side in shade
+      leaf(c, fx + 1, fy + 5.6 * fs, fx + 4.4 * fs, fy + 2.4 * fs, 1.1 * fs, "#5b8f33");
       const petals = 4 + Math.floor(r() * 3), rot = r() * Math.PI;
-      for (let i = 0; i < petals; i++) { const a = rot + (i / petals) * Math.PI * 2; circle(c, fx + Math.cos(a) * 3.5 * fs, fy + Math.sin(a) * 3.5 * fs, 2.6 * fs, palette[0]); }
-      circle(c, fx, fy, 2.2 * fs, palette[1]);
+      flowerHead(c, fx, fy, 3.5 * fs, petals, rot, palette[0], palette[1]);
     }
     c.restore();
   },
