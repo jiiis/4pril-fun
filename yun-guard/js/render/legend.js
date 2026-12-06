@@ -10,7 +10,7 @@ const RING = { april: "rgba(159,168,218,0.28)", avril: "rgba(244,143,177,0.25)",
 // and the grass-like colours are lightened and strengthened, the bright ones held back
 const HALO = { april: ["#9fa8ff", 1.2], avril: ["#f06292", 1], adrien: ["#ffd54f", 0.72], ember: ["#ff7043", 0.9], willow: ["#d4ff7a", 0.9], meilin: ["#80deea", 0.72] };
 const BAR = { april: "#5c6bc0", avril: "#f06292", ember: "#ff7043", willow: "#8bc34a", meilin: "#4dd0e1", adrien: "#ffca28" };
-const ORDER_MARK = 0.9;                                            // seconds the mark of a fresh move order shows
+const ORDER_MARK = 0.5;                                            // seconds the mark of a fresh move order shows
 const LEGEND_SCALE = 0.58;                                         // legends and their companions: a legend stands about 21 world pixels to the top of the head, as the towers' crews do
 const legendScale = (h) => h.kind === "adrien" ? 0.62 : LEGEND_SCALE;   // Adrien, the paladin, is a little bigger than the rest
 const COMPANION_SCALE = { lion: 0.66, dragon: 0.72, bear: 0.8, loong: 0.8 };   // the big beasts keep their bulk beside the smaller legends; the dog and the eagle are sized with theirs
@@ -65,7 +65,7 @@ export function drawOrderMark(h) {
   if (h.hp <= 0) return;
   const fresh = h.ordered && state.time - h.ordered.at < ORDER_MARK;           // the arrows of a new order are still playing
   if (h.moveTo && !fresh) {                                                   // on their way: a small pulsing target where they are headed, once the arrows are done and until they arrive or are told otherwise
-    ctx.globalAlpha = h.ordered ? Math.min(1, (state.time - h.ordered.at - ORDER_MARK) / 0.35) : 1;   // it fades in
+    ctx.globalAlpha = h.ordered ? Math.min(1, (state.time - h.ordered.at - ORDER_MARK) / 0.12) : 1;   // it fades in
     const accent = orderTint(h), pulse = 4 + Math.sin((state.time * 1000) / 150) * 2;
     // Thin lines, laid exactly on the screen's pixels: a hairline that straddles two pixels turns into a blurred, dimmer one
     const res = ctx.getTransform().a, snap = (v) => (Math.round(v * res - res / 2) + res / 2) / res;
@@ -80,7 +80,7 @@ export function drawOrderMark(h) {
   // Four curved arrows sweep in on the spot from all sides: each is drawn along an arc (up, over and down), its
   // head leading and its tail following and thinning out, until the whole of it has run into the ground there
   const ARC = 11, FAR = 24, NEAR = 4, FLIGHT = 0.62, TRAIL = 0.3, STEPS = 12;   // how high they arc, where they start and land, the share of the time the head and then the tail are behind it
-  const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+  const ease = (u) => { u = Math.max(0, Math.min(1, u)); return 1 - (1 - u) ** 3; };   // fast off the mark, easing into the ground
   const head = ease(t / FLIGHT), tail = ease((t - TRAIL) / FLIGHT);
   const fade = Math.min(1, t * 8) * Math.min(1, (1 - t) * 4);
   if (t > FLIGHT) {                                                            // the ripple where they land
