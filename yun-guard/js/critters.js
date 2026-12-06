@@ -99,7 +99,7 @@ function initButterflies(few) {
   for (let i = 0; i < count; i++) {
     const f = flowers[Math.floor(Math.random() * flowers.length)];
     state.butterflies.push({ x: f.x, y: f.y, z: PERCH, flower: f, target: null, rest: Math.random() * 3, phase: Math.random() * 6, heading: Math.random() * Math.PI * 2,
-      speed: 26 + Math.random() * 14, size: 0.7 + Math.random() * 0.12, look: Math.random() });
+      speed: 26 + Math.random() * 14, size: 0.77 + Math.random() * 0.13, look: Math.random() });
   }
 }
 function updateButterflies(dt) {

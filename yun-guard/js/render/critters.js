@@ -75,7 +75,7 @@ export function drawFrogs() {
       ctx.globalAlpha = 1;
     }
     if (f.doing === "under") continue;
-    const k = 0.72 * depthScale(f.y), body = "#9bcb45", dark = "#5f8f2a", edge = "#4b7422";
+    const k = 0.79 * depthScale(f.y), body = "#9bcb45", dark = "#5f8f2a", edge = "#4b7422";
     ctx.save();
     ctx.translate(f.x, f.y - f.z); ctx.scale(f.dir * k, k);
     if (f.doing === "hop") {                                          // nose up on the way up, down on the way down, legs trailing

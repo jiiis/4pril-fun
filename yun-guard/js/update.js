@@ -140,14 +140,14 @@ function updateFish(dt) {
       const fx = a.x + (b.x - a.x) * t + (nx / nl) * across, fy = a.y + (b.y - a.y) * t + (ny / nl) * across;
       if (map.bridges.some((br) => Math.hypot(br.x - fx, br.y - fy) < br.span / 2 + 16)) continue;   // never under a bridge
       const big = clamp(((a.w + b.w) / 2 - 18) / 27, 0.15, 1);         // a narrow stretch holds only small fish; the full range needs a width of 45
-      leap(fx, fy, 0.85 + Math.random() * 0.3, 3.67 + Math.random() * 1.1 * big, 12 + Math.random() * 8.4);
+      leap(fx, fy, 0.85 + Math.random() * 0.3, 4.04 + Math.random() * 1.21 * big, 12 + Math.random() * 8.4);
     }
   }
   for (const p of map.ponds) {
     if (Math.random() < dt * 0.14 * often) {
       const a = Math.random() * Math.PI * 2, r = Math.random() * 0.4;
       const big = clamp((p.rx - 40) / 60, 0.15, 1);                    // likewise a small pond; the full range needs a half-width of 100
-      leap(p.x + Math.cos(a) * p.rx * r, p.y + Math.sin(a) * p.ry * r, 0.8 + Math.random() * 0.3, 3.24 + Math.random() * 0.9 * big, 10.8 + Math.random() * 7.2);
+      leap(p.x + Math.cos(a) * p.rx * r, p.y + Math.sin(a) * p.ry * r, 0.8 + Math.random() * 0.3, 3.56 + Math.random() * 0.99 * big, 10.8 + Math.random() * 7.2);
     }
   }
   for (const f of state.fish) {

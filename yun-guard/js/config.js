@@ -35,8 +35,8 @@ export const ANIMALS = {
   deer: { gold: 18, hits: 2 }, cow: { gold: 20, hits: 2 },
 };
 export function critterSizeFactor(type) {
-  if (type === "fox" || type === "fish") return 1;
-  return type === "deer" || type === "cow" ? 0.9 : 0.8;
+  if (type === "fish") return 1;
+  return type === "fox" ? 1.1 : type === "deer" || type === "cow" ? 0.99 : 0.88;
 }
 export const FISH_BEACHED = 4.8;         // seconds a fish that leapt onto the bank lies there: it flops, goes still, then ...
 export const FISH_DECAY = 1.2;           // ... over its last seconds the body fades away as its bones show through
