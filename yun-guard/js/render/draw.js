@@ -609,44 +609,49 @@ export function draw() {
   }
   // Exit gates: torches burn on the pillars and a chain with the castle's banner hangs across the road
   map.exits.forEach((g, i) => {
-    const [a, b] = gatePillars(g), T = state.time * 9 + i;
+    const [a, b] = gatePillars(g), T = state.time * 9 + i, da = depthScale(a.y), db = depthScale(b.y), dm = (da + db) / 2;   // each post is drawn at its own depth's size, and what it carries with it
+    const about = (p, fn) => { const k = depthScale(p.y); ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k, k); ctx.translate(-p.x, -p.y); fn(); ctx.restore(); };
     if (g.style === 2) {                                                    // Moorish gate: the gold tips of the domes catch the sun
       const tw = 0.5 + 0.5 * Math.sin(state.time * 2.2 + i + 2);
-      const tips = [{ x: a.x, y: a.y - 39 - 7 * 2.25 }, { x: b.x, y: b.y - 39 - 7 * 2.25 }];
-      if (Math.abs(a.y - b.y) < 1) tips.push({ x: (a.x + b.x) / 2, y: a.y - 36 - 22 - 6 * 2.25 });
+      const tips = [{ x: a.x, y: a.y - (39 + 7 * 2.25) * da }, { x: b.x, y: b.y - (39 + 7 * 2.25) * db }];
+      if (Math.abs(a.y - b.y) < 1) tips.push({ x: (a.x + b.x) / 2, y: a.y - (36 + 22 + 6 * 2.25) * da });
       for (const f of tips) { ctx.globalAlpha = 0.12 + tw * 0.18; circle(ctx, f.x, f.y, 4 + tw * 3, "rgba(255,225,130,0.7)"); ctx.globalAlpha = 0.3 + tw * 0.5; circle(ctx, f.x - 0.4, f.y - 0.4, 0.8, "#fffbe6"); ctx.globalAlpha = 1; addLight(ctx, f.x, f.y, 9, "gold"); }
-      for (const p of [a, b]) addLight(ctx, p.x, p.y - 17, 9, "lantern");   // the little arched windows
+      for (const p of [a, b]) addLight(ctx, p.x, p.y - 17 * depthScale(p.y), 9, "lantern");   // the little arched windows
       return;
     }
     if (g.style === 1) {                                                    // paifang: red lanterns swing from the posts with a warm glow
       // The gold finials on the roofs catch the sun with a soft pulsing glow
       const tw = 0.5 + 0.5 * Math.sin(state.time * 2.2 + i + 1);
-      const finials = Math.abs(a.y - b.y) < 1 ? [{ x: (a.x + b.x) / 2, y: a.y - 66 }] : [{ x: a.x, y: a.y - 58 }, { x: b.x, y: b.y - 58 }];
+      const finials = Math.abs(a.y - b.y) < 1 ? [{ x: (a.x + b.x) / 2, y: a.y - 66 * da }] : [{ x: a.x, y: a.y - 58 * da }, { x: b.x, y: b.y - 58 * db }];
       for (const f of finials) { ctx.globalAlpha = 0.12 + tw * 0.18; circle(ctx, f.x, f.y, 4 + tw * 3, "rgba(255,225,130,0.7)"); ctx.globalAlpha = 0.3 + tw * 0.5; circle(ctx, f.x - 0.5, f.y - 0.5, 0.9, "#fffbe6"); ctx.globalAlpha = 1; addLight(ctx, f.x, f.y, 9, "gold"); }
       for (const p of [a, b]) {
-        const sway = Math.sin(state.time * 1.6 + p.x) * 2.5, lx = p.x + 7 + sway, ly = p.y - 36;
+        const sway = Math.sin(state.time * 1.6 + p.x) * 2.5, lx = p.x + 7 + sway, ly = p.y - 36, k = depthScale(p.y);
+        addLight(ctx, p.x + (7 + sway) * k, p.y - 36 * k, 30 * k, "lantern");
+        about(p, () => {
         line(ctx, p.x + 5, p.y - 42, lx, ly - 6, "#5d0000", 1);
         ctx.globalAlpha = 0.3; circle(ctx, lx, ly, 13, "rgba(255,120,60,0.6)"); ctx.globalAlpha = 1;
-        addLight(ctx, lx, ly, 30, "lantern");
         ellipse(ctx, lx, ly, 4, 5.5, "#c84a3f", "#7a2420", 0.8);
         line(ctx, lx - 3, ly - 2, lx + 3, ly - 2, "rgba(255,255,255,0.25)", 1); line(ctx, lx - 3, ly + 2, lx + 3, ly + 2, "rgba(0,0,0,0.25)", 1);
         rect(ctx, lx - 2, ly - 7, 4, 1.6, "#ffd54f"); rect(ctx, lx - 2, ly + 5.4, 4, 1.6, "#ffd54f");
         line(ctx, lx, ly + 7, lx + sway * 0.3, ly + 12, "#ffd54f", 1);      // tassel
+        });
       }
       return;
     }
     const style = CASTLE_STYLES[(map.castles[i] || map.castles[0]).style];
     // The banner hangs from the rope: its top edge runs along the rope and the cloth drops straight down from it, so it turns with the gate.
-    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 40, flip = b.x < a.x ? -1 : 1, dx = Math.max((b.x - a.x) * flip, Math.abs(b.y - a.y) * 0.95), dy = (b.y - a.y) * flip, len = Math.hypot(dx, dy) || 1, ux = dx / len * 7, uy = dy / len * 7;   // (never quite edge-on: across a level road the cloth still shows some of its face)
-    const sw = Math.sin(state.time * 4) * 1.5, sw2 = Math.sin(state.time * 5) * 2;
-    poly(ctx, [[mx - ux, my - uy], [mx + ux, my + uy], [mx + ux * 0.86, my + uy + 12 + sw], [mx, my + 18 + sw2], [mx - ux * 0.86, my - uy + 12 + sw]], style.banner, "rgba(0,0,0,0.3)", 0.8);
-    ctx.strokeStyle = "#4e342e"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a.x, a.y - 44); ctx.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 - 36, b.x, b.y - 44); ctx.stroke();   // the rope, over the banner's top edge
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 40 * dm, flip = b.x < a.x ? -1 : 1, dx = Math.max((b.x - a.x) * flip, Math.abs(b.y - a.y) * 0.95), dy = (b.y - a.y) * flip, len = Math.hypot(dx, dy) || 1, ux = dx / len * 7 * dm, uy = dy / len * 7 * dm;   // (never quite edge-on: across a level road the cloth still shows some of its face)
+    const sw = Math.sin(state.time * 4) * 1.5, sw2 = Math.sin(state.time * 5) * 2, drop = 12 * dm, tip = 18 * dm;
+    poly(ctx, [[mx - ux, my - uy], [mx + ux, my + uy], [mx + ux * 0.86, my + uy + drop + sw], [mx, my + tip + sw2], [mx - ux * 0.86, my - uy + drop + sw]], style.banner, "rgba(0,0,0,0.3)", 0.8);
+    ctx.strokeStyle = "#4e342e"; ctx.lineWidth = 2 * dm; ctx.beginPath(); ctx.moveTo(a.x, a.y - 44 * da); ctx.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 - 36 * dm, b.x, b.y - 44 * db); ctx.stroke();   // the rope, over the banner's top edge
     for (const p of [a, b]) {
-      const fl = Math.sin(T + p.x) * 1.5, fl2 = Math.sin(T * 1.7 + p.y) * 1.2;
+      const fl = Math.sin(T + p.x) * 1.5, fl2 = Math.sin(T * 1.7 + p.y) * 1.2, k = depthScale(p.y);
+      about(p, () => {
       poly(ctx, [[p.x - 3, p.y - 46], [p.x + 3, p.y - 46], [p.x + fl, p.y - 56 - fl2]], "#ff9800");
       poly(ctx, [[p.x - 1.5, p.y - 46], [p.x + 1.5, p.y - 46], [p.x + fl * 0.6, p.y - 52 - fl2]], "#ffeb3b");
       ctx.globalAlpha = 0.25; circle(ctx, p.x, p.y - 50, 14, "rgba(255,180,60,0.6)"); ctx.globalAlpha = 1;
-      addLight(ctx, p.x + fl * 0.5, p.y - 51, 36, "flame");
+      });
+      addLight(ctx, p.x + fl * 0.5 * k, p.y - 51 * k, 36 * k, "flame");
     }
   });
   map.castles.forEach((k, i) => {

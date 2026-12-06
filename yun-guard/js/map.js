@@ -1,4 +1,4 @@
-import { W, H, ROWS, COLS, CELL, ROAD_WIDTH, ROAD_EDGE, SPOT_RADIUS, SLANT } from "./config.js";
+import { W, H, ROWS, COLS, CELL, ROAD_WIDTH, ROAD_EDGE, SPOT_RADIUS, SLANT, depthScale, roadSpread } from "./config.js";
 import { rng, dist, closestPointOnPath, clamp, arcLengthAt, pointAtArc, pointsAlongPath } from "./util.js";
 
 // The generated world. Built in the worker, then copied here before gameplay starts.
@@ -84,7 +84,7 @@ export function generateMap(seed, opts = {}) {
     if (!r.entry || map.entries.some((e) => e.edge === r.entry.edge && e.pos === r.entry.pos)) continue;
     const c0 = center(r.cells[0]), inn = INWARD[r.entry.edge];
     const road = { rx: c0.x + inn.dc * 44, ry: c0.y + inn.dr * 44, inn: { x: inn.dc, y: inn.dr } };            // where the road crosses the edge (for the lair decoration)
-    const off = ROAD_EDGE + 12;                                                                                           // clear of the bank
+    const off = ROAD_EDGE + roadSpread(road.ry) + 12;                                                                                           // clear of the bank
     map.entries.push(inn.dr === 0
       ? { x: c0.x + inn.dc * 46, y: c0.y + off, face: inn, edge: r.entry.edge, pos: r.entry.pos, ...road }                // side entry: sign below the road
       : { x: c0.x + (c0.x < W / 2 ? off : -off), y: c0.y + inn.dr * 50 + 10, face: inn, edge: r.entry.edge, pos: r.entry.pos, ...road });   // top/bottom entry: sign beside it
@@ -100,14 +100,14 @@ export function generateMap(seed, opts = {}) {
     let g = null;
     for (const d of [108, 94, 80, 66]) {                                   // where the margin begins, or a little further out if a bend is in the way
       const gx = c.x + inn.dc * d, gy = c.y + inn.dr * d;
-      const span = ROAD_EDGE + 8;
+      const span = ROAD_EDGE + roadSpread(gy) + 8;
       const posts = [{ x: gx + px * span, y: gy + py * span }, { x: gx - px * span, y: gy - py * span }];
       g = { edge: ex.edge, pos: ex.pos, x: gx, y: gy, out: { x: -inn.dc, y: -inn.dr }, style: 0 };   // 0 stone gate, 1 Chinese paifang (set from the castle below)
       if (posts.every((p) => roadDistance(p) > ROAD_EDGE + 4)) break;
     }
     return g;
   });
-  const fullScale = 1.12;
+  const fullScale = 1.12;                                                  // a home's size where depthScale is 1; like everything else it is drawn bigger nearer and smaller farther
   // How much grass is around a castle of size sc at (x, y)? The least distance from its walls to any road.
   const roomAround = (x, y, sc) => {
     const hw = 52 * sc, top = y - 96 * sc, bot = y + 12 * sc;
@@ -136,23 +136,27 @@ export function generateMap(seed, opts = {}) {
         const x = ex.edge === "right" ? xHi : xLo;
         const oy = other ? center(edgeCell(other.edge, other.pos)).y : null;
         for (const d of [66, 126, 186, 246, 306, 366, 426]) {
-          options.push({ x, y: clamp(c.y - d, yLo, yHi), pref: oy === null || c.y < oy, d, sc });
-          options.push({ x, y: clamp(c.y + d + 80, yLo, yHi), pref: oy === null || c.y > oy, d, sc });
+          options.push({ x, y: clamp(c.y - d, yLo, yHi), y0: c.y - d, pref: oy === null || c.y < oy, d, sc, base: sc });
+          options.push({ x, y: clamp(c.y + d + 80, yLo, yHi), y0: c.y + d + 80, pref: oy === null || c.y > oy, d, sc, base: sc });
         }
       } else {
         const y = ex.edge === "top" ? yLo : yHi;
         const ox = other ? center(edgeCell(other.edge, other.pos)).x : null;
         for (const d of [124, 184, 244, 304, 364, 424, 484]) {
-          options.push({ x: clamp(c.x - d, xLo, xHi), y, pref: ox === null || c.x < ox, d, sc });
-          options.push({ x: clamp(c.x + d, xLo, xHi), y, pref: ox === null || c.x > ox, d, sc });
+          options.push({ x: clamp(c.x - d, xLo, xHi), x0: c.x - d, y, pref: ox === null || c.x < ox, d, sc, base: sc });
+          options.push({ x: clamp(c.x + d, xLo, xHi), x0: c.x + d, y, pref: ox === null || c.x > ox, d, sc, base: sc });
         }
       }
     }
+    for (const o of options) for (let n = 0; n < 3; n++) {                  // each place at the size it is drawn at its own depth, still clear of the map's edges at that size
+      const sc = o.sc = o.base * depthScale(o.y), yLo = 146 * sc + 10, yHi = H - 26 * sc - 12, xLo = 56 * sc + 12, xHi = W - 56 * sc - 12;
+      if (o.y0 !== undefined) { o.x = ex.edge === "right" ? xHi : xLo; o.y = clamp(o.y0, yLo, yHi); } else { o.y = ex.edge === "top" ? yLo : yHi; o.x = clamp(o.x0, xLo, xHi); }
+    }
     let best = options.sort((p, q) => score(q) - score(p))[0];
     if (roomAround(best.x, best.y, best.sc) < ROAD_EDGE + 6) {             // every place along its edge is on a road: the clear ground nearest its gate, wherever that is
-      const sc = fullScale;
-      for (let x = 56 * sc + 12, near = Infinity; x <= W - 56 * sc - 12; x += 30) for (let y = 146 * sc + 10; y <= H - 26 * sc - 12; y += 30) {
-        const d = Math.hypot(x - c.x, y - c.y);
+      const big = fullScale * depthScale(H);
+      for (let x = 56 * big + 12, near = Infinity; x <= W - 56 * big - 12; x += 30) for (let y = 146 * big + 10; y <= H - 26 * big - 12; y += 30) {
+        const d = Math.hypot(x - c.x, y - c.y), sc = fullScale * depthScale(y);
         if (d < near && roomAround(x, y, sc) >= ROAD_EDGE + 6 && gateClear(x, y, sc) && !overlaps({ x, y, sc })) { near = d; best = { x, y, sc }; }
       }
     }
@@ -287,7 +291,7 @@ function finishRiver(pts, rand, { base, taper = false, parent = null, joinAt = n
     }
   }
   for (let pass = 0; pass < 5; pass++) for (let i = 1; i < pts.length - 1; i++) pts[i].w = (pts[i - 1].w + pts[i].w + pts[i + 1].w) / 3;   // well smoothed
-  pts.forEach((p) => { p.w = Math.max(taper ? 28 : 34, Math.min(80, p.w)); });
+  pts.forEach((p) => { p.w = Math.max(taper ? 28 : 34, Math.min(80, p.w)) * depthScale(p.y); });   // and, like everything else, wider the nearer it is
   if (taper) { const n = pts.length; pts[n - 1].w *= 1.3; pts[n - 2].w *= 1.15; }   // the mouth widens a little where it meets the river
   const river = { points: pts, width: Math.max(...pts.map((p) => p.w)), base, parent };   // width = the widest point (used for clearances)
   // Wherever the water so much as touches the road there must be a bridge. Walk along the river,
@@ -301,8 +305,8 @@ function finishRiver(pts, rand, { base, taper = false, parent = null, joinAt = n
     for (let d = 0; d < len; d += 6) {
       const p = { x: a.x + tx * d, y: a.y + ty * d }, w = a.w + (b.w - a.w) * (d / len);
       const q = nearestRoadPoint(p);
-      if (q.d > ROAD_WIDTH / 2 + w / 2 + 6) {
-        if (q.d < ROAD_WIDTH / 2 + w / 2 + 36) nearMisses.push(q);   // brushing past the road without crossing it
+      if (q.d > ROAD_WIDTH / 2 * depthScale(p.y) + w / 2 + 6) {
+        if (q.d < ROAD_WIDTH / 2 * depthScale(p.y) + w / 2 + 36) nearMisses.push(q);   // brushing past the road without crossing it
         continue;
       }
       const cross = Math.abs(tx * q.ny - ty * q.nx);              // sin of the angle between river and road
@@ -328,7 +332,7 @@ function finishRiver(pts, rand, { base, taper = false, parent = null, joinAt = n
   const inWater = (p) => { let best = Infinity; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], L = dist(a, b) || 1, t = Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / (L * L))); const d = dist(p, { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }) - (a.w + (b.w - a.w) * t) / 2; best = Math.min(best, d); } return best < 7; };    // 7: the river's drawn bank
   for (const b of bridges) {
     const path = map.paths.map((pth) => ({ pth, d: closestPointOnPath(pth, b).d })).sort((u, v) => u.d - v.d)[0].pth;
-    const s0 = arcLengthAt(path, b), hw = ROAD_EDGE + 8;
+    const s0 = arcLengthAt(path, b), hw = ROAD_EDGE + roadSpread(b.y) + 8;
     // Each side of the deck gets its own reach, so on a slanted crossing the ends are cut at an angle
     // (like a real skew bridge) instead of one corner stretching far over dry land
     const wet = (sAt, side) => { const q = pointAtArc(path, sAt); return [side * hw, side * hw * 0.5, 0].some((o) => inWater({ x: q.x + q.nx * o, y: q.y + q.ny * o })); };
@@ -651,8 +655,10 @@ function separateRoute(main, rand, allCells = main.cells, ends = [main.entry, ma
 }
 
 // Distance from p to the nearest road, counting every route
+// How far p is from the nearest road's centre line, less however much wider than usual the road is drawn there (it is
+// drawn wider the nearer it is): compare it with ROAD_EDGE and the answer is right at any height on the map.
 export function roadDistance(p) {
-  return Math.min(...map.paths.map((path) => closestPointOnPath(path, p).d));
+  return Math.min(...map.paths.map((path) => { const q = closestPointOnPath(path, p); return q.d - roadSpread(q.y); }));
 }
 
 // The road's centre line: a smooth curve through the cell centres (Catmull-Rom), each interior point nudged
@@ -701,17 +707,19 @@ function cellsToWaypoints(cells, rand) {
 // the right, the post farther up the screen stands to the right of the nearer one, at the buildings' slant. Where the road bends and
 // that would stand a post on it, the post leans only as far as keeps it on the bank.
 export function postPair(cx, cy, dx, dy) {
-  const span = Math.hypot(dx, dy) - 2, clear = (p) => map.paths.every((path) => closestPointOnPath(path, p).d >= span);
+  const span = Math.hypot(dx, dy) - roadSpread(cy) - 2, clear = (p) => roadDistance(p) >= span;
   return [1, -1].map((side) => {
     const x = cx + side * dx, y = cy + side * dy;
     for (let t = 1; t > 0; t -= 0.1) { const p = { x: x - side * dy * SLANT * t, y }; if (clear(p)) return p; }
     return { x, y };
   });
 }
-function gatePillarPoints(g) { const span = ROAD_EDGE + 8; return postPair(g.x, g.y, -g.out.y * span, g.out.x * span); }   // as drawn (gatePillars in render/background.js)
+export const gateSpan = (y) => ROAD_EDGE + roadSpread(y) + 8;                // posts stand just off the bank, wherever on the map the road is
+function gatePillarPoints(g) { const span = gateSpan(g.y); return postPair(g.x, g.y, -g.out.y * span, g.out.x * span); }   // as drawn (gatePillars in render/background.js)
 
 function pickSpots(cells, rand) {
-  const want = ROAD_EDGE + SPOT_RADIUS + 6;                               // pad edge a clear 6px off the bank
+  const want = ROAD_EDGE + SPOT_RADIUS + 6;                               // pad edge a clear 6px off the bank ...
+  const wantAt = (y) => want + roadSpread(y) + SPOT_RADIUS * (depthScale(y) - 1);   // ... at the size the road and the pad are drawn at this height
   const BRIDGE_CLEAR = SPOT_RADIUS + 12;                                  // how far a pad's centre keeps from a bridge
   // Junctions: where a branch leaves or joins another route
   const junctions = [];
@@ -730,7 +738,7 @@ function pickSpots(cells, rand) {
       let turn = a2 - a1; while (turn > Math.PI) turn -= 2 * Math.PI; while (turn < -Math.PI) turn += 2 * Math.PI;
       const dJ = junctions.length ? Math.min(...junctions.map((j) => dist(j, p))) : Infinity;
       for (const side of [1, -1]) {
-        const q = { x: p.x + p.nx * side * want, y: p.y + p.ny * side * want };
+        const q = { x: p.x + p.nx * side * wantAt(p.y), y: p.y + p.ny * side * wantAt(p.y) };
         const inside = Math.sign(turn) === side;                                    // this side is the inner side of the bend
         const score = 1 + 3 * Math.abs(turn) * (inside ? 1.3 : 0.6) + 2.2 * Math.exp(-dJ / 110) + rand() * 0.5;
         candidates.push({ x: q.x, y: q.y, score });
@@ -740,13 +748,13 @@ function pickSpots(cells, rand) {
   const ok = (p) => {
     if (p.x < 40 || p.x > W - 40 || p.y < 40 || p.y > H - 40) return false;
     if (!inInterior(Math.floor(p.x / CELL), Math.floor(p.y / CELL))) return false;   // no building in any margin
-    if (roadDistance(p) < want - 2) return false;                                      // squeezed against another road
+    if (roadDistance(p) + roadSpread(p.y) < wantAt(p.y) - 2) return false;                                      // squeezed against another road
     if (map.castles.some((k) => { const cdx = p.x - k.x, cdy = p.y - k.y; return Math.abs(cdx) < 92 * k.scale && cdy > -135 * k.scale && cdy < 42 * k.scale; })) return false;
     if (map.entries.some((e) => dist(p, e) < 55 || dist(p, { x: e.rx, y: e.ry }) < 78)) return false;   // not on the signpost or the lair stakes
     if (map.exits.some((g) => dist(p, g) < 78)) return false;                                        // not on the exit gate
     if (map.exits.some((g) => gatePillarPoints(g).some((pp) => dist(p, pp) < 66 || (Math.abs(pp.x - p.x) < 50 && p.y - pp.y > -34 && p.y - pp.y < 70)))) return false;   // nor at the foot of either pillar, which stand tall
     if (nearWater(p, 28)) return false;
-    if (map.bridges.some((b) => { const s = arcLengthAt(b.path, p); return s > b.s1 - BRIDGE_CLEAR && s < b.s2 + BRIDGE_CLEAR && closestPointOnPath(b.path, p).d < want + BRIDGE_CLEAR; })) return false;   // not against a bridge's deck or its ends on dry land
+    if (map.bridges.some((b) => { const s = arcLengthAt(b.path, p); return s > b.s1 - BRIDGE_CLEAR && s < b.s2 + BRIDGE_CLEAR && closestPointOnPath(b.path, p).d < wantAt(p.y) + BRIDGE_CLEAR; })) return false;   // not against a bridge's deck or its ends on dry land
     return true;
   };
   // The best place first, then each next pad where a good place and an unserved stretch of road meet, so that the

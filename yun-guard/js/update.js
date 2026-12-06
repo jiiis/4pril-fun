@@ -1,5 +1,5 @@
 import { state } from "./state.js";
-import { ROAD_WIDTH } from "./config.js";
+import { ROAD_WIDTH, depthScale } from "./config.js";
 import { map, onWater } from "./map.js";
 import { TOWERS, FIRE_ARROW, FISH_BEACHED, FISH_DECAY } from "./config.js";
 import { beginWave, spawnEnemy, spawnEnemyAt, waveFinished, canCallWave } from "./waves.js";
@@ -270,7 +270,7 @@ export function update(dt) {
       const a = e.path[e.next], b = e.path[e.next + 1], l = dist(a, b) || 1, k = 1 - d / 36;
       nx = nx * (1 - k) + (-(b.y - a.y) / l) * k; ny = ny * (1 - k) + ((b.x - a.x) / l) * k;
     }
-    const reach = Math.max(0, ROAD_WIDTH / 2 - 8 - e.def.size * 0.25);   // keep the body on the road
+    const reach = Math.max(0, ROAD_WIDTH / 2 * depthScale(e.cy) - 8 - e.def.size * 0.25);   // keep the body on the road
     const ox = e.cx + nx * e.lane * reach, oy = e.cy + ny * e.lane * reach;
     if (Math.abs(ox - e.x) > 0.5) e.dir = Math.sign(ox - e.x);
     e.x = ox; e.y = oy;

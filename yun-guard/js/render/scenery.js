@@ -1,10 +1,10 @@
-import { H } from "../config.js";
+import { depthScale } from "../config.js";
+export { depthScale };
 import { map } from "../map.js";
 import { createCanvas } from "./gfx.js";
 import { drawDecoItem, drawCastleAt } from "./background.js";
 
-// Nearer scenery and creatures share the same scale in the worker and the live renderer.
-export const depthScale = (y) => 0.82 + 0.36 * Math.min(1, Math.max(0, y / H));
+// Nearer scenery and creatures share the same scale in the worker and the live renderer (depthScale, in config.js).
 // Scenery follows the same depth, but trees only 60% of the way: a wood at the top of the map must not look stunted, nor one at the bottom oversized.
 export const decoScale = (d) => d.type === "tree" ? 1 + (depthScale(d.y) - 1) * 0.6 : depthScale(d.y);
 const ATLAS_WIDTH = 2048, MAX_PIXELS = 8 * 1024 * 1024;

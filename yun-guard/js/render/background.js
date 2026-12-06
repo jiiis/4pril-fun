@@ -1,6 +1,6 @@
-import { W, H, ROAD_WIDTH, ROAD_EDGE, SLANT } from "../config.js";
+import { W, H, ROAD_WIDTH, SLANT, DEPTH_NEAR, depthScale } from "../config.js";
 import { rng, pointsAlongPath, closestPointOnPath, pointAtArc } from "../util.js";
-import { map, pondPads, postPair } from "../map.js";
+import { map, pondPads, postPair, gateSpan } from "../map.js";
 import { createCanvas, rect, circle, ellipse, poly, line, shadow } from "./gfx.js";
 import { addLight } from "./lights.js";
 import { state } from "../state.js";
@@ -199,7 +199,7 @@ function drawRoad(c, rand, paths) {
     const pts = pointsAlongPath(path, 4);
     pts.push({ ...path[path.length - 1], nx: 0, ny: 1 });
     const ph1 = rand() * 6, ph2 = rand() * 6;
-    let w = pts.map((_, i) => ROAD_WIDTH * (1 + 0.07 * Math.sin(i * 0.06 + ph1) + 0.03 * Math.sin(i * 0.19 + ph2)));   // gentle: within ±10%
+    let w = pts.map((p, i) => ROAD_WIDTH * depthScale(p.y) * (1 + 0.07 * Math.sin(i * 0.06 + ph1) + 0.03 * Math.sin(i * 0.19 + ph2)));   // gentle: within ±10%
     for (let pass = 0; pass < 3; pass++) w = w.map((v, i) => (w[Math.max(0, i - 1)] + v + w[Math.min(w.length - 1, i + 1)]) / 3);
     pts.forEach((p, i) => roadSamples.push({ x: p.x, y: p.y, w: w[i] }));
     return { path, pts, w };
@@ -223,13 +223,13 @@ function drawRoad(c, rand, paths) {
       const a = other[Math.max(0, bi - 3)], b = other[Math.min(other.length - 1, bi + 3)];
       const l1 = Math.hypot(b.x - a.x, b.y - a.y) || 1, l2 = Math.hypot(nx.x - P.x, nx.y - P.y) || 1;
       const cosA = Math.abs(((b.x - a.x) * (nx.x - P.x) + (b.y - a.y) * (nx.y - P.y)) / (l1 * l2));   // 1 = running alongside, 0 = square
-      junctions.push({ x: P.x, y: P.y, sigma: ROAD_WIDTH * (0.36 - 0.14 * cosA) });
+      junctions.push({ x: P.x, y: P.y, sigma: ROAD_WIDTH * depthScale(P.y) * (0.36 - 0.14 * cosA) });
     }
   }
   // Grass can also pinch to a boxy point without any junction: inside a sharp bend, or where a road doubles back
   // close to itself or to another route. Round those the same way.
   {
-    const addJ = (x, y) => { if (!junctions.some((J) => Math.hypot(J.x - x, J.y - y) < ROAD_WIDTH * 1.1)) junctions.push({ x, y, sigma: ROAD_WIDTH * 0.3 }); };
+    const addJ = (x, y) => { if (!junctions.some((J) => Math.hypot(J.x - x, J.y - y) < ROAD_WIDTH * 1.1)) junctions.push({ x, y, sigma: ROAD_WIDTH * depthScale(y) * 0.3 }); };
     const samp = [];
     paths.forEach((path, k) => { const pts = pointsAlongPath(path, 16); pts.forEach((p, i) => samp.push({ x: p.x, y: p.y, k, i })); });
     for (const a of samp) {                                                              // sharp bends: the heading turns far within a short stretch
@@ -248,7 +248,7 @@ function drawRoad(c, rand, paths) {
   }
   // Around each junction the layer is redrawn as a mask (strokes, blurred, cut at a threshold): that rounds
   // the corners where the roads meet, inside and out, and leaves straight stretches exactly as they were.
-  const origin = c.getTransform(), res = origin.a, REG = Math.round(ROAD_WIDTH * 3.4), RP = Math.round(REG * res);   // origin.e and .f: where the world's corner sits on this canvas
+  const origin = c.getTransform(), res = origin.a, REG = Math.round(ROAD_WIDTH * Math.max(1, DEPTH_NEAR) * 3.4), RP = Math.round(REG * res);   // origin.e and .f: where the world's corner sits on this canvas
   const strokes = createCanvas(), soft = createCanvas();
   strokes.width = soft.width = RP; strokes.height = soft.height = RP;
   const sc = strokes.getContext("2d"), fc = soft.getContext("2d");
@@ -1211,7 +1211,7 @@ const DRAW_DECO = {
 export const LAIR_SCALE = 0.75;                                                // the stakes, the dead tree, the bones and the signpost are drawn at this size, in keeping with the things around them
 export function lairStakes(e) {
   const px = -e.inn.y, py = e.inn.x;
-  return postPair(e.rx, e.ry, px * GATE_SPAN, py * GATE_SPAN);
+  return postPair(e.rx, e.ry, px * gateSpan(e.ry), py * gateSpan(e.ry));
 }
 function drawLairGround(c, e, rand) {
   const ax = e.inn.x, ay = e.inn.y, px = -ay, py = ax;
@@ -1231,7 +1231,7 @@ export function lairAnchorY(e) { const [s1, s2] = lairStakes(e); return Math.max
 function lairTreePos(e) {
   const ax = e.inn.x, ay = e.inn.y, px = -ay, py = ax;
   const side = (e.x - e.rx) * px + (e.y - e.ry) * py > 0 ? -1 : 1;
-  return { x: e.rx + px * side * (GATE_SPAN + 16) + ax * 6, y: e.ry + py * side * (GATE_SPAN + 16) + ay * 6 };
+  return { x: e.rx + px * side * (gateSpan(e.ry) + 16) + ax * 6, y: e.ry + py * side * (gateSpan(e.ry) + 16) + ay * 6 };
 }
 export function lairParts(e) {                                                  // each piece sorts by its own feet
   const [a, b] = lairStakes(e), t = lairTreePos(e);
@@ -1265,27 +1265,31 @@ function drawLairTree(c, { x: tx, y: ty }) {
 
 // The exit gate: two stone pillars either side of the road where it leaves the map, with chevrons on the
 // road pointing out through it. The torches and banner on top are animated, drawn each frame in draw.js.
-export const GATE_SPAN = ROAD_EDGE + 8;                                     // posts stand just off the bank
 export function gatePillars(g) {
   const px = -g.out.y, py = g.out.x;                                           // across the road
-  return postPair(g.x, g.y, px * GATE_SPAN, py * GATE_SPAN);
+  return postPair(g.x, g.y, px * gateSpan(g.y), py * gateSpan(g.y));
 }
 function drawGateGround(c, g) {
   // (the chevrons on the road are animated, drawn each frame in draw.js)
 }
 export function gateAnchorY(g) { const [a, b] = gatePillars(g); return Math.max(a.y, b.y) + 6; }
+// Each post is drawn at its own depth's size, about its foot
+const postScale = (c, p) => { const k = depthScale(p.y); c.save(); c.translate(p.x, p.y); c.scale(k, k); c.translate(-p.x, -p.y); };
+// What spans two posts side by side keeps its width (the posts stand where they stand) and takes their height
+const spanScale = (c, y) => { c.save(); c.translate(0, y); c.scale(1, depthScale(y)); c.translate(0, -y); };
 export function drawGateStructure(c, g) {
   if (g.style === 1) drawPaifang(c, g); else if (g.style === 2) drawMoorishGate(c, g); else drawStoneGate(c, g);
   const [hw, top] = g.style === 1 ? [5, 40] : g.style === 2 ? [7, 36] : [8, 34], posts = gatePillars(g);
-  const faces = posts.map((p) => [p.x - hw, p.y - top, hw * 2, top + 2]);
+  const faces = posts.map((p) => { const k = depthScale(p.y); return [p.x - hw * k, p.y - top * k, hw * 2 * k, (top + 2) * k]; });
   c.save(); c.beginPath(); for (const f of faces) c.rect(...f); c.clip();          // the marks are sized for a castle wall: keep them on the posts
   battleWear(c, Math.floor(g.x * 13 + g.y * 7), faces, Math.round(livesLost() * 24));   // the monsters pass between the posts: they are battered a little more with each one that gets through
   c.restore();
-  for (const p of posts) footingOver(c, p.x, p.y + (g.style ? 5 : 8), g.style ? 7 : 10);   // grass only: the posts stand on the road's bank, which has no room for a patch of earth
+  for (const p of posts) { const k = depthScale(p.y); footingOver(c, p.x, p.y + (g.style ? 5 : 8) * k, (g.style ? 7 : 10) * k); }   // grass only: the posts stand on the road's bank, which has no room for a patch of earth
 }
 const STONE_EDGE = "rgba(34,30,26,0.48)", STONE_LINE = 0.9;                     // one outline for every piece of grey stonework: the stone castle and its gate posts
 function drawStoneGate(c, g) {
   for (const p of gatePillars(g)) {
+    postScale(c, p);
     postShadow(c, p.x, p.y + 4, 9, 30);
     // Seen a little from above and from the right, like the castle: each course, the plinth and every merlon show a shaded right-hand side, and tops run back up and to the right.
     const D = 4, SX = D * SLANT, MS = 1.2 * SLANT, SIDE = "#625e57", TOP = "#c6c2b7";   // a top runs back D up and SX right; a merlon's, 1.2 up and MS right
@@ -1312,6 +1316,7 @@ function drawStoneGate(c, g) {
     poly(c, [[p.x - 13.5 + 2.5 * SLANT, p.y + 2], [p.x + 13.5 + 2.5 * SLANT, p.y + 2], [p.x + 13.5, p.y + 4.5], [p.x - 13.5, p.y + 4.5]], "#aaa69d", STONE_EDGE, STONE_LINE);   // ... its top ...
     rect(c, p.x - 13.5, p.y + 4.5, 27, 4, "#7a766e", STONE_EDGE, STONE_LINE);                                      // ... and its face
     wearOut(c, rng(Math.floor(p.x * 13 + p.y * 7)), [[p.x - 8, p.y - 34, 16, 40]]);                      // old stone: cracks, stains, moss
+    c.restore();
   }
 }
 
@@ -1365,6 +1370,7 @@ function drawPaifang(c, g) {
     circle(c, cx, cy - 10, 2.4, fg, "#b8902a", 0.6);                     // bright ridge finial (glows live in draw.js)
   };
   for (const p of [a, b]) {
+    postScale(c, p);
     postShadow(c, p.x, p.y + 4, 8, 28);
     const stone = c.createLinearGradient(p.x - 7, 0, p.x + 7, 0); stone.addColorStop(0, "#9a9892"); stone.addColorStop(1, "#6f6d68");
     rect(c, p.x - 7, p.y - 1, 14, 6, stone, "#56544f", 0.8);                                             // stone base: two rough blocks, chipped and mossy, ...
@@ -1392,9 +1398,11 @@ function drawPaifang(c, g) {
     tarnish(p.x - 6, p.y - 44, 12, 5, 1);
     wearOut(c, rng(Math.floor(p.x * 13 + p.y * 7)), [[p.x - 5, p.y - 24, 10, 22]]);   // the lacquer has seen a few winters: short cracks and stains low on the post
     if (!across) roof(p.x, p.y - 48, 9);                                  // a little roof on each post
+    c.restore();
   }
   if (across) {
     const lx = Math.min(a.x, b.x), rx = Math.max(a.x, b.x), cy = a.y, mx = (lx + rx) / 2;
+    spanScale(c, cy);
     // The crossbeam is a squared timber seen from above: its top shows as a lighter strip running back under the eave, over a front face that darkens toward its underside.
     const x0 = lx - 8, x1 = rx + 8, beam = c.createLinearGradient(0, cy - 49, 0, cy - 43); beam.addColorStop(0, "#b8443a"); beam.addColorStop(0.55, "#9c332b"); beam.addColorStop(1, "#74211c");
     for (const p of [a, b]) rect(c, p.x - 6, cy - 43.4, 12, 1.8, "rgba(40,20,0,0.35)");   // its shadow on the gold caps that carry it
@@ -1416,6 +1424,7 @@ function drawPaifang(c, g) {
     for (let n = 0; n < 2; n++) ellipse(c, mx - 11 + r() * 22, cy - 51 + r() * 8, 1 + r() * 2, 0.6 + r(), "rgba(150,160,210,0.13)");
     line(c, mx - 9, cy - 46.8, mx - 1.5, cy - 46.8, "#d9b443", 1.3); line(c, mx + 0.5, cy - 46.8, mx + 4, cy - 46.8, "rgba(217,180,67,0.55)", 1.3); line(c, mx + 6, cy - 46.8, mx + 9, cy - 46.8, "#d9b443", 1.3);
     roof(mx, cy - 56, (rx - lx) / 2 + 6);
+    c.restore();
   }
 }
 
@@ -1439,14 +1448,17 @@ function drawMoorishGate(c, g) {
   };
   if (across) {                                                            // a shallow horseshoe arch joining the post caps over the road
     const lx = Math.min(a.x, b.x), rx = Math.max(a.x, b.x), cx = (lx + rx) / 2, cy = a.y - 36, hw = (rx - lx) / 2;
+    spanScale(c, a.y);
     c.fillStyle = wall; c.beginPath();
     c.ellipse(cx, cy, hw + 2, 22, 0, Math.PI, 0); c.ellipse(cx, cy, hw - 7, 14, 0, 0, Math.PI, true); c.closePath(); c.fill();
     c.strokeStyle = edge; c.lineWidth = 1.2; c.stroke();
     c.strokeStyle = teal; c.lineWidth = 2; c.beginPath(); c.ellipse(cx, cy, hw - 2.5, 18, 0, Math.PI * 1.04, Math.PI * 1.96); c.stroke();   // tile band along the arch
     for (let t = 1.1; t < 1.92; t += 0.1) circle(c, cx + Math.cos(t * Math.PI) * (hw - 2.5), cy + Math.sin(t * Math.PI) * 18, 0.9, gold);
     dome(cx, cy - 22, 6);                                                   // a small dome crowns the arch
+    c.restore();
   }
   for (const p of [a, b]) {
+    postScale(c, p);
     postShadow(c, p.x, p.y + 4, 8, 28);
     const gr = c.createLinearGradient(p.x - 7, 0, p.x + 7, 0); gr.addColorStop(0, "#f6ecd8"); gr.addColorStop(1, wallDark);
     rect(c, p.x - 7, p.y - 36, 14, 40, gr, edge, 1.2);                       // post
@@ -1457,6 +1469,7 @@ function drawMoorishGate(c, g) {
     wearOut(c, rng(Math.floor(p.x * 13 + p.y * 7)), [[p.x - 7, p.y - 36, 14, 40]]);   // sun-bleached, stained plaster
     rect(c, p.x - 8, p.y - 39, 16, 3, wall, edge, 1);                        // cap ledge
     dome(p.x, p.y - 39, 7);
+    c.restore();
   }
 }
 

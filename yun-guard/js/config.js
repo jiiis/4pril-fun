@@ -14,6 +14,11 @@ export const SOLDIER_RESPAWN = 8;      // seconds for a fallen soldier to come b
 export const ENGAGE_RANGE = 50;        // how far from their rally point soldiers will chase
 export const ROAD_WIDTH = 84;           // average width; the drawn road wanders within ±10%
 export const SLANT = Math.tan(Math.PI / 6);        // buildings and posts are seen from above and from the right: whatever runs back from the viewer runs up the screen and to the right at 30 degrees from vertical, so this far right for every 1 up
+// Near things are drawn bigger and far ones smaller: everything on the map is scaled by depthScale at its own height on the screen,
+// from DEPTH_NEAR at the bottom edge to DEPTH_FAR at the top. Drawing only: ranges, speeds and damage are the same everywhere.
+export const DEPTH_NEAR = 1, DEPTH_FAR = 0.75;
+export const depthScale = (y) => DEPTH_FAR + (DEPTH_NEAR - DEPTH_FAR) * Math.min(1, Math.max(0, y / H));
+export const roadSpread = (y) => ROAD_WIDTH * 0.55 * (depthScale(y) - 1);   // how much farther (or less far) than ROAD_EDGE the road and its bank reach at this height
 export const ROAD_EDGE = ROAD_WIDTH * 0.55 + 8;    // how far from the centre line the drawn road (at its widest, +10%) plus its earthen bank reaches
 export const ENEMY_SCALE = 0.68;         // monsters are drawn at this fraction of their original artwork size
 // Visual adjustment for ambient animals and their remains; foxes and fish keep their current size.
