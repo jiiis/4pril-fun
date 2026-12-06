@@ -65,7 +65,7 @@ export function addBuildDust(t) {
 }
 
 // A tower just sold crumbles where it stood for a moment (see drawRuin), in dust, as its refund floats up.
-export const SELL_TIME = 0.6;
+export const SELL_TIME = 0.75;
 export function addRuin(t, refund, height) {
   state.ruins.push({ tower: t, x: t.x, y: t.y, soldAt: state.time });
   groundDust(t, 20, SELL_TIME - 0.3);

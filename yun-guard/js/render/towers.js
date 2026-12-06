@@ -21,8 +21,8 @@ export function drawTower(t) {
   const tall = t.def === TOWERS.archer ? archerHeight(lv) : t.def === TOWERS.mage ? mageHeight(lv) : t.def === TOWERS.tesla ? teslaHeight(lv) : t.def === TOWERS.ballista ? ballistaHeight(lv) + 8 : 30;
   shadow(ctx, x, y + 10, 22, 8, tall);
   ctx.save(); ctx.translate(x, y); ctx.scale(1 / art, 1 / art); ctx.translate(-x, -y);   // the scaffold stands outside the art scaling: every one is built of the same timber
-  const built = (state.time - (t.builtAt ?? -BUILD_TIME)) / BUILD_TIME, strip = Math.max(0, (built - 0.7) / 0.3);   // just built or upgraded: the scaffold stands, then is taken apart
-  if (built < 1) drawScaffold(t, x, y, true, strip);           // its back frame, behind the building
+  const built = (state.time - (t.builtAt ?? -BUILD_TIME)) / BUILD_TIME, rise = Math.min(1, built / 0.25), strip = Math.max(0, (built - 0.7) / 0.3);   // just built or upgraded: the scaffold goes up, stands, then is taken apart
+  if (built < 1) drawScaffold(t, x, y, true, rise, strip);           // its back frame, behind the building
   ctx.restore();
   if (t.def === TOWERS.archer) drawArcherTower(t, x, y, lv);
   else if (t.def === TOWERS.mage) drawMage(t, x, y, lv);
@@ -32,7 +32,7 @@ export function drawTower(t) {
   else drawCannon(t, x, y, lv);
   if (t.ability) drawAbility(t, x, y);
   ctx.restore();
-  if (built < 1) drawScaffold(t, x, y, false, strip, strip ? -1 : built / 0.7);   // its front frame, over the building; the hammer is put down when the taking apart begins
+  if (built < 1) drawScaffold(t, x, y, false, rise, strip, strip ? -1 : built / 0.7);   // its front frame, over the building; the hammer is put down when the taking apart begins
 }
 
 // A tower just sold: inside a wreckers' scaffold it breaks into courses that drop and tumble, the top one first, while coins fountain up out of it.
@@ -46,11 +46,12 @@ export function drawRuin(r) {
     c.scale(sharp, sharp); c.translate(wide - t.x, -top);
     withCtx(c, () => drawTower({ ...t, builtAt: undefined }));   // without any scaffold it was sold in
   }
-  const p = (state.time - r.soldAt) / SELL_TIME;
-  if (p >= 1) return;
+  const sold = (state.time - r.soldAt) / SELL_TIME;
+  if (sold >= 1) return;
+  const rise = Math.min(1, sold / 0.2), p = Math.max(0, (sold - 0.2) / 0.8);   // the wreckers' scaffold goes up first; p is how far the pulling down has got
   const at = n => { const v = Math.sin((t.spot + 1) * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
-  const strip = Math.max(0, (p - 0.12) / 0.88);                // the wreckers' scaffold is up at once, and is stripped a step behind the courses it brings down
-  drawScaffold(t, t.x, t.y, true, strip);
+  const strip = Math.max(0, (p - 0.12) / 0.88);                // it is stripped a step behind the courses it brings down
+  drawScaffold(t, t.x, t.y, true, rise, strip);
   for (let i = RUIN_COURSES - 1; i >= 0; i--) {
     const q = Math.max(0, Math.min(1, p * 1.9 - i * 0.13)), y = top + i * course;   // how far gone this course is; each waits for the one above
     if (q >= 1) continue;
@@ -60,7 +61,7 @@ export function drawRuin(r) {
     ctx.drawImage(r.picture, 0, i * course * sharp, wide * 2 * sharp, course * sharp, -wide, -course / 2, wide * 2, course);
     ctx.restore();
   }
-  drawScaffold(t, t.x, t.y, false, strip, p < 0.7 ? p / 0.7 : -1, true);   // the mallet is put down once the last courses are falling
+  drawScaffold(t, t.x, t.y, false, rise, strip, p > 0 && p < 0.7 ? p / 0.7 : -1, true);   // the mallet is put down once the last courses are falling
   for (let i = 0; i < RUIN_COINS; i++) {
     const q = p * 1.5 - at(40 + i) * 0.5;                       // each coin leaves at its own moment, flies up and out, and falls back
     if (q <= 0 || q >= 1) continue;
@@ -74,10 +75,10 @@ export function drawRuin(r) {
 // while `work` runs from 0 to 1: the builders' hammer, or the wreckers' mallet.
 // It is two frames, a darker one behind the building and one in front, tied together at the corners; drawTower paints each in turn.
 // It is fitted to the tower (towerSize): the poles stand just clear of its walls, and a taller tower gets more bays, never bigger ones.
-// `fall` runs from 0 (standing) to 1 as it is taken apart by hand: piece by piece from the top down, each at its own moment, and the bare poles one at a time last.
+// `rise` runs from 0 to 1 as it is put up, then `fall` from 0 (standing) to 1 as it is taken apart by hand: piece by piece from the top down, each at its own moment, and the bare poles one at a time last.
 const BAY = 15;                                                // how far apart the scaffold's ledgers are
 const SCAFFOLD_DEPTH = { x: 5, y: 8 };                         // the back frame stands this much narrower each side and higher up the screen
-function drawScaffold(t, x, y, back, fall, work = -1, wrecking = false) {
+function drawScaffold(t, x, y, back, rise, fall, work = -1, wrecking = false) {
   const foot = y + 11, { half, height } = towerSize(t), reach = half + 6, top = y - height - 10, NICK = "#7a5a3a";
   const EDGE = back ? "#4a3521" : "#5e432b", ROPE = back ? "#a8986f" : "#d9c79c";
   const WOODS = back ? ["#8f7350", "#80653f", "#977a57", "#735a3c"] : ["#b89466", "#a5825a", "#c2a077", "#94754f"];   // weathered poles, no two quite the same
@@ -90,8 +91,12 @@ function drawScaffold(t, x, y, back, fall, work = -1, wrecking = false) {
   const bays = Math.ceil((foot - top - 4) / BAY) - 1;
   // Nothing fades: a piece is there, then it is gone. The top bay is stripped first, but the pieces of a bay (0 brace, 1 ledger, 2 and 3 corner ties)
   // come off at scattered moments that run into the next bay's, and the two frames do not keep time with each other.
-  const pieceUp = (bay, piece, rear = back) => !fall || fall < (bays - 1 - bay + at(200 + bay * 9 + piece + (rear ? 4 : 0)) * 1.4) / (bays + 0.4) * 0.78;
-  const poleUp = (i, rear = back) => fall < 0.8 + at(300 + i + (rear ? 3 : 0)) * 0.18;
+  // It goes up the same way in reverse while `rise` runs from 0 to 1: the poles one at a time, then the pieces from the bottom bay up.
+  const pieceUp = (bay, piece, rear = back) => {
+    const own = bay * 9 + piece + (rear ? 4 : 0);
+    return rise >= 0.2 + (bay + at(400 + own) * 1.4) / (bays + 0.4) * 0.78 && (!fall || fall < (bays - 1 - bay + at(200 + own) * 1.4) / (bays + 0.4) * 0.78);
+  };
+  const poleUp = (i, rear = back) => rise >= at(320 + i + (rear ? 3 : 0)) * 0.18 && fall < 0.8 + at(300 + i + (rear ? 3 : 0)) * 0.18;
   ctx.save();
   if (back) poles.forEach((pole, i) => {                        // every pole of both frames stands on the ground
     if (poleUp(i, false)) ellipse(ctx, pole.fx, foot + 1, 4.5, 1.6, "rgba(0, 0, 0, 0.2)");
