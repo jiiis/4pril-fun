@@ -5,7 +5,7 @@
 // The world is bigger than the screen (you pan around it) and grows with the level: five 16:9 sizes, see MAP_SIZING.md.
 // W and H are the size of the map now loaded; every module reads them live, and setWorld changes them (map.js calls
 // it when a map is generated, and so does whoever receives a map made elsewhere: the page from its worker).
-export const WORLD_SIZES = [[1280, 720], [1408, 792], [1536, 864], [1664, 936], [1760, 990]];
+export const WORLD_SIZES = [[1280, 720], [1344, 756], [1440, 810], [1504, 846], [1600, 900]];
 export const WORLD_BASE = [1440, 810];                    // the size all on-screen sizes and scenery counts are measured against (the one world there used to be)
 export let W = WORLD_BASE[0], H = WORLD_BASE[1];
 

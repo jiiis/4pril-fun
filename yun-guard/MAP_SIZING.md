@@ -20,15 +20,15 @@ Measured on 40 maps per level at 1440×810 (aimed / got):
 
 ## Sizes and content
 
-Five sizes, all exactly 16:9 with even dimensions. The size steps every 20 levels. The largest was cut from 1920×1080 to 1760×990 on 2026-12-06 after seeing it in the game ("too big even for XL"), and the middle sizes were respaced.
+Five sizes, all exactly 16:9 with even dimensions. The size steps every 20 levels. The largest was cut from 1920×1080 to 1760×990 and then to 1600×900 on 2026-12-07 after seeing the bigger ones in the game ("too big even for XL"), and the middle sizes were respaced.
 
 | Size | World | Levels | Pads | Max roads | Max entrances | Max exits |
 |---|---|---|---|---|---|---|
 | XS | 1280×720 | 1–20 | 8→11 | 2 | 2 | 2 |
-| S | 1408×792 | 21–40 | 12→15 | 3 | 2 | 2 |
-| M | 1536×864 | 41–60 | 15→19 | 4 | 2 | 2 |
-| L | 1664×936 | 61–80 | 19→22 | 4 | 3 | 2 |
-| XL | 1760×990 | 81–100 | 23→26 | 4 | 3 | 3 |
+| S | 1344×756 | 21–40 | 12→15 | 3 | 2 | 2 |
+| M | 1440×810 | 41–60 | 15→19 | 4 | 2 | 2 |
+| L | 1504×846 | 61–80 | 19→22 | 4 | 3 | 2 |
+| XL | 1600×900 | 81–100 | 23→26 | 4 | 3 | 3 |
 
 Each size adds one thing: S a third road, M a fourth road, L a third entrance, XL a third exit.
 
@@ -60,10 +60,10 @@ As formulas of the level `L`, each clamped to 0–100%:
 | Size | Zoomed out, desktop | Zoomed out, phone | Picture size, normal | Picture size, `Lower resolution` |
 |---|---|---|---|---|
 | XS | Whole map | Whole map | 4.5 MP | 2.1 MP |
-| S | Whole map | Whole map | 5.4 MP | 2.5 MP |
-| M | Whole map | Nearly all | 6.4 MP | 3.0 MP |
-| L | Whole map | About 92% | 7.5 MP | 3.5 MP |
-| XL | Whole map | About 87% | 8.4 MP | 3.9 MP |
+| S | Whole map | Whole map | 4.9 MP | 2.3 MP |
+| M | Whole map | Whole map | 5.6 MP | 2.6 MP |
+| L | Whole map | Nearly all | 6.2 MP | 2.9 MP |
+| XL | Whole map | About 96% of the width | 7.0 MP | 3.2 MP |
 
 - Picture size is the largest drawing buffer at today's caps (`MAX_RES = 2.2`, `REDUCED_MAX_RES = 1.5` in `js/render/draw.js`). The whole world is drawn into it, so it grows with the map. The single 1440×810 world it replaces was 5.6 MP and 2.6 MP.
 - The phone column assumes an 844-wide landscape screen and a minimum object scale of 0.55 screen pixels per world pixel. Both are placeholders.
@@ -75,7 +75,7 @@ As formulas of the level `L`, each clamped to 0–100%:
 - **Zoom in.** Stops at the same on-screen object size on every map, so a larger map has a larger zoom ratio.
 - **Zoom out.** Stops when the whole map fits or objects reach a minimum on-screen size, whichever comes first. Desktops see the whole map; phones stop earlier on M, L and XL.
 - **`Lower resolution`.** Same map and zoom limits at every level, only less sharp (up to about 54% fewer pixels). It is the answer for devices that struggle with the larger pictures.
-- **Full clarity at max settings.** The resolution cap is not lowered on larger maps: the largest costs up to 1.5× the old picture size (decided 2026-12-06, when the largest was still 1920×1080 and 1.8×).
+- **Full clarity at max settings.** The resolution cap is not lowered on larger maps: the largest costs up to 1.23× the old picture size (decided 2026-12-06, when the largest was still 1920×1080 and 1.8×).
 - **Efficiency.** Every step is built with performance, memory, device heat and battery in mind, and measured where it could cost more than today.
 - **No added runtime retries.** The chances are met by design, not by regenerating until they are.
 - **Look.** Same generators and art; maps for a given seed will differ from today's. Road ends get a longer straight run.
@@ -98,24 +98,26 @@ Each step can ship by itself.
 - Scenery, animals, hills and grass blades are scattered in proportion to the world's area, and the scenery cache's memory budget grows in the same proportion.
 - Zoom limits are in screen pixels per world pixel, so they mean the same size of things on every map. The smallest scale is the existing `MIN_ZOOM = 0.6` in `js/ui.js`; the most one can zoom in is worked out against the 1440×810 world.
 
-Measured on 30 maps per level (got / aimed), **before the sizes were reduced**: S, M, L and XL were then 1440×810, 1600×900, 1760×990 and 1920×1080, so the larger sizes now have less room than these figures reflect and need measuring again:
+Measured on 30 maps per level at the current sizes (got / aimed):
 
-| Level | Size | 2nd entrance | 3rd entrance | 2nd exit | 3rd exit | Pads | Main road length | Generation time (average / worst) |
-|---|---|---|---|---|---|---|---|---|
-| 20 | XS | 13% / 17% | – | 10% / 20% | – | 11 of 11 | 1,800 | 0.15 s / 0.5 s |
-| 40 | S | 30% / 50% | – | 47% / 60% | – | 15 of 15 | 2,110 | 0.4 s / 1.1 s |
-| 60 | M | 70% / 83% | – | 87% / 100% | – | 19 of 19 | 2,540 | 0.6 s / 1.2 s |
-| 80 | L | 97% / 100% | 23% / 43% | 97% / 100% | – | 22 of 22 | 2,720 | 0.65 s / 1.4 s |
-| 100 | XL | 100% / 100% | 63% / 85% | 100% / 100% | 50% / 50% | 26 of 26 | 2,850 | 0.8 s / 1.7 s |
+| Level | Size | 2nd entrance | 3rd entrance | 2nd exit | 3rd exit | Roads | Pads | Main road length | Generation time (average / worst) |
+|---|---|---|---|---|---|---|---|---|---|
+| 20 | XS 1280×720 | 13% / 17% | – | 10% / 20% | – | 1.9 | 11 of 11 | 1,780 | 0.15 s / 0.5 s |
+| 40 | S 1344×756 | 23% / 50% | – | 53% / 60% | – | 1.9 | 14.9 of 15 | 1,840 | 0.4 s / 1.0 s |
+| 60 | M 1440×810 | 33% / 83% | – | 70% / 100% | – | 2.2 | 19 of 19 | 2,110 | 0.8 s / 1.4 s |
+| 80 | L 1504×846 | 43% / 100% | 0% / 43% | 67% / 100% | – | 2.1 | 22 of 22 | 2,380 | 1.1 s / 1.7 s |
+| 100 | XL 1600×900 | 60% / 100% | 7% / 85% | 93% / 100% | 30% / 50% | 2.9 | 25.9 of 26 | 2,490 | 1.3 s / 2.0 s |
 
-- No generation errors, no fallback roads, every pad placed, no home on a road or off the map, every wet road point under a bridge.
+With the earlier, larger sizes (1440×810, 1600×900, 1760×990, 1920×1080 for S to XL) the same levels reached 30 / 70 / 97 / 100% second entrances, 23% and 63% third entrances on L and XL, and took 0.4 to 0.8 s on average: the smaller worlds do not hold the table's roads, and the failed tries cost time.
+
+- No generation errors, no fallback roads, no home on a road or off the map, every wet road point under a bridge; three maps of 150 came one pad short.
 - Before the change the main road was about 2,500 long at levels 1 to 20 and a level 20 map took about 0.17 s.
-- Scenery cache on XL at full sharpness: 11 MB kept (8 MB on XS).
+- Scenery cache at full sharpness: 8 MB kept on XS (11 MB was measured on a 1920×1080 world).
 - Times were taken on the page's main thread in a desktop browser; the game generates in a worker.
 
 ## Open questions
 
-- **Remaining shortfall.** Second entrances on S and M and third entrances on L and XL still come in under their targets. Step 4 is the fix.
+- **Shortfall.** At these sizes second entrances reach about half their targets and third entrances almost never fit. Either the table's targets come down to what the sizes hold, or step 4 is built (it places roads more cleverly but cannot add room).
 - **Short early roads.** The main road on XS is about 28% shorter than it was at levels 1 to 20, so monsters reach home sooner there. Not rebalanced.
 
 - **Cost of the larger pictures.** Accepted (see Rules), but worth reducing without losing clarity: drawing only the visible part of the map would keep the cost near today's on every size.
