@@ -186,11 +186,12 @@ function strokePath(c, width, color) {
 
 // The road: a sunken dirt track that is never the same width twice. It is drawn as hundreds of
 // short, round-capped strokes whose width wanders along the way, then the edges are roughed up
-// with earth lumps and grass creeping in, so there is no clean outline anywhere.
+// by an edge that wanders in and out on each side, so there is no clean outline anywhere.
 let roadSamples = [];                                           // every road sample with its drawn width (bridges read these)
 let roadFillet = () => false;                                    // is this point inside a rounded corner of the road? (bridges ask this too)
 const ROAD_BANK = 8;                                             // the earthen bank layer is this much wider than the surface
-const ROAD_RAGGED = 10;                                          // how far lumps of earth and grass can bulge past the bank
+const ROAD_ROUGH = 4;                                            // the road's edge wanders this far in and out of its average line, by itself on each side
+const ROAD_RAGGED = 10;                                          // how far the wandering edge and the plants along it can reach past the bank
 const roadReach = (w) => w / 2 + ROAD_BANK / 2 + ROAD_RAGGED;    // from the centre line to the outermost bit of road at width w
 function drawRoad(c, rand, paths) {
   const tufts = [];
@@ -296,23 +297,6 @@ function drawRoad(c, rand, paths) {
   const overRiver = (q) => map.rivers.some((r) => closestPointOnPath(r.points, q).d < r.width / 2 + 24);   // the margin keeps the strokes' round ends off the water too
   // One layer = a chain of short strokes along EVERY route, so where routes meet the layers merge
   // into one surface with no bank line between them. scale/extra shape the layer, dy sinks it.
-  const layer = (color, scale, extra, dy = 0, skip = 0, rgb = null) => {
-    c.strokeStyle = color; c.lineCap = "round"; c.lineJoin = "round";
-    for (const { pts, w } of roads) {
-      for (let i = 0; i < pts.length - 1; i++) {
-        if (skip && (rand() < skip || overRiver(pts[i]))) continue;   // patchy layers leave gaps, and stop at the water
-        c.lineWidth = Math.max(2, w[i] * scale + extra + (skip ? (rand() - 0.5) * 8 : 0));
-        c.beginPath(); c.moveTo(pts[i].x, pts[i].y + dy); c.lineTo(pts[i + 1].x, pts[i + 1].y + dy); c.stroke();
-      }
-    }
-    if (rgb) for (const J of junctions) roundJunction(J, rgb, scale, extra, dy);
-  };
-  layer("rgba(190,235,120,0.2)", 1, 10, 4, 0.45);                // faint, broken patches of lit grass along the lower lip
-  layer("#5d4037", 1, ROAD_BANK, 0, 0, [93, 64, 55]);            // earthen banks
-  layer("#7a5230", 1, 0, 0, 0, [122, 82, 48]);                   // shaded base
-  layer("#a1703f", 1, -6, 5, 0, [161, 112, 63]);                 // surface, leaving a shadow band along the upper bank
-  layer("#b8864f", 1, -20, 6, 0, [184, 134, 79]);                // worn centre
-
   // Inside the rounded corner of a junction? (edge details follow the strokes, so they must stay out of the fillet)
   const inFillet = (q, past = -4) => {                           // past: how far outside the rounded edge still counts
     for (const J of junctions) {
@@ -326,22 +310,45 @@ function drawRoad(c, rand, paths) {
     return false;
   };
   roadFillet = inFillet;
+  // A rough edge: each side of every road wanders in and out by itself, in long lazy swells with short bites on top.
+  // Wide round strokes cannot show that (they smooth anything finer than themselves), so the layers that reach the
+  // edge are drawn a little narrow and each side is finished with a chain of small strokes that follows the wander.
+  // The edge runs true at junctions, in rounded corners and on bridges, where the layers must meet what is there.
+  for (const J of junctions) fieldFor(J);
+  const EDGE_R = 6;
+  roads.forEach((road, k) => {
+    const { pts, w } = road, n = pts.length;
+    const wander = (step) => { const knots = Array.from({ length: Math.ceil(n / step) + 2 }, () => rand() * 2 - 1); return (i) => { const t = i / step, j = Math.floor(t), f = t - j, e = f * f * (3 - 2 * f); return knots[j] * (1 - e) + knots[j + 1] * e; }; };
+    road.edge = [-1, 1].map((side) => {
+      const swell = wander(11), bite = wander(3.5);
+      let e = pts.map((p, i) => { const q = { x: p.x + p.nx * side * w[i] / 2, y: p.y + p.ny * side * w[i] / 2 }; return onOtherRoad(k, q) || inFillet(q, 6) || overRiver(q) ? 0 : ROAD_ROUGH * depthScale(p.y) * Math.max(-1, Math.min(1, 0.75 * swell(i) + 0.55 * bite(i))); });
+      return e.map((v, i) => (e[Math.max(0, i - 1)] + 2 * v + e[Math.min(n - 1, i + 1)]) / 4);
+    });
+  });
+  const layer = (color, scale, extra, dy = 0, skip = 0, rgb = null) => {
+    c.strokeStyle = color; c.lineCap = "round"; c.lineJoin = "round";
+    const rough = rgb && extra > -10;                             // this layer reaches the edge
+    for (const { pts, w, edge } of roads) {
+      for (let i = 0; i < pts.length - 1; i++) {
+        if (skip && (rand() < skip || overRiver(pts[i]))) continue;   // patchy layers leave gaps, and stop at the water
+        c.lineWidth = Math.max(2, w[i] * scale + extra + (skip ? (rand() - 0.5) * 8 : 0) - (rough ? 2 * ROAD_ROUGH * depthScale(pts[i].y) : 0));
+        c.beginPath(); c.moveTo(pts[i].x, pts[i].y + dy); c.lineTo(pts[i + 1].x, pts[i + 1].y + dy); c.stroke();
+      }
+      if (rough) [-1, 1].forEach((side, s) => {
+        const at = (i) => { const p = pts[i], m = pts[Math.min(i, pts.length - 2)], r = EDGE_R * depthScale(p.y), o = side * ((w[i] * scale + extra) / 2 + edge[s][i] - r); return { x: p.x + m.nx * o, y: p.y + m.ny * o + dy, r }; };   // (the last sample has no heading of its own)
+        for (let i = 0; i < pts.length - 1; i++) { const a = at(i), b = at(i + 1); c.lineWidth = 2 * a.r; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); }
+      });
+    }
+    if (rgb) for (const J of junctions) roundJunction(J, rgb, scale, extra, dy);
+  };
+  layer("rgba(190,235,120,0.2)", 1, 10, 4, 0.45);                // faint, broken patches of lit grass along the lower lip
+  layer("#5d4037", 1, ROAD_BANK, 0, 0, [93, 64, 55]);            // earthen banks
+  layer("#7a5230", 1, 0, 0, 0, [122, 82, 48]);                   // shaded base
+  layer("#a1703f", 1, -6, 5, 0, [161, 112, 63]);                 // surface, leaving a shadow band along the upper bank
+  layer("#b8864f", 1, -20, 6, 0, [184, 134, 79]);                // worn centre
+
   const edgeOk = (k, q) => !onOtherRoad(k, q) && !inFillet(q) && !overRiver(q);
   roads.forEach(({ pts, w }, k) => {
-    // Rough the edges: lumps of earth bulging out, grass creeping in, so the outline is ragged
-    for (let i = 0; i < pts.length; i += 2) {
-      const p = pts[i], half = w[i] / 2;
-      if (rand() < 0.45) {
-        const side = rand() < 0.5 ? 1 : -1, o = side * (half + 1 + rand() * (ROAD_RAGGED - 6));
-        const q = { x: p.x + p.nx * o, y: p.y + p.ny * o };
-        if (edgeOk(k, q)) ellipse(c, q.x, q.y, 3 + rand() * 3, 2 + rand() * 3, rand() < 0.5 ? "#5d4037" : "#7a5230");
-      }
-      if (rand() < 0.4) {
-        const side = rand() < 0.5 ? 1 : -1, o = side * (half + 2 - rand() * 6);
-        const q = { x: p.x + p.nx * o, y: p.y + p.ny * o };
-        if (edgeOk(k, q)) ellipse(c, q.x, q.y, 3 + rand() * 4, 2 + rand() * 2.5, rand() < 0.5 ? "#4f8a2c" : "#6fae3e");
-      }
-    }
     // Surface texture: dark blotches, pebbles, wheel-worn patches and grass tufts along the edges
     const verge = patchyField(rand, pts.length);
     for (const [i, p] of pts.entries()) {
