@@ -1310,6 +1310,8 @@ function drawPaifang(c, g) {
     shape.quadraticCurveTo(cx + hw * 0.5, cy - 9, cx, cy - 10); shape.quadraticCurveTo(cx - hw * 0.5, cy - 9, cx - hw - 8, cy - 2);
     shape.closePath();
     glaze.addColorStop(0, "#3a8a3e"); glaze.addColorStop(0.5, "#2e7d32"); glaze.addColorStop(1, "#236428");
+    const ridge = hw < 12 ? 0.6 : hw * 0.55, hip = (side) => [[cx + side * ridge, cy - 9.4], [cx + side * (hw + 8), cy - 2], [cx + side * (hw - 6), cy + 3]];   // the roof is hipped: its ends slope away from a ridge shorter than its eave
+    c.save(); c.translate(0, 2.2); c.fillStyle = "#17471c"; c.fill(shape); c.strokeStyle = "#0f3513"; c.lineWidth = 0.8; c.stroke(shape); c.restore();   // the thickness of the eave, in shade under the tiles
     c.fillStyle = glaze; c.fill(shape);
     c.save(); c.clip(shape);
     for (let x = cx - hw - 6; x < cx + hw + 7; x += 3 + r() * 1.2) {                                 // rows of tiles: uneven, some faded, some dark with damp
@@ -1317,8 +1319,13 @@ function drawPaifang(c, g) {
       line(c, x + (r() - 0.5) * 0.6, cy - 10, x + (r() - 0.5) * 0.6, cy + 3, "rgba(20,74,26,0.6)", 0.7);
     }
     for (let n = 0; n < 1 + hw / 25; n++) ellipse(c, cx + (r() - 0.5) * 2 * hw, cy - 1 - r() * 5, 1.5 + r() * 3, 1 + r() * 1.5, r() < 0.5 ? "rgba(150,165,90,0.2)" : "rgba(15,35,15,0.15)");   // lichen and soot
+    poly(c, hip(-1), "rgba(255,255,220,0.13)"); poly(c, hip(1), "rgba(0,20,0,0.24)");   // the end facing the sun, and the one turned from it
+    for (const side of [-1, 1]) line(c, ...hip(side)[0], ...hip(side)[2], "#1b5e20", 1);
     c.restore();
     c.strokeStyle = "#1b5e20"; c.lineWidth = 0.9; c.stroke(shape);
+    for (const [color, lw, lift] of [["#174f1c", 2.4, 0], ["rgba(255,255,220,0.3)", 0.6, 0.8]]) {            // the ridge beam, lit along its top
+      c.beginPath(); c.moveTo(cx - ridge, cy - 9.2 - lift); c.quadraticCurveTo(cx, cy - 10.6 - lift, cx + ridge, cy - 9.2 - lift); c.strokeStyle = color; c.lineWidth = lw; c.stroke();
+    }
     line(c, cx - hw - 6, cy - 1, cx + hw + 6, cy - 1, "#b8962a", 1.2);    // gold eave trim, worn through in places
     for (let n = 0; n < hw / 12; n++) { const x = cx + (r() - 0.5) * 2 * (hw + 4); line(c, x, cy - 1, x + 1 + r() * 2.5, cy - 1, "rgba(60,80,40,0.7)", 1.3); }
     const fg = c.createRadialGradient(cx - 0.6, cy - 10.6, 0.3, cx, cy - 10, 2.4);
@@ -1328,21 +1335,28 @@ function drawPaifang(c, g) {
   for (const p of [a, b]) {
     postShadow(c, p.x, p.y + 4, 8, 28);
     const stone = c.createLinearGradient(p.x - 7, 0, p.x + 7, 0); stone.addColorStop(0, "#9a9892"); stone.addColorStop(1, "#6f6d68");
-    rect(c, p.x - 7 + (r() - 0.5), p.y - 2, 14, 7, stone, "#56544f", 0.8);                              // stone base: two rough blocks, chipped and mossy
-    line(c, p.x - 1 + r() * 2, p.y - 2, p.x - 1 + r() * 2, p.y + 5, "rgba(60,58,54,0.7)", 0.6);
-    poly(c, [[p.x - 7.4, p.y - 2.4], [p.x - 5 - r() * 1.5, p.y - 2.4], [p.x - 7.4, p.y - 0.4 + r()]], "rgba(60,58,54,0.55)");
+    rect(c, p.x - 7, p.y - 1, 14, 6, stone, "#56544f", 0.8);                                             // stone base: two rough blocks, chipped and mossy, ...
+    rect(c, p.x - 7, p.y - 4, 14, 3, "#b9b7b0", "#56544f", 0.8);                                         // ... seen a little from above, so the top they carry the post on shows
+    line(c, p.x - 1 + r() * 2, p.y - 4, p.x - 1 + r() * 2, p.y + 5, "rgba(60,58,54,0.7)", 0.6);
+    poly(c, [[p.x - 7.4, p.y - 1.2], [p.x - 5 - r() * 1.5, p.y - 1.2], [p.x - 7.4, p.y + 0.8 + r()]], "rgba(60,58,54,0.55)");
+    ellipse(c, p.x + 0.8, p.y - 2.3, 5.6, 1.1, "rgba(0,0,0,0.3)");                                       // the post's shadow on it
     ellipse(c, p.x + (r() - 0.5) * 8, p.y + 3.6, 2 + r() * 2, 1.2, "rgba(84,130,54,0.5)");
     const grad = c.createLinearGradient(p.x - 5, 0, p.x + 5, 0);
     grad.addColorStop(0, "#c4544a"); grad.addColorStop(0.5, "#a8382f"); grad.addColorStop(1, "#7a2420");
-    rect(c, p.x - 5, p.y - 40, 10, 38, grad, "#5f1e1a", 0.8);                // red lacquered post
+    c.beginPath(); c.moveTo(p.x - 5, p.y - 40); c.lineTo(p.x + 5, p.y - 40); c.ellipse(p.x, p.y - 3, 5, 1.3, 0, 0, Math.PI); c.closePath();
+    c.fillStyle = grad; c.fill(); c.strokeStyle = "#5f1e1a"; c.lineWidth = 0.8; c.stroke();   // red lacquered post: a round column, its foot curving toward the viewer
+    line(c, p.x - 2.6, p.y - 37, p.x - 2.6, p.y - 5, "rgba(255,215,190,0.28)", 1);             // the gloss down its lit side
     for (let n = 0; n < 1; n++) {                                         // a flake of lacquer gone, down to the dark wood
       const fx = p.x - 3.5 + r() * 7, fy = p.y - 36 + r() * 30, fw = 0.8 + r() * 1.4, fh = 1.5 + r() * 3.5;
       poly(c, [[fx - fw, fy], [fx + fw * 0.6, fy - fh * 0.4], [fx + fw, fy + fh * 0.5], [fx - fw * 0.3, fy + fh]], "rgba(64,30,22,0.35)");
     }
     const grime = c.createLinearGradient(0, p.y - 12, 0, p.y - 2); grime.addColorStop(0, "rgba(40,20,10,0)"); grime.addColorStop(1, "rgba(40,20,10,0.2)");
-    c.fillStyle = grime; c.fillRect(p.x - 5, p.y - 12, 10, 10);            // rain-splashed dirt at the foot
+    c.fillStyle = grime; c.fillRect(p.x - 5, p.y - 12, 10, 9);             // rain-splashed dirt at the foot
+    const shade = c.createLinearGradient(0, p.y - 40, 0, p.y - 30); shade.addColorStop(0, "rgba(30,8,6,0.5)"); shade.addColorStop(1, "rgba(30,8,6,0)");
+    c.fillStyle = shade; c.fillRect(p.x - 5, p.y - 40, 10, 10);            // the shadow of whatever the post carries
     const cap = c.createLinearGradient(p.x - 6, 0, p.x + 6, 0); cap.addColorStop(0, "#d6b23e"); cap.addColorStop(1, "#a07e1e");
-    rect(c, p.x - 6, p.y - 44, 12, 5, cap, "#7a5f12", 0.7);                // gold cap, tarnished
+    c.beginPath(); c.moveTo(p.x - 6, p.y - 44); c.lineTo(p.x + 6, p.y - 44); c.ellipse(p.x, p.y - 39.4, 6, 1.5, 0, 0, Math.PI); c.closePath();
+    c.fillStyle = cap; c.fill(); c.strokeStyle = "#7a5f12"; c.lineWidth = 0.7; c.stroke();   // gold cap, tarnished: a collar round the column
     tarnish(p.x - 6, p.y - 44, 12, 5, 1);
     wearOut(c, rng(Math.floor(p.x * 13 + p.y * 7)), [[p.x - 5, p.y - 24, 10, 22]]);   // the lacquer has seen a few winters: short cracks and stains low on the post
     if (!across) roof(p.x, p.y - 48, 9);                                  // a little roof on each post
@@ -1351,7 +1365,10 @@ function drawPaifang(c, g) {
     const lx = Math.min(a.x, b.x), rx = Math.max(a.x, b.x), cy = a.y, mx = (lx + rx) / 2;
     const beam = c.createLinearGradient(0, cy - 50, 0, cy - 43); beam.addColorStop(0, "#b03d33"); beam.addColorStop(1, "#8a2a24");
     rect(c, lx - 4, cy - 50, rx - lx + 8, 7, beam, "#5f1e1a", 0.8);        // crossbeam
+    rect(c, lx - 4, cy - 50, rx - lx + 8, 2.6, "rgba(30,8,6,0.4)");      // the roof's shadow along its top
+    line(c, lx - 4, cy - 43.4, rx + 4, cy - 43.4, "rgba(30,8,6,0.45)", 1);   // and its own underside
     for (let x = lx + 2; x < rx - 2; x += 8) rect(c, x + 0.3, cy - 48.6, 2.4, 4.2, r() < 0.12 ? "#a58a3a" : "#dcb845", "#7a5f12", 0.4);   // gold studs, a few gone dull
+    rect(c, mx - 12.4, cy - 51.4, 26, 10, "#0d1545");                    // the board stands proud of the beam: its thickness shows down one side and along the bottom
     rect(c, mx - 13, cy - 52, 26, 10, "#1f2a78", "#0d1545", 0.8);          // name board, its paint scuffed and its gilt lettering half worn away
     for (let n = 0; n < 2; n++) ellipse(c, mx - 11 + r() * 22, cy - 51 + r() * 8, 1 + r() * 2, 0.6 + r(), "rgba(150,160,210,0.13)");
     line(c, mx - 9, cy - 47, mx - 1.5, cy - 47, "#d9b443", 1.3); line(c, mx + 0.5, cy - 47, mx + 4, cy - 47, "rgba(217,180,67,0.55)", 1.3); line(c, mx + 6, cy - 47, mx + 9, cy - 47, "#d9b443", 1.3);
