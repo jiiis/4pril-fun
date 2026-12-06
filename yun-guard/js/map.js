@@ -119,7 +119,11 @@ export function generateMap(seed, opts = {}) {
   // Enough room around it first (a road's width of grass), then as close to its own road as possible, full size preferred
   const placed = [];                                                                                      // homes already placed: never two on the same ground
   const overlaps = (o) => placed.some((k) => Math.hypot(k.x - o.x, k.y - o.y) < 60 * (k.scale + o.sc) + 24);
-  const score = (o) => (gateClear(o.x, o.y, o.sc) ? 0 : -1000) + (overlaps(o) ? -2000 : 0) + Math.min(roomAround(o.x, o.y, o.sc), 70) + (o.pref ? 10 : 0) - o.d * 0.06 + o.sc * 110;   // a big home matters more than a short walk from the gate
+  const score = (o) => {
+    const room = roomAround(o.x, o.y, o.sc);
+    return (gateClear(o.x, o.y, o.sc) ? 0 : -1000) + (overlaps(o) ? -2000 : 0) + (room < ROAD_EDGE + 6 ? -1500 : 0)   // never on a road, if there is anywhere else
+      + Math.min(room, 70) + (o.pref ? 10 : 0) - o.d * 0.06 + o.sc * 110;                                              // a big home matters more than a short walk from the gate
+  };
   // Each castle picks, from spots along its edge on both sides of the road (and a smaller size if it must),
   // the one with the most open grass, leaning away from a sister castle on the same edge when both are fine
   map.castles = exits.map((ex, i) => {
@@ -144,7 +148,14 @@ export function generateMap(seed, opts = {}) {
         }
       }
     }
-    const best = options.sort((p, q) => score(q) - score(p))[0];
+    let best = options.sort((p, q) => score(q) - score(p))[0];
+    if (roomAround(best.x, best.y, best.sc) < ROAD_EDGE + 6) {             // every place along its edge is on a road: the clear ground nearest its gate, wherever that is
+      const sc = fullScale;
+      for (let x = 56 * sc + 12, near = Infinity; x <= W - 56 * sc - 12; x += 30) for (let y = 146 * sc + 10; y <= H - 26 * sc - 12; y += 30) {
+        const d = Math.hypot(x - c.x, y - c.y);
+        if (d < near && roomAround(x, y, sc) >= ROAD_EDGE + 6 && gateClear(x, y, sc) && !overlaps({ x, y, sc })) { near = d; best = { x, y, sc }; }
+      }
+    }
     const k = { x: best.x, y: best.y, scale: best.sc, style: 0 };
     placed.push(k);
     return k;
