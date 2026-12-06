@@ -1503,7 +1503,7 @@ function drawCastle(c, x, y, styleIndex = 0) {
     let row = 0;
     for (let yy = y0; yy < y0 + h; yy += step, row++) for (let xx = x0 + (row % 2) * 6 + 4; xx < x0 + w - 2; xx += 12) { c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx, Math.min(yy + step, y0 + h)); c.stroke(); }
   };
-  const battlements = (x0, y0, w, light, dark) => {           // merlons spaced to end flush with the wall's edges
+  const battlements = (x0, y0, w, light, dark) => {           // merlons spaced to end flush with the wall's edges, drawn before the wall so they stand behind its top
     const n = Math.max(2, Math.ceil(w / 10)), step = (w - 4) / (n - 1);     // same count as before, slimmer merlons
     for (let i = 0; i < n; i++) stone(x0 + i * step, y0 - 7, 4, 8, light, dark);
   };
@@ -1517,14 +1517,15 @@ function drawCastle(c, x, y, styleIndex = 0) {
 
   shadow(c, x, y + 6, 58, 11, 55);
   // Curtain wall
+  battlements(x - 44, y - 36, 88);
   stone(x - 44, y - 36, 88, 40);
   courses(x - 44, y - 36, 88, 40);
-  battlements(x - 44, y - 36, 88);
   slit(x - 24, y - 26); slit(x + 24, y - 26);
   // Central keep rising behind the wall
+  if (!S.square) battlements(x - 16, y - 70, 32, S.keepLight, S.keepDark);
   stone(x - 16, y - 70, 32, 36, S.keepLight, S.keepDark);
   courses(x - 16, y - 70, 32, 36);
-  if (S.square) roof(x, y - 70, 18, 16); else battlements(x - 16, y - 70, 32, S.keepLight, S.keepDark);
+  if (S.square) roof(x, y - 70, 18, 16);
   slit(x - 7, y - 62); slit(x + 7, y - 62);
   const glowWin = (wx, wy, w, h) => {                        // a warmly lit window
     const gg = c.createRadialGradient(wx + w / 2, wy + h / 2, 1, wx + w / 2, wy + h / 2, 9);
@@ -1555,10 +1556,11 @@ function drawCastle(c, x, y, styleIndex = 0) {
   for (const tx of [x - 40, x + 40]) {
     const g = c.createLinearGradient(tx - 12, 0, tx + 12, 0);
     g.addColorStop(0, S.towerLight); g.addColorStop(0.55, S.towerMid); g.addColorStop(1, S.towerDark);
+    if (!S.square) battlements(tx - 12, y - 64, 24, S.towerLight, S.towerDark);
     rect(c, tx - 12, y - 64, 24, 68, g, S.outline, 0.6);
     courses(tx - 12, y - 64, 24, 68);
     if (S.square) { rect(c, tx - 14, y - 66, 28, 4, S.towerLight, S.outline, 0.7); roof(tx, y - 66, 16, 20); }   // ledge and pyramid roof
-    else { battlements(tx - 12, y - 64, 24, S.towerLight, S.towerDark); roof(tx, y - 70, 15, 26); }
+    else roof(tx, y - 70, 15, 26);
     slit(tx, y - 54); slit(tx, y - 34);
   }
   // (the banner on the keep and the pennant on each corner tower are animated, drawn each frame in draw.js)
