@@ -1377,15 +1377,26 @@ function drawPaifang(c, g) {
   }
   if (across) {
     const lx = Math.min(a.x, b.x), rx = Math.max(a.x, b.x), cy = a.y, mx = (lx + rx) / 2;
-    const beam = c.createLinearGradient(0, cy - 50, 0, cy - 43); beam.addColorStop(0, "#b03d33"); beam.addColorStop(1, "#8a2a24");
-    rect(c, lx - 8, cy - 50, rx - lx + 16, 7, beam, "#5f1e1a", 0.8);        // crossbeam, reaching a little past the gold caps that carry it
-    rect(c, lx - 8, cy - 50, rx - lx + 16, 2.6, "rgba(30,8,6,0.4)");      // the roof's shadow along its top
-    line(c, lx - 8, cy - 43.4, rx + 8, cy - 43.4, "rgba(30,8,6,0.45)", 1);   // and its own underside
-    for (let x = lx + 2; x < rx - 2; x += 8) rect(c, x + 0.3, cy - 48.6, 2.4, 4.2, r() < 0.12 ? "#a58a3a" : "#dcb845", "#7a5f12", 0.4);   // gold studs, a few gone dull
-    rect(c, mx - 12.4, cy - 51.4, 26, 10, "#0d1545");                    // the board stands proud of the beam: its thickness shows down one side and along the bottom
-    rect(c, mx - 13, cy - 52, 26, 10, "#1f2a78", "#0d1545", 0.8);          // name board, its paint scuffed and its gilt lettering half worn away
+    // The crossbeam is a squared timber seen from above: its top shows as a lighter strip running back under the eave, over a front face that darkens toward its underside.
+    const x0 = lx - 8, x1 = rx + 8, beam = c.createLinearGradient(0, cy - 49, 0, cy - 43); beam.addColorStop(0, "#b8443a"); beam.addColorStop(0.55, "#9c332b"); beam.addColorStop(1, "#74211c");
+    for (const p of [a, b]) rect(c, p.x - 6, cy - 43.4, 12, 1.8, "rgba(40,20,0,0.35)");   // its shadow on the gold caps that carry it
+    poly(c, [[x0 + 1.2, cy - 52.2], [x1 - 1.2, cy - 52.2], [x1, cy - 49], [x0, cy - 49]], "#cf6a5c", "#5f1e1a", 0.8);   // top face, narrowing as it runs back
+    rect(c, x0 + 1, cy - 52.2, x1 - x0 - 2, 1.8, "rgba(30,8,6,0.4)");                    // the eave's shadow on it
+    rect(c, x0, cy - 49, x1 - x0, 6.4, beam, "#5f1e1a", 0.8);                              // front face
+    line(c, x0 + 0.6, cy - 48.5, x1 - 0.6, cy - 48.5, "rgba(255,215,190,0.3)", 0.6);       // its top edge catches the light
+    line(c, x0 + 0.5, cy - 43.1, x1 - 0.5, cy - 43.1, "rgba(30,8,6,0.5)", 1);              // and its underside is in shade
+    for (let x = lx + 2; x < rx - 2; x += 8) {                                              // gold studs standing off the face, a few gone dull
+      rect(c, x + 0.9, cy - 47.2, 2.4, 3.6, "rgba(30,8,6,0.45)");
+      rect(c, x + 0.3, cy - 47.8, 2.4, 3.6, r() < 0.12 ? "#a58a3a" : "#dcb845", "#7a5f12", 0.4);
+      line(c, x + 0.7, cy - 47.4, x + 2.3, cy - 47.4, "rgba(255,250,210,0.55)", 0.5);
+    }
+    // The name board hangs leaning out from the beam, so its top edge is nearer and a little wider; its thickness shows along the bottom and down one side.
+    const board = (dx, dy) => [[mx - 13.6 + dx, cy - 52 + dy], [mx + 13.6 + dx, cy - 52 + dy], [mx + 12.4 + dx, cy - 41.6 + dy], [mx - 12.4 + dx, cy - 41.6 + dy]];
+    ellipse(c, mx + 1, cy - 41.2, 12, 1.4, "rgba(30,8,6,0.3)");
+    poly(c, board(0.7, 0.9), "#0d1545"); poly(c, board(0, 0), "#1f2a78", "#0d1545", 0.8);   // its paint scuffed and its gilt lettering half worn away
+    line(c, mx - 12.8, cy - 51.4, mx + 12.8, cy - 51.4, "rgba(170,180,235,0.35)", 0.6);
     for (let n = 0; n < 2; n++) ellipse(c, mx - 11 + r() * 22, cy - 51 + r() * 8, 1 + r() * 2, 0.6 + r(), "rgba(150,160,210,0.13)");
-    line(c, mx - 9, cy - 47, mx - 1.5, cy - 47, "#d9b443", 1.3); line(c, mx + 0.5, cy - 47, mx + 4, cy - 47, "rgba(217,180,67,0.55)", 1.3); line(c, mx + 6, cy - 47, mx + 9, cy - 47, "#d9b443", 1.3);
+    line(c, mx - 9, cy - 46.8, mx - 1.5, cy - 46.8, "#d9b443", 1.3); line(c, mx + 0.5, cy - 46.8, mx + 4, cy - 46.8, "rgba(217,180,67,0.55)", 1.3); line(c, mx + 6, cy - 46.8, mx + 9, cy - 46.8, "#d9b443", 1.3);
     roof(mx, cy - 56, (rx - lx) / 2 + 6);
   }
 }
