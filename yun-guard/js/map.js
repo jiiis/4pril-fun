@@ -866,6 +866,17 @@ function scatterDeco(rand) {
   // Forests and big thickets first, while the ground is still free: each takes the roomiest open grass it can find
   // and fills it out to its own edge, so some maps get a real forest and others none. A forest is one kind of tree
   // with the odd stranger, or a mixed wood; it may reach round a road or a pad, which simply stay clear.
+  // Where the bushes of a thicket stand: not spread evenly, but gathered in a few knots of their own with gaps between,
+  // some pressed together and some apart, and the odd one off by itself.
+  const thicket = (p, far) => {
+    const knots = Array.from({ length: 1 + Math.floor(rand() * 3 + far / 45) }, () => { const a = rand() * Math.PI * 2, d = rand() * far * 0.65; return { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d * 0.7 }; });
+    return () => {
+      const a = rand() * Math.PI * 2;
+      if (rand() < 0.15) { const d = far * Math.sqrt(rand()); return { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d * 0.7, gap: 20 + rand() * 8 }; }   // a loner
+      const k = knots[Math.floor(rand() * knots.length)], d = (6 + rand() * rand() * far * 0.5);
+      return { x: k.x + Math.cos(a) * d, y: k.y + Math.sin(a) * d * 0.7, gap: 13 + rand() * 8 };
+    };
+  };
   const stand = (type, far, n, gap, size, variantOf) => {
     let best = null;
     for (let i = 0; i < 60; i++) {
@@ -876,9 +887,10 @@ function scatterDeco(rand) {
     }
     if (!best) return;
     const area = { x: best.x, y: best.y, r: far + 8 }; map.areas.push(area);
+    const bushAt = type === "bush" ? thicket(best, far) : null;
     for (let k = 0, tries = 0; k < n && tries < n * 6; tries++) {
-      const a = rand() * Math.PI * 2, d = far * Math.sqrt(rand()) * (0.8 + rand() * 0.2), q = { x: best.x + Math.cos(a) * d, y: best.y + Math.sin(a) * d * 0.7 };
-      if (q.x < 20 || q.x > W - 20 || q.y < 20 || q.y > H - 20 || !clear(q, { deco: gap, own: area })) continue;
+      const a = rand() * Math.PI * 2, d = far * Math.sqrt(rand()) * (0.8 + rand() * 0.2), q = bushAt ? bushAt() : { x: best.x + Math.cos(a) * d, y: best.y + Math.sin(a) * d * 0.7 };
+      if (q.x < 20 || q.x > W - 20 || q.y < 20 || q.y > H - 20 || !clear(q, { deco: q.gap || gap, own: area })) continue;
       out.push({ type, x: q.x, y: q.y, s: size(), variant: variantOf(), seed: Math.floor(rand() * 1e6) });
       k++;
     }
@@ -887,7 +899,7 @@ function scatterDeco(rand) {
     const far = 130 + rand() * 110, mixed = rand() < 0.15; let kind = treeVariant(); if (kind === 3) kind = 0;   // (no cherry forests: they stay a treat)
     stand("tree", far, Math.min(60, Math.round(far * far * (0.0008 + rand() * 0.0005))), 24, () => 0.95 + rand() * 0.4, () => mixed ? stranger(0) : rand() < 0.92 ? kind : stranger(kind));
   }
-  if (rand() < 0.4) { const kind = Math.floor(rand() * 3); stand("bush", 70 + rand() * 40, 9 + Math.floor(rand() * 10), 20, () => 0.75 + rand() * 0.4, () => rand() < 0.8 ? kind : Math.floor(rand() * 3)); }
+  if (rand() < 0.4) { const kind = Math.floor(rand() * 3); const far = 55 + rand() * 35; stand("bush", far, Math.min(32, Math.round(far * far * (0.0028 + rand() * 0.0012))), 17, () => 0.75 + rand() * 0.4, () => rand() < 0.8 ? kind : Math.floor(rand() * 3)); }
   for (let i = 0; i < 700 * ground && placed < 48 * ground; i++) {
     const p = { x: 20 + rand() * (W - 40), y: 20 + rand() * (H - 40) };
     if (!clear(p, { deco: 40 })) continue;
@@ -908,14 +920,15 @@ function scatterDeco(rand) {
     const big = rand() < 0.13;
     const group = type === "tree" && (big || rand() < 0.55) ? (big ? { n: 7 + Math.floor(rand() * 7), near: 30, far: 125, gap: 24, s: () => 0.95 + rand() * 0.4 } : { n: 2 + Math.floor(rand() * 3), near: 30, far: 66, gap: 24, s: () => 0.95 + rand() * 0.4 })
       : type === "flower" && (big || rand() < 0.75) ? (big ? { n: 14 + Math.floor(rand() * 12), near: 10, far: 80, gap: 8, s: () => 0.45 + rand() * 0.2 } : { n: 3 + Math.floor(rand() * 5), near: 10, far: 34, gap: 8, s: () => 0.45 + rand() * 0.2 })
-      : type === "bush" && (big ? true : rand() < 0.3) ? (big ? { n: 4 + Math.floor(rand() * 4), near: 10, far: 52, gap: 21, s: () => 0.75 + rand() * 0.4 } : { n: 2 + Math.floor(rand() * 3), near: 10, far: 32, gap: 19, s: () => 0.7 + rand() * 0.4 }) : null;
+      : type === "bush" && (big ? true : rand() < 0.3) ? (big ? { n: 6 + Math.floor(rand() * 5), near: 10, far: 52, gap: 17, s: () => 0.75 + rand() * 0.4 } : { n: 2 + Math.floor(rand() * 4), near: 10, far: 32, gap: 16, s: () => 0.7 + rand() * 0.4 }) : null;   // thickets grow close: neighbours just touch
     if (group && map.areas.some((g) => dist(p, g) < g.r + group.far + 34)) { out.length = startLen; placed--; continue; }   // would run into another group: not here
     if (group) {
       const area = { x: p.x, y: p.y, r: group.far + 8 }; map.areas.push(area);
+      const bushAt = type === "bush" ? thicket(p, group.far) : null;
       for (let k = 0, tries = 0; k < group.n && tries < 24 + group.n * 5; tries++) {
-        const a = rand() * Math.PI * 2, d = group.near + (group.far - group.near) * (type === "bush" ? Math.sqrt(rand()) : rand());   // bushes fill their patch evenly out to a definite edge
-        const q = { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d * 0.7 };
-        if (q.x < 20 || q.x > W - 20 || q.y < 20 || q.y > H - 20 || !clear(q, { deco: group.gap, own: area })) continue;
+        const a = rand() * Math.PI * 2, d = group.near + (group.far - group.near) * rand();
+        const q = bushAt ? bushAt() : { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d * 0.7 };
+        if (q.x < 20 || q.x > W - 20 || q.y < 20 || q.y > H - 20 || !clear(q, { deco: q.gap || group.gap, own: area })) continue;
         // Trees in a wood mostly match their neighbours (a birch grove, a pine stand); the odd different one slips in
         const variant = type === "tree" ? (rand() < 0.9 ? item.variant : stranger(item.variant)) : type === "bush" && rand() < 0.8 ? item.variant : Math.floor(rand() * 3);
         out.push({ type, x: q.x, y: q.y, s: group.s(), variant, seed: Math.floor(rand() * 1e6) });
