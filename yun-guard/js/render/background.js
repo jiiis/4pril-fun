@@ -1305,29 +1305,43 @@ function drawPaifang(c, g) {
   const tarnish = (x0, y0, w, h, n) => { for (let i = 0; i < n; i++) ellipse(c, x0 + r() * w, y0 + r() * h, 0.6 + r() * 1.2, 0.5 + r() * 0.7, "rgba(92,70,20,0.4)"); };   // dull spots on old gilding
   const roof = (cx, cy, hw) => {                                           // an up-swept tiled roof centred at (cx, cy) with half-width hw, its glaze dulled and patchy
     const shape = new Path2D(), glaze = c.createLinearGradient(cx - hw, 0, cx + hw, 0);
-    shape.moveTo(cx - hw - 8, cy - 2); shape.quadraticCurveTo(cx - hw - 2, cy + 3, cx - hw + 6, cy + 3);
-    shape.lineTo(cx + hw - 6, cy + 3); shape.quadraticCurveTo(cx + hw + 2, cy + 3, cx + hw + 8, cy - 2);
-    shape.quadraticCurveTo(cx + hw * 0.5, cy - 9, cx, cy - 10); shape.quadraticCurveTo(cx - hw * 0.5, cy - 9, cx - hw - 8, cy - 2);
-    shape.closePath();
+    // Seen from above, like the temple: the near eave runs along the bottom, each end eave runs back to a far corner, and the hips climb from the corners to the ridge.
+    const ridge = hw < 12 ? 0.6 : hw * 0.55, top = cy - 10, near = (side) => [cx + side * (hw + 10), cy - 2.6], far = (side) => [cx + side * (hw + 4), cy - 8.2], end = (side) => [cx + side * ridge, top + 0.6];
+    // Each corner sweeps up to a point (翘角): both eaves curve into it, and the eave's thickness tapers away toward it.
+    const edge = (drop) => { const e = new Path2D(); e.moveTo(...far(-1)); e.quadraticCurveTo(cx - hw - 4.5, cy - 4.4, ...near(-1)); e.quadraticCurveTo(cx - hw - 1, cy + 3 + drop, cx - hw + 9, cy + 3 + drop);
+      e.lineTo(cx + hw - 9, cy + 3 + drop); e.quadraticCurveTo(cx + hw + 1, cy + 3 + drop, ...near(1)); e.quadraticCurveTo(cx + hw + 4.5, cy - 4.4, ...far(1)); return e; };
+    const eaves = edge(0), under = edge(2.4); under.lineTo(...end(1)); under.lineTo(...end(-1)); under.closePath();
+    shape.addPath(eaves); shape.lineTo(...end(1)); shape.quadraticCurveTo(cx, top - 0.6, ...end(-1)); shape.closePath();
     glaze.addColorStop(0, "#3a8a3e"); glaze.addColorStop(0.5, "#2e7d32"); glaze.addColorStop(1, "#236428");
-    const ridge = hw < 12 ? 0.6 : hw * 0.55, hip = (side) => [[cx + side * ridge, cy - 9.4], [cx + side * (hw + 8), cy - 2], [cx + side * (hw - 6), cy + 3]];   // the roof is hipped: its ends slope away from a ridge shorter than its eave
-    c.save(); c.translate(0, 2.2); c.fillStyle = "#17471c"; c.fill(shape); c.strokeStyle = "#0f3513"; c.lineWidth = 0.8; c.stroke(shape); c.restore();   // the thickness of the eave, in shade under the tiles
+    const hip = (side) => [end(side), far(side), near(side)];                 // the roof is hipped: each end is a slope of its own, turned to one side
+    c.fillStyle = "#17471c"; c.fill(under); c.strokeStyle = "#0f3513"; c.lineWidth = 0.8; c.stroke(under);   // the thickness of the eave, in shade under the tiles
     c.fillStyle = glaze; c.fill(shape);
     c.save(); c.clip(shape);
+    c.save(); c.beginPath(); c.moveTo(...end(-1)); c.lineTo(...end(1)); c.lineTo(cx + hw + 8, cy + 4); c.lineTo(cx - hw - 8, cy + 4); c.closePath(); c.clip();   // the near slope
     for (let x = cx - hw - 6; x < cx + hw + 7; x += 3 + r() * 1.2) {                                 // rows of tiles: uneven, some faded, some dark with damp
       if (r() < 0.15) rect(c, x, cy - 11, 3.4, 15, r() < 0.5 ? "rgba(255,255,220,0.07)" : "rgba(0,20,0,0.09)");
       line(c, x + (r() - 0.5) * 0.6, cy - 10, x + (r() - 0.5) * 0.6, cy + 3, "rgba(20,74,26,0.6)", 0.7);
     }
+    c.restore();
     for (let n = 0; n < 1 + hw / 25; n++) ellipse(c, cx + (r() - 0.5) * 2 * hw, cy - 1 - r() * 5, 1.5 + r() * 3, 1 + r() * 1.5, r() < 0.5 ? "rgba(150,165,90,0.2)" : "rgba(15,35,15,0.15)");   // lichen and soot
     poly(c, hip(-1), "rgba(255,255,220,0.13)"); poly(c, hip(1), "rgba(0,20,0,0.24)");   // the end facing the sun, and the one turned from it
-    for (const side of [-1, 1]) line(c, ...hip(side)[0], ...hip(side)[2], "#1b5e20", 1);
+    for (const side of [-1, 1]) {
+      const [e, f, n] = hip(side), mx = (f[0] + n[0]) / 2 - e[0], my = (f[1] + n[1]) / 2 - e[1];
+      c.save(); c.beginPath(); c.moveTo(...e); c.lineTo(...f); c.lineTo(...n); c.closePath(); c.clip();
+      for (let t = -4; t <= 4; t++) line(c, e[0] + t * 2.6 * side * 0.25, e[1] + t * 2.6, e[0] + mx * 1.3 + t * 2.6 * side * 0.25, e[1] + my * 1.3 + t * 2.6, "rgba(20,74,26,0.6)", 0.7);   // its tiles run down toward the end eave
+      c.restore();
+    }
+    c.translate(0, -1.1); c.strokeStyle = "#b8962a"; c.lineWidth = 1.2; c.stroke(eaves);   // gold trim along the eaves, worn through in places
+    for (let n = 0; n < hw / 12; n++) { const x = cx + (r() - 0.5) * 2 * (hw - 8); line(c, x, cy + 3, x + 1 + r() * 2.5, cy + 3, "rgba(60,80,40,0.7)", 1.3); }
     c.restore();
     c.strokeStyle = "#1b5e20"; c.lineWidth = 0.9; c.stroke(shape);
+    for (const side of [-1, 1]) for (const [color, lw, lift] of [["#174f1c", 2, 0], ["rgba(255,255,220,0.26)", 0.5, 0.6]]) {   // a raised beam down each hip, sagging a little and ending at the upswept tip
+      const e = end(side), n = near(side);
+      c.beginPath(); c.moveTo(e[0], e[1] - lift); c.quadraticCurveTo((e[0] + n[0]) / 2 + side * 1.5, (e[1] + n[1]) / 2 + 1.6 - lift, n[0], n[1] - lift); c.strokeStyle = color; c.lineWidth = lw; c.stroke();
+    }
     for (const [color, lw, lift] of [["#174f1c", 2.4, 0], ["rgba(255,255,220,0.3)", 0.6, 0.8]]) {            // the ridge beam, lit along its top
       c.beginPath(); c.moveTo(cx - ridge, cy - 9.2 - lift); c.quadraticCurveTo(cx, cy - 10.6 - lift, cx + ridge, cy - 9.2 - lift); c.strokeStyle = color; c.lineWidth = lw; c.stroke();
     }
-    line(c, cx - hw - 6, cy - 1, cx + hw + 6, cy - 1, "#b8962a", 1.2);    // gold eave trim, worn through in places
-    for (let n = 0; n < hw / 12; n++) { const x = cx + (r() - 0.5) * 2 * (hw + 4); line(c, x, cy - 1, x + 1 + r() * 2.5, cy - 1, "rgba(60,80,40,0.7)", 1.3); }
     const fg = c.createRadialGradient(cx - 0.6, cy - 10.6, 0.3, cx, cy - 10, 2.4);
     fg.addColorStop(0, "#fff8dc"); fg.addColorStop(0.6, "#ffd54f"); fg.addColorStop(1, "#c9a227");
     circle(c, cx, cy - 10, 2.4, fg, "#b8902a", 0.6);                     // bright ridge finial (glows live in draw.js)
@@ -1336,14 +1350,14 @@ function drawPaifang(c, g) {
     postShadow(c, p.x, p.y + 4, 8, 28);
     const stone = c.createLinearGradient(p.x - 7, 0, p.x + 7, 0); stone.addColorStop(0, "#9a9892"); stone.addColorStop(1, "#6f6d68");
     rect(c, p.x - 7, p.y - 1, 14, 6, stone, "#56544f", 0.8);                                             // stone base: two rough blocks, chipped and mossy, ...
-    rect(c, p.x - 7, p.y - 4, 14, 3, "#b9b7b0", "#56544f", 0.8);                                         // ... seen a little from above, so the top they carry the post on shows
-    line(c, p.x - 1 + r() * 2, p.y - 4, p.x - 1 + r() * 2, p.y + 5, "rgba(60,58,54,0.7)", 0.6);
+    poly(c, [[p.x - 6, p.y - 5.5], [p.x + 6, p.y - 5.5], [p.x + 7, p.y - 1], [p.x - 7, p.y - 1]], "#b9b7b0", "#56544f", 0.8);                                         // ... seen a little from above, so the top they carry the post on shows
+    line(c, p.x - 1 + r() * 2, p.y - 1, p.x - 1 + r() * 2, p.y + 5, "rgba(60,58,54,0.7)", 0.6);
     poly(c, [[p.x - 7.4, p.y - 1.2], [p.x - 5 - r() * 1.5, p.y - 1.2], [p.x - 7.4, p.y + 0.8 + r()]], "rgba(60,58,54,0.55)");
-    ellipse(c, p.x + 0.8, p.y - 2.3, 5.6, 1.1, "rgba(0,0,0,0.3)");                                       // the post's shadow on it
+    ellipse(c, p.x + 0.8, p.y - 2.8, 5.6, 1.5, "rgba(0,0,0,0.3)");                                       // the post's shadow on it
     ellipse(c, p.x + (r() - 0.5) * 8, p.y + 3.6, 2 + r() * 2, 1.2, "rgba(84,130,54,0.5)");
     const grad = c.createLinearGradient(p.x - 5, 0, p.x + 5, 0);
     grad.addColorStop(0, "#c4544a"); grad.addColorStop(0.5, "#a8382f"); grad.addColorStop(1, "#7a2420");
-    c.beginPath(); c.moveTo(p.x - 5, p.y - 40); c.lineTo(p.x + 5, p.y - 40); c.ellipse(p.x, p.y - 3, 5, 1.3, 0, 0, Math.PI); c.closePath();
+    c.beginPath(); c.moveTo(p.x - 5, p.y - 40); c.lineTo(p.x + 5, p.y - 40); c.ellipse(p.x, p.y - 3.4, 5, 1.6, 0, 0, Math.PI); c.closePath();
     c.fillStyle = grad; c.fill(); c.strokeStyle = "#5f1e1a"; c.lineWidth = 0.8; c.stroke();   // red lacquered post: a round column, its foot curving toward the viewer
     line(c, p.x - 2.6, p.y - 37, p.x - 2.6, p.y - 5, "rgba(255,215,190,0.28)", 1);             // the gloss down its lit side
     for (let n = 0; n < 1; n++) {                                         // a flake of lacquer gone, down to the dark wood
@@ -1364,9 +1378,9 @@ function drawPaifang(c, g) {
   if (across) {
     const lx = Math.min(a.x, b.x), rx = Math.max(a.x, b.x), cy = a.y, mx = (lx + rx) / 2;
     const beam = c.createLinearGradient(0, cy - 50, 0, cy - 43); beam.addColorStop(0, "#b03d33"); beam.addColorStop(1, "#8a2a24");
-    rect(c, lx - 4, cy - 50, rx - lx + 8, 7, beam, "#5f1e1a", 0.8);        // crossbeam
-    rect(c, lx - 4, cy - 50, rx - lx + 8, 2.6, "rgba(30,8,6,0.4)");      // the roof's shadow along its top
-    line(c, lx - 4, cy - 43.4, rx + 4, cy - 43.4, "rgba(30,8,6,0.45)", 1);   // and its own underside
+    rect(c, lx - 8, cy - 50, rx - lx + 16, 7, beam, "#5f1e1a", 0.8);        // crossbeam, reaching a little past the gold caps that carry it
+    rect(c, lx - 8, cy - 50, rx - lx + 16, 2.6, "rgba(30,8,6,0.4)");      // the roof's shadow along its top
+    line(c, lx - 8, cy - 43.4, rx + 8, cy - 43.4, "rgba(30,8,6,0.45)", 1);   // and its own underside
     for (let x = lx + 2; x < rx - 2; x += 8) rect(c, x + 0.3, cy - 48.6, 2.4, 4.2, r() < 0.12 ? "#a58a3a" : "#dcb845", "#7a5f12", 0.4);   // gold studs, a few gone dull
     rect(c, mx - 12.4, cy - 51.4, 26, 10, "#0d1545");                    // the board stands proud of the beam: its thickness shows down one side and along the bottom
     rect(c, mx - 13, cy - 52, 26, 10, "#1f2a78", "#0d1545", 0.8);          // name board, its paint scuffed and its gilt lettering half worn away
