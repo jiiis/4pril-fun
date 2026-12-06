@@ -1,4 +1,4 @@
-import { W, H, ROWS, COLS, MARGIN_X, MARGIN_Y, cellX, cellY, setWorld, worldArea, WORLD_BASE, CELL, ROAD_WIDTH, ROAD_EDGE, SPOT_RADIUS, SLANT, depthScale, roadSpread } from "./config.js";
+import { W, H, ROWS, COLS, MARGIN_X, MARGIN_Y, cellX, cellY, setWorld, worldArea, WORLD_BASE, CELL, ROAD_WIDTH, ROAD_EDGE, SPOT_RADIUS, POST_SLANT, depthScale, roadSpread } from "./config.js";
 import { rng, dist, closestPointOnPath, clamp, arcLengthAt, pointAtArc, pointsAlongPath } from "./util.js";
 
 // The generated world. Built in the worker, then copied here before gameplay starts.
@@ -748,7 +748,7 @@ export function postPair(cx, cy, dx, dy) {
   const span = Math.hypot(dx, dy) - roadSpread(cy) - 2, clear = (p) => roadDistance(p) >= span;
   return [1, -1].map((side) => {
     const x = cx + side * dx, y = cy + side * dy;
-    for (let t = 1; t > 0; t -= 0.1) { const p = { x: x - side * dy * SLANT * t, y }; if (clear(p)) return p; }
+    for (let t = 1; t > 0; t -= 0.1) { const p = { x: x - side * dy * POST_SLANT * t, y }; if (clear(p)) return p; }
     return { x, y };
   });
 }

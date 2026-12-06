@@ -3,7 +3,7 @@ import { state } from "../state.js";
 import { rng } from "../util.js";
 import { view, viewport } from "../ui.js";
 import { map } from "../map.js";
-import { SPOT_RADIUS, SPOT_SQUASH, REACH_WIDE, W, H, TOWERS, FISH_BEACHED, FISH_DECAY } from "../config.js";
+import { SPOT_RADIUS, SPOT_SQUASH, REACH_WIDE, W, H, TOWERS, FISH_BEACHED, FISH_DECAY, POST_SLANT } from "../config.js";
 import { towerRange, abilityDef } from "../towers.js";
 import { buildBackground, drawSign, CASTLE_STYLES, gatePillars, lairStakes, drawDecoItem, drawCastleAt, drawCastleDamage, drawGateStructure, gateAnchorY, drawLairStructure, lairAnchorY, lairParts, LAIR_SCALE, cherryToneOf } from "./background.js";
 import { drawTower, drawRuin, flag } from "./towers.js";
@@ -640,7 +640,7 @@ export function draw() {
     }
     const style = CASTLE_STYLES[(map.castles[i] || map.castles[0]).style];
     // The banner hangs from the rope: its top edge runs along the rope and the cloth drops straight down from it, so it turns with the gate.
-    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 40 * dm, flip = b.x < a.x ? -1 : 1, dx = Math.max((b.x - a.x) * flip, Math.abs(b.y - a.y) * 0.95), dy = (b.y - a.y) * flip, len = Math.hypot(dx, dy) || 1, ux = dx / len * 7 * dm, uy = dy / len * 7 * dm;   // (never quite edge-on: across a level road the cloth still shows some of its face)
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 40 * dm, flip = b.x < a.x ? -1 : 1, dx = Math.max((b.x - a.x) * flip, Math.abs(b.y - a.y) * POST_SLANT), dy = (b.y - a.y) * flip, len = Math.hypot(dx, dy) || 1, ux = dx / len * 7 * dm, uy = dy / len * 7 * dm;   // (never quite edge-on: across a level road it leans as the posts do, and no less where a bend holds a post back)
     const sw = Math.sin(state.time * 4) * 1.5, sw2 = Math.sin(state.time * 5) * 2, drop = 12 * dm, tip = 18 * dm;
     poly(ctx, [[mx - ux, my - uy], [mx + ux, my + uy], [mx + ux * 0.86, my + uy + drop + sw], [mx, my + tip + sw2], [mx - ux * 0.86, my - uy + drop + sw]], style.banner, "rgba(0,0,0,0.3)", 0.8);
     ctx.strokeStyle = "#4e342e"; ctx.lineWidth = 2 * dm; ctx.beginPath(); ctx.moveTo(a.x, a.y - 44 * da); ctx.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 - 36 * dm, b.x, b.y - 44 * db); ctx.stroke();   // the rope, over the banner's top edge
