@@ -115,7 +115,7 @@ Simpler alternatives, none tried yet:
 - A road's first bend after an entrance or before an exit is rounded with the rest of the road (the straight run through the margin, where the lair and the gate stand, stays exact).
 - The main road's minimum length is about a fifth of the grid, capped at 36 cells, so the larger worlds leave their extra ground to the other roads.
 - Scenery, animals, hills and grass blades are scattered in proportion to the world's area, and the scenery cache's memory budget grows in the same proportion.
-- Zoom limits are in screen pixels per world pixel, so they mean the same size of things on every map. The smallest scale is the existing `MIN_ZOOM = 0.6` in `js/ui.js`; the most one can zoom in is worked out against the 1440×810 world.
+- Zoom limits are in screen pixels per world pixel, so they mean the same size of things on every map. The smallest scale is the existing `MIN_ZOOM = 0.6` in `js/ui.js`; the most one can zoom in is worked out against the 1440×810 world: 1.5 times how that world fits the screen's height (`ZOOM_IN`), never below 1.4 (`SHORT_ZOOM`) nor above 2.2 (`MAX_ZOOM`).
 
 Measured on 30 maps per level at the current sizes (got / aimed):
 
