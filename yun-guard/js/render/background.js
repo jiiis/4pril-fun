@@ -1287,21 +1287,29 @@ const STONE_EDGE = "rgba(34,30,26,0.48)", STONE_LINE = 0.9;                     
 function drawStoneGate(c, g) {
   for (const p of gatePillars(g)) {
     postShadow(c, p.x, p.y + 4, 9, 30);
-    // Seen a little from above, like the castle: the post's top shows between a far and a near row of merlons, and every step and the plinth show the ledge on top.
-    for (const xx of [p.x - 7, p.x - 2, p.x + 3]) rect(c, xx, p.y - 45, 4, 7, "#8d8981", STONE_EDGE, STONE_LINE);   // far merlons, in shade
-    poly(c, [[p.x - 7, p.y - 38], [p.x + 7, p.y - 38], [p.x + 8, p.y - 34], [p.x - 8, p.y - 34]], "#c6c2b7", STONE_EDGE, STONE_LINE);   // the top of the post
-    const far = c.createLinearGradient(0, p.y - 38, 0, p.y - 34); far.addColorStop(0, "rgba(0,0,0,0.22)"); far.addColorStop(0.7, "rgba(0,0,0,0)");
-    c.fillStyle = far; c.fillRect(p.x - 7, p.y - 38, 14, 4);
-    rect(c, p.x - 1.5, p.y - 46, 3, 10, "#4e342e");                                                      // torch bracket, standing on it behind the middle merlon
-    for (const xx of [p.x - 8, p.x - 2, p.x + 4]) rect(c, xx, p.y - 40, 4, 7, "#a8a49c", STONE_EDGE, STONE_LINE);   // three slim merlons, standing behind the pillar top
+    // Seen a little from above and from the right, like the castle: each course, the plinth and every merlon show a shaded right-hand side, and tops run back up and to the right.
+    const D = 4, SX = 2.5, SIDE = "#625e57", TOP = "#c6c2b7";
+    const merlon = (mx, my, tone) => {                                                                   // a small block: side, top, face
+      poly(c, [[mx + 3, my - 5], [mx + 3.8, my - 6.2], [mx + 3.8, my - 0.2], [mx + 3, my + 1]], "#55514b", STONE_EDGE, STONE_LINE * 0.8);
+      poly(c, [[mx, my - 5], [mx + 3, my - 5], [mx + 3.8, my - 6.2], [mx + 0.8, my - 6.2]], TOP, STONE_EDGE, STONE_LINE * 0.8);
+      rect(c, mx, my - 5, 3, 6, tone, STONE_EDGE, STONE_LINE);
+    };
     const grad = c.createLinearGradient(p.x - 12, 0, p.x + 12, 0);
     grad.addColorStop(0, "#b8b4ac"); grad.addColorStop(0.6, "#8f8b84"); grad.addColorStop(1, "#5a5650");
-    for (let i = 0; i < 5; i++) {                                                                        // five courses of stone, each a step wider than the one above
+    for (let i = 4; i >= 0; i--) {                                                                       // five courses of stone, each a step wider than the one above
       const x0 = p.x - 8 - i, y0 = p.y - 34 + i * 8, w = 16 + i * 2;
+      poly(c, [[x0 + w, y0], [x0 + w + SX, y0 - D], [x0 + w + SX, y0 - D + 8], [x0 + w, y0 + 8]], SIDE, STONE_EDGE, STONE_LINE);
+      if (!i) {                                                                                          // the top of the post, between a far and a near row of merlons
+        for (let n = 0; n < 4; n++) merlon(x0 + SX + n * 13 / 3, y0 - D, "#8d8981");
+        poly(c, [[x0 + SX, y0 - D], [x0 + w + SX, y0 - D], [x0 + w, y0], [x0, y0]], TOP, STONE_EDGE, STONE_LINE);
+        rect(c, p.x - 1.5, p.y - 46, 3, 10, "#4e342e");                                                  // torch bracket, standing on it
+        for (let n = 0; n < 4; n++) merlon(x0 + n * 13 / 3, y0, "#a8a49c");
+      }
       rect(c, x0, y0, w, 8, grad, STONE_EDGE, STONE_LINE);
       if (i) { rect(c, x0 + 0.5, y0 + 0.4, w - 1, 1.3, "rgba(255,255,250,0.3)"); rect(c, x0 + 1.5, y0 + 1.7, w - 3, 1.2, "rgba(0,0,0,0.12)"); }   // its ledge catches the light, under the shadow of the course above
     }
-    poly(c, [[p.x - 12.5, p.y + 2], [p.x + 12.5, p.y + 2], [p.x + 13.5, p.y + 4.5], [p.x - 13.5, p.y + 4.5]], "#aaa69d", STONE_EDGE, STONE_LINE);   // plinth: its top ...
+    poly(c, [[p.x + 13.5, p.y + 4.5], [p.x + 15.1, p.y + 2], [p.x + 15.1, p.y + 6], [p.x + 13.5, p.y + 8.5]], "#55514b", STONE_EDGE, STONE_LINE);   // plinth: its side, ...
+    poly(c, [[p.x - 11.9, p.y + 2], [p.x + 15.1, p.y + 2], [p.x + 13.5, p.y + 4.5], [p.x - 13.5, p.y + 4.5]], "#aaa69d", STONE_EDGE, STONE_LINE);   // ... its top ...
     rect(c, p.x - 13.5, p.y + 4.5, 27, 4, "#7a766e", STONE_EDGE, STONE_LINE);                                      // ... and its face
     wearOut(c, rng(Math.floor(p.x * 13 + p.y * 7)), [[p.x - 8, p.y - 34, 16, 40]]);                      // old stone: cracks, stains, moss
   }
