@@ -899,8 +899,8 @@ function scatterDeco(rand) {
     const mixed = rand() < 0.15; let kind = treeVariant(); if (kind === 3) kind = 0;   // (no cherry forests: they stay a treat)
     const bare = !mixed && kind >= 5, far = bare ? 50 + rand() * 25 : 130 + rand() * 110;   // leafless trees never make a forest: a handful at most
     // Every forest has its own density: an open, airy wood or a close, dark one, even all through or crowded at its heart
-    const thick = rand(), count = bare ? 3 + Math.floor(rand() * 3) : Math.min(60, Math.round(far * far * (0.0004 + thick * 0.0013)));
-    stand("tree", far, count, bare ? 26 : 34 - thick * 15, () => 0.95 + rand() * 0.4, () => mixed ? stranger(0) : rand() < 0.92 ? kind : stranger(kind), 0.5 + rand() * 0.45);
+    const thick = rand(), count = bare ? 3 + Math.floor(rand() * 3) : Math.min(60, Math.round(far * far * (0.0004 + thick * 0.0009)));
+    stand("tree", far, count, bare ? 30 : (kind === 1 && !mixed ? 22 : 31) + (1 - thick) * 14,   /* round crowns are wide: even a close wood leaves them room, while pines can stand tighter */ () => 0.95 + rand() * 0.4, () => mixed ? stranger(0) : rand() < 0.92 ? kind : stranger(kind), 0.5 + rand() * 0.45);
   }
   if (rand() < 0.4) { const kind = Math.floor(rand() * 3); const far = 55 + rand() * 35; stand("bush", far, Math.min(32, Math.round(far * far * (0.0028 + rand() * 0.0012))), 17, () => 0.75 + rand() * 0.4, () => rand() < 0.8 ? kind : Math.floor(rand() * 3)); }
   for (let i = 0; i < 700 * ground && placed < 48 * ground; i++) {
@@ -921,7 +921,7 @@ function scatterDeco(rand) {
     // Company: trees often come as a small wood of 2 to 4, flowers as a patch of 3 to 7
     // Now and then a much bigger gathering: a real wood, a whole meadow, a thicket
     const big = rand() < 0.13 && !(type === "tree" && item.variant >= 5);   // (leafless trees keep to small groups)
-    const group = type === "tree" && (big || rand() < 0.55) ? (big ? { n: 7 + Math.floor(rand() * 7), near: 30, far: 125, gap: 24, s: () => 0.95 + rand() * 0.4 } : { n: 2 + Math.floor(rand() * 3), near: 30, far: 66, gap: 24, s: () => 0.95 + rand() * 0.4 })
+    const group = type === "tree" && (big || rand() < 0.55) ? (big ? { n: 7 + Math.floor(rand() * 7), near: 34, far: 125, gap: 31, s: () => 0.95 + rand() * 0.4 } : { n: 2 + Math.floor(rand() * 3), near: 34, far: 70, gap: 31, s: () => 0.95 + rand() * 0.4 })
       : type === "flower" && (big || rand() < 0.75) ? (big ? { n: 14 + Math.floor(rand() * 12), near: 10, far: 80, gap: 8, s: () => 0.45 + rand() * 0.2 } : { n: 3 + Math.floor(rand() * 5), near: 10, far: 34, gap: 8, s: () => 0.45 + rand() * 0.2 })
       : type === "bush" && (big ? true : rand() < 0.3) ? (big ? { n: 6 + Math.floor(rand() * 5), near: 10, far: 52, gap: 17, s: () => 0.75 + rand() * 0.4 } : { n: 2 + Math.floor(rand() * 4), near: 10, far: 32, gap: 16, s: () => 0.7 + rand() * 0.4 }) : null;   // thickets grow close: neighbours just touch
     if (group && map.areas.some((g) => dist(p, g) < g.r + group.far + 34)) { out.length = startLen; placed--; continue; }   // would run into another group: not here

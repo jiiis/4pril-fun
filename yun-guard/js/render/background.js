@@ -1657,10 +1657,11 @@ function drawPalace(c, x, y) {
 // The Temple of Heaven (祈年殿): a round hall on a wide three-tier white marble terrace with balustrades,
 // soft vermilion walls with gold-framed doors, and three conical roofs of deep-blue glazed tiles whose
 // eaves flare out at the bottom, crowned by a gold finial.
-// The Temple of Heaven is round all the way up, seen from the front and a little above. Every level circle on it
+// The Temple of Heaven is round all the way up, seen a little from above and from the right. Every level circle on it
 // (a terrace rim, the foot of a hall, a roof's eave) is therefore the same squashed ellipse, TILT times as tall as it
 // is wide, and anything on a round wall sits lower and wider the nearer it is to the viewer.
 const PAGODA_TILT = 0.145, PAGODA_TIERS = [[64, 3], [51, -4]];   // each marble tier: its radius, and its foot below the anchor
+const PAGODA_TURN = 30;                                          // the temple is seen from the right: its front (the middle door, the main stair) lies this many degrees round to the left, and a second stair shows on the right
 function drawPagoda(c, x, y, r) {
   const K = PAGODA_TILT, rad = (deg) => deg * Math.PI / 180;
   const red = "#a8382f", redDark = "#7a2420", redLight = "#c4503f", redEdge = "#6a231e", redDeep = "#8e2f29", gold = "#e9c55a", goldDark = "#b8902a";
@@ -1706,6 +1707,7 @@ function drawPagoda(c, x, y, r) {
     c.beginPath(); c.moveTo(x - hw, top); c.lineTo(x + hw, top); c.ellipse(x, foot, hw, hw * K, 0, 0, Math.PI); c.closePath();
     c.fillStyle = g; c.fill(); c.strokeStyle = redEdge; c.lineWidth = 0.8; c.stroke();
     c.save(); c.clip();
+    { const gap = openings[1] - openings[0], all = []; for (let d = -PAGODA_TURN - gap * 6; d < 90; d += gap) if (Math.abs(d) < 68) all.push(d); openings = all; }   // the openings go round the wall from its front, which is turned to the left
     for (const deg of ow ? openings : []) {
       const w = ow * Math.cos(rad(deg)), px = across(deg), xl = px - w / 2, xr = px + w / 2;
       const sillAt = (at) => foot + hw * K * Math.sqrt(Math.max(0, 1 - ((at - x) / hw) ** 2)) - sill;   // its sill and head run round the wall, level with the base, so off-centre they slope the way the base curves
@@ -1713,7 +1715,8 @@ function drawPagoda(c, x, y, r) {
       if (door) { line(c, px, sillAt(px) - oh, px, sillAt(px), gold, 0.6); line(c, xl, sillAt(xl) - oh * 0.55, xr, sillAt(xr) - oh * 0.55, gold, 0.6); }
     }
     const gap = openings[1] - openings[0];
-    for (let deg = openings[0] - gap / 2; deg < 90; deg += gap) {              // a column between each pair of openings
+    for (let deg = openings[0] - gap / 2 - gap; deg < 88; deg += gap) {        // a column between each pair of openings
+      if (deg < -88) continue;
       const w = 0.8 + 1.5 * Math.cos(rad(deg)), px = across(deg);
       rect(c, px - w / 2, top, w, foot + near(deg) - top, redDeep, redEdge, 0.4); line(c, px - w / 2 + 0.4, top + 2, px - w / 2 + 0.4, foot, "rgba(255,200,170,0.25)", 0.5);
     }
@@ -1755,14 +1758,22 @@ function drawPagoda(c, x, y, r) {
   tier(PLINTH, floor + 7, 7, false);
   hall(35, y - 34, floor, [-52, -26, 0, 26, 52], 9, 10.5, 1.2, true);
   for (const [hw, drop] of [...PAGODA_TIERS].reverse()) rail(hw, y + drop - 6, 0, Math.PI, "#d9d3c5");   // from the top tier down, each over the wall of the tier above
-  const stairTop = floor + PLINTH * K, stairFoot = y + PAGODA_TIERS[0][1] + PAGODA_TIERS[0][0] * K + 2;
-  rect(c, x - 5, stairTop, 10, stairFoot - stairTop, "#e4dfd3", EDGE, LINE);                              // one straight flight down the front, cutting through the balustrades
-  for (let sy = stairTop + 2.2; sy < stairFoot; sy += 2.2) {                                               // worn steps: each a slightly different shade, its edge dipped where feet have fallen, a corner chipped off here and there
-    if (r() < 0.5) rect(c, x - 5, sy - 2.2, 10, 2.2, r() < 0.5 ? "rgba(96,86,66,0.1)" : "rgba(255,255,255,0.22)");
-    c.strokeStyle = "rgba(124,118,106,0.8)"; c.lineWidth = 0.6; c.beginPath(); c.moveTo(x - 5, sy); c.quadraticCurveTo(x + (r() - 0.5) * 3, sy + 0.3 + r() * 0.6, x + 5, sy); c.stroke();
-    if (r() < 0.3) { const cx = x + (r() - 0.5) * 8; poly(c, [[cx - 1, sy], [cx + 1, sy], [cx + 0.3, sy + 0.9]], "rgba(110,102,88,0.7)"); }
-  }
-  for (const side of [-1, 1]) rect(c, x + side * 6 - 1, stairTop, 2, stairFoot - stairTop, "#d0cabb", EDGE, LINE * 0.85);   // its cheek walls
+  const stair = (deg) => {                                                                          // one straight flight down from the plinth, cutting through the balustrades, at this angle round from the middle
+    const sn = Math.sin(rad(deg)), cs = Math.cos(rad(deg)), R0 = PAGODA_TIERS[0][0] + 2;
+    const P = [x + PLINTH * sn, floor + PLINTH * K * cs], Q = [x + R0 * sn, y + PAGODA_TIERS[0][1] + R0 * K * cs + 2];
+    const wx = cs * 5, wy = -sn * 5 * K, at = (u, k) => [P[0] + (Q[0] - P[0]) * u + wx * k, P[1] + (Q[1] - P[1]) * u + wy * k];   // u down the flight, k across it
+    poly(c, [at(0, -1), at(0, 1), at(1, 1), at(1, -1)], "#e4dfd3", EDGE, LINE);
+    const n = Math.max(2, Math.round((Q[1] - P[1]) / 2.2));
+    for (let i = 1; i < n; i++) {                                                                         // worn steps: each a slightly different shade, its edge dipped where feet have fallen, a corner chipped off here and there
+      const u = i / n, u0 = (i - 1) / n, a = at(u, -1), b = at(u, 1), m = at(u, (r() - 0.5) * 0.6);
+      if (r() < 0.5) poly(c, [at(u0, -1), at(u0, 1), b, a], r() < 0.5 ? "rgba(96,86,66,0.1)" : "rgba(255,255,255,0.22)");
+      c.strokeStyle = "rgba(124,118,106,0.8)"; c.lineWidth = 0.6; c.beginPath(); c.moveTo(a[0], a[1]); c.quadraticCurveTo(m[0], m[1] + 0.3 + r() * 0.6, b[0], b[1]); c.stroke();
+      if (r() < 0.3) { const [cx, cy] = at(u, (r() - 0.5) * 1.6); poly(c, [[cx - 1, cy], [cx + 1, cy], [cx + 0.3, cy + 0.9]], "rgba(110,102,88,0.7)"); }
+    }
+    for (const side of [-1, 1]) poly(c, [at(0, side), at(0, side * 1.4), at(1, side * 1.4), at(1, side)], "#d0cabb", EDGE, LINE * 0.85);   // its cheek walls
+  };
+  stair(82 - PAGODA_TURN);                                                                                // the stair on the building's right-hand side, a quarter of the way round (a little less, so it reads) ...
+  stair(-PAGODA_TURN);                                                                                    // ... and the main one down the front
   cone(y - 36, 45, y - 50, 32);
   // Middle hall and roof
   hall(28, y - 60, y - 50, [-52, -26, 0, 26, 52], 5.5, 5, 1.5, false);

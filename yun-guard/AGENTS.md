@@ -40,7 +40,7 @@ Buildings (home castles, gates, towers) are drawn as seen a little from above an
 - Live details drawn each frame in `js/render/draw.js` (banners, pennants, torches, lanterns, glints) are anchored to the artwork: move them whenever the part they sit on moves. The castle's central tower stands `KEEP_DX` (1.5) right of centre and `KEEP_TOP` (76) high, and its banner follows.
 - Outlines and stone lines follow the outline preference above; all grey stonework shares `STONE_EDGE` and `STONE_LINE`.
 
-Status: the stone castle and stone gate posts follow this in full. The Temple of Heaven is round, so only the tilt applies. The temple's gate is seen from above but dead-centre, without right-hand sides. The palace and its Moorish gate are still drawn flat.
+Status: the stone castle and stone gate posts follow this in full. The Temple of Heaven is round, so its rings and roofs look the same from any side; its front (the middle door and main stair) is turned `PAGODA_TURN` (30 degrees) to the left and a second stair shows on the right. The temple's gate is seen from above but dead-centre, without right-hand sides. The palace and its Moorish gate are still drawn flat.
 
 # Depth scale
 
