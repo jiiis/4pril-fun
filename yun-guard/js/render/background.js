@@ -723,10 +723,10 @@ function drawBridge(c, b) {
   // The deck is a ribbon laid along the road's own centre line, a little wider than the road (its bank and
   // ragged edge included), so its sides follow the road's edges round any bend
   const r = rng(Math.floor(b.x * 7 + b.y * 13));
-  const widthAt = (p) => {
-    let best = null, bd = Infinity;
-    for (const s of roadSamples) { const d = (s.x - p.x) ** 2 + (s.y - p.y) ** 2; if (d < bd) { bd = d; best = s; } }
-    return roadReach(best ? best.w : ROAD_WIDTH) - 6;   // just past the road's bank (its ragged fringe can show)
+  const widthAt = (p) => {                              // the widest the road is drawn just here: where routes share a stretch, each has its own width
+    let w = 0;
+    for (const s of roadSamples) if ((s.x - p.x) ** 2 + (s.y - p.y) ** 2 < 64) w = Math.max(w, s.w);
+    return roadReach(w || ROAD_WIDTH) - 6;              // just past the road's bank (its ragged fringe can show)
   };
   // Plank edges every ~7px along the road, each a cross-line from the deck's left side to its right
   const n = Math.max(8, Math.round(b.span / 7)), cross = [];
