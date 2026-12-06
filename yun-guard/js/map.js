@@ -122,10 +122,12 @@ export function generateMap(seed, opts = {}) {
   // A home's size where depthScale is 1; like everything else it is drawn smaller the farther away it stands, but never smaller than homeMin
   const fullScale = 1.4, homeMin = 1.26, homeScale = (base, y) => Math.max(homeMin * base / fullScale, base * depthScale(y));
   // How much grass is around a castle of size sc at (x, y)? The least distance from its walls to any road.
+  const HOME_EARTH = [[82, 4], [72, -12], [72, 18], [45, 27], [0, 30]];   // the rim of the widest patch of worn earth (the temple's), right-hand half, from the home's anchor at size 1
   const roomAround = (x, y, sc) => {
     const hw = 52 * sc, top = y - 96 * sc, bot = y + 12 * sc;
     let best = Infinity;
     for (let i = 0; i <= 6; i++) for (const [px, py] of [[x - hw + (2 * hw * i) / 6, top], [x - hw + (2 * hw * i) / 6, bot], [x - hw, top + ((bot - top) * i) / 6], [x + hw, top + ((bot - top) * i) / 6]]) best = Math.min(best, roadDistance({ x: px, y: py }));
+    for (const [dx, dy] of HOME_EARTH) for (const side of [-1, 1]) best = Math.min(best, roadDistance({ x: x + side * dx * sc, y: y + dy * sc }));   // and from the worn earth it stands on
     return best;
   };
   const gateClear = (x, y, sc) => map.exits.every((g) => gatePillarPoints(g).every((pp) => Math.abs(pp.x - x) > 80 * sc + 10 ||   /* the widest home (the temple's terrace) and the worn earth around it */ pp.y < y - 96 * sc - 10 || pp.y > y + 12 * sc + 60));
@@ -299,7 +301,7 @@ function smoothPoints(pts, passes) {
 // Give a course its widths, check it fits the map (clear of castles, lairs and other water; crossing roads
 // only squarely, with a bridge) and register it. Returns the river, or null if it doesn't fit.
 function finishRiver(pts, rand, { base, taper = false, parent = null, joinAt = null }) {
-  const tooClose = pts.some((p) => map.castles.some((k) => dist(p, { x: k.x, y: k.y - 40 * k.scale }) < 80 * k.scale + 45)   /* clear of the home, whatever its size */ || map.entries.some((e) => dist(p, e) < 60))
+  const tooClose = pts.some((p) => map.castles.some((k) => dist(p, { x: k.x, y: k.y - 40 * k.scale }) < 80 * k.scale + 45 || (Math.abs(p.x - k.x) < 82 * k.scale + 50 && Math.abs(p.y - k.y - 4 * k.scale) < 26 * k.scale + 50))   /* clear of the home, whatever its size, and of the worn earth it stands on */ || map.entries.some((e) => dist(p, e) < 60))
     || map.rivers.some((r) => r !== parent && pts.some((p) => closestPointOnPath(r.points, p).d < 80))
     || (parent && pts.some((p) => dist(p, joinAt) > 150 && closestPointOnPath(parent.points, p).d < 70));   // a tributary keeps its distance until it joins
   if (tooClose) return null;
