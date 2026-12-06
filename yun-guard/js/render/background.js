@@ -1229,11 +1229,10 @@ export function drawGateStructure(c, g) {
   if (g.style === 2) return drawMoorishGate(c, g);
   for (const p of gatePillars(g)) {
     postShadow(c, p.x, p.y + 4, 9, 30);
-    const grad = c.createLinearGradient(p.x - 9, 0, p.x + 9, 0);
+    const grad = c.createLinearGradient(p.x - 12, 0, p.x + 12, 0);
     grad.addColorStop(0, "#b8b4ac"); grad.addColorStop(0.6, "#8f8b84"); grad.addColorStop(1, "#5a5650");
-    poly(c, [[p.x - 8, p.y - 34], [p.x + 8, p.y - 34], [p.x + 10.5, p.y + 6], [p.x - 10.5, p.y + 6]], grad, "rgba(58,55,51,0.7)", 0.9);   // tapered: a touch wider at the foot
-    for (let yy = p.y - 28; yy < p.y + 4; yy += 8) { const hw = 8 + ((yy - (p.y - 34)) / 40) * 2.5; line(c, p.x - hw, yy, p.x + hw, yy, "rgba(40,36,32,0.35)", 1); }
-    rect(c, p.x - 11.5, p.y + 4, 23, 4, "#7a766e", "rgba(58,55,51,0.7)", 0.7);                                        // plinth
+    for (let i = 0; i < 5; i++) rect(c, p.x - 8 - i, p.y - 34 + i * 8, 16 + i * 2, 8, grad, "rgba(58,55,51,0.7)", 0.9);   // five courses of stone, each a step wider than the one above
+    rect(c, p.x - 13.5, p.y + 4, 27, 4, "#7a766e", "rgba(58,55,51,0.7)", 0.7);                                        // plinth
     for (const xx of [p.x - 8, p.x - 2, p.x + 4]) rect(c, xx, p.y - 40, 4, 7, "#a8a49c", "rgba(58,55,51,0.7)", 0.7);   // three slim merlons, flush with the pillar top
     rect(c, p.x - 1.5, p.y - 46, 3, 8, "#4e342e");                                                       // torch bracket
     wearOut(c, rng(Math.floor(p.x * 13 + p.y * 7)), [[p.x - 8, p.y - 34, 16, 40]]);                      // old stone: cracks, stains, moss
