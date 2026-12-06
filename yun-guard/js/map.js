@@ -95,11 +95,11 @@ export function generateMap(seed, opts = {}) {
   for (const r of map.routes) {
     if (!r.entry || map.entries.some((e) => e.edge === r.entry.edge && e.pos === r.entry.pos)) continue;
     const c0 = center(r.cells[0]), inn = INWARD[r.entry.edge];
-    const road = { rx: c0.x + inn.dc * 44, ry: c0.y + inn.dr * 44, inn: { x: inn.dc, y: inn.dr } };            // where the road crosses the edge (for the lair decoration)
+    const road = { rx: c0.x + inn.dc * 84, ry: c0.y + inn.dr * 84, inn: { x: inn.dc, y: inn.dr } };            // the lair, well inside the margin (114 from the edge), so its stakes, sign and the road arrows before it are all in view
     const off = ROAD_EDGE + roadSpread(road.ry) + 12;                                                                                           // clear of the bank
     map.entries.push(inn.dr === 0
-      ? { x: c0.x + inn.dc * 46, y: c0.y + off, face: inn, edge: r.entry.edge, pos: r.entry.pos, ...road }                // side entry: sign below the road
-      : { x: c0.x + (c0.x < W / 2 ? off : -off), y: c0.y + inn.dr * 50 + 10, face: inn, edge: r.entry.edge, pos: r.entry.pos, ...road });   // top/bottom entry: sign beside it
+      ? { x: c0.x + inn.dc * 86, y: c0.y + off, face: inn, edge: r.entry.edge, pos: r.entry.pos, ...road }                // side entry: sign below the road
+      : { x: c0.x + (c0.x < W / 2 ? off : -off), y: c0.y + inn.dr * 90 + 10, face: inn, edge: r.entry.edge, pos: r.entry.pos, ...road });   // top/bottom entry: sign beside it
   }
   map.entry = map.entries[0];
 
