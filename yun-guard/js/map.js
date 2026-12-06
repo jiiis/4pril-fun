@@ -1,4 +1,4 @@
-import { W, H, ROWS, COLS, CELL, ROAD_WIDTH, ROAD_EDGE, SPOT_RADIUS } from "./config.js";
+import { W, H, ROWS, COLS, CELL, ROAD_WIDTH, ROAD_EDGE, SPOT_RADIUS, SLANT } from "./config.js";
 import { rng, dist, closestPointOnPath, clamp, arcLengthAt, pointAtArc, pointsAlongPath } from "./util.js";
 
 // The generated world. Built in the worker, then copied here before gameplay starts.
@@ -697,7 +697,18 @@ function cellsToWaypoints(cells, rand) {
 // Pads sit just off the road's verge, and by preference in the elbows of bends and where routes join
 // (that is where a tower sees the most road). Candidates are taken along every route, on both sides.
 // The two pillars of an exit gate stand either side of the road
-function gatePillarPoints(g) { const px = -g.out.y, py = g.out.x, span = ROAD_EDGE + 8; return [{ x: g.x + px * span, y: g.y + py * span }, { x: g.x - px * span, y: g.y - py * span }]; }
+// A pair of posts either side of a road at (cx, cy), (dx, dy) out from it on each side. Seen, like the buildings, from above and from
+// the right, the post farther up the screen stands to the right of the nearer one, at the buildings' slant. Where the road bends and
+// that would stand a post on it, the post leans only as far as keeps it on the bank.
+export function postPair(cx, cy, dx, dy) {
+  const span = Math.hypot(dx, dy) - 2, clear = (p) => map.paths.every((path) => closestPointOnPath(path, p).d >= span);
+  return [1, -1].map((side) => {
+    const x = cx + side * dx, y = cy + side * dy;
+    for (let t = 1; t > 0; t -= 0.1) { const p = { x: x - side * dy * SLANT * t, y }; if (clear(p)) return p; }
+    return { x, y };
+  });
+}
+function gatePillarPoints(g) { const span = ROAD_EDGE + 8; return postPair(g.x, g.y, -g.out.y * span, g.out.x * span); }   // as drawn (gatePillars in render/background.js)
 
 function pickSpots(cells, rand) {
   const want = ROAD_EDGE + SPOT_RADIUS + 6;                               // pad edge a clear 6px off the bank

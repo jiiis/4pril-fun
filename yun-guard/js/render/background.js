@@ -1,6 +1,6 @@
-import { W, H, ROAD_WIDTH, ROAD_EDGE } from "../config.js";
+import { W, H, ROAD_WIDTH, ROAD_EDGE, SLANT } from "../config.js";
 import { rng, pointsAlongPath, closestPointOnPath, pointAtArc } from "../util.js";
-import { map, pondPads } from "../map.js";
+import { map, pondPads, postPair } from "../map.js";
 import { createCanvas, rect, circle, ellipse, poly, line, shadow } from "./gfx.js";
 import { addLight } from "./lights.js";
 import { state } from "../state.js";
@@ -1211,7 +1211,7 @@ const DRAW_DECO = {
 export const LAIR_SCALE = 0.75;                                                // the stakes, the dead tree, the bones and the signpost are drawn at this size, in keeping with the things around them
 export function lairStakes(e) {
   const px = -e.inn.y, py = e.inn.x;
-  return [{ x: e.rx + px * GATE_SPAN, y: e.ry + py * GATE_SPAN }, { x: e.rx - px * GATE_SPAN, y: e.ry - py * GATE_SPAN }];
+  return postPair(e.rx, e.ry, px * GATE_SPAN, py * GATE_SPAN);
 }
 function drawLairGround(c, e, rand) {
   const ax = e.inn.x, ay = e.inn.y, px = -ay, py = ax;
@@ -1268,7 +1268,7 @@ function drawLairTree(c, { x: tx, y: ty }) {
 export const GATE_SPAN = ROAD_EDGE + 8;                                     // posts stand just off the bank
 export function gatePillars(g) {
   const px = -g.out.y, py = g.out.x;                                           // across the road
-  return [{ x: g.x + px * GATE_SPAN, y: g.y + py * GATE_SPAN }, { x: g.x - px * GATE_SPAN, y: g.y - py * GATE_SPAN }];
+  return postPair(g.x, g.y, px * GATE_SPAN, py * GATE_SPAN);
 }
 function drawGateGround(c, g) {
   // (the chevrons on the road are animated, drawn each frame in draw.js)
@@ -1288,10 +1288,10 @@ function drawStoneGate(c, g) {
   for (const p of gatePillars(g)) {
     postShadow(c, p.x, p.y + 4, 9, 30);
     // Seen a little from above and from the right, like the castle: each course, the plinth and every merlon show a shaded right-hand side, and tops run back up and to the right.
-    const D = 4, SX = 2.5, SIDE = "#625e57", TOP = "#c6c2b7";
+    const D = 4, SX = D * SLANT, MS = 1.2 * SLANT, SIDE = "#625e57", TOP = "#c6c2b7";   // a top runs back D up and SX right; a merlon's, 1.2 up and MS right
     const merlon = (mx, my, tone) => {                                                                   // a small block: side, top, face
-      poly(c, [[mx + 3, my - 5], [mx + 3.8, my - 6.2], [mx + 3.8, my - 0.2], [mx + 3, my + 1]], "#55514b", STONE_EDGE, STONE_LINE * 0.8);
-      poly(c, [[mx, my - 5], [mx + 3, my - 5], [mx + 3.8, my - 6.2], [mx + 0.8, my - 6.2]], TOP, STONE_EDGE, STONE_LINE * 0.8);
+      poly(c, [[mx + 3, my - 5], [mx + 3 + MS, my - 6.2], [mx + 3 + MS, my - 0.2], [mx + 3, my + 1]], "#55514b", STONE_EDGE, STONE_LINE * 0.8);
+      poly(c, [[mx, my - 5], [mx + 3, my - 5], [mx + 3 + MS, my - 6.2], [mx + MS, my - 6.2]], TOP, STONE_EDGE, STONE_LINE * 0.8);
       rect(c, mx, my - 5, 3, 6, tone, STONE_EDGE, STONE_LINE);
     };
     const grad = c.createLinearGradient(p.x - 12, 0, p.x + 12, 0);
@@ -1308,8 +1308,8 @@ function drawStoneGate(c, g) {
       rect(c, x0, y0, w, 8, grad, STONE_EDGE, STONE_LINE);
       if (i) { rect(c, x0 + 0.5, y0 + 0.4, w - 1, 1.3, "rgba(255,255,250,0.3)"); rect(c, x0 + 1.5, y0 + 1.7, w - 3, 1.2, "rgba(0,0,0,0.12)"); }   // its ledge catches the light, under the shadow of the course above
     }
-    poly(c, [[p.x + 13.5, p.y + 4.5], [p.x + 15.1, p.y + 2], [p.x + 15.1, p.y + 6], [p.x + 13.5, p.y + 8.5]], "#55514b", STONE_EDGE, STONE_LINE);   // plinth: its side, ...
-    poly(c, [[p.x - 11.9, p.y + 2], [p.x + 15.1, p.y + 2], [p.x + 13.5, p.y + 4.5], [p.x - 13.5, p.y + 4.5]], "#aaa69d", STONE_EDGE, STONE_LINE);   // ... its top ...
+    poly(c, [[p.x + 13.5, p.y + 4.5], [p.x + 13.5 + 2.5 * SLANT, p.y + 2], [p.x + 13.5 + 2.5 * SLANT, p.y + 6], [p.x + 13.5, p.y + 8.5]], "#55514b", STONE_EDGE, STONE_LINE);   // plinth: its side, ...
+    poly(c, [[p.x - 13.5 + 2.5 * SLANT, p.y + 2], [p.x + 13.5 + 2.5 * SLANT, p.y + 2], [p.x + 13.5, p.y + 4.5], [p.x - 13.5, p.y + 4.5]], "#aaa69d", STONE_EDGE, STONE_LINE);   // ... its top ...
     rect(c, p.x - 13.5, p.y + 4.5, 27, 4, "#7a766e", STONE_EDGE, STONE_LINE);                                      // ... and its face
     wearOut(c, rng(Math.floor(p.x * 13 + p.y * 7)), [[p.x - 8, p.y - 34, 16, 40]]);                      // old stone: cracks, stains, moss
   }
@@ -1741,15 +1741,15 @@ function drawCastle(c, x, y, styleIndex, r) {
     rect(c, sx - 1.2 * k, sy + 6.25, 2.4 * k, 0.75, "#bdb9ae"); rect(c, sx - 2.5 * k, sy + 3.85, 1.3 * k, 0.65, "#bdb9ae"); rect(c, sx + 1.2 * k, sy + 3.85, 1.3 * k, 0.65, "#bdb9ae");
   };
   // The castle is seen a little from above and from the right: wall tops show their walks, square parts show their right-hand side in shade, round towers curve.
-  const D = 4, SX = 2.5, T = 0.16, WALK = "#c6c2b7", SIDE = "#625e57";   // D, SX: how far up and to the right a wall top runs back; T: how far a round tower's rings flatten
+  const D = 4, SX = D * SLANT, MS = 1.2 * SLANT, T = 0.16, WALK = "#c6c2b7", SIDE = "#625e57";   // D, SX: how far up and to the right a wall top runs back; T: how far a round tower's rings flatten
   const sideFace = (xr, top, h, sx = SX, dy = D) => {         // the right-hand side of a square part, running back
     poly(c, [[xr, top], [xr + sx, top - dy], [xr + sx, top - dy + h], [xr, top + h]], SIDE, STONE_EDGE, STONE_LINE);
     for (let yy = top + 6; yy < top + h - 1; yy += 6) line(c, xr, yy, xr + sx, yy - dy, STONE_EDGE, STONE_LINE * 0.8);
   };
   const MW = 3, MH = 5;                                       // a merlon's width and height
   const merlon = (mx, my, light, dark) => {                   // a small block: side, top, face
-    poly(c, [[mx + MW, my - MH], [mx + MW + 0.8, my - MH - 1.2], [mx + MW + 0.8, my - 0.2], [mx + MW, my + 1]], "#55514b", STONE_EDGE, STONE_LINE * 0.8);
-    poly(c, [[mx, my - MH], [mx + MW, my - MH], [mx + MW + 0.8, my - MH - 1.2], [mx + 0.8, my - MH - 1.2]], WALK, STONE_EDGE, STONE_LINE * 0.8);
+    poly(c, [[mx + MW, my - MH], [mx + MW + MS, my - MH - 1.2], [mx + MW + MS, my - 0.2], [mx + MW, my + 1]], "#55514b", STONE_EDGE, STONE_LINE * 0.8);
+    poly(c, [[mx, my - MH], [mx + MW, my - MH], [mx + MW + MS, my - MH - 1.2], [mx + MS, my - MH - 1.2]], WALK, STONE_EDGE, STONE_LINE * 0.8);
     stone(mx, my - MH, MW, MH + 1, light, dark);
   };
   const merlons = (x0, y0, w, light, dark) => { const n = Math.max(3, Math.ceil(w / 6.5)), st = (w - MW) / (n - 1); for (let i = 0; i < n; i++) merlon(x0 + i * st, y0, light, dark); };
@@ -1800,12 +1800,12 @@ function drawCastle(c, x, y, styleIndex, r) {
   // Heraldic shield above the gate in the banner colour, and a plank drawbridge laid down in front
   poly(c, [[x - 5, y - 29], [x + 5, y - 29], [x + 5, y - 24], [x, y - 20], [x - 5, y - 24]], S.banner, "#ffd54f", 1);
   line(c, x, y - 28, x, y - 21, "#ffd54f", 1); line(c, x - 4, y - 26, x + 4, y - 26, "#ffd54f", 1);
-  poly(c, [[x - 8, y + 4], [x + 8, y + 4], [x + 4, y + 11], [x - 12, y + 11]], "#6d4c41", "#3e2723", 1); for (const px of [-5, -1.5, 2, 5.5]) line(c, x + px, y + 4, x + px - 4, y + 11, "#4e342e", 1);   // it runs toward the viewer, so down and to the left
+  poly(c, [[x - 8, y + 4], [x + 8, y + 4], [x + 8 - 7 * SLANT, y + 11], [x - 8 - 7 * SLANT, y + 11]], "#6d4c41", "#3e2723", 1); for (const px of [-5, -1.5, 2, 5.5]) line(c, x + px, y + 4, x + px - 7 * SLANT, y + 11, "#4e342e", 1);   // it runs toward the viewer, so down and to the left
   line(c, x - 7, y + 4, x - 9, y - 6, "#8d6e63", 1); line(c, x + 7, y + 4, x + 9, y - 6, "#8d6e63", 1);     // chains
   };
   shadow(c, x, y + 6, 58, 11, 55);
   // The curtain wall carries a broad platform, and the central tower stands on it, clear of both parapets.
-  const PD = 7, PX = 4.5, kx = x + KEEP_DX, ky = y - 38;   // the platform runs back PD up and PX right; the tower's face meets it at ky
+  const PD = 7, PX = PD * SLANT, kx = x + KEEP_DX, ky = y - 38;   // the platform runs back PD up and PX right; the tower's face meets it at ky
   c.save(); c.beginPath(); c.rect(x - 60, y - 70, 100, 40); c.clip();   // its far corner lies behind the right-hand tower
   flatTop(x - 44, y - 36, 88, S.light, S.dark, 0, 1, PD, PX);
   flatTop(x - 44, y - 36, 88, S.light, S.dark, 0, 2, PD, PX);
