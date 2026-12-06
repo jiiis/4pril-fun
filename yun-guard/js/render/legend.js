@@ -96,14 +96,14 @@ export function drawOrderMark(h) {
       const u0 = i / STEPS, u1 = (i + 1) / STEPS, p0 = at(tail + (head - tail) * u0), p1 = at(tail + (head - tail) * u1);
       const g0 = at(tail + (head - tail) * u0, true), g1 = at(tail + (head - tail) * u1, true);
       ctx.globalAlpha = fade * 0.16 * u1;
-      line(ctx, g0[0], g0[1] + 1, g1[0], g1[1] + 1, "#0a0f08", 2.6);                          // its shadow on the ground
+      line(ctx, g0[0], g0[1] + 1, g1[0], g1[1] + 1, "#0a0f08", 2.1);                          // its shadow on the ground
       ctx.globalAlpha = fade * (0.15 + 0.85 * u1);
-      line(ctx, p0[0], p0[1], p1[0], p1[1], tint, 1.2 + 2.4 * u1);
+      line(ctx, p0[0], p0[1], p1[0], p1[1], tint, 1 + 1.8 * u1);
     }
     if (head - tail > 0.04) {                                                                // the head, turned along the curve
       const [hx, hy] = at(head), [bx, by] = at(head - 0.02), l = Math.hypot(hx - bx, hy - by) || 1, vx = (hx - bx) / l, vy = (hy - by) / l;
       ctx.globalAlpha = fade;
-      poly(ctx, [[hx + vx * 3.4, hy + vy * 3.4], [hx - vx * 4 - vy * 4.4, hy - vy * 4 + vx * 4.4], [hx - vx * 4 + vy * 4.4, hy - vy * 4 - vx * 4.4]], tint);
+      poly(ctx, [[hx + vx * 3.4, hy + vy * 3.4], [hx - vx * 4 - vy * 3.7, hy - vy * 4 + vx * 3.7], [hx - vx * 4 + vy * 3.7, hy - vy * 4 - vx * 3.7]], tint);
     }
   }
   ctx.globalAlpha = 1;

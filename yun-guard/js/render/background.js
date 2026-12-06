@@ -1106,8 +1106,9 @@ function treeTrunk(c, x, y, s, w, color, { height = 18, taper = 0.8, flare = 1.6
 
 const DRAW_DECO = {
   tree(c, x, y, s, v, r) {
-    if (v === 1) s *= 1.35;                                                  // pines grow tall
-    else if (v <= 4) s = 1.2 + (s - 0.95) * 0.33;                            // the leafy trees on a trunk (broadleaf, birch, cherry, autumn) stand in scale with the towers and animals, and close to one another in size: 0.95 to 1.4 becomes 1.2 to 1.35
+    if (v === 1) s *= 1.46;                                                  // pines grow tall
+    else if (v <= 4) s = 1.43 + (s - 0.95) * 0.36;                            // the leafy trees on a trunk (broadleaf, birch, cherry, autumn) stand in scale with the towers and animals, and close to one another in size: 0.95 to 1.4 becomes 1.43 to 1.59
+    else s *= 1.08;                                                          // the leafless trees, a little larger than their given size like the rest
     shadow(c, x, y + 4 * s, 14 * s, 5 * s, 34 * s);
     if (v === 0) {                                                           // broadleaf: a knobbly canopy of blobs
       const trunk = ["#6d4c41", "#5d4037", "#795548"][Math.floor(r() * 3)];
