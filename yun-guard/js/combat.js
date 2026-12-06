@@ -59,8 +59,9 @@ export function addGroundBurst(x, y, r, color) {
 
 // A tower just built, upgraded or specialized stands in a builders' scaffold for a moment (see drawTower), with dust kicked up round its foot for as long as the work lasts.
 export const BUILD_TIME = 1;
-export function addBuildDust(t) {
-  t.builtAt = state.time;
+// A new tower (`raised`) also rises out of the ground inside it; an upgrade changes where it stands.
+export function addBuildDust(t, raised = false) {
+  t.builtAt = state.time; t.raised = raised;
   groundDust(t, 28, BUILD_TIME - 0.3);                          // until the scaffold comes down
 }
 

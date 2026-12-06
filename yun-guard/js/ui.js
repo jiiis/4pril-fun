@@ -376,7 +376,7 @@ function handleMenuClick(ev) {
     if (state.gold >= def.cost) {
       state.gold -= def.cost;
       const built = createTower(spot, btn.dataset.type);
-      state.towers.push(built); addBuildDust(built);
+      state.towers.push(built); addBuildDust(built, true);
       sfx("build");
       openMenu(spot);
     }

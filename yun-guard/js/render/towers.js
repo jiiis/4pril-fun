@@ -24,6 +24,12 @@ export function drawTower(t) {
   const built = (state.time - (t.builtAt ?? -BUILD_TIME)) / BUILD_TIME, rise = Math.min(1, built / 0.25), strip = Math.max(0, (built - 0.7) / 0.3);   // just built or upgraded: the scaffold goes up, stands, then is taken apart
   if (built < 1) drawScaffold(t, x, y, true, rise, strip);           // its back frame, behind the building
   ctx.restore();
+  if (t.raised && built < 0.7) {                               // a new tower rises straight up out of the ground inside the scaffold, and is whole before it is stripped
+    const sunk = (1 - Math.max(0, (built - 0.15) / 0.55)) ** 2;
+    ctx.beginPath(); ctx.rect(x - 200, y - 600, 400, 614); ctx.clip();   // nothing shows below the ground line
+    const shake = built > 0.15 ? Math.min(1, sunk * 6) * 1.8 / art : 0;   // it judders as it is forced up, and steadies as it settles
+    ctx.translate((Math.sin(state.time * 97) + Math.sin(state.time * 61 + 2)) * 0.5 * shake, sunk * (towerSize(t).height / art + 26) + Math.sin(state.time * 83 + 1) * 0.4 * shake);
+  }
   if (t.def === TOWERS.archer) drawArcherTower(t, x, y, lv);
   else if (t.def === TOWERS.mage) drawMage(t, x, y, lv);
   else if (t.def === TOWERS.barracks) drawBarracks(t, x, y, lv);
