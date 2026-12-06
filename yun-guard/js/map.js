@@ -283,7 +283,7 @@ function smoothPoints(pts, passes) {
 // Give a course its widths, check it fits the map (clear of castles, lairs and other water; crossing roads
 // only squarely, with a bridge) and register it. Returns the river, or null if it doesn't fit.
 function finishRiver(pts, rand, { base, taper = false, parent = null, joinAt = null }) {
-  const tooClose = pts.some((p) => map.castles.some((k) => dist(p, k) < 95) || map.entries.some((e) => dist(p, e) < 60))
+  const tooClose = pts.some((p) => map.castles.some((k) => dist(p, { x: k.x, y: k.y - 40 * k.scale }) < 80 * k.scale + 45)   /* clear of the home, whatever its size */ || map.entries.some((e) => dist(p, e) < 60))
     || map.rivers.some((r) => r !== parent && pts.some((p) => closestPointOnPath(r.points, p).d < 80))
     || (parent && pts.some((p) => dist(p, joinAt) > 150 && closestPointOnPath(parent.points, p).d < 70));   // a tributary keeps its distance until it joins
   if (tooClose) return null;
@@ -354,6 +354,12 @@ function finishRiver(pts, rand, { base, taper = false, parent = null, joinAt = n
     b.s1 = Math.min(s1L, s1R); b.s2 = Math.max(s2L, s2R);
     const mid = pointAtArc(path, (b.s1 + b.s2) / 2);
     b.x = mid.x; b.y = mid.y; b.angle = Math.atan2(mid.ty, mid.tx); b.span = b.s2 - b.s1;
+    // No bridge at a fork: a deck follows one road only, so another road leaving or joining it under the deck or at
+    // either end would be boarded over. Roads that run together across it, or that keep well away, are fine.
+    for (let sAt = b.s1 - 40; sAt <= b.s2 + 40; sAt += 10) {
+      const q = pointAtArc(path, sAt);
+      if (map.paths.some((o) => { if (o === path) return false; const d = closestPointOnPath(o, q).d; return d > 14 && d < ROAD_WIDTH + 30; })) return null;
+    }
   }
   map.rivers.push(river);
   map.bridges.push(...bridges);
