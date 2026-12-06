@@ -1486,10 +1486,10 @@ function drawPagoda(c, x, y, r) {
     c.fillStyle = g; c.fill(); c.strokeStyle = redEdge; c.lineWidth = 0.8; c.stroke();
     c.save(); c.clip();
     for (const deg of ow ? openings : []) {
-      const w = ow * Math.cos(rad(deg)), px = across(deg), rim = (at) => foot + hw * K * Math.sqrt(Math.max(0, 1 - ((at - x) / hw) ** 2));
-      const py = Math.min(rim(px - w / 2), rim(px + w / 2)) - sill - oh;   // its whole foot stands clear of the curving base of the wall
-      rect(c, px - w / 2, py, w, oh, "#5a1a16", "rgba(233,197,90,0.8)", 0.6);
-      if (door) { line(c, px, py, px, py + oh, gold, 0.6); line(c, px - w / 2, py + oh * 0.45, px + w / 2, py + oh * 0.45, gold, 0.6); }
+      const w = ow * Math.cos(rad(deg)), px = across(deg), xl = px - w / 2, xr = px + w / 2;
+      const sillAt = (at) => foot + hw * K * Math.sqrt(Math.max(0, 1 - ((at - x) / hw) ** 2)) - sill;   // its sill and head run round the wall, level with the base, so off-centre they slope the way the base curves
+      poly(c, [[xl, sillAt(xl) - oh], [xr, sillAt(xr) - oh], [xr, sillAt(xr)], [xl, sillAt(xl)]], "#5a1a16", "rgba(233,197,90,0.8)", 0.6);
+      if (door) { line(c, px, sillAt(px) - oh, px, sillAt(px), gold, 0.6); line(c, xl, sillAt(xl) - oh * 0.55, xr, sillAt(xr) - oh * 0.55, gold, 0.6); }
     }
     const gap = openings[1] - openings[0];
     for (let deg = openings[0] - gap / 2; deg < 90; deg += gap) {              // a column between each pair of openings
