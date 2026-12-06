@@ -232,22 +232,28 @@ const DRAW = {
   cow(phase, moving) {
     const sw = moving ? Math.sin(phase) * 3 : 0;
     const chew = moving ? 0 : Math.sin(phase * 2) * 0.8;
-    const white = "#f5f5f5", black = "#2b2b2b", edge = "#bdbdbd";          // a soft grey outline, not a hard black one
-    for (const [lx, d] of [[-9, 1], [-4, -1], [5, 1], [10, -1]]) {                                         // legs with hooves
+    const white = "#f5f5f5", black = "#2b2b2b", pink = "#f8bbd0", horn = "#d7ccc8";
+    const edge = "#d2d2d2", pinkEdge = "#dea5b8", hornEdge = "#bcb2ae";   // each piece is outlined in a shade just darker than its own colour: close to it, as the pieces are pale
+    const rim = 0.55, fine = 0.4;                                          // thinner than a tower's, in keeping with its size: the body's, and that of its small parts
+    const legs = [[-9, 1], [-4, -1], [5, 1], [10, -1]];
+    // Every outline that tucks behind the body first, so nothing is ringed where it joins. A leg's stops short of its hoof, which is black and not to be ringed in grey.
+    for (const [lx, d] of legs) line(ctx, lx, -8, lx + sw * d * 0.85, -1.2, edge, 2.2 + fine * 2);
+    line(ctx, -11, -18, -18, -10, edge, 1.3 + fine * 2);
+    for (const [lx, d] of legs) {                                                                           // legs with hooves
       line(ctx, lx, -8, lx + sw * d, 0, white, 2.2);
-      ellipse(ctx, lx + sw * d, 0.3, 1.5, 0.9, black);
+      ellipse(ctx, lx + sw * d, 0.3, 1.6, 0.95, black);
     }
-    line(ctx, -11, -18, -18, -10, white, 1.3); circle(ctx, -18.5, -9, 1.3, black);                           // tail with tuft, hanging from the top of the rump
-    ellipse(ctx, 0, -14, 14, 8, white, "rgba(0,0,0,0.12)", 0.6);                                           // body
+    line(ctx, -11, -18, -18, -10, white, 1.3); circle(ctx, -18.5, -9, 1.5, black);                           // tail with tuft, hanging from the top of the rump
+    ellipse(ctx, 0, -14, 14, 8, white, edge, rim);                                                          // body
     ellipse(ctx, -5, -15, 5, 4, black); ellipse(ctx, 5, -11, 4, 3, black); ellipse(ctx, 2, -19, 3, 2, black);   // patches
-    ellipse(ctx, -3.5, -7.5, 3.6, 2.2, "#f8bbd0");                                                           // udder, just ahead of the hind legs
-    ellipse(ctx, 13, -16 + chew * 0.3, 6, 5, white, "rgba(0,0,0,0.12)", 0.6);                               // head
-    ellipse(ctx, 16.5, -13 + chew, 4, 3, "#f8bbd0");                                                         // muzzle
+    ellipse(ctx, -3.5, -7.5, 3.6, 2.2, pink, pinkEdge, fine);                                                // udder, just ahead of the hind legs
+    for (const [x1, x2] of [[10.5, 9.5], [15, 16]]) { line(ctx, x1, -20.5, x2, -24, hornEdge, 1.8 + fine * 2); line(ctx, x1, -20.5, x2, -24, horn, 1.8); }   // short horns, rooted behind the head
+    poly(ctx, [[9, -20], [5.5, -21], [8, -18]], white, edge, fine); poly(ctx, [[16, -20], [19.5, -21], [17, -18]], white, edge, fine);   // ears, likewise
+    ellipse(ctx, 13, -16 + chew * 0.3, 6, 5, white, edge, 0.5);                                             // head
+    ellipse(ctx, 16.5, -13 + chew, 4, 3, pink, pinkEdge, fine);                                              // muzzle
     circle(ctx, 15.5, -13.5 + chew, 0.6, "#b5667a"); circle(ctx, 17.8, -13.5 + chew, 0.6, "#b5667a");
     ellipse(ctx, 11, -17, 2.5, 2, black);                                                                   // eye patch
     circle(ctx, 11.5, -17, 0.9, "#212121"); circle(ctx, 11.8, -17.3, 0.3, "#fff");                            // eye
-    poly(ctx, [[9, -20], [5.5, -21], [8, -18]], white); poly(ctx, [[16, -20], [19.5, -21], [17, -18]], white);   // ears
-    line(ctx, 10.5, -20.5, 9.5, -24, "#d7ccc8", 1.8); line(ctx, 15, -20.5, 16, -24, "#d7ccc8", 1.8);         // short horns
   },
 
   // A mallard duck: brown body, green head, yellow bill; waddles with a wagging tail
