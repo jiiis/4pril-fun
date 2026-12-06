@@ -1897,7 +1897,11 @@ function drawCastle(c, x, y, styleIndex, r) {
   flatTop(x - 44, y - 36, 88, S.light, S.dark, 0, 2, PD, PX);
   c.restore();
   poly(c, [[kx - 16, ky], [kx + 16, ky], [kx + 16 + SX + 7, ky - D + 1.5], [kx + 16 + SX, ky - D]], "rgba(0,0,0,0.2)");   // its shadow on the platform
-  flatTop(kx - 16, y - KEEP_TOP, 32, S.keepLight, S.keepDark, KEEP_TOP - 38);
+  flatTop(kx - 16, y - KEEP_TOP, 32, S.keepLight, S.keepDark, KEEP_TOP - 38, 1);
+  flatTop(kx - 16, y - KEEP_TOP, 32, S.keepLight, S.keepDark, 0, 2);
+  ellipse(c, kx + SX / 2 + 0.8, y - KEEP_TOP - D / 2 + 0.2, 2.2, 0.8, "rgba(0,0,0,0.3)");   // the banner's pole is rooted in the middle of the walk, behind the near merlons (draw.js carries it on up from their tops)
+  rect(c, kx + SX / 2 - 1, y - KEEP_TOP - 6, 2, 6 - D / 2, "#3e2723");
+  flatTop(kx - 16, y - KEEP_TOP, 32, S.keepLight, S.keepDark, 0, 3);
   wall(kx - 16, y - KEEP_TOP, 32, KEEP_TOP - 38, S.keepLight, S.keepDark);
   slit(kx - 7, y - KEEP_TOP + 8); slit(kx + 7, y - KEEP_TOP + 8); gw(kx - 3, y - KEEP_TOP + 19, 6, 7);
   flatTop(x - 44, y - 36, 88, S.light, S.dark, 0, 3);

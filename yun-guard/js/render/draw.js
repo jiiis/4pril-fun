@@ -693,7 +693,7 @@ export function draw() {
       return;
     }
     const sc = k.scale;
-    flag(k.x + (k.style ? 0 : 1.5 * sc), k.y - 98 * sc, 22 * sc, CASTLE_STYLES[k.style].banner, 1 + i);
+    flag(k.x + (k.style ? 0 : 2.65 * sc), k.y - (k.style ? 98 : 103) * sc, (k.style ? 22 : 21.5) * sc,   /* the stone tower's pole is rooted in the middle of its walk, behind the near row of merlons: that foot is part of the castle's picture, and this carries it on up from the merlons' tops */ CASTLE_STYLES[k.style].banner, 1 + i);
     for (const side of [-1, 1]) flag(k.x + side * 40 * sc, k.y - 106 * sc, 12 * sc, CASTLE_STYLES[k.style].banner, 1 + i + side * 1.7, 0.7);   // a smaller pennant on each corner tower
     addLight(ctx, k.x, k.y - 46.5 * sc, 16 * sc, "lantern");                                                 // keep window
     addLight(ctx, k.x - 33.5 * sc, k.y - 17 * sc, 14 * sc, "lantern"); addLight(ctx, k.x + 33.5 * sc, k.y - 17 * sc, 14 * sc, "lantern");   // wall windows
