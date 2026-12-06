@@ -66,6 +66,10 @@ function noise({ dur = 0.3, vol = 0.3, filter = 1000, filterEnd = 200, type = "l
   src.stop(t + dur + 0.02);
 }
 
+// Timber on timber, a hammer on a pole, and a heavy mallet on stone
+const clack = (delay, vol = 0.11) => { noise({ dur: 0.035, vol, filter: 1900, filterEnd: 900, type: "bandpass", delay }); tone({ freq: 620, end: 430, type: "triangle", dur: 0.035, vol: vol * 0.5, delay }); };
+const knock = (delay) => { noise({ dur: 0.04, vol: 0.15, filter: 2600, filterEnd: 1300, type: "bandpass", delay }); tone({ freq: 980, end: 720, type: "triangle", dur: 0.04, vol: 0.07, delay }); };
+const thud = (delay) => { noise({ dur: 0.09, vol: 0.28, filter: 520, filterEnd: 120, delay }); tone({ freq: 150, end: 75, dur: 0.1, vol: 0.18, delay }); };
 const notes = (freqs, opts, gap) => freqs.forEach((f, i) => tone({ ...opts, freq: f, delay: i * gap }));
 
 // ---------- The effects ----------
@@ -99,9 +103,28 @@ const SFX = {
   coin:      () => { tone({ freq: 1200, type: "square", dur: 0.08, vol: 0.08 }); tone({ freq: 1800, type: "square", dur: 0.15, vol: 0.08, delay: 0.07 }); },
   lifeLost:  () => { tone({ freq: 200, end: 120, type: "sawtooth", dur: 0.4, vol: 0.2 }); tone({ freq: 150, end: 90, type: "square", dur: 0.4, vol: 0.1 }); },
   // Building
-  build:     () => { noise({ dur: 0.1, vol: 0.3, filter: 1200, filterEnd: 300 }); tone({ freq: 300, end: 200, type: "triangle", dur: 0.12, vol: 0.2 }); noise({ dur: 0.1, vol: 0.25, filter: 1200, filterEnd: 300, delay: 0.15 }); },
+  // Building and selling are timed to what the scaffold shows (drawScaffold, drawRuin): its timber going up, the tool's strikes, its coming down.
+  build:     () => {                                             // a new tower, one second: the scaffold goes up as the tower grinds out of the ground, then comes off
+    for (const at of [0, 0.05, 0.11, 0.16, 0.22]) clack(at);
+    noise({ dur: 0.55, vol: 0.2, filter: 240, filterEnd: 90, delay: 0.15 }); tone({ freq: 55, end: 95, dur: 0.55, vol: 0.1, delay: 0.15 });
+    for (const at of [0.117, 0.233, 0.35, 0.467, 0.583]) knock(at);
+    for (const at of [0.72, 0.79, 0.85, 0.92]) clack(at, 0.08);
+    tone({ freq: 659, type: "triangle", dur: 0.2, vol: 0.12, delay: 0.9 }); tone({ freq: 988, type: "triangle", dur: 0.25, vol: 0.12, delay: 0.97 });
+  },
+  rebuild:   () => {                                             // an upgrade under scaffold, one second, ending on the upgrade chime
+    for (const at of [0, 0.05, 0.11, 0.16, 0.22]) clack(at);
+    for (const at of [0.117, 0.233, 0.35, 0.467, 0.583]) knock(at);
+    for (const at of [0.72, 0.79, 0.85]) clack(at, 0.08);
+    [523, 659, 784, 1047].forEach((freq, i) => tone({ freq, type: "triangle", dur: 0.18, vol: 0.15, delay: 0.72 + i * 0.07 }));
+  },
   upgrade:   () => notes([523, 659, 784, 1047], { type: "triangle", dur: 0.18, vol: 0.15 }, 0.07),
-  sell:      () => notes([784, 659, 523], { type: "triangle", dur: 0.15, vol: 0.12 }, 0.07),
+  sell:      () => {                                             // three quarters of a second: scaffold up, mallet blows, the tower crumbling, its coins
+    for (const at of [0, 0.04, 0.09, 0.13]) clack(at);
+    for (const at of [0.15, 0.255, 0.36, 0.465]) thud(at);
+    noise({ dur: 0.45, vol: 0.18, filter: 700, filterEnd: 110, delay: 0.22 });
+    for (const at of [0.24, 0.31, 0.37, 0.44, 0.5, 0.57, 0.63]) noise({ dur: 0.05, vol: 0.14, filter: 1100, filterEnd: 300, delay: at });
+    [1320, 1760, 1480, 1980, 1660].forEach((freq, i) => tone({ freq, type: "square", dur: 0.06, vol: 0.05, delay: 0.3 + i * 0.075 }));
+  },
   click:     () => tone({ freq: 500, type: "square", dur: 0.05, vol: 0.06 }),
   // Legend
   select:    () => tone({ freq: 880, end: 1320, dur: 0.12, vol: 0.12 }),
