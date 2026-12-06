@@ -4,6 +4,7 @@ import { map, pondPads } from "../map.js";
 import { createCanvas, rect, circle, ellipse, poly, line, shadow } from "./gfx.js";
 import { addLight } from "./lights.js";
 import { state } from "../state.js";
+import { footingUnder, footingOver } from "./footing.js";
 
 let canvasBlurSupported;
 function drawBlurredMask(c, source, sigma) {
@@ -901,6 +902,11 @@ function battleWear(c, seed, regions, count) {
     }
   }
 }
+// Where a castle meets the ground: half its width, how far below its anchor, how far a round terrace bows, and half its doorway
+function castleFoot(k) {
+  const S = CASTLE_STYLES[k.style] || CASTLE_STYLES[0];
+  return S.pagoda ? [56, 3, 8, 12] : [52, 4, 0, 10];
+}
 function castleRegions(k) {
   const S = CASTLE_STYLES[k.style] || CASTLE_STYLES[0];
   return S.pagoda ? [[-38, -34, 76, 20], [-28, -60, 56, 10]]
@@ -908,11 +914,14 @@ function castleRegions(k) {
     : [[-44, -36, 88, 40], [-16, -70, 32, 36], [-52, -64, 24, 68], [28, -64, 24, 68]];
 }
 export function drawCastleAt(c, k, damage = true) {
+  const [half, drop, bow, door] = castleFoot(k);
   c.save(); c.translate(k.x, k.y); c.scale(k.scale, k.scale);
+  footingUnder(c, 0, drop, half, bow);
   drawCastle(c, 0, 0, k.style);
   const r = rng(Math.floor(k.x * 13 + k.y * 7));
   const regions = castleRegions(k);
   wearOut(c, r, regions);                                                              // lightly weathered to begin with ...
+  footingOver(c, 0, drop, half, bow, door);
   c.restore();
   if (damage) drawCastleDamage(c, k);
 }
@@ -1225,8 +1234,10 @@ function drawGateGround(c, g) {
 }
 export function gateAnchorY(g) { const [a, b] = gatePillars(g); return Math.max(a.y, b.y) + 6; }
 export function drawGateStructure(c, g) {
-  if (g.style === 1) return drawPaifang(c, g);
-  if (g.style === 2) return drawMoorishGate(c, g);
+  if (g.style === 1) drawPaifang(c, g); else if (g.style === 2) drawMoorishGate(c, g); else drawStoneGate(c, g);
+  for (const p of gatePillars(g)) footingOver(c, p.x, p.y + (g.style ? 5 : 8), g.style ? 7 : 10);   // grass only: the posts stand on the road's bank, which has no room for a patch of earth
+}
+function drawStoneGate(c, g) {
   for (const p of gatePillars(g)) {
     postShadow(c, p.x, p.y + 4, 9, 30);
     rect(c, p.x - 1.5, p.y - 46, 3, 8, "#4e342e");                                                       // torch bracket, behind the middle merlon
