@@ -21,7 +21,8 @@ export function drawTower(t) {
   const tall = t.def === TOWERS.archer ? archerHeight(lv) : t.def === TOWERS.mage ? mageHeight(lv) : t.def === TOWERS.tesla ? teslaHeight(lv) : t.def === TOWERS.ballista ? ballistaHeight(lv) + 8 : 30;
   shadow(ctx, x, y + 10, 22, 8, tall);
   ctx.save(); ctx.translate(x, y); ctx.scale(1 / art, 1 / art); ctx.translate(-x, -y);   // the scaffold stands outside the art scaling: every one is built of the same timber
-  drawScaffold(t, x, y, true);                                 // its back frame, behind the building
+  const built = (state.time - (t.builtAt ?? -BUILD_TIME)) / BUILD_TIME, strip = Math.max(0, (built - 0.7) / 0.3);   // just built or upgraded: the scaffold stands, then is taken apart
+  if (built < 1) drawScaffold(t, x, y, true, strip);           // its back frame, behind the building
   ctx.restore();
   if (t.def === TOWERS.archer) drawArcherTower(t, x, y, lv);
   else if (t.def === TOWERS.mage) drawMage(t, x, y, lv);
@@ -31,10 +32,10 @@ export function drawTower(t) {
   else drawCannon(t, x, y, lv);
   if (t.ability) drawAbility(t, x, y);
   ctx.restore();
-  drawScaffold(t, x, y, false);                                // its front frame, over the building
+  if (built < 1) drawScaffold(t, x, y, false, strip, strip ? -1 : built / 0.7);   // its front frame, over the building; the hammer is put down when the taking apart begins
 }
 
-// A tower just sold: it breaks into courses that drop and tumble, the top one first, while coins fountain up out of it.
+// A tower just sold: inside a wreckers' scaffold it breaks into courses that drop and tumble, the top one first, while coins fountain up out of it.
 // The courses are slices of one picture of the tower, taken as it stood when it was sold.
 const RUIN_COURSES = 6, RUIN_COINS = 12;
 export function drawRuin(r) {
@@ -48,6 +49,8 @@ export function drawRuin(r) {
   const p = (state.time - r.soldAt) / SELL_TIME;
   if (p >= 1) return;
   const at = n => { const v = Math.sin((t.spot + 1) * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
+  const strip = Math.max(0, (p - 0.12) / 0.88);                // the wreckers' scaffold is up at once, and is stripped a step behind the courses it brings down
+  drawScaffold(t, t.x, t.y, true, strip);
   for (let i = RUIN_COURSES - 1; i >= 0; i--) {
     const q = Math.max(0, Math.min(1, p * 1.9 - i * 0.13)), y = top + i * course;   // how far gone this course is; each waits for the one above
     if (q >= 1) continue;
@@ -57,6 +60,7 @@ export function drawRuin(r) {
     ctx.drawImage(r.picture, 0, i * course * sharp, wide * 2 * sharp, course * sharp, -wide, -course / 2, wide * 2, course);
     ctx.restore();
   }
+  drawScaffold(t, t.x, t.y, false, strip);
   for (let i = 0; i < RUIN_COINS; i++) {
     const q = p * 1.5 - at(40 + i) * 0.5;                       // each coin leaves at its own moment, flies up and out, and falls back
     if (q <= 0 || q >= 1) continue;
@@ -66,16 +70,15 @@ export function drawRuin(r) {
   ctx.globalAlpha = 1;
 }
 
-// The builders' scaffold round a tower just built or upgraded: a box of poles, ledgers and braces with a hammer at work on it.
+// The builders' scaffold round a tower being built, upgraded or pulled down: a box of poles, ledgers and braces, with a hammer at work on it
+// while `work` runs from 0 to 1.
 // It is two frames, a darker one behind the building and one in front, tied together at the corners; drawTower paints each in turn.
 // It is fitted to the tower (towerSize): the poles stand just clear of its walls, and a taller tower gets more bays, never bigger ones.
-// It stands for most of BUILD_TIME, then is taken apart by hand: piece by piece from the top down, each at its own moment, and the bare poles one at a time last.
+// `fall` runs from 0 (standing) to 1 as it is taken apart by hand: piece by piece from the top down, each at its own moment, and the bare poles one at a time last.
 const BAY = 15;                                                // how far apart the scaffold's ledgers are
 const SCAFFOLD_DEPTH = { x: 5, y: 8 };                         // the back frame stands this much narrower each side and higher up the screen
-function drawScaffold(t, x, y, back) {
-  const u = (state.time - (t.builtAt ?? -BUILD_TIME)) / BUILD_TIME;
-  if (u >= 1) return;
-  const fall = Math.max(0, (u - 0.7) / 0.3), foot = y + 11, { half, height } = towerSize(t), reach = half + 6, top = y - height - 10, NICK = "#7a5a3a";
+function drawScaffold(t, x, y, back, fall, work = -1) {
+  const foot = y + 11, { half, height } = towerSize(t), reach = half + 6, top = y - height - 10, NICK = "#7a5a3a";
   const EDGE = back ? "#4a3521" : "#5e432b", ROPE = back ? "#a8986f" : "#d9c79c";
   const WOODS = back ? ["#8f7350", "#80653f", "#977a57", "#735a3c"] : ["#b89466", "#a5825a", "#c2a077", "#94754f"];   // weathered poles, no two quite the same
   const at = n => { const v = Math.sin((t.spot + 1) * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };   // this tower's own unevenness
@@ -117,8 +120,8 @@ function drawScaffold(t, x, y, back) {
     if (poles[2]) joints.push([poleX(poles[2], (ly + ry) / 2), (ly + ry) / 2]);
   }
   for (const [jx, jy] of joints) { seg(jx - 2.2, jy - 2.4, jx + 2.2, jy + 2.4, ROPE, 0.9); seg(jx + 2.2, jy - 2.4, jx - 2.2, jy + 2.4, ROPE, 0.9); }   // rope lashings, over every piece they bind
-  if (!back && !fall) {                                         // the hammer is put down when the taking apart begins
-    const turn = Math.min(2.999, u / 0.7 * 3), place = Math.floor(turn), side = place === 1 ? -1 : 1;   // the hammer strikes twice at each of three places: low right, halfway up the left, high right
+  if (!back && work >= 0) {
+    const turn = Math.min(2.999, work * 3), place = Math.floor(turn), side = place === 1 ? -1 : 1;   // the hammer strikes twice at each of three places: low right, halfway up the left, high right
     ctx.translate(x + side * (reach + 4), foot - (foot - top) * [0.3, 0.55, 0.8][place]); ctx.scale(side, 1); ctx.rotate(-1.9 + Math.abs(Math.sin((turn - place) * Math.PI * 2)) * 1.1);
     line(ctx, 0, 0, 0, -9, EDGE, 1.6); rect(ctx, -3, -12.4, 6, 3.4, "#78838a", "#3f474c", 0.7);
   }
