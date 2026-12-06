@@ -37,7 +37,7 @@ export function drawTower(t) {
 // The builders' scaffold round a tower just built or upgraded: a box of poles, ledgers and braces with a hammer at work on it.
 // It is two frames, a darker one behind the building and one in front, tied together at the corners; drawTower paints each in turn.
 // It is fitted to the tower (towerSize): the poles stand just clear of its walls, and a taller tower gets more bays, never bigger ones.
-// It stands for most of BUILD_TIME, then is taken apart: the ledgers go one by one from the top down, and the bare poles last.
+// It stands for most of BUILD_TIME, then is taken apart by hand: piece by piece from the top down, each at its own moment, and the bare poles one at a time last.
 const BAY = 15;                                                // how far apart the scaffold's ledgers are
 const SCAFFOLD_DEPTH = { x: 5, y: 8 };                         // the back frame stands this much narrower each side and higher up the screen
 function drawScaffold(t, x, y, back) {
@@ -52,34 +52,39 @@ function drawScaffold(t, x, y, back) {
   const beam = (x1, y1, x2, y2, w, n) => { seg(x1, y1, x2, y2, EDGE, w + 1.4); seg(x1, y1, x2, y2, WOODS[Math.floor(at(n) * 4)], w); };
   const poles = (reach > 27 ? [-1, 1, 0] : [-1, 1]).map((side, i) => ({ fx: x + side * reach + (at(i) - 0.5) * 1.5, tx: x + side * reach + (at(i + 2) - 0.5) * 2.5, ty: top - at(i + 4) * 4 }));   // crooked, and cut to no particular length; a wide frame gets a third pole up its middle
   const poleX = (pole, yy) => pole.fx + (pole.tx - pole.fx) * (foot - yy) / (foot - pole.ty);
-  const bays = Math.ceil((foot - top - 4) / BAY) - 1, polesLeft = 1 - Math.max(0, (fall - 0.75) / 0.25);
-  const bayLeft = bay => Math.max(0, Math.min(1, (bays - bay + 0.5 - fall / 0.8 * (bays + 0.5)) * 2));   // how much of a bay is still up: the top one goes first
-  ctx.save(); ctx.globalAlpha = polesLeft;
-  if (back) for (const pole of poles) for (const [fx, fy] of [[pole.fx, foot], [bx(pole.fx), foot - SCAFFOLD_DEPTH.y]]) ellipse(ctx, fx, fy + 1, 4.5, 1.6, "rgba(0, 0, 0, 0.2)");   // every pole of both frames stands on the ground
+  const bays = Math.ceil((foot - top - 4) / BAY) - 1;
+  // Nothing fades: a piece is there, then it is gone. The top bay is stripped first, but the pieces of a bay (0 brace, 1 ledger, 2 and 3 corner ties)
+  // come off at scattered moments that run into the next bay's, and the two frames do not keep time with each other.
+  const pieceUp = (bay, piece, rear = back) => !fall || fall < (bays - 1 - bay + at(200 + bay * 9 + piece + (rear ? 4 : 0)) * 1.4) / (bays + 0.4) * 0.78;
+  const poleUp = (i, rear = back) => fall < 0.8 + at(300 + i + (rear ? 3 : 0)) * 0.18;
+  ctx.save();
+  if (back) poles.forEach((pole, i) => {                        // every pole of both frames stands on the ground
+    if (poleUp(i, false)) ellipse(ctx, pole.fx, foot + 1, 4.5, 1.6, "rgba(0, 0, 0, 0.2)");
+    if (poleUp(i, true)) ellipse(ctx, bx(pole.fx), foot - SCAFFOLD_DEPTH.y + 1, 4.5, 1.6, "rgba(0, 0, 0, 0.2)");
+  });
   poles.forEach((pole, i) => {
+    if (!poleUp(i)) return;
     beam(pole.fx, foot, pole.tx, pole.ty, 1.7 + at(i + 6) * 0.7, i + 8);
     if (!back) for (let k = 0; k < 3; k++) { const ny = foot - (foot - pole.ty) * (0.15 + at(i * 3 + k + 10) * 0.75), nx = poleX(pole, ny); line(ctx, nx - 0.9, ny, nx + 0.5, ny + 2.2, NICK, 0.6); }   // nicks and splits
   });
   const joints = [];
   for (let yy = foot - BAY, bay = 0; yy > top + 4; yy -= BAY, bay++) {
-    const left = bayLeft(bay);
-    if (!left) break;                                           // this bay and all above it are down
-    ctx.globalAlpha = left;
     const lean = bay % 2 ? 1 : -1, n = 20 + bay * 7, ly = yy + (at(n) - 0.5) * 2, ry = yy + (at(n + 1) - 0.5) * 2, lx = poleX(poles[0], ly), rx = poleX(poles[1], ry);
-    if (at(n + 2) > 0.12 && !(back && bay % 2)) {               // the braces zigzag up the frame, though a builder may have left one out; the back frame makes do with half as many
+    if (at(n + 2) > 0.12 && !(back && bay % 2) && pieceUp(bay, 0)) {   // the braces zigzag up the frame, though a builder may have left one out; the back frame makes do with half as many
       const [sx, sy, ex, ey] = lean > 0 ? [poleX(poles[0], ly + BAY), ly + BAY, rx, ry] : [poleX(poles[1], ry + BAY), ry + BAY, lx, ly], over = (2 + at(n + 3) * 2.5) / Math.hypot(ex - sx, ey - sy);   // its ends pass their poles by a few pixels
       beam(sx - (ex - sx) * over, sy - (ey - sy) * over, ex + (ex - sx) * over, ey + (ey - sy) * over, 0.9, n + 4);
     }
+    if (!pieceUp(bay, 1)) continue;                             // the ledger is down, and its ties and lashings with it
     const tilt = (ry - ly) / (rx - lx), outL = 2.5 + at(n + 5) * 2, outR = 2.5 + at(n + 6) * 2;   // ledgers stick out past the poles by whatever was left over
     beam(lx - outL, ly - outL * tilt, rx + outR, ry + outR * tilt, 1.5 + at(n + 5) * 0.6, n + 6);
-    if (!back) for (const [jx, jy] of [[lx, ly], [rx, ry]]) {   // a short tie at each corner joins the two frames into a box
+    if (!back) [[lx, ly], [rx, ry]].forEach(([jx, jy], k) => {   // a short tie at each corner joins the two frames into a box
+      if (!pieceUp(bay, 2 + k)) return;
       line(ctx, jx, jy, bx(jx), jy - SCAFFOLD_DEPTH.y, EDGE, 2.6); line(ctx, jx, jy, bx(jx), jy - SCAFFOLD_DEPTH.y, WOODS[Math.floor(at(n + 7) * 4)], 1.2);
-    }
-    joints.push([lx, ly, left], [rx, ry, left]);
-    if (poles[2]) joints.push([poleX(poles[2], (ly + ry) / 2), (ly + ry) / 2, left]);
+    });
+    joints.push([lx, ly], [rx, ry]);
+    if (poles[2]) joints.push([poleX(poles[2], (ly + ry) / 2), (ly + ry) / 2]);
   }
-  for (const [jx, jy, left] of joints) { ctx.globalAlpha = left; seg(jx - 2.2, jy - 2.4, jx + 2.2, jy + 2.4, ROPE, 0.9); seg(jx + 2.2, jy - 2.4, jx - 2.2, jy + 2.4, ROPE, 0.9); }   // rope lashings, over every piece they bind
-  ctx.globalAlpha = 1;
+  for (const [jx, jy] of joints) { seg(jx - 2.2, jy - 2.4, jx + 2.2, jy + 2.4, ROPE, 0.9); seg(jx + 2.2, jy - 2.4, jx - 2.2, jy + 2.4, ROPE, 0.9); }   // rope lashings, over every piece they bind
   if (!back && !fall) {                                         // the hammer is put down when the taking apart begins
     const turn = Math.min(2.999, u / 0.7 * 3), place = Math.floor(turn), side = place === 1 ? -1 : 1;   // the hammer strikes twice at each of three places: low right, halfway up the left, high right
     ctx.translate(x + side * (reach + 4), foot - (foot - top) * [0.3, 0.55, 0.8][place]); ctx.scale(side, 1); ctx.rotate(-1.9 + Math.abs(Math.sin((turn - place) * Math.PI * 2)) * 1.1);
