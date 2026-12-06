@@ -958,8 +958,8 @@ export function drawCastleAt(c, k, damage = true) {
   const [half, drop, bow, door] = castleFoot(k);
   c.save(); c.translate(k.x, k.y); c.scale(k.scale, k.scale);
   footingUnder(c, 0, drop, half, bow);
-  drawCastle(c, 0, 0, k.style);
   const r = rng(Math.floor(k.x * 13 + k.y * 7));
+  drawCastle(c, 0, 0, k.style, r);
   const regions = castleRegions(k);
   wearOut(c, r, regions);                                                              // lightly weathered to begin with ...
   footingOver(c, 0, drop, half, bow, door);
@@ -1278,15 +1278,16 @@ export function drawGateStructure(c, g) {
   if (g.style === 1) drawPaifang(c, g); else if (g.style === 2) drawMoorishGate(c, g); else drawStoneGate(c, g);
   for (const p of gatePillars(g)) footingOver(c, p.x, p.y + (g.style ? 5 : 8), g.style ? 7 : 10);   // grass only: the posts stand on the road's bank, which has no room for a patch of earth
 }
+const STONE_EDGE = "rgba(34,30,26,0.48)", STONE_LINE = 0.9;                     // one outline for every piece of grey stonework: the stone castle and its gate posts
 function drawStoneGate(c, g) {
   for (const p of gatePillars(g)) {
     postShadow(c, p.x, p.y + 4, 9, 30);
     rect(c, p.x - 1.5, p.y - 46, 3, 8, "#4e342e");                                                       // torch bracket, behind the middle merlon
-    for (const xx of [p.x - 8, p.x - 2, p.x + 4]) rect(c, xx, p.y - 40, 4, 7, "#a8a49c", "rgba(58,55,51,0.7)", 0.7);   // three slim merlons, standing behind the pillar top
+    for (const xx of [p.x - 8, p.x - 2, p.x + 4]) rect(c, xx, p.y - 40, 4, 7, "#a8a49c", STONE_EDGE, STONE_LINE);   // three slim merlons, standing behind the pillar top
     const grad = c.createLinearGradient(p.x - 12, 0, p.x + 12, 0);
     grad.addColorStop(0, "#b8b4ac"); grad.addColorStop(0.6, "#8f8b84"); grad.addColorStop(1, "#5a5650");
-    for (let i = 0; i < 5; i++) rect(c, p.x - 8 - i, p.y - 34 + i * 8, 16 + i * 2, 8, grad, "rgba(58,55,51,0.7)", 0.9);   // five courses of stone, each a step wider than the one above
-    rect(c, p.x - 13.5, p.y + 4, 27, 4, "#7a766e", "rgba(58,55,51,0.7)", 0.7);                                        // plinth
+    for (let i = 0; i < 5; i++) rect(c, p.x - 8 - i, p.y - 34 + i * 8, 16 + i * 2, 8, grad, STONE_EDGE, STONE_LINE);   // five courses of stone, each a step wider than the one above
+    rect(c, p.x - 13.5, p.y + 4, 27, 4, "#7a766e", STONE_EDGE, STONE_LINE);                                        // plinth
     wearOut(c, rng(Math.floor(p.x * 13 + p.y * 7)), [[p.x - 8, p.y - 34, 16, 40]]);                      // old stone: cracks, stains, moss
   }
 }
@@ -1536,24 +1537,46 @@ export function drawSign(c, x, y, face = { dc: 1, dr: 0 }) {
 // Style 1: a warm sandstone palace with square towers, terracotta tiled roofs and a green banner.
 // Both have a gatehouse, battlements, arrow slits and a portcullis. Lit from the left, shaded on the right.
 export const CASTLE_STYLES = [
-  { light: "#b0aca4", dark: "#6e6a63", keepLight: "#a8a49c", keepDark: "#66625b", gateLight: "#9e9a92", gateDark: "#605c56", towerLight: "#b8b4ac", towerMid: "#8f8b84", towerDark: "#5a5650", roof: "#3f4a56", roofEdge: "#1f262d", roofShine: "rgba(140,160,180,0.35)", mortar: "rgba(40,36,32,0.35)", outline: "rgba(40,38,35,0.4)", banner: "#1565c0", square: false },
+  { light: "#b0aca4", dark: "#6e6a63", keepLight: "#a8a49c", keepDark: "#66625b", gateLight: "#9e9a92", gateDark: "#605c56", towerLight: "#b8b4ac", towerMid: "#8f8b84", towerDark: "#5a5650", roof: "#3f4a56", roofEdge: "#1f262d", roofShine: "rgba(140,160,180,0.35)", banner: "#1565c0", square: false },
   { banner: "#2e7d32", palace: true },                                  // white desert palace with turquoise domes: drawn by drawPalace
   { banner: "#e53935", pagoda: true },                                 // Chinese palace: drawn by drawPagoda
 ];
-function drawCastle(c, x, y, styleIndex = 0) {
+function drawCastle(c, x, y, styleIndex, r) {
   const S = CASTLE_STYLES[styleIndex] || CASTLE_STYLES[0];
   if (S.pagoda) return drawPagoda(c, x, y);
   if (S.palace) return drawPalace(c, x, y);
   const stone = (x0, y0, w, h, light = S.light, dark = S.dark) => {
     const g = c.createLinearGradient(x0, 0, x0 + w, 0);
     g.addColorStop(0, light); g.addColorStop(1, dark);
-    rect(c, x0, y0, w, h, g, S.outline, 0.6);
+    rect(c, x0, y0, w, h, g, STONE_EDGE, STONE_LINE);
   };
-  const courses = (x0, y0, w, h, step = 7) => {               // stone block courses
-    c.strokeStyle = S.mortar; c.lineWidth = 1;
-    for (let yy = y0 + step; yy < y0 + h; yy += step) { c.beginPath(); c.moveTo(x0, yy); c.lineTo(x0 + w, yy); c.stroke(); }
-    let row = 0;
-    for (let yy = y0; yy < y0 + h; yy += step, row++) for (let xx = x0 + (row % 2) * 6 + 4; xx < x0 + w - 2; xx += 12) { c.beginPath(); c.moveTo(xx, yy); c.lineTo(xx, Math.min(yy + step, y0 + h)); c.stroke(); }
+  // A wall of rough masonry: no two stones the same length, some paler or darker than their neighbours, courses that
+  // waver, and sides that step in and out a little with each course instead of running dead straight
+  const wall = (x0, y0, w, h, light = S.light, dark = S.dark, mid = null, step = 6) => {
+    const rows = Math.ceil(h / step), edge = () => Array.from({ length: rows }, () => (r() - 0.5) * 0.7), left = edge(), right = edge();
+    const rowTop = (i) => y0 + i * step, rowEnd = (i) => Math.min(y0 + h, y0 + (i + 1) * step);
+    const shape = new Path2D();
+    for (let i = 0; i < rows; i++) { shape.lineTo(x0 + w + right[i], rowTop(i)); shape.lineTo(x0 + w + right[i], rowEnd(i)); }
+    for (let i = rows - 1; i >= 0; i--) { shape.lineTo(x0 + left[i], rowEnd(i)); shape.lineTo(x0 + left[i], rowTop(i)); }
+    shape.closePath();
+    const g = c.createLinearGradient(x0, 0, x0 + w, 0);
+    g.addColorStop(0, light); if (mid) g.addColorStop(0.55, mid); g.addColorStop(1, dark);
+    c.fillStyle = g; c.fill(shape);
+    c.save(); c.clip(shape);
+    c.strokeStyle = STONE_EDGE; c.lineWidth = STONE_LINE;
+    for (let i = 0; i < rows; i++) {
+      const joints = [];
+      for (let xx = x0 - r() * 10; xx < x0 + w;) {                                          // the stones of this course, some a touch paler or darker
+        const len = 10 + r() * 5;
+        if (r() < 0.25) { c.fillStyle = r() < 0.5 ? "rgba(255,255,255,0.045)" : "rgba(0,0,0,0.045)"; c.fillRect(xx, rowTop(i), len, step); }
+        xx += len;
+        if (xx > x0 + 4 && xx < x0 + w - 4) joints.push(xx);                                  // never a sliver of stone against the wall's edge
+      }
+      for (const xx of joints) { c.beginPath(); c.moveTo(xx + (r() - 0.5) * 0.5, rowTop(i)); c.lineTo(xx + (r() - 0.5) * 0.5, rowEnd(i)); c.stroke(); }   // drawn over the tints, so every stone is outlined
+      if (i) { c.beginPath(); for (let xx = x0 - 2; xx <= x0 + w + 12; xx += 12) c.lineTo(xx, rowTop(i) + (r() - 0.5) * 0.4); c.stroke(); }   // the bed under the course above
+    }
+    c.restore();
+    c.strokeStyle = STONE_EDGE; c.lineWidth = STONE_LINE; c.stroke(shape);                              // the wall's own edge, in the same line as its stones
   };
   const battlements = (x0, y0, w, light, dark) => {           // merlons spaced to end flush with the wall's edges, drawn before the wall so they stand behind its top
     const n = Math.max(2, Math.ceil(w / 10)), step = (w - 4) / (n - 1);     // same count as before, slimmer merlons
@@ -1570,13 +1593,11 @@ function drawCastle(c, x, y, styleIndex = 0) {
   shadow(c, x, y + 6, 58, 11, 55);
   // Curtain wall
   battlements(x - 44, y - 36, 88);
-  stone(x - 44, y - 36, 88, 40);
-  courses(x - 44, y - 36, 88, 40);
+  wall(x - 44, y - 36, 88, 40);
   slit(x - 24, y - 26); slit(x + 24, y - 26);
   // Central keep rising behind the wall
   if (!S.square) battlements(x - 16, y - 70, 32, S.keepLight, S.keepDark);
-  stone(x - 16, y - 70, 32, 36, S.keepLight, S.keepDark);
-  courses(x - 16, y - 70, 32, 36);
+  wall(x - 16, y - 70, 32, 36, S.keepLight, S.keepDark);
   if (S.square) roof(x, y - 70, 18, 16);
   slit(x - 7, y - 62); slit(x + 7, y - 62);
   const glowWin = (wx, wy, w, h) => {                        // a warmly lit window
@@ -1606,12 +1627,9 @@ function drawCastle(c, x, y, styleIndex = 0) {
   line(c, x - 7, y + 4, x - 9, y - 6, "#8d6e63", 1); line(c, x + 7, y + 4, x + 9, y - 6, "#8d6e63", 1);     // chains
   // Corner towers: round with slate cones, or square with tiled pyramid roofs
   for (const tx of [x - 40, x + 40]) {
-    const g = c.createLinearGradient(tx - 12, 0, tx + 12, 0);
-    g.addColorStop(0, S.towerLight); g.addColorStop(0.55, S.towerMid); g.addColorStop(1, S.towerDark);
     if (!S.square) battlements(tx - 12, y - 64, 24, S.towerLight, S.towerDark);
-    rect(c, tx - 12, y - 64, 24, 68, g, S.outline, 0.6);
-    courses(tx - 12, y - 64, 24, 68);
-    if (S.square) { rect(c, tx - 14, y - 66, 28, 4, S.towerLight, S.outline, 0.7); roof(tx, y - 66, 16, 20); }   // ledge and pyramid roof
+    wall(tx - 12, y - 64, 24, 68, S.towerLight, S.towerDark, S.towerMid);
+    if (S.square) { rect(c, tx - 14, y - 66, 28, 4, S.towerLight, STONE_EDGE, STONE_LINE); roof(tx, y - 66, 16, 20); }   // ledge and pyramid roof
     else roof(tx, y - 70, 15, 26);
     slit(tx, y - 54); slit(tx, y - 34);
   }
