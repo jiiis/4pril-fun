@@ -171,9 +171,13 @@ export function generateMap(seed, opts = {}) {
   map.exits.forEach((g, i) => { const cs = map.castles[i] ? map.castles[i].style : 0; g.style = cs === 2 ? 1 : cs === 1 ? 2 : 0; });   // the gate matches its home: stone, Moorish arch, or paifang
   map.castle = map.castles[0];
 
-  makeRivers(rand);
-  makePonds(rand);
-  map.spots = pickSpots(allCells, rand);
+  // Two rivers only where there is room for everything else: if the building pads no longer all fit, the map makes do with one
+  for (let most = 2; most >= 1; most--) {
+    makeRivers(rand, most);
+    makePonds(rand);
+    map.spots = pickSpots(allCells, rand);
+    if (map.spots.length >= map.opts.spots || map.rivers.filter((r) => !r.parent).length < 2) break;
+  }
   map.deco = scatterDeco(rand);
   map.critters = placeCritters(rand);
   return map;
@@ -181,15 +185,16 @@ export function generateMap(seed, opts = {}) {
 
 // ---------- Rivers ----------
 // Zero, one or two streams wander across the map. Where the road crosses one, a bridge is built.
-function makeRivers(rand) {
+function makeRivers(rand, most = 2) {
   map.rivers = [];
   map.bridges = [];
   const roll = rand();
-  const count = roll < 0.1 ? 0 : roll < 0.5 ? 1 : 2;                         // a big world usually has a river or two, never more
+  const count = Math.min(most, roll < 0.1 ? 0 : roll < 0.5 ? 1 : 2);                         // a big world usually has a river or two, never more
   for (let n = 0; n < count; n++) {
     let river = null;
+    const bend = rand() < 0.3;                                              // now and then a river makes a big turn; such a course fits the roads less often, so it is asked for and tried first
     for (let attempt = 0; attempt < 320 && !river; attempt++) {
-      const pts = riverCourse(rand);
+      const pts = riverCourse(rand, bend && attempt < 260);
       if (!pts) continue;
       river = finishRiver(pts, rand, { base: 58 + rand() * 12 });
     }
@@ -226,9 +231,9 @@ function makeRivers(rand) {
 }
 
 // A river's course from one map edge to another. It may run straight across, slant from corner to corner, round a
-// corner between two neighbouring edges, or turn once in the middle; on top of that it meanders and wanders. Returns
+// corner between two neighbouring edges, or turn once or twice in the middle, sharply if it likes; on top of that it meanders and wanders. Returns
 // the points of its centre line about 30 apart, or null when the roll makes a bad river (try again).
-function riverCourse(rand) {
+function riverCourse(rand, bend = false) {
   const OUT = 30, onEdge = (e) => e === 0 ? { x: 120 + rand() * (W - 240), y: -OUT } : e === 1 ? { x: W + OUT, y: 80 + rand() * (H - 160) }
     : e === 2 ? { x: 120 + rand() * (W - 240), y: H + OUT } : { x: -OUT, y: 80 + rand() * (H - 160) };   // edges: top, right, bottom, left
   const from = Math.floor(rand() * 4), to = (from + (rand() < 0.55 ? 2 : rand() < 0.5 ? 1 : 3)) % 4;   // more often the far edge than a neighbouring one
@@ -237,19 +242,25 @@ function riverCourse(rand) {
     const corner = { x: from === 1 || to === 1 ? W : 0, y: from === 2 || to === 2 ? H : 0 };
     if (dist(a, corner) < 300 || dist(b, corner) < 300) return null;
   }
-  if (rand() < 0.55) {                                               // a waypoint inside the map: the river turns there, but never back on itself
-    const m = { x: W * (0.2 + rand() * 0.6), y: H * (0.2 + rand() * 0.6) };
-    const ux = m.x - a.x, uy = m.y - a.y, vx = b.x - m.x, vy = b.y - m.y;
-    if ((ux * vx + uy * vy) / ((Math.hypot(ux, uy) || 1) * (Math.hypot(vx, vy) || 1)) < 0.25) return null;   // a turn of more than about 75 degrees
-    if (Math.hypot(ux, uy) < 200 || Math.hypot(vx, vy) < 200) return null;
-    course.push(m);
-  }
+  // Waypoints inside the map: the river turns at each, freely and by as much as about 125 degrees, but not often:
+  // most rivers turn once or not at all, and only a few turn twice
+  const roll = rand(), turns = bend ? (roll < 0.8 ? 1 : 2) : roll < 0.4 ? 0 : roll < 0.85 ? 1 : 2;
+  let sharpest = 1;
+  for (let n = 0; n < turns; n++) course.push({ x: W * (0.15 + rand() * 0.7), y: H * (0.15 + rand() * 0.7) });
   course.push(b);
+  for (let i = 1; i < course.length - 1; i++) {
+    const p = course[i - 1], m = course[i], q = course[i + 1], ux = m.x - p.x, uy = m.y - p.y, vx = q.x - m.x, vy = q.y - m.y;
+    if (Math.hypot(ux, uy) < 220 || Math.hypot(vx, vy) < 220) return null;                                 // a real stretch of river between turns
+    const cos = (ux * vx + uy * vy) / (Math.hypot(ux, uy) * Math.hypot(vx, vy));
+    if (cos < -0.57) return null;                                                                          // never doubling back on itself
+    sharpest = Math.min(sharpest, cos);
+  }
+  if (bend && sharpest > 0) return null;                                                                   // a big turn was asked for: a right angle or more
   // Run both ends well off the map along their own direction, so a slanting river's square end never shows inside it
   const stretch = (p, q) => { const l = dist(p, q) || 1; return { x: p.x + (p.x - q.x) / l * 110, y: p.y + (p.y - q.y) / l * 110 }; };
   course.unshift(stretch(course[0], course[1])); course.push(stretch(course[course.length - 1], course[course.length - 2]));
   const line = pointsAlongPath(course, 30).map((p) => ({ x: p.x, y: p.y }));
-  smoothPoints(line, 10);                                            // the turn becomes a long, easy bend
+  smoothPoints(line, 5);                                             // each turn becomes a rounded bend, still clearly a turn
   // Meandering: a slow S-curve plus a random wander, both sideways to the way it flows
   const amp = 40 + rand() * 50, freq = 0.08 + rand() * 0.1, phase = rand() * 6;
   let wander = 0;
