@@ -1548,7 +1548,7 @@ function drawPaifang(c, g) {
       poly(c, [NL, FL, E1, E0], "#3a8a3e"); poly(c, [E0, E1, FR, NR], "#236428"); poly(c, [E0, NR, NL], "#2e7d32");   // the slope facing the sun, the one turned from it, and the near end
       for (let t = r0; t < r1; t += 3 / L) { const m = R(t, 0); line(c, ...m, ...R(t + (t0 - r0) * (1 - (t - r0) / (r1 - r0)), -12.6, 6.3), "rgba(20,74,26,0.6)", 0.7); line(c, ...m, ...R(t + (t0 - r0) * (1 - (t - r0) / (r1 - r0)), 12.6, 6.3), "rgba(20,74,26,0.6)", 0.7); }   // rows of tiles down both slopes
       for (let k = -4; k <= 4; k++) line(c, E0[0] + k * 0.5, E0[1] + 0.5, NL[0] + (NR[0] - NL[0]) * (k + 5) / 10, NL[1], "rgba(20,74,26,0.6)", 0.7);   // and down the near end
-      for (const [P, Q, side] of [[NL, R(t0 + 0.05, -13, 5.5), -1], [NR, R(t0 + 0.05, 13, 5.5), 1], [FL, R(t1 - 0.05, -12, 5.5), -1], [FR, R(t1 - 0.05, 12, 5.5), 1]]) poly(c, [P, [P[0] + side * 4.5, P[1] - 3.2], Q], "#2e7d32", "#1b5e20", 0.7);   // each corner sweeps up to a point
+      for (const [P, Q, side] of [[FL, R(t1 - 0.05, -12, 5.5), -1], [FR, R(t1 - 0.05, 12, 5.5), 1]]) poly(c, [P, [P[0] + side * 4.5, P[1] - 3.2], Q], "#2e7d32", "#1b5e20", 0.7);   // each far corner sweeps up and back to a point (the near ones are plain)
       for (let n = 0; n < L / 9; n++) {                                                                           // old tiles: patches of lichen and soot, runs of faded or damp tiles, one slipped or gone here and there
         const t = 0.02 + r() * 0.96, off = (r() < 0.5 ? -1 : 1) * (2.5 + r() * 8), [px, py] = R(t, off, Math.abs(off) / 2), k = r();
         if (k < 0.45) ellipse(c, px, py, 1.5 + r() * 2.5, 2 + r() * 4, r() < 0.5 ? "rgba(150,165,90,0.22)" : "rgba(15,35,15,0.17)");
