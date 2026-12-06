@@ -423,7 +423,7 @@ export const viewport = { left: 0, top: 0, right: W, bottom: H };
 // Zoom is screen pixels per world pixel, so its limits mean the same on-screen size of things on every map, whatever
 // the size of its world: MIN_ZOOM is the smallest things may be drawn (a short screen then pans up and down), and the
 // most one can zoom in is worked out against the base world, not the one loaded (see zoomTo).
-const MAX_ZOOM = 2.2, MIN_ZOOM = 0.6;
+const MAX_ZOOM = 2.2, MIN_ZOOM = 0.6, SHORT_ZOOM = 1.4;   // SHORT_ZOOM: the most the shortest screens zoom in
 const hudH = () => 0;                                           // the HUD floats over the board, so the whole window is for the map
 // The page (html/body) is sized to the dynamic viewport; measure it rather than window.innerHeight, which
 // phones report late and inconsistently while their toolbars slide
@@ -446,7 +446,7 @@ export function zoomTo(k, sx, sy) {
   const origin = document.body.getBoundingClientRect();
   sx -= origin.left; sy -= origin.top;                          // pointer coordinates stay correct when the wider page is scrolled
   const baseFit = clamp((pageH() - hudH()) / WORLD_BASE[1], MIN_ZOOM, MAX_ZOOM);   // how the base world would fit this screen
-  k = clamp(k, view.fit, Math.max(view.fit, Math.min(MAX_ZOOM, Math.max(baseFit, 1) * 1.8)));   // never shrink below the fitted view; a short screen (a phone on its side) fits the board small, and still zooms in as far as a tablet; a bigger world zooms in to the same size of things, so by a bigger ratio
+  k = clamp(k, view.fit, Math.max(view.fit, Math.min(MAX_ZOOM, baseFit < 1 ? SHORT_ZOOM + (baseFit - MIN_ZOOM) * (1.8 - SHORT_ZOOM) / (1 - MIN_ZOOM) : baseFit * 1.8)));   // never shrink below the fitted view; a short screen fits the board small and zooms in further than 1.8 times that: to SHORT_ZOOM on the shortest (a phone on its side), rising to 1.8 where the base world fits at full size; a bigger world zooms in to the same size of things, so by a bigger ratio
   const cx = pageW() / 2, cy = (pageH() - hudH()) / 2;
   const ux = (sx - cx - view.panX) / view.k, uy = (sy - cy - view.panY) / view.k;   // board offset (from its centre) under the finger
   view.panX = sx - cx - ux * k; view.panY = sy - cy - uy * k; view.k = k;
