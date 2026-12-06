@@ -690,6 +690,7 @@ function gatePillarPoints(g) { const px = -g.out.y, py = g.out.x, span = ROAD_ED
 
 function pickSpots(cells, rand) {
   const want = ROAD_EDGE + SPOT_RADIUS + 6;                               // pad edge a clear 6px off the bank
+  const BRIDGE_CLEAR = SPOT_RADIUS + 12;                                  // how far a pad's centre keeps from a bridge
   // Junctions: where a branch leaves or joins another route
   const junctions = [];
   for (let k = 1; k < map.paths.length; k++) {
@@ -723,6 +724,7 @@ function pickSpots(cells, rand) {
     if (map.exits.some((g) => dist(p, g) < 78)) return false;                                        // not on the exit gate
     if (map.exits.some((g) => gatePillarPoints(g).some((pp) => dist(p, pp) < 66 || (Math.abs(pp.x - p.x) < 50 && p.y - pp.y > -34 && p.y - pp.y < 70)))) return false;   // nor at the foot of either pillar, which stand tall
     if (nearWater(p, 28)) return false;
+    if (map.bridges.some((b) => { const s = arcLengthAt(b.path, p); return s > b.s1 - BRIDGE_CLEAR && s < b.s2 + BRIDGE_CLEAR && closestPointOnPath(b.path, p).d < want + BRIDGE_CLEAR; })) return false;   // not against a bridge's deck or its ends on dry land
     return true;
   };
   // The best place first, then each next pad where a good place and an unserved stretch of road meet, so that the
