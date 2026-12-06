@@ -1,6 +1,6 @@
 # Map sizing plan
 
-Status: **steps 1 to 3 built** on 2026-12-06 (sizes, margins, zoom, config, measurement); see "As built". Step 4 and the open questions remain. Before this, every level used one 1440×810 world.
+Status: **steps 1 to 3 built** on 2026-12-06 (sizes, margins, zoom, config, measurement); see "As built". Step 4 is deferred (see "Step 4: deferred") and the open questions remain. Before this, every level used one 1440×810 world.
 
 ## Why
 
@@ -88,6 +88,25 @@ Each step can ship by itself.
 2. Config updated to the tables above (`mapOptionsFor` in `js/levels.js`); update `BALANCE.md`.
 3. Measure entrances and exits against the chances table.
 4. Only if step 3 still falls short: pick and reserve all entrance and exit spots first, lay the main road around them, connect each with the existing branch builders, and fall back to a plain shortest path through free cells when the road walker finds nothing. Fallback roads are straighter than normal ones.
+
+### Step 4: deferred
+
+Deferred on 2026-12-07 to revisit later: it is the largest single change in the plan. What it would cost:
+
+- **Look.** Fallback roads are straighter, and a main road bent around reserved ends may look more constrained than today's free wander.
+- **Every map changes** for a given seed.
+- **Balance.** More entrances and exits make high levels harder, and road lengths shift again; neither is retuned.
+- **Room is still the limit.** It places roads more cleverly but adds no ground, so third entrances at 1600×900 may still fall short.
+- **Crowding.** More roads leave less ground for pads, rivers and homes.
+- **Regressions.** It rewrites the core of the layout, so bridges at forks, wet road points, homes on roads and overlapping homes all need measuring again.
+- **Generation time.** Probably lower (fewer failed tries), but the shortest-path search is new and unmeasured.
+
+Simpler alternatives, none tried yet:
+
+- Lower the table's targets to what the sizes hold (config only).
+- Ease the rule that keeps road ends far apart, so more ends fit on an edge.
+- Shorten the main road further, leaving more free ground (monsters reach home sooner).
+- Let an extra entrance or exit be a short spur that joins or leaves the nearest road close to the edge.
 
 ## As built
 
