@@ -1727,10 +1727,10 @@ function drawCastle(c, x, y, styleIndex, r) {
     c.restore();
     c.strokeStyle = STONE_EDGE; c.lineWidth = STONE_LINE; c.stroke(shape);                              // the wall's own edge, in the same line as its stones
   };
-  const slit = (sx, sy) => {                                  // an arrow slit cut through a thick wall: from above and from the right, its left-hand side and its sill show inside it
-    rect(c, sx - 1.2, sy, 2.4, 7, "#1b1b1b"); rect(c, sx - 2.5, sy + 2.5, 5, 2, "#1b1b1b");
-    rect(c, sx - 1.2, sy, 0.75, 7, "#7b776f"); rect(c, sx - 2.5, sy + 2.5, 0.75, 2, "#7b776f");
-    rect(c, sx - 1.2, sy + 6.25, 2.4, 0.75, "#bdb9ae"); rect(c, sx - 2.5, sy + 3.85, 1.3, 0.65, "#bdb9ae"); rect(c, sx + 1.2, sy + 3.85, 1.3, 0.65, "#bdb9ae");
+  const slit = (sx, sy, k = 1) => {                           // an arrow slit cut through a thick wall: from above and from the right, its left-hand side and its sill show inside it (k: narrowed where the wall curves away)
+    rect(c, sx - 1.2 * k, sy, 2.4 * k, 7, "#1b1b1b"); rect(c, sx - 2.5 * k, sy + 2.5, 5 * k, 2, "#1b1b1b");
+    rect(c, sx - 1.2 * k, sy, 0.75, 7, "#7b776f"); rect(c, sx - 2.5 * k, sy + 2.5, 0.75, 2, "#7b776f");
+    rect(c, sx - 1.2 * k, sy + 6.25, 2.4 * k, 0.75, "#bdb9ae"); rect(c, sx - 2.5 * k, sy + 3.85, 1.3 * k, 0.65, "#bdb9ae"); rect(c, sx + 1.2 * k, sy + 3.85, 1.3 * k, 0.65, "#bdb9ae");
   };
   // The castle is seen a little from above and from the right: wall tops show their walks, square parts show their right-hand side in shade, round towers curve.
   const D = 4, SX = 2.5, T = 0.16, WALK = "#c6c2b7", SIDE = "#625e57";   // D, SX: how far up and to the right a wall top runs back; T: how far a round tower's rings flatten
@@ -1738,12 +1738,13 @@ function drawCastle(c, x, y, styleIndex, r) {
     poly(c, [[xr, top], [xr + sx, top - dy], [xr + sx, top - dy + h], [xr, top + h]], SIDE, STONE_EDGE, STONE_LINE);
     for (let yy = top + 6; yy < top + h - 1; yy += 6) line(c, xr, yy, xr + sx, yy - dy, STONE_EDGE, STONE_LINE * 0.8);
   };
+  const MW = 3, MH = 5;                                       // a merlon's width and height
   const merlon = (mx, my, light, dark) => {                   // a small block: side, top, face
-    poly(c, [[mx + 4, my - 7], [mx + 4.9, my - 8.3], [mx + 4.9, my - 0.3], [mx + 4, my + 1]], "#55514b", STONE_EDGE, STONE_LINE * 0.8);
-    poly(c, [[mx, my - 7], [mx + 4, my - 7], [mx + 4.9, my - 8.3], [mx + 0.9, my - 8.3]], WALK, STONE_EDGE, STONE_LINE * 0.8);
-    stone(mx, my - 7, 4, 8, light, dark);
+    poly(c, [[mx + MW, my - MH], [mx + MW + 0.8, my - MH - 1.2], [mx + MW + 0.8, my - 0.2], [mx + MW, my + 1]], "#55514b", STONE_EDGE, STONE_LINE * 0.8);
+    poly(c, [[mx, my - MH], [mx + MW, my - MH], [mx + MW + 0.8, my - MH - 1.2], [mx + 0.8, my - MH - 1.2]], WALK, STONE_EDGE, STONE_LINE * 0.8);
+    stone(mx, my - MH, MW, MH + 1, light, dark);
   };
-  const merlons = (x0, y0, w, light, dark) => { const n = Math.max(2, Math.ceil(w / 10)), st = (w - 4) / (n - 1); for (let i = 0; i < n; i++) merlon(x0 + i * st, y0, light, dark); };
+  const merlons = (x0, y0, w, light, dark) => { const n = Math.max(3, Math.ceil(w / 6.5)), st = (w - MW) / (n - 1); for (let i = 0; i < n; i++) merlon(x0 + i * st, y0, light, dark); };
   const flatTop = (x0, y0, w, light, dark, sideH = 0, part = 0, d = D, sx = SX) => {   // far parapet, the walk between, near parapet (and the side below, where it shows); part 1, 2, 3: only the first, second or third of those
     if (part < 2) merlons(x0 + sx, y0 - d, w, "#8d8981", "#55514b");
     if (sideH) sideFace(x0 + w, y0, sideH, sx, d);
@@ -1759,7 +1760,7 @@ function drawCastle(c, x, y, styleIndex, r) {
   const roundTower = (tx, top, foot, R, cr, ch) => {
     const ry = R * T, cry = cr * T, ey = top - 5;
     ellipse(c, tx, top, R, ry, "#4a4741", STONE_EDGE, STONE_LINE);
-    for (const th of [-1.25, -0.62, 0, 0.62, 1.25]) { const w = 2 + 2.4 * Math.cos(th); stone(tx + R * Math.sin(th) - w / 2, top + ry * Math.cos(th) - 7, w, 8, S.towerLight, S.towerDark); }
+    for (const th of [-1.32, -0.88, -0.44, 0, 0.44, 0.88, 1.32]) { const w = 1.4 + 1.8 * Math.cos(th); stone(tx + R * Math.sin(th) - w / 2, top + ry * Math.cos(th) - MH, w, MH + 1, S.towerLight, S.towerDark); }
     const body = new Path2D(); body.moveTo(tx - R, top); body.lineTo(tx - R, foot); body.ellipse(tx, foot, R, ry, 0, Math.PI, 0, true); body.lineTo(tx + R, top); body.ellipse(tx, top, R, ry, 0, 0, Math.PI); body.closePath();
     const g = c.createLinearGradient(tx - R, 0, tx + R, 0); g.addColorStop(0, S.towerLight); g.addColorStop(0.55, S.towerMid); g.addColorStop(1, S.towerDark);
     c.fillStyle = g; c.fill(body); c.save(); c.clip(body); c.strokeStyle = STONE_EDGE; c.lineWidth = STONE_LINE;
@@ -1813,7 +1814,7 @@ function drawCastle(c, x, y, styleIndex, r) {
   poly(c, [[x - 13 + SX, y - 30 - D], [x + 13 + SX, y - 30 - D], [x + 13, y - 30], [x - 13, y - 30]], WALK, STONE_EDGE, STONE_LINE);
   stone(x - 13, y - 30, 26, 34, S.gateLight, S.gateDark);
   gateArt();
-  for (const tx of [x - 40, x + 40]) { roundTower(tx, y - 64, y + 3, 12, 15, 26); slit(tx, y - 52); slit(tx, y - 32); }
+  for (const tx of [x - 40, x + 40]) { roundTower(tx, y - 64, y + 3, 12, 15, 26); slit(tx - 3, y - 52, 0.85); slit(tx - 3, y - 32, 0.85); }   // seen from the right, a round tower's front lies left of its middle
   for (const [ix, iy] of [[x - 36, y - 10], [x - 33, y - 20], [x + 38, y - 14]]) { circle(c, ix, iy, 2.5, "#4a7a2a"); circle(c, ix + 2, iy - 3, 2, "#5b8f33"); }
 
 }
