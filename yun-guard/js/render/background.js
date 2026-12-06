@@ -952,7 +952,7 @@ function castleRegions(k) {
   const S = CASTLE_STYLES[k.style] || CASTLE_STYLES[0];
   return S.pagoda ? [[-33, -29, 66, 12], [-26, -56, 52, 9]]
     : S.palace ? [[-44, -36, 88, 40], [-18, -60, 36, 26]]
-    : [[-44, -36, 88, 40], [-16, -70, 32, 36], [-52, -64, 24, 68], [28, -64, 24, 68]];
+    : [[-44, -36, 88, 40], [-16, -76, 32, 36], [-52, -64, 24, 68], [28, -64, 24, 68]];
 }
 export function drawCastleAt(c, k, damage = true) {
   const [half, drop, bow, door] = castleFoot(k);
@@ -1674,6 +1674,7 @@ export function drawSign(c, x, y, face = { dc: 1, dr: 0 }) {
 // Style 0: a weathered grey stone keep with round corner towers under slate roofs.
 // Style 1: a warm sandstone palace with square towers, terracotta tiled roofs and a green banner.
 // Both have a gatehouse, battlements, arrow slits and a portcullis. Lit from the left, shaded on the right.
+const KEEP_TOP = 76;                                         // how high the stone castle's central tower stands (its banner flies from here, in draw.js)
 export const CASTLE_STYLES = [
   { light: "#b0aca4", dark: "#6e6a63", keepLight: "#a8a49c", keepDark: "#66625b", gateLight: "#9e9a92", gateDark: "#605c56", towerLight: "#b8b4ac", towerMid: "#8f8b84", towerDark: "#5a5650", roof: "#3f4a56", roofEdge: "#1f262d", roofShine: "rgba(140,160,180,0.35)", banner: "#1565c0", square: false },
   { banner: "#2e7d32", palace: true },                                  // white desert palace with turquoise domes: drawn by drawPalace
@@ -1716,62 +1717,68 @@ function drawCastle(c, x, y, styleIndex, r) {
     c.restore();
     c.strokeStyle = STONE_EDGE; c.lineWidth = STONE_LINE; c.stroke(shape);                              // the wall's own edge, in the same line as its stones
   };
-  const battlements = (x0, y0, w, light, dark) => {           // merlons spaced to end flush with the wall's edges, drawn before the wall so they stand behind its top
-    const n = Math.max(2, Math.ceil(w / 10)), step = (w - 4) / (n - 1);     // same count as before, slimmer merlons
-    for (let i = 0; i < n; i++) stone(x0 + i * step, y0 - 7, 4, 8, light, dark);
-  };
   const slit = (sx, sy) => { rect(c, sx - 1.2, sy, 2.4, 7, "#1b1b1b"); rect(c, sx - 2.5, sy + 2.5, 5, 2, "#1b1b1b"); };
-  const roof = (tx, ty, w, h) => {                            // conical (or, for square towers, pyramid) roof with a lit side
-    poly(c, [[tx - w, ty], [tx, ty - h], [tx + w, ty]], S.roof, S.roofEdge, 1);
-    poly(c, [[tx - w, ty], [tx, ty - h], [tx - w * 0.15, ty]], S.roofShine);
-    for (let i = 1; i < 4; i++) line(c, tx - w * (1 - i / 4), ty - h * i / 4, tx + w * (1 - i / 4), ty - h * i / 4, "rgba(0,0,0,0.25)", 1);
-    circle(c, tx, ty - h, 1.6, S.square ? "#ffd54f" : "#b0bec5");
+  // The castle is seen a little from above, like the temple: wall tops show their walks, round towers curve.
+  const D = 4, T = 0.16, WALK = "#c6c2b7";        // D: how deep a wall top shows; T: how far a round tower's rings flatten
+  const merlons = (x0, y0, w, light, dark) => { const n = Math.max(2, Math.ceil(w / 10)), st = (w - 4) / (n - 1); for (let i = 0; i < n; i++) stone(x0 + i * st, y0 - 7, 4, 8, light, dark); };
+  const flatTop = (x0, y0, w, light, dark) => {              // far parapet, the walk between, near parapet
+    merlons(x0 + 1.5, y0 - D, w - 3, "#8d8981", "#55514b");
+    poly(c, [[x0 + 1.5, y0 - D], [x0 + w - 1.5, y0 - D], [x0 + w, y0], [x0, y0]], WALK, STONE_EDGE, STONE_LINE);
+    for (let xx = x0 + 5 + r() * 6; xx < x0 + w - 4; xx += 8 + r() * 6) line(c, xx, y0 - D + 0.6, xx + (r() - 0.5), y0 - 0.6, "rgba(34,30,26,0.25)", 0.6);
+    const sh = c.createLinearGradient(0, y0 - D, 0, y0); sh.addColorStop(0, "rgba(0,0,0,0.22)"); sh.addColorStop(0.6, "rgba(0,0,0,0)"); c.fillStyle = sh; c.fillRect(x0 + 1.5, y0 - D, w - 3, D);
+    merlons(x0, y0, w, light, dark);
   };
-
-  shadow(c, x, y + 6, 58, 11, 55);
-  // Curtain wall
-  battlements(x - 44, y - 36, 88);
-  wall(x - 44, y - 36, 88, 40);
-  slit(x - 20.5, y - 26); slit(x + 20.5, y - 26);                 // centred in the wall showing between the gatehouse and each tower
-  // Central keep rising behind the wall
-  if (!S.square) battlements(x - 16, y - 70, 32, S.keepLight, S.keepDark);
-  wall(x - 16, y - 70, 32, 36, S.keepLight, S.keepDark);
-  if (S.square) roof(x, y - 70, 18, 16);
-  slit(x - 7, y - 62); slit(x + 7, y - 62);
-  const glowWin = (wx, wy, w, h) => {                        // a warmly lit window
-    const gg = c.createRadialGradient(wx + w / 2, wy + h / 2, 1, wx + w / 2, wy + h / 2, 9);
-    gg.addColorStop(0, "rgba(255,210,120,0.45)"); gg.addColorStop(1, "rgba(255,210,120,0)");
-    c.fillStyle = gg; c.fillRect(wx - 8, wy - 8, w + 16, h + 16);
-    rect(c, wx, wy, w, h, "#ffcc80", "#3a3733", 0.8); line(c, wx + w / 2, wy, wx + w / 2, wy + h, "#3a3733", 0.8);
+  const gw = (wx, wy, w, h) => { const gg = c.createRadialGradient(wx + w / 2, wy + h / 2, 1, wx + w / 2, wy + h / 2, 9); gg.addColorStop(0, "rgba(255,210,120,0.45)"); gg.addColorStop(1, "rgba(255,210,120,0)"); c.fillStyle = gg; c.fillRect(wx - 8, wy - 8, w + 16, h + 16); rect(c, wx, wy, w, h, "#ffcc80", "#3a3733", 0.8); line(c, wx + w / 2, wy, wx + w / 2, wy + h, "#3a3733", 0.8); };
+  const roundTower = (tx, top, foot, R, cr, ch) => {
+    const ry = R * T, cry = cr * T, ey = top - 5;
+    ellipse(c, tx, top, R, ry, "#4a4741", STONE_EDGE, STONE_LINE);
+    for (const th of [-1.25, -0.62, 0, 0.62, 1.25]) { const w = 2 + 2.4 * Math.cos(th); stone(tx + R * Math.sin(th) - w / 2, top + ry * Math.cos(th) - 7, w, 8, S.towerLight, S.towerDark); }
+    const body = new Path2D(); body.moveTo(tx - R, top); body.lineTo(tx - R, foot); body.ellipse(tx, foot, R, ry, 0, Math.PI, 0, true); body.lineTo(tx + R, top); body.ellipse(tx, top, R, ry, 0, 0, Math.PI); body.closePath();
+    const g = c.createLinearGradient(tx - R, 0, tx + R, 0); g.addColorStop(0, S.towerLight); g.addColorStop(0.55, S.towerMid); g.addColorStop(1, S.towerDark);
+    c.fillStyle = g; c.fill(body); c.save(); c.clip(body); c.strokeStyle = STONE_EDGE; c.lineWidth = STONE_LINE;
+    for (let yy = top; yy < foot + ry; yy += 6) {
+      for (let th = -1.5 + r() * 0.5; th < 1.5; th += (10 + r() * 5) / R / 1.6) { const sx = tx + R * Math.sin(th), sy = yy + ry * Math.cos(th); c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx, sy + 6); c.stroke(); }
+      c.beginPath(); c.ellipse(tx, yy + 6, R, ry, 0, 0, Math.PI); c.stroke();
+    }
+    const es = c.createLinearGradient(0, top, 0, top + 9); es.addColorStop(0, "rgba(0,0,0,0.3)"); es.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = es; c.fillRect(tx - R, top, R * 2, 12);
+    c.restore(); c.stroke(body);
+    const cone = new Path2D(); cone.moveTo(tx - cr, ey); cone.ellipse(tx, ey, cr, cry, 0, Math.PI, 0, true); cone.lineTo(tx, ey - ch); cone.closePath();
+    c.fillStyle = S.roof; c.fill(cone); c.save(); c.clip(cone);
+    poly(c, [[tx - cr, ey], [tx, ey - ch], [tx - cr * 0.2, ey + cry]], S.roofShine); poly(c, [[tx + cr, ey], [tx, ey - ch], [tx + cr * 0.45, ey + cry]], "rgba(0,0,0,0.22)");
+    c.strokeStyle = "rgba(0,0,0,0.25)"; c.lineWidth = 1;
+    for (let i = 1; i < 4; i++) { const f = 1 - i / 4; c.beginPath(); c.ellipse(tx, ey - ch * i / 4, cr * f, cry * f, 0, 0, Math.PI); c.stroke(); }
+    for (const th of [-0.9, -0.3, 0.3, 0.9]) line(c, tx, ey - ch, tx + cr * Math.sin(th), ey + cry * Math.cos(th), "rgba(0,0,0,0.14)", 0.7);
+    c.restore(); c.strokeStyle = S.roofEdge; c.lineWidth = 1; c.stroke(cone);
+    circle(c, tx, ey - ch, 1.6, "#b0bec5");
   };
-  glowWin(x - 3, y - 50, 6, 7);                              // keep window
-  if (S.square) { c.fillStyle = "#ffcc80"; c.beginPath(); c.arc(x, y - 50, 3, Math.PI, 0); c.fill(); }
-  glowWin(x - 36, y - 20, 5, 6); glowWin(x + 31, y - 20, 5, 6);   // wall windows
-  // Gatehouse: arched gate, portcullis, wooden doors
-  stone(x - 13, y - 30, 26, 34, S.gateLight, S.gateDark);
+  const gateArt = () => {
   c.fillStyle = "#1b1b1b";
   c.beginPath(); c.arc(x, y - 12, 8, Math.PI, 0); c.lineTo(x + 8, y + 4); c.lineTo(x - 8, y + 4); c.closePath(); c.fill();
-  c.fillStyle = S.square ? "#5d4037" : "#4e342e";
+  c.fillStyle = "#4e342e";
   c.beginPath(); c.arc(x, y - 12, 6.5, Math.PI, 0); c.lineTo(x + 6.5, y + 4); c.lineTo(x - 6.5, y + 4); c.closePath(); c.fill();
   line(c, x, y - 18, x, y + 4, "#2b1b14", 1);                  // door seam
   for (let i = -5; i <= 5; i += 2.5) line(c, x + i, y - 19, x + i, y - 8, "#263238", 1.2);   // portcullis bars
   line(c, x - 6, y - 14, x + 6, y - 14, "#263238", 1.2);
   circle(c, x - 2.5, y - 6, 0.8, "#ffd54f"); circle(c, x + 2.5, y - 6, 0.8, "#ffd54f");    // door rings
-  c.strokeStyle = S.square ? "#c9a977" : "#8a8680"; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y - 12, 8.5, Math.PI, 0); c.stroke();   // arch stones
+  c.strokeStyle = "#8a8680"; c.lineWidth = 1.5; c.beginPath(); c.arc(x, y - 12, 8.5, Math.PI, 0); c.stroke();   // arch stones
   // Heraldic shield above the gate in the banner colour, and a plank drawbridge laid down in front
   poly(c, [[x - 5, y - 29], [x + 5, y - 29], [x + 5, y - 24], [x, y - 20], [x - 5, y - 24]], S.banner, "#ffd54f", 1);
   line(c, x, y - 28, x, y - 21, "#ffd54f", 1); line(c, x - 4, y - 26, x + 4, y - 26, "#ffd54f", 1);
   rect(c, x - 8, y + 4, 16, 7, "#6d4c41", "#3e2723", 1); for (const px of [-5, -1.5, 2, 5.5]) line(c, x + px, y + 4, x + px, y + 11, "#4e342e", 1);
   line(c, x - 7, y + 4, x - 9, y - 6, "#8d6e63", 1); line(c, x + 7, y + 4, x + 9, y - 6, "#8d6e63", 1);     // chains
-  // Corner towers: round with slate cones, or square with tiled pyramid roofs
-  for (const tx of [x - 40, x + 40]) {
-    if (!S.square) battlements(tx - 12, y - 64, 24, S.towerLight, S.towerDark);
-    wall(tx - 12, y - 64, 24, 68, S.towerLight, S.towerDark, S.towerMid);
-    if (S.square) { rect(c, tx - 14, y - 66, 28, 4, S.towerLight, STONE_EDGE, STONE_LINE); roof(tx, y - 66, 16, 20); }   // ledge and pyramid roof
-    else roof(tx, y - 70, 15, 26);
-    slit(tx, y - 54); slit(tx, y - 34);
-  }
-  // (the banner on the keep and the pennant on each corner tower are animated, drawn each frame in draw.js)
-  // Ivy creeping up the wall
+  };
+  shadow(c, x, y + 6, 58, 11, 55);
+  flatTop(x - 16, y - KEEP_TOP, 32, S.keepLight, S.keepDark);
+  wall(x - 16, y - KEEP_TOP, 32, KEEP_TOP - 26, S.keepLight, S.keepDark);
+  slit(x - 7, y - KEEP_TOP + 8); slit(x + 7, y - KEEP_TOP + 8); gw(x - 3, y - KEEP_TOP + 19, 6, 7);
+  flatTop(x - 44, y - 36, 88, S.light, S.dark);
+  wall(x - 44, y - 36, 88, 40);
+  slit(x - 20.5, y - 26); slit(x + 20.5, y - 26); gw(x - 36, y - 20, 5, 6); gw(x + 31, y - 20, 5, 6);
+  for (const [sx, sw] of [[x - 28, 7], [x + 13, 5]]) { const sh = c.createLinearGradient(sx, 0, sx + sw, 0); sh.addColorStop(0, "rgba(0,0,0,0.3)"); sh.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = sh; c.fillRect(sx, sx < x ? y - 36 : y - 30, sw, sx < x ? 40 : 34); }
+  poly(c, [[x - 12, y - 30 - D], [x + 12, y - 30 - D], [x + 13, y - 30], [x - 13, y - 30]], WALK, STONE_EDGE, STONE_LINE);
+  stone(x - 13, y - 30, 26, 34, S.gateLight, S.gateDark);
+  gateArt();
+  for (const tx of [x - 40, x + 40]) { roundTower(tx, y - 64, y + 3, 12, 15, 26); slit(tx, y - 52); slit(tx, y - 32); }
   for (const [ix, iy] of [[x - 36, y - 10], [x - 33, y - 20], [x + 38, y - 14]]) { circle(c, ix, iy, 2.5, "#4a7a2a"); circle(c, ix + 2, iy - 3, 2, "#5b8f33"); }
+
 }
