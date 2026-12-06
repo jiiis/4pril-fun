@@ -15,3 +15,7 @@ Keep the brand names `Yun Guard` and `4pril.fun` in English in every locale, inc
 # Unit outline preference
 
 When asked to add or refine outlines on units, use the approved deer outline in `js/render/critters.js` as the default reference unless explicitly directed otherwise: subtle, coat-relative color contrast, about 0.65 world-pixel strokes on main shapes and 0.55 on small details, before existing artwork/perspective scaling. The deer uses coat `#b07a3b` and outline `#8f6332`; adapt the color to each unit rather than reusing brown. Outline the whole outer silhouette, legs and tail included, without internal borders at connected body parts. Do not automatically restyle other units without a request.
+
+# Tower sizes
+
+`TOWER_SIZES` in `js/towers.js` declares how much room each tower's building takes up on screen (half its width and its height above the build spot) for every look: levels 1 to 3, and each specialization or ability that changes the building. The builders' scaffold is fitted to it. Nothing measures the artwork automatically, so whenever a tower's artwork changes size, or a tower type, specialization or building-changing ability is added, update its row in the same change, measuring the rendered building rather than estimating.

@@ -437,7 +437,7 @@ export function update(dt) {
   state.floaters = state.floaters.filter((f) => f.life > 0);
   for (const b of state.bursts) b.life -= dt;
   state.bursts = state.bursts.filter((b) => b.life > 0);
-  for (const p of state.smoke) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += 10 * dt; }
+  for (const p of state.smoke) { if (p.wait > 0) { p.wait -= dt; continue; } p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += 10 * dt; }
   state.smoke = state.smoke.filter((p) => p.life > 0);
   for (const sc of state.scorches) sc.life -= dt;
   state.scorches = state.scorches.filter((sc) => sc.life > 0);

@@ -750,6 +750,7 @@ export function draw() {
 
   // Smoke
   for (const p of state.smoke) {
+    if (p.wait > 0) continue;                                   // not yet kicked up
     ctx.globalAlpha = 0.5 * (p.life / p.maxLife);
     circle(ctx, p.x, p.y, p.r, p.color || "#9e9e9e");
     ctx.globalAlpha = 1;

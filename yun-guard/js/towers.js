@@ -67,6 +67,22 @@ export const mageHeight = (lv) => 36 + Math.min(lv, 3) * 6;
 export const teslaHeight = (lv) => 34 + Math.min(lv, 3) * 8;
 export const ballistaHeight = (lv) => 30 + Math.min(lv, 3) * 6;
 
+// How much room each tower's building takes up on screen, as [half its width, its height above the build spot], before depth scaling.
+// One entry per look: levels 1 to 3, then any specialization or ability that changes the building. Keep these in step with the artwork;
+// a new tower type needs its own row. The builders' scaffold is fitted to them.
+const TOWER_SIZES = {
+  archer:   { 1: [19, 57], 2: [19, 61], 3: [24, 91], falcon: [26, 86], thorn: [29, 89], moon: [30, 91] },
+  mage:     { 1: [17, 79], 2: [17, 86], 3: [22, 95], storm: [22, 99] },
+  cannon:   { 1: [28, 31], 2: [28, 37], 3: [31, 44] },
+  tesla:    { 1: [17, 61], 2: [17, 73], 3: [22, 81], overcharge: [22, 95] },
+  ballista: { 1: [25, 69], 2: [25, 78], 3: [30, 88] },
+  barracks: { 1: [18, 24], 2: [21, 30], 3: [23, 39], cloud: [22, 46], brood: [21, 27], colossus: [22, 37] },
+};
+export function towerSize(t) {
+  const sizes = TOWER_SIZES[t.type], [half, height] = sizes[t.specialization] || sizes[t.ability] || sizes[Math.min(t.level, 3)];
+  return { half, height };
+}
+
 // Where each archer stands on the platform: one girl at level 1, two at level 2, three at level 3. The first two keep
 // their sides when the third joins, on the step between and behind them (the artwork draws the last slot first).
 export const archerSlots = (lv) =>

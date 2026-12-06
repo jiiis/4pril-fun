@@ -57,14 +57,15 @@ export function addGroundBurst(x, y, r, color) {
   state.bursts.push({ x, y, maxR: r, life: 0.3, maxLife: 0.3, color, ground: true });
 }
 
-// A tower just built, upgraded or specialized springs up to its size (see drawTower) in a quick burst of dust kicked up round its foot.
-export const POP_TIME = 0.25;
+// A tower just built, upgraded or specialized stands in a builders' scaffold for a moment (see drawTower), with dust kicked up round its foot for as long as the work lasts.
+export const BUILD_TIME = 0.9;
 export function addBuildDust(t) {
   t.builtAt = state.time;
-  for (let i = 0; i < 14; i++) {
-    const life = 0.3 + Math.random() * 0.3, side = i % 2 ? 1 : -1, high = i >= 10;   // most hug the ground and roll outward; a few rise up the walls
+  for (let i = 0; i < 28; i++) {
+    const life = 0.3 + Math.random() * 0.3, wait = i < 10 ? 0 : Math.random() * (BUILD_TIME - 0.3),   // a first burst, then puffs until the scaffold comes down
+      side = i % 2 ? 1 : -1, high = i % 7 > 4;   // most hug the ground and roll outward; a few rise up the walls
     state.smoke.push({ x: t.x + side * Math.random() * 16, y: t.y + (high ? -6 - Math.random() * 22 : 6 + Math.random() * 6), r: 3 + Math.random() * 4,
-      vx: side * (high ? 6 + Math.random() * 14 : 30 + Math.random() * 50), vy: high ? -22 - Math.random() * 18 : -6 - Math.random() * 12, life, maxLife: life, color: i % 3 ? "#cbb690" : "#a8916c" });
+      vx: side * (high ? 6 + Math.random() * 14 : 30 + Math.random() * 50), vy: high ? -22 - Math.random() * 18 : -6 - Math.random() * 12, life, maxLife: life, wait, color: i % 3 ? "#cbb690" : "#a8916c" });
   }
 }
 
