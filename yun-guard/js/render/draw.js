@@ -5,7 +5,7 @@ import { view, viewport } from "../ui.js";
 import { map } from "../map.js";
 import { SPOT_RADIUS, SPOT_SQUASH, REACH_WIDE, W, H, TOWERS, FISH_BEACHED, FISH_DECAY, POST_SLANT } from "../config.js";
 import { towerRange, abilityDef } from "../towers.js";
-import { buildBackground, drawSign, CASTLE_STYLES, gatePillars, lairStakes, drawDecoItem, drawCastleAt, drawCastleDamage, drawGateStructure, gateAnchorY, drawLairStructure, lairAnchorY, lairParts, LAIR_SCALE, cherryToneOf } from "./background.js";
+import { buildBackground, drawSign, CASTLE_STYLES, gatePillars, PAIFANG_SHEAR, paifangRoofOutline, lairStakes, drawDecoItem, drawCastleAt, drawCastleDamage, drawGateStructure, gateAnchorY, drawLairStructure, lairAnchorY, lairParts, LAIR_SCALE, cherryToneOf } from "./background.js";
 import { drawTower, drawRuin, flag } from "./towers.js";
 import { drawTowerBadge } from "./tower-badges.js";
 import { drawBramblePatches, drawArcherAir, drawMoonShot } from "./archer.js";
@@ -622,19 +622,27 @@ export function draw() {
     if (g.style === 1) {                                                    // paifang: red lanterns swing from the posts with a warm glow
       // The gold finials on the roofs catch the sun with a soft pulsing glow
       const tw = 0.5 + 0.5 * Math.sin(state.time * 2.2 + i + 1);
-      const finials = Math.abs(a.y - b.y) < 1 ? [{ x: (a.x + b.x) / 2, y: a.y - 66 * da }] : [{ x: a.x, y: a.y - 58 * da }, { x: b.x, y: b.y - 58 * db }];
+      const finials = [Math.abs(a.y - b.y) < 1 ? { x: (a.x + b.x) / 2 + 10 * PAIFANG_SHEAR * da, y: a.y - 66 * da } : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 58.6 * dm }];   // one finial, in the middle of the roof whichever way it runs
       for (const f of finials) { ctx.globalAlpha = 0.12 + tw * 0.18; circle(ctx, f.x, f.y, 4 + tw * 3, "rgba(255,225,130,0.7)"); ctx.globalAlpha = 0.3 + tw * 0.5; circle(ctx, f.x - 0.5, f.y - 0.5, 0.9, "#fffbe6"); ctx.globalAlpha = 1; addLight(ctx, f.x, f.y, 9, "gold"); }
-      for (const p of [a, b]) {
-        const sway = Math.sin(state.time * 1.6 + p.x) * 2.5, lx = p.x + 7 + sway, ly = p.y - 36, k = depthScale(p.y);
-        addLight(ctx, p.x + (7 + sway) * k, p.y - 36 * k, 30 * k, "lantern");
+      // One lantern on each post. Under the long roof both hang the same way: under the roof, on the side of the post away from the screen's edge.
+      // The far post stands behind the roof, so the roof cuts across its lantern as it does the post
+      const level = Math.abs(a.y - b.y) < 1, near = a.y > b.y ? a : b, far = near === a ? b : a, inward = g.out.x < 0 ? 1 : -1;
+      // (hx, hy: where its string is tied, out from the post and up; out: how far the lantern hangs out from there; drop: how long the string is.
+      // Under the long roof the string comes straight down from the roof's underside)
+      for (const [p, side, hx, hy, out, drop, swing] of level ? [[a, 1, 5, 42, 2, 6, 2.5], [b, 1, 5, 42, 2, 6, 2.5]] : [[far, inward, 8, 46, 0, 19, 1.2], [near, inward, 8, 46, 0, 19, 1.2]]) {
+        const sway = Math.sin(state.time * 1.6 + p.x + side) * swing, lx = p.x + side * (hx + out) + sway, ly = p.y - hy + drop, k = depthScale(p.y);
+        addLight(ctx, p.x + (side * (hx + out) + sway) * k, p.y - (hy - drop) * k, 30 * k, "lantern");
+        const behind = !level;   // the string is tied up under the roof, so the roof hides its top (and, at the far post, part of the lantern)
+        if (behind) { ctx.save(); ctx.beginPath(); ctx.rect(p.x - 80, p.y - 120, 160, 160); const o = paifangRoofOutline(g); ctx.moveTo(...o[0]); for (const q of o.slice(1)) ctx.lineTo(...q); ctx.closePath(); ctx.clip("evenodd"); }
         about(p, () => {
-        line(ctx, p.x + 5, p.y - 42, lx, ly - 6, "#5d0000", 1);
+        line(ctx, p.x + side * hx, p.y - hy, lx, ly - 6, "#5d0000", 1);
         ctx.globalAlpha = 0.3; circle(ctx, lx, ly, 13, "rgba(255,120,60,0.6)"); ctx.globalAlpha = 1;
         ellipse(ctx, lx, ly, 4, 5.5, "#c84a3f", "#7a2420", 0.8);
         line(ctx, lx - 3, ly - 2, lx + 3, ly - 2, "rgba(255,255,255,0.25)", 1); line(ctx, lx - 3, ly + 2, lx + 3, ly + 2, "rgba(0,0,0,0.25)", 1);
         rect(ctx, lx - 2, ly - 7, 4, 1.6, "#ffd54f"); rect(ctx, lx - 2, ly + 5.4, 4, 1.6, "#ffd54f");
         line(ctx, lx, ly + 7, lx + sway * 0.3, ly + 12, "#ffd54f", 1);      // tassel
         });
+        if (behind) ctx.restore();
       }
       return;
     }
@@ -663,9 +671,9 @@ export function draw() {
       ctx.strokeStyle = `rgba(255,250,220,${0.25 + tw * 0.45})`; ctx.lineWidth = 1; ctx.beginPath();
       ctx.moveTo(fx - r, fy); ctx.lineTo(fx + r, fy); ctx.moveTo(fx, fy - r); ctx.lineTo(fx, fy + r); ctx.stroke();
       addLight(ctx, fx, fy, 12 * k.scale, "gold");
-      for (const side of [-1, 1]) {
-        const sway = Math.sin(state.time * 1.4 + i + side) * 1 * k.scale, lx = k.x + side * 43 * k.scale + sway, ly = k.y - 26.5 * k.scale;
-        line(ctx, k.x + side * 43 * k.scale, ly - 6.5 * k.scale, lx, ly - 3.6 * k.scale, "rgba(90,26,22,0.3)", 0.5);   // a barely-there string, from the eave
+      for (const [side, ox, oy, drop] of [[-1, -43, -26.5, 6.5], [1, 43, -26.5, 6.5], [0, -20, -20.4, 11]]) {   // one at each side of the lower eave, and one at its front, which is turned to the left (PAGODA_TURN in background.js)
+        const sway = Math.sin(state.time * 1.4 + i + side) * 1 * k.scale, lx = k.x + ox * k.scale + sway, ly = k.y + oy * k.scale;
+        line(ctx, k.x + ox * k.scale, ly - drop * k.scale, lx, ly - 3.6 * k.scale, "rgba(90,26,22,0.3)", 0.5);   // a barely-there string, from the eave
         ctx.globalAlpha = 0.28; circle(ctx, lx, ly, 8 * k.scale, "rgba(255,120,60,0.6)"); ctx.globalAlpha = 1;
         addLight(ctx, lx, ly, 24 * k.scale, "lantern");
         ellipse(ctx, lx, ly, 2.3 * k.scale, 3 * k.scale, "#c84a3f", "#7a2420", 0.7);

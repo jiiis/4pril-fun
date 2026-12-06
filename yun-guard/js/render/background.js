@@ -1398,7 +1398,8 @@ const postScale = (c, p) => { const k = depthScale(p.y); c.save(); c.translate(p
 const spanScale = (c, y) => { c.save(); c.translate(0, y); c.scale(1, depthScale(y)); c.translate(0, -y); };
 export function drawGateStructure(c, g) {
   if (g.style === 1) drawPaifang(c, g); else if (g.style === 2) drawMoorishGate(c, g); else drawStoneGate(c, g);
-  const [hw, top] = g.style === 1 ? [5, 40] : g.style === 2 ? [7, 36] : [8, 34], posts = gatePillars(g);
+  const [hw, top] = g.style === 1 ? [5, 40] : g.style === 2 ? [7, 36] : [8, 34], both = gatePillars(g);
+  const posts = g.style === 1 && Math.abs(both[0].y - both[1].y) >= 1 ? [both[0].y > both[1].y ? both[0] : both[1]] : both;   // under the temple gate's long roof the far post is hidden: its marks and the grass at its foot go under the roof (drawPaifang lays that grass itself)
   const faces = posts.map((p) => { const k = depthScale(p.y); return [p.x - hw * k, p.y - top * k, hw * 2 * k, (top + 2) * k]; });
   c.save(); c.beginPath(); for (const f of faces) c.rect(...f); c.clip();          // the marks are sized for a castle wall: keep them on the posts
   battleWear(c, Math.floor(g.x * 13 + g.y * 7), faces, Math.round(livesLost() * 24));   // the monsters pass between the posts: they are battered a little more with each one that gets through
@@ -1441,12 +1442,25 @@ function drawStoneGate(c, g) {
 
 // A Chinese paifang (牌坊): red lacquered posts on stone bases with green glazed roofs whose eaves sweep up at
 // the corners, gold trim, and (when the posts stand side by side) a crossbeam with a roof over the road.
+// Where the temple gate's posts stand one behind the other, its beam and long roof run back from the near post N to the far one F.
+// at(t, off, down, lift): the point t of the way along, off to the right, `down` below a height of `lift` above the ground.
+const PAIFANG_ROOF = 58, PAIFANG_ENDS = [-0.08, 1.07];           // how high the roof's ridge is, and how far past each post it runs
+function paifangSpan(a, b) {
+  const [N, F] = a.y > b.y ? [a, b] : [b, a], dn = depthScale(N.y), df = depthScale(F.y);
+  return { N, F, dn, df, at: (t, off, down, lift) => { const k = dn + (df - dn) * t; return [N.x + (F.x - N.x) * t + off * k, N.y + (F.y - N.y) * t - (lift - down) * k]; } };
+}
+export function paifangRoofOutline(g) {                          // the long roof's outline on the screen (the lantern behind it is cut off by this, in draw.js)
+  const [a, b] = gatePillars(g), { at } = paifangSpan(a, b), [t0, t1] = PAIFANG_ENDS, R = (t, off, down) => at(t, off, down, PAIFANG_ROOF);
+  return [R(t0, -13, 8.9), R(t1, -12, 6.5), R(t1, 12, 6.5), R(t0, 13, 8.9)];
+}
+export const PAIFANG_SHEAR = SLANT * 0.8;                        // the gate's roof over a level pair of posts leans back to the right this much for every 1 up (its finial follows, in draw.js)
 function drawPaifang(c, g) {
   const [a, b] = gatePillars(g), r = rng(Math.floor(a.x * 13 + a.y * 7) + 3);
-  const across = Math.abs(a.y - b.y) < 1;                                 // posts left and right of the road: one roof spans them
+  const across = Math.abs(a.y - b.y) < 1;                                 // posts left and right of the road: the beam and roof run across; otherwise they run back from the near post to the far one
   const tarnish = (x0, y0, w, h, n) => { for (let i = 0; i < n; i++) ellipse(c, x0 + r() * w, y0 + r() * h, 0.6 + r() * 1.2, 0.5 + r() * 0.7, "rgba(92,70,20,0.4)"); };   // dull spots on old gilding
   const roof = (cx, cy, hw) => {                                           // an up-swept tiled roof centred at (cx, cy) with half-width hw, its glaze dulled and patchy
     const shape = new Path2D(), glaze = c.createLinearGradient(cx - hw, 0, cx + hw, 0);
+    c.save(); c.translate(cx, cy); c.transform(1, 0, -PAIFANG_SHEAR, 1, 0, 0); c.translate(-cx, -cy);   // from the right: whatever lies farther back shows farther right
     // Seen from above, like the temple: the near eave runs along the bottom, each end eave runs back to a far corner, and the hips climb from the corners to the ridge.
     const ridge = hw < 12 ? 0.6 : hw * 0.55, top = cy - 10, near = (side) => [cx + side * (hw + 10), cy - 2.6], far = (side) => [cx + side * (hw + 4), cy - 8.2], end = (side) => [cx + side * ridge, top + 0.6];
     // Each corner sweeps up to a point (翘角): both eaves curve into it, and the eave's thickness tapers away toward it.
@@ -1487,13 +1501,14 @@ function drawPaifang(c, g) {
     const fg = c.createRadialGradient(cx - 0.6, cy - 10.6, 0.3, cx, cy - 10, 2.4);
     fg.addColorStop(0, "#fff8dc"); fg.addColorStop(0.6, "#ffd54f"); fg.addColorStop(1, "#c9a227");
     circle(c, cx, cy - 10, 2.4, fg, "#b8902a", 0.6);                     // bright ridge finial (glows live in draw.js)
+    c.restore();
   };
   for (const p of [a, b]) {
     postScale(c, p);
     postShadow(c, p.x, p.y + 4, 8, 28);
     const stone = c.createLinearGradient(p.x - 7, 0, p.x + 7, 0); stone.addColorStop(0, "#9a9892"); stone.addColorStop(1, "#6f6d68");
     rect(c, p.x - 7, p.y - 1, 14, 6, stone, "#56544f", 0.8);                                             // stone base: two rough blocks, chipped and mossy, ...
-    poly(c, [[p.x - 6, p.y - 5.5], [p.x + 6, p.y - 5.5], [p.x + 7, p.y - 1], [p.x - 7, p.y - 1]], "#b9b7b0", "#56544f", 0.8);                                         // ... seen a little from above, so the top they carry the post on shows
+    { const sx = 4.5 * SLANT; poly(c, [[p.x + 7, p.y - 1], [p.x + 7 + sx, p.y - 5.5], [p.x + 7 + sx, p.y + 0.5], [p.x + 7, p.y + 5]], "#55514b", "#56544f", 0.8); poly(c, [[p.x - 7 + sx, p.y - 5.5], [p.x + 7 + sx, p.y - 5.5], [p.x + 7, p.y - 1], [p.x - 7, p.y - 1]], "#b9b7b0", "#56544f", 0.8); }   // from the right: the top runs back to the right, and the right-hand side shows in shade
     line(c, p.x - 1 + r() * 2, p.y - 1, p.x - 1 + r() * 2, p.y + 5, "rgba(60,58,54,0.7)", 0.6);
     poly(c, [[p.x - 7.4, p.y - 1.2], [p.x - 5 - r() * 1.5, p.y - 1.2], [p.x - 7.4, p.y + 0.8 + r()]], "rgba(60,58,54,0.55)");
     ellipse(c, p.x + 0.8, p.y - 2.8, 5.6, 1.5, "rgba(0,0,0,0.3)");                                       // the post's shadow on it
@@ -1516,8 +1531,37 @@ function drawPaifang(c, g) {
     c.fillStyle = cap; c.fill(); c.strokeStyle = "#7a5f12"; c.lineWidth = 0.7; c.stroke();   // gold cap, tarnished: a collar round the column
     tarnish(p.x - 6, p.y - 44, 12, 5, 1);
     wearOut(c, rng(Math.floor(p.x * 13 + p.y * 7)), [[p.x - 5, p.y - 24, 10, 22]]);   // the lacquer has seen a few winters: short cracks and stains low on the post
-    if (!across) roof(p.x, p.y - 48, 9);                                  // a little roof on each post
     c.restore();
+  }
+  if (!across) {                                               // posts one behind the other: what joins them runs back from the near post to the far one, over the tops of both
+    const { N, F, dn, df, at } = paifangSpan(a, b);
+    const B = (t, off, down = 0) => at(t, off, down, 47);
+    footingOver(c, F.x, F.y + 5 * df, 7 * df);                                                                  // the grass at the far post's foot, before the roof that passes in front of it
+    poly(c, [B(0, 3.6), B(1, 3.6), B(1, 3.6, 3.4), B(0, 3.6, 3.4)], "#74211c", "#5f1e1a", 0.7);                 // the crossbeam: its right-hand side, in shade ...
+    poly(c, [B(0, -3.6), B(1, -3.6), B(1, 3.6), B(0, 3.6)], "#cf6a5c", "#5f1e1a", 0.8);                         // ... and its top
+    for (let t = 0.12; t < 0.9; t += 0.11) { const [sx, sy] = B(t, 0); rect(c, sx - 1.2, sy - 1, 2.4, 2, "#dcb845", "#7a5f12", 0.4); }   // gold studs along it
+    {
+      const R = (t, off, down = 0) => at(t, off, down, PAIFANG_ROOF), t0 = PAIFANG_ENDS[0], t1 = PAIFANG_ENDS[1], r0 = 0.04, r1 = 1.01, L = Math.hypot(F.x - N.x, F.y - N.y);
+      const NL = R(t0, -13, 6.5), NR = R(t0, 13, 6.5), FL = R(t1, -12, 6.5), FR = R(t1, 12, 6.5), E0 = R(r0, 0), E1 = R(r1, 0);
+      rect(c, N.x - 3.6 * dn, R(t0, 0, 7)[1], 7.2 * dn, 5 * dn, "#9c332b", "#5f1e1a", 0.7);                      // the beam's near end, under the eave
+      poly(c, [[NL[0], NL[1] + 2.4], [NR[0], NR[1] + 2.4], NR, NL], "#17471c", "#0f3513", 0.8);                   // the near eave's thickness
+      poly(c, [NL, FL, E1, E0], "#3a8a3e"); poly(c, [E0, E1, FR, NR], "#236428"); poly(c, [E0, NR, NL], "#2e7d32");   // the slope facing the sun, the one turned from it, and the near end
+      for (let t = r0; t < r1; t += 3 / L) { const m = R(t, 0); line(c, ...m, ...R(t + (t0 - r0) * (1 - (t - r0) / (r1 - r0)), -12.6, 6.3), "rgba(20,74,26,0.6)", 0.7); line(c, ...m, ...R(t + (t0 - r0) * (1 - (t - r0) / (r1 - r0)), 12.6, 6.3), "rgba(20,74,26,0.6)", 0.7); }   // rows of tiles down both slopes
+      for (let k = -4; k <= 4; k++) line(c, E0[0] + k * 0.5, E0[1] + 0.5, NL[0] + (NR[0] - NL[0]) * (k + 5) / 10, NL[1], "rgba(20,74,26,0.6)", 0.7);   // and down the near end
+      for (const [P, Q, side] of [[NL, R(t0 + 0.05, -13, 5.5), -1], [NR, R(t0 + 0.05, 13, 5.5), 1], [FL, R(t1 - 0.05, -12, 5.5), -1], [FR, R(t1 - 0.05, 12, 5.5), 1]]) poly(c, [P, [P[0] + side * 4.5, P[1] - 3.2], Q], "#2e7d32", "#1b5e20", 0.7);   // each corner sweeps up to a point
+      for (let n = 0; n < L / 9; n++) {                                                                           // old tiles: patches of lichen and soot, runs of faded or damp tiles, one slipped or gone here and there
+        const t = 0.02 + r() * 0.96, off = (r() < 0.5 ? -1 : 1) * (2.5 + r() * 8), [px, py] = R(t, off, Math.abs(off) / 2), k = r();
+        if (k < 0.45) ellipse(c, px, py, 1.5 + r() * 2.5, 2 + r() * 4, r() < 0.5 ? "rgba(150,165,90,0.22)" : "rgba(15,35,15,0.17)");
+        else if (k < 0.8) line(c, ...R(t, off - 2.5, Math.abs(off - 2.5) / 2), ...R(t, off + 2.5, Math.abs(off + 2.5) / 2), r() < 0.5 ? "rgba(255,255,220,0.16)" : "rgba(0,20,0,0.2)", 2.4);
+        else rect(c, px - 1.4, py - 1.1, 2.8, 2.2, "rgba(18,40,20,0.55)");
+      }
+      c.strokeStyle = "#b8962a"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(...FL); c.lineTo(...NL); c.lineTo(...NR); c.lineTo(...FR); c.stroke();   // gold trim along the eaves, worn through in places
+      for (let n = 0; n < L / 22; n++) { const t = r(), side = r() < 0.5 ? -1 : 1, w = 0.02 + r() * 0.03; line(c, ...R(t, side * 12.6, 6.5), ...R(t + w, side * 12.6, 6.5), "rgba(60,80,40,0.75)", 1.4); }
+      c.strokeStyle = "#1b5e20"; c.lineWidth = 0.9; c.beginPath(); c.moveTo(...FL); c.lineTo(...E1); c.lineTo(...FR); c.stroke();
+      for (const P of [NL, NR]) line(c, ...E0, ...P, "#174f1c", 2);                                               // a raised beam down each hip
+      line(c, ...E0, ...E1, "#174f1c", 2.4); line(c, E0[0] - 0.5, E0[1] - 0.4, E1[0] - 0.5, E1[1] - 0.4, "rgba(255,255,220,0.3)", 0.6);   // the ridge beam, lit along its top
+      const [fx, fy] = R(0.5, 0, -0.6); circle(c, fx, fy, 2.4, "#ffd54f", "#b8902a", 0.6);                        // ridge finial
+    }
   }
   if (across) {
     const lx = Math.min(a.x, b.x), rx = Math.max(a.x, b.x), cy = a.y, mx = (lx + rx) / 2;
@@ -1525,7 +1569,7 @@ function drawPaifang(c, g) {
     // The crossbeam is a squared timber seen from above: its top shows as a lighter strip running back under the eave, over a front face that darkens toward its underside.
     const x0 = lx - 8, x1 = rx + 8, beam = c.createLinearGradient(0, cy - 49, 0, cy - 43); beam.addColorStop(0, "#b8443a"); beam.addColorStop(0.55, "#9c332b"); beam.addColorStop(1, "#74211c");
     for (const p of [a, b]) rect(c, p.x - 6, cy - 43.4, 12, 1.8, "rgba(40,20,0,0.35)");   // its shadow on the gold caps that carry it
-    poly(c, [[x0 + 1.2, cy - 52.2], [x1 - 1.2, cy - 52.2], [x1, cy - 49], [x0, cy - 49]], "#cf6a5c", "#5f1e1a", 0.8);   // top face, narrowing as it runs back
+    { const sx = 3.2 * SLANT; poly(c, [[x1, cy - 49], [x1 + sx, cy - 52.2], [x1 + sx, cy - 45.8], [x1, cy - 42.6]], "#74211c", "#5f1e1a", 0.8); poly(c, [[x0 + sx, cy - 52.2], [x1 + sx, cy - 52.2], [x1, cy - 49], [x0, cy - 49]], "#cf6a5c", "#5f1e1a", 0.8); }   // from the right: its right-hand end shows, and its top runs back to the right
     rect(c, x0 + 1, cy - 52.2, x1 - x0 - 2, 1.8, "rgba(30,8,6,0.4)");                    // the eave's shadow on it
     rect(c, x0, cy - 49, x1 - x0, 6.4, beam, "#5f1e1a", 0.8);                              // front face
     line(c, x0 + 0.6, cy - 48.5, x1 - 0.6, cy - 48.5, "rgba(255,215,190,0.3)", 0.6);       // its top edge catches the light
