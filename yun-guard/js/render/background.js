@@ -1561,12 +1561,8 @@ function drawCastle(c, x, y, styleIndex = 0) {
     if (S.square) { rect(c, tx - 14, y - 66, 28, 4, S.towerLight, S.outline, 0.7); roof(tx, y - 66, 16, 20); }   // ledge and pyramid roof
     else { battlements(tx - 12, y - 64, 24, S.towerLight, S.towerDark); roof(tx, y - 70, 15, 26); }
     slit(tx, y - 54); slit(tx, y - 34);
-    // A pennant on each corner tower
-    const top = S.square ? y - 86 : y - 96;
-    line(c, tx, top + 2, tx, top - 10, "#3e2723", 1.2);
-    poly(c, [[tx, top - 10], [tx + 9, top - 7], [tx, top - 4]], S.banner, "rgba(0,0,0,0.25)", 0.6);
   }
-  // (the banner on the keep is animated, drawn each frame in draw.js)
+  // (the banner on the keep and the pennant on each corner tower are animated, drawn each frame in draw.js)
   // Ivy creeping up the wall
   for (const [ix, iy] of [[x - 36, y - 10], [x - 33, y - 20], [x + 38, y - 14]]) { circle(c, ix, iy, 2.5, "#4a7a2a"); circle(c, ix + 2, iy - 3, 2, "#5b8f33"); }
 }

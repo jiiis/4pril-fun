@@ -202,11 +202,11 @@ function bricks(x, y, w, h, rows, color) {
 }
 
 // A pennant on a pole that ripples in the wind (shared with the castle banner and signpost flag)
-export function flag(px, py, len, color, seed = 0) {
+export function flag(px, py, len, color, seed = 0, size = 1) {
   const T = state.time * 5 + seed;
   rect(ctx, px - 1, py, 2, len, "#3e2723");
-  const w1 = Math.sin(T) * 2, w2 = Math.sin(T + 1.2) * 3;
-  poly(ctx, [[px + 1, py], [px + 7, py + 2 + w1], [px + 13, py + 4 + w2], [px + 7, py + 6 + w1], [px + 1, py + 8]], color, "rgba(0,0,0,0.25)", 0.8);
+  const w1 = Math.sin(T) * 2 * size, w2 = Math.sin(T + 1.2) * 3 * size;
+  poly(ctx, [[px + 1, py], [px + 1 + 6 * size, py + 2 * size + w1], [px + 1 + 12 * size, py + 4 * size + w2], [px + 1 + 6 * size, py + 6 * size + w1], [px + 1, py + 8 * size]], color, "rgba(0,0,0,0.25)", 0.8);
 }
 
 // A little flame and a wisp of smoke
