@@ -1926,7 +1926,7 @@ export function drawSign(c, x, y, face = { dc: 1, dr: 0 }) {
 // Both have a gatehouse, battlements, arrow slits and a portcullis. Lit from the left, shaded on the right.
 const KEEP_TOP = 76, KEEP_DX = 1.5;                                  // the stone castle's central tower: how high it stands, and how far right of centre (its banner follows, in draw.js)                                         // how high the stone castle's central tower stands (its banner flies from here, in draw.js)
 export const CASTLE_STYLES = [
-  { light: "#b0aca4", dark: "#6e6a63", keepLight: "#a8a49c", keepDark: "#66625b", gateLight: "#9e9a92", gateDark: "#605c56", towerLight: "#b8b4ac", towerMid: "#8f8b84", towerDark: "#5a5650", roof: "#3f4a56", roofEdge: "#1f262d", roofShine: "rgba(140,160,180,0.35)", banner: "#1565c0", square: false },
+  { light: "#b0aca4", dark: "#6e6a63", keepLight: "#a8a49c", keepDark: "#66625b", gateLight: "#9e9a92", gateDark: "#605c56", towerLight: "#b8b4ac", towerMid: "#8f8b84", towerDark: "#5a5650", roof: "#3f4a56", roofEdge: "#2b333c", roofShine: "rgba(140,160,180,0.35)", banner: "#1565c0", square: false },
   { banner: "#2e7d32", palace: true },                                  // white desert palace with turquoise domes: drawn by drawPalace
   { banner: "#e53935", pagoda: true },                                 // Chinese palace: drawn by drawPagoda
 ];
@@ -2016,7 +2016,7 @@ function drawCastle(c, x, y, styleIndex, r) {
     c.strokeStyle = "rgba(0,0,0,0.25)"; c.lineWidth = 1;
     for (let i = 1; i < 4; i++) { const f = 1 - i / 4; c.beginPath(); c.ellipse(tx, ey - ch * i / 4, cr * f, cry * f, 0, 0, Math.PI); c.stroke(); }
     for (const th of [-0.9, -0.3, 0.3, 0.9]) line(c, tx, ey - ch, tx + cr * Math.sin(th), ey + cry * Math.cos(th), "rgba(0,0,0,0.14)", 0.7);
-    c.restore(); c.strokeStyle = S.roofEdge; c.lineWidth = 1; c.stroke(cone);
+    c.restore(); c.strokeStyle = S.roofEdge; c.lineWidth = 0.75; c.stroke(cone);
     circle(c, tx, ey - ch, 1.6, "#b0bec5");
   };
   const gateArt = () => {
