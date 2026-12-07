@@ -3,7 +3,7 @@ import { state } from "../state.js";
 import { rng } from "../util.js";
 import { view, viewport } from "../ui.js";
 import { map } from "../map.js";
-import { SPOT_RADIUS, SPOT_SQUASH, REACH_WIDE, W, H, TOWERS, FISH_BEACHED, FISH_DECAY, POST_SLANT } from "../config.js";
+import { SPOT_RADIUS, SPOT_SQUASH, REACH_WIDE, W, H, TOWERS, FISH_BEACHED, FISH_DECAY, POST_SLANT, SLANT } from "../config.js";
 import { towerRange, abilityDef } from "../towers.js";
 import { buildBackground, drawSign, CASTLE_STYLES, gatePillars, paifangRoofOutline, lairStakes, drawDecoItem, drawCastleAt, drawCastleDamage, drawGateStructure, gateAnchorY, drawLairStructure, lairAnchorY, lairParts, LAIR_SCALE, cherryToneOf } from "./background.js";
 import { drawTower, drawRuin, flag } from "./towers.js";
@@ -695,6 +695,12 @@ export function draw() {
       ctx.globalAlpha = 0.7 + tw * 0.3; circle(ctx, cx - 2.4 * sc, cy + 0.7 * sc, 0.9, "#fffbe6"); ctx.globalAlpha = 1;
       addLight(ctx, cx, cy, 22 * sc, "gold");
       for (const tx of [k.x - 40 * sc, k.x + 40 * sc]) addLight(ctx, tx, k.y - 66.5 * sc, 11 * sc, "lantern");   // minaret windows
+      [-1, 1].forEach((side, n) => {                                        // the gold tip of each minaret's dome catches the sun, the two out of step
+        const gx = k.x + (side * 40 + 2 * SLANT) * sc, gy = k.y - 98 * sc, gw = 0.5 + 0.5 * Math.sin(state.time * 2.2 + i + n * 2.1);
+        ctx.globalAlpha = 0.12 + gw * 0.18; circle(ctx, gx, gy, (3 + gw * 2.2) * sc, "rgba(255,225,130,0.7)");
+        ctx.globalAlpha = 0.3 + gw * 0.5; circle(ctx, gx - 0.5 * sc, gy - 0.5 * sc, 0.8, "#fffbe6"); ctx.globalAlpha = 1;
+        addLight(ctx, gx, gy, 8 * sc, "gold");
+      });
       const fx = k.x, fy = k.y + 17 * sc;
       for (let j = 0; j < 6; j++) {                                         // water droplets arcing out of the spout
         const p = (state.time * 0.9 + j / 6) % 1, side = j % 2 ? 1 : -1, dx = side * p * 7 * sc, dy = -(Math.sin(p * Math.PI) * 10 + 2) * sc;
