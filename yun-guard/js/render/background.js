@@ -1123,6 +1123,7 @@ export function drawCastleAt(c, k, damage = true) {
   const pr = rng(Math.floor(k.x * 13 + k.y * 7) + 23);                                        // no two palaces stand on the same patch: the fountain's earth is its own size, a little to one side, and runs into the palace's more or less broadly
   if (palace) footingUnder(c, 0, drop, half, bow, [FOUNTAIN_DX + (pr() - 0.5) * 8, 15.4 + pr() * 2, 24 + pr() * 6, 14 + pr() * 3, 6 + pr() * 7], Math.floor(k.x * 13 + k.y * 7) + 1);
   else footingUnder(c, 0, drop, half, bow);
+  if (palace) ellipse(c, FOUNTAIN_DX + 2.2, 21.4, 17.2, 10.3, "rgba(20,30,10,0.2)");                   // a thin shadow under the basin, falling to the right and toward the viewer
   if (palace) ellipse(c, FOUNTAIN_DX, 20.4, 16.5, 10, "rgba(20,14,8,0.4)");                             // the dark line where its basin touches
   const r = rng(Math.floor(k.x * 13 + k.y * 7)), fr = rng(Math.floor(k.x * 13 + k.y * 7) + 11);
   if (palace) for (const side of [-1, 1]) for (let n = 0; n < 1 + fr() * 2; n++) drawTuft(c, FOUNTAIN_DX + side * (14 + fr() * 6), 19 - fr() * 5, 0.6 + fr() * 0.4, Math.floor(fr() * TUFT_KINDS), fr);   // grass up each side of the basin, tucked behind it
