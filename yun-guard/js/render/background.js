@@ -1460,13 +1460,13 @@ const postScale = (c, p) => { const k = depthScale(p.y); c.save(); c.translate(p
 const spanScale = (c, y) => { c.save(); c.translate(0, y); c.scale(1, depthScale(y)); c.translate(0, -y); };
 export function drawGateStructure(c, g) {
   if (g.style === 1) drawPaifang(c, g); else if (g.style === 2) drawMoorishGate(c, g); else drawStoneGate(c, g);
-  const [hw, top] = g.style === 1 ? [5, 40] : g.style === 2 ? [7, 36] : [8, 34], both = gatePillars(g);
+  const [hw, top] = g.style === 1 ? [5, 40] : g.style === 2 ? [MOORISH_POST, 36] : [8, 34], both = gatePillars(g);
   const posts = g.style === 1 && Math.abs(both[0].y - both[1].y) >= 1 ? [both[0].y > both[1].y ? both[0] : both[1]] : both;   // under the temple gate's long roof the far post is hidden: its marks and the grass at its foot go under the roof (drawPaifang lays that grass itself)
   const faces = posts.map((p) => { const k = depthScale(p.y); return [p.x - hw * k, p.y - top * k, hw * 2 * k, (top + 2) * k]; });
   c.save(); c.beginPath(); for (const f of faces) c.rect(...f); c.clip();          // the marks are sized for a castle wall: keep them on the posts
   battleWear(c, Math.floor(g.x * 13 + g.y * 7), faces, Math.round(livesLost() * 24));   // the monsters pass between the posts: they are battered a little more with each one that gets through
   c.restore();
-  for (const p of posts) { const k = depthScale(p.y); footingOver(c, p.x, p.y + (g.style ? 5 : 8) * k, (g.style ? 7 : 10) * k); }   // grass only: the posts stand on the road's bank, which has no room for a patch of earth
+  for (const p of posts) { const k = depthScale(p.y); footingOver(c, p.x, p.y + (g.style ? 5 : 8) * k, (g.style === 2 ? MOORISH_POST + 0.5 : g.style ? 7 : 10) * k); }   // grass only: the posts stand on the road's bank, which has no room for a patch of earth
 }
 const STONE_EDGE = "rgba(34,30,26,0.48)", STONE_LINE = 0.9;                     // one outline for every piece of grey stonework: the stone castle and its gate posts
 function drawStoneGate(c, g) {
@@ -1672,6 +1672,7 @@ function onionDome(c, cx, cy, r) {
   c.beginPath(); c.ellipse(cx, cy, r, ry, 0, 0, Math.PI); c.strokeStyle = goldDark; c.lineWidth = 1.2; c.stroke();            // gold band round its foot
   line(c, cx, cy - r * 1.95, cx, cy - r * 2.2, goldDark, 1.5); circle(c, cx, cy - r * 2.25, 1.6, gold, goldDark, 0.6);   // gold tip
 }
+export const MOORISH_POST = 8.5;                                 // half the width of a post of the palace's gate (its dome is as wide, and its glint follows in draw.js)
 function drawMoorishGate(c, g) {
   const [a, b] = gatePillars(g);
   const across = Math.abs(a.y - b.y) < 1;
@@ -1679,33 +1680,33 @@ function drawMoorishGate(c, g) {
   // Seen a little from above and from the right, like the palace: each post shows its face, its shaded right-hand side and the tops of its
   // base and cap; the arch over a level pair shows its top running back; and where the posts stand one behind the other the arch runs back
   // from the near post to the far one, seen from above as a humped band.
-  const D = 4, SX = D * SLANT, TOP = "#fbf5e6", SIDE = "#b3a17f", EDGE = "#a39274", LW = 0.8;
+  const D = 4, SX = D * SLANT, TOP = "#fbf5e6", SIDE = "#b3a17f", EDGE = "#a39274", LW = 0.8, HW = MOORISH_POST;
   const post = (p) => {
     postScale(c, p);
-    postShadow(c, p.x, p.y + 4, 8, 28);
-    poly(c, [[p.x + 9, p.y + 2.5], [p.x + 9 + 2.5 * SLANT, p.y], [p.x + 9 + 2.5 * SLANT, p.y + 3.5], [p.x + 9, p.y + 6]], SIDE, EDGE, LW);                 // base: its side, ...
-    poly(c, [[p.x - 9 + 2.5 * SLANT, p.y], [p.x + 9 + 2.5 * SLANT, p.y], [p.x + 9, p.y + 2.5], [p.x - 9, p.y + 2.5]], TOP, EDGE, LW);                      // ... its top, with the post standing on it ...
-    poly(c, [[p.x + 7, p.y - 36], [p.x + 7 + SX, p.y - 36 - D], [p.x + 7 + SX, p.y + 1.5 - D], [p.x + 7, p.y + 1.5]], SIDE, EDGE, LW);                     // the post's right-hand side
-    const gr = c.createLinearGradient(p.x - 7, 0, p.x + 7, 0); gr.addColorStop(0, "#f8efdc"); gr.addColorStop(1, "#d3c3a2");
-    rect(c, p.x - 7, p.y - 36, 14, 37.5, gr, EDGE, LW);                                                                                                   // and its face
-    rect(c, p.x - 9, p.y + 2.5, 18, 3.5, wall, EDGE, LW);                                                                                                 // ... and the base's face
+    postShadow(c, p.x, p.y + 4, HW + 1, 28);
+    poly(c, [[p.x + HW + 2, p.y + 2.5], [p.x + HW + 2 + 2.5 * SLANT, p.y], [p.x + HW + 2 + 2.5 * SLANT, p.y + 3.5], [p.x + HW + 2, p.y + 6]], SIDE, EDGE, LW);                 // base: its side, ...
+    poly(c, [[p.x - HW - 2 + 2.5 * SLANT, p.y], [p.x + HW + 2 + 2.5 * SLANT, p.y], [p.x + HW + 2, p.y + 2.5], [p.x - HW - 2, p.y + 2.5]], TOP, EDGE, LW);                      // ... its top, with the post standing on it ...
+    poly(c, [[p.x + HW, p.y - 36], [p.x + HW + SX, p.y - 36 - D], [p.x + HW + SX, p.y + 1.5 - D], [p.x + HW, p.y + 1.5]], SIDE, EDGE, LW);                     // the post's right-hand side
+    const gr = c.createLinearGradient(p.x - HW, 0, p.x + HW, 0); gr.addColorStop(0, "#f8efdc"); gr.addColorStop(1, "#d3c3a2");
+    rect(c, p.x - HW, p.y - 36, 2 * HW, 37.5, gr, EDGE, LW);                                                                                                   // and its face
+    rect(c, p.x - HW - 2, p.y + 2.5, 2 * HW + 4, 3.5, wall, EDGE, LW);                                                                                                 // ... and the base's face
     for (const yy of [-26, -12]) {                                                                                                                        // tile bands, running round the corner
-      line(c, p.x - 7, p.y + yy, p.x + 7, p.y + yy, teal, 1.6); line(c, p.x + 7, p.y + yy, p.x + 7 + SX, p.y + yy - D, tealDark, 1.6);
-      for (const dx of [-4, 0, 4]) rect(c, p.x + dx - 0.8, p.y + yy - 0.8, 1.6, 1.6, gold);
+      line(c, p.x - HW, p.y + yy, p.x + HW, p.y + yy, teal, 1.6); line(c, p.x + HW, p.y + yy, p.x + HW + SX, p.y + yy - D, tealDark, 1.6);
+      for (const dx of [-5, 0, 5]) rect(c, p.x + dx - 0.8, p.y + yy - 0.8, 1.6, 1.6, gold);
     }
     const win = new Path2D(); win.moveTo(p.x - 2.5, p.y - 14); win.lineTo(p.x - 2.5, p.y - 20); win.arc(p.x, p.y - 20, 2.5, Math.PI, 0); win.lineTo(p.x + 2.5, p.y - 14); win.closePath();
     c.fillStyle = DARK; c.fill(win);                                                                                                                      // little arched window, its reveal and sill showing
     c.save(); c.clip(win); rect(c, p.x - 2.5, p.y - 23, 0.9, 9, "#b9a882"); rect(c, p.x - 2.5, p.y - 14.8, 5, 0.8, "#fff6e0"); c.restore();
-    wearOut(c, rng(Math.floor(p.x * 13 + p.y * 7)), [[p.x - 7, p.y - 36, 14, 40]]);   // sun-bleached, stained plaster
-    poly(c, [[p.x + 8, p.y - 39], [p.x + 8 + SX, p.y - 39 - D], [p.x + 8 + SX, p.y - 36 - D], [p.x + 8, p.y - 36]], SIDE, EDGE, LW);                       // cap ledge: its side, its top, its face
-    poly(c, [[p.x - 8 + SX, p.y - 39 - D], [p.x + 8 + SX, p.y - 39 - D], [p.x + 8, p.y - 39], [p.x - 8, p.y - 39]], TOP, EDGE, LW);
-    rect(c, p.x - 8, p.y - 39, 16, 3, wall, EDGE, LW);
-    onionDome(c, p.x + SX / 2, p.y - 39 - D / 2, 7);                                                                                                      // on the middle of the cap (its tip glints in draw.js)
+    wearOut(c, rng(Math.floor(p.x * 13 + p.y * 7)), [[p.x - HW, p.y - 36, 2 * HW, 40]]);   // sun-bleached, stained plaster
+    poly(c, [[p.x + HW + 1, p.y - 39], [p.x + HW + 1 + SX, p.y - 39 - D], [p.x + HW + 1 + SX, p.y - 36 - D], [p.x + HW + 1, p.y - 36]], SIDE, EDGE, LW);                       // cap ledge: its side, its top, its face
+    poly(c, [[p.x - HW - 1 + SX, p.y - 39 - D], [p.x + HW + 1 + SX, p.y - 39 - D], [p.x + HW + 1, p.y - 39], [p.x - HW - 1, p.y - 39]], TOP, EDGE, LW);
+    rect(c, p.x - HW - 1, p.y - 39, 2 * HW + 2, 3, wall, EDGE, LW);
+    onionDome(c, p.x + SX / 2, p.y - 39 - D / 2, HW);                                                                                                      // on the middle of the cap (its tip glints in draw.js)
     c.restore();
   };
   if (across) {                                                            // a slender horseshoe arch over the road, in the same plane as the posts: it springs from the inner side of each, at its cap, off a small corbel
     post(a); post(b);
-    const lx = Math.min(a.x, b.x), rx = Math.max(a.x, b.x), cx = (lx + rx) / 2, cy = a.y - 36, hw = (rx - lx) / 2, RO = hw - 7, RI = hw - 12.5;
+    const lx = Math.min(a.x, b.x), rx = Math.max(a.x, b.x), cx = (lx + rx) / 2, cy = a.y - 36, hw = (rx - lx) / 2, RO = hw - HW, RI = hw - HW - 5.5;
     spanScale(c, a.y);
     const AD = 2.5, AX = AD * SLANT;                                      // the arch is a slender thing: its top runs back less far than a post's
     const ring = (dx, dy) => { const s = new Path2D(); s.ellipse(cx + dx, cy + dy, RO, 22, 0, Math.PI, 0); s.ellipse(cx + dx, cy + dy, RI, 17, 0, 0, Math.PI, true); s.closePath(); return s; };
@@ -1717,8 +1718,8 @@ function drawMoorishGate(c, g) {
     for (const side of [-1, 1]) poly(c, [[cx + side * RO, cy + 7], [cx + side * RO, cy - 0.4], [cx + side * RI, cy - 0.4], [cx + side * RI, cy + 2]], "#e6d8bb", EDGE, LW);   // the corbel under each foot
     const front = c.createLinearGradient(lx, 0, rx, 0); front.addColorStop(0, "#f8efdc"); front.addColorStop(1, "#dccdae");
     c.fillStyle = front; c.fill(ring(0, 0)); c.strokeStyle = EDGE; c.lineWidth = LW; c.stroke(ring(0, 0));
-    c.strokeStyle = teal; c.lineWidth = 1.5; c.beginPath(); c.ellipse(cx, cy, hw - 9.75, 19.5, 0, Math.PI * 1.03, Math.PI * 1.97); c.stroke();   // tile band along the arch
-    for (let t = 1.1; t < 1.92; t += 0.1) circle(c, cx + Math.cos(t * Math.PI) * (hw - 9.75), cy + Math.sin(t * Math.PI) * 19.5, 0.9, gold);
+    c.strokeStyle = teal; c.lineWidth = 1.5; c.beginPath(); c.ellipse(cx, cy, hw - HW - 2.75, 19.5, 0, Math.PI * 1.03, Math.PI * 1.97); c.stroke();   // tile band along the arch
+    for (let t = 1.1; t < 1.92; t += 0.1) circle(c, cx + Math.cos(t * Math.PI) * (hw - HW - 2.75), cy + Math.sin(t * Math.PI) * 19.5, 0.9, gold);
     onionDome(c, cx + AX / 2, cy - 22 - AD / 2, 6);                         // a small dome crowns the arch, on the middle of its top
     c.restore();
     return;
