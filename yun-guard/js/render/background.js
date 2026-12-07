@@ -1740,7 +1740,7 @@ function drawMoorishGate(c, g) {
 
 // A desert palace: cream walls with a scalloped parapet and horseshoe arches, two slender minaret towers with
 // little balconies, and turquoise onion domes tipped with gold. The big central dome carries the banner.
-function drawPalace(c, x, y) {
+function drawPalace(c, x, y, r) {
   const wall = "#f1e6d0", teal = "#2a9d8f", tealDark = "#1b6f66", tealLight = "#5fc4b6", gold = "#e9c55a", goldDark = "#b8902a";
   // Seen a little from above and from the right, like the stone castle: every square part shows its face (lit on the left), its pale top
   // running back up and to the right, and its right-hand side in shade; round parts (the domes, the fountain) curve at the same tilt.
@@ -1756,25 +1756,53 @@ function drawPalace(c, x, y) {
     }
   };
   const dome = (cx, cy, r) => onionDome(c, cx, cy, r);
-  const arch = (ax, ay, w, h) => {                                        // a horseshoe arch cut through the wall: its thickness shows down the left-hand side and along the sill
+  const arch = (ax, ay, w, h, kind = 0) => {                              // a horseshoe arch cut through the wall: its thickness shows down the left-hand side and along the sill. kind 1: a studded double door set back in it; 2: a lattice screen
     const shape = new Path2D(); shape.moveTo(ax - w / 2, ay); shape.lineTo(ax - w / 2, ay - h + w / 2);
     shape.arc(ax, ay - h + w / 2, w / 2, Math.PI, 0); shape.lineTo(ax + w / 2, ay); shape.closePath();
     c.fillStyle = DARK; c.fill(shape);
-    c.save(); c.clip(shape); rect(c, ax - w / 2, ay - h, Math.max(0.9, w * 0.15), h, "#b9a882"); rect(c, ax - w / 2, ay - 0.9, w, 0.9, "#fff6e0"); c.restore();
+    c.save(); c.clip(shape);
+    if (kind === 1) {
+      const wood = c.createLinearGradient(0, ay - h, 0, ay); wood.addColorStop(0, "#2e1c10"); wood.addColorStop(0.22, "#6b4226"); wood.addColorStop(1, "#7a4d2c");
+      rect(c, ax - w / 2, ay - h, w, h, wood);
+      for (let px = ax - w / 2 + 2.6; px < ax + w / 2; px += 2.6) line(c, px, ay - h, px, ay, "rgba(40,22,10,0.35)", 0.5);            // planks
+      line(c, ax + 0.6, ay - h, ax + 0.6, ay, "#2a180c", 1);                                                                      // where the two leaves meet
+      for (const yy of [ay - 4, ay - 10, ay - 16]) for (let px = ax - w / 2 + 2.4; px < ax + w / 2 - 1; px += 2.9) circle(c, px, yy, 0.45, gold);   // rows of brass studs
+      for (const side of [-1, 1]) { c.beginPath(); c.arc(ax + 0.6 + side * 2, ay - 7, 1, 0, Math.PI * 2); c.strokeStyle = gold; c.lineWidth = 0.5; c.stroke(); }   // ring handles
+    } else if (kind === 2) {
+      c.strokeStyle = "rgba(233,197,90,0.4)"; c.lineWidth = 0.45;
+      for (let k = -h; k < w + h; k += 1.8) { c.beginPath(); c.moveTo(ax - w / 2 + k, ay); c.lineTo(ax - w / 2 + k - h, ay - h); c.moveTo(ax - w / 2 + k - h, ay); c.lineTo(ax - w / 2 + k, ay - h); c.stroke(); }
+    }
+    rect(c, ax - w / 2, ay - h, Math.max(0.9, w * 0.15), h, "#b9a882"); rect(c, ax - w / 2, ay - 0.9, w, 0.9, "#fff6e0"); c.restore();
     c.strokeStyle = goldDark; c.lineWidth = 1; c.stroke(shape);
+  };
+  const courses = (x0, y0, w, h) => {                                      // dressed stone under the limewash: faint courses, staggered joints, the odd block a shade off
+    c.save(); c.beginPath(); c.rect(x0, y0, w, h); c.clip();
+    for (let yy = y0, row = 0; yy < y0 + h; yy += 6, row++) {
+      for (let xx = x0 - r() * 10; xx < x0 + w;) { const len = 9 + r() * 6; if (r() < 0.22) { c.fillStyle = r() < 0.5 ? "rgba(255,255,255,0.07)" : "rgba(120,95,55,0.06)"; c.fillRect(xx, yy, len, 6); } xx += len; line(c, xx, yy, xx, yy + 6, "rgba(141,122,88,0.2)", 0.5); }
+      if (row) line(c, x0, yy, x0 + w, yy, "rgba(141,122,88,0.2)", 0.5);
+    }
+    c.restore();
+  };
+  const frieze = (x0, x1, yy, hgt) => {                                    // a band of glazed tile: teal, edged, set with gold lozenges and white points
+    rect(c, x0, yy - hgt / 2, x1 - x0, hgt, teal, tealDark, 0.4);
+    line(c, x0, yy - hgt / 2 + 0.5, x1, yy - hgt / 2 + 0.5, "rgba(255,255,255,0.3)", 0.5);
+    for (let sx = x0 + 4, n = 0; sx <= x1 - 3; sx += 4, n++) { if (n % 2) circle(c, sx, yy, 0.5, "#f4fbf9"); else poly(c, [[sx - 1.5, yy], [sx, yy - hgt / 2 + 0.4], [sx + 1.5, yy], [sx, yy + hgt / 2 - 0.4]], gold); }
   };
   shadow(c, x, y + 6, 58, 11, 55);
   // The main block's roof is a terrace: the far parapet in shade, the terrace, and the block's right-hand side
   scallops(x - 44 + PX, y - 36 - PD, 88, "#d3c4a3", "#a8966f");
   sideFace(x + 44, y - 36, 40, PX, PD);
   topFace(x - 44, y - 36, 88, PX, PD);
+  for (let xx = x - 38 + r() * 4; xx < x + 42; xx += 8 + r() * 3) line(c, xx + PX, y - 36 - PD + 0.6, xx, y - 36 - 0.6, "rgba(141,122,88,0.28)", 0.5);   // the terrace's paving
+  line(c, x - 44 + PX / 2, y - 36 - PD / 2, x + 44 + PX / 2, y - 36 - PD / 2, "rgba(141,122,88,0.22)", 0.5);
   { const sh = c.createLinearGradient(0, y - 36 - PD, 0, y - 36 - PD + 4); sh.addColorStop(0, "rgba(90,70,40,0.22)"); sh.addColorStop(1, "rgba(90,70,40,0)"); poly(c, [[x - 44 + PX, y - 36 - PD], [x + 44 + PX, y - 36 - PD], [x + 44, y - 36], [x - 44, y - 36]], sh); }
   // The central drum stands on the terrace, clear of both parapets, and carries the great dome on the middle of its top
   const dx0 = x - 18 - SX / 2, dTop = y - 58, dFoot = y - 38.5;
   poly(c, [[dx0, dFoot], [dx0 + 36, dFoot], [dx0 + 36 + SX + 7, dFoot - D + 1.5], [dx0 + 36 + SX, dFoot - D]], "rgba(90,70,40,0.2)");   // its shadow on the terrace
-  sideFace(dx0 + 36, dTop, dFoot - dTop); topFace(dx0, dTop, 36); face(dx0, dTop, 36, dFoot - dTop);
-  for (const ax of [-15, -5, 5, 15]) arch(dx0 + 18 + ax, dFoot - 2.5, 6, 12);
-  line(c, dx0, dTop + 2.5, dx0 + 36, dTop + 2.5, teal, 1.6); line(c, dx0 + 36, dTop + 2.5, dx0 + 36 + SX, dTop + 2.5 - D, tealDark, 1.6);
+  sideFace(dx0 + 36, dTop, dFoot - dTop); topFace(dx0, dTop, 36); face(dx0, dTop, 36, dFoot - dTop); courses(dx0, dTop, 36, dFoot - dTop);
+  for (const ax of [-15, -5, 5, 15]) arch(dx0 + 18 + ax, dFoot - 2.5, 6, 12, 2);
+  frieze(dx0, dx0 + 36, dTop + 2.6, 2.4); line(c, dx0 + 36, dTop + 2.6, dx0 + 36 + SX, dTop + 2.6 - D, tealDark, 2.2);
+  rect(c, dx0 - 0.6, dFoot - 1.6, 37.2, 1.6, "#e6d8bb", EDGE, 0.5);                                // a low kerb round its foot
   dome(x, y - 60, 20);
   // A gold crescent crowns the great dome (it glints live in draw.js)
   const cy0 = y - 60 - 20 * 2.25 - 4;                                       // (draw.js puts the glint at this same height)
@@ -1785,16 +1813,25 @@ function drawPalace(c, x, y) {
   line(c, x, cy0 + 3.4, x, cy0 + 7, goldDark, 1.2);                         // its little stem
   // The near parapet, then the face of the main block over its foot
   scallops(x - 44, y - 36, 88, wall, SIDE);
-  face(x - 44, y - 36, 88, 40);
-  line(c, x - 44, y - 28, x + 44, y - 28, teal, 2);                       // tile band
-  for (let sx = x - 40; sx <= x + 40; sx += 8) rect(c, sx - 1.5, y - 29, 3, 2, gold);
+  face(x - 44, y - 36, 88, 40); courses(x - 44, y - 36, 88, 40);
+  frieze(x - 44, x + 44, y - 28.5, 3.6);                                   // tile band
+  rect(c, x - 44, y - 1.5, 88, 5.5, "#e3d5b7", EDGE, LW); line(c, x - 43.5, y - 1, x + 43.5, y - 1, "rgba(255,255,255,0.45)", 0.6);   // a plinth course along the wall's foot
+  rect(c, x - 11.5, y - 26, 23, 30, "rgba(42,157,143,0.2)", goldDark, 0.6);                        // the great door's frame (alfiz), its corners tiled
+  for (const side of [-1, 1]) { poly(c, [[x + side * 8.6, y - 24.6], [x + side * 9.9, y - 23], [x + side * 8.6, y - 21.4], [x + side * 7.3, y - 23]], gold); circle(c, x + side * 8.6, y - 23, 0.45, "#f4fbf9"); }
   { const sh = c.createLinearGradient(x - 33, 0, x - 25, 0); sh.addColorStop(0, "rgba(90,70,40,0.28)"); sh.addColorStop(1, "rgba(90,70,40,0)"); c.fillStyle = sh; c.fillRect(x - 33, y - 36, 8, 40); }   // the left-hand minaret's shadow on the wall
-  arch(x, y + 4, 16, 28);                                                  // great door
-  for (const ax of [-24, 24]) arch(x + ax, y - 8, 8, 16);                   // side arches
+  arch(x, y + 4, 16, 28, 1);                                               // great door
+  for (const ax of [-24, 24]) { arch(x + ax, y - 8, 8, 16, 2); rect(c, x + ax - 5, y - 8, 10, 1.3, "#f6ecd8", EDGE, 0.5); }   // side arches, screened, each on a little sill
   // The step runs out toward the viewer: its top, its front and its right-hand end
   poly(c, [[x - 10, y + 4], [x + 10, y + 4], [x + 10 - 2 * SLANT, y + 6], [x - 10 - 2 * SLANT, y + 6]], TOP, EDGE, LW);
   poly(c, [[x + 10, y + 4], [x + 10, y + 6.6], [x + 10 - 2 * SLANT, y + 8.6], [x + 10 - 2 * SLANT, y + 6]], SIDE, EDGE, LW);
   rect(c, x - 10 - 2 * SLANT, y + 6, 20, 2.6, "#d9cbb0", EDGE, LW);
+  for (const px of [x - 14.5, x + 14.5]) {                                 // a clipped orange tree in a terracotta pot either side of the door
+    ellipse(c, px + 1, y + 6.3, 3.6, 1.2, "rgba(0,0,0,0.2)");
+    poly(c, [[px - 3, y + 1.2], [px + 3, y + 1.2], [px + 2.2, y + 6], [px - 2.2, y + 6]], "#b5653a", "#7d4426", 0.6); ellipse(c, px, y + 1.2, 3.3, 1, "#c97a4a", "#7d4426", 0.5);
+    line(c, px, y + 1, px, y - 2, "#5e432b", 1);
+    circle(c, px, y - 5, 4.2, "#3f7a35", "#2c5a26", 0.6); circle(c, px - 1.3, y - 6.2, 2.7, "#56984a"); circle(c, px + 1.6, y - 3.6, 1.6, "#33682c");
+    for (const [ox, oy] of [[-2, -4], [1.6, -6.4], [0.4, -2.6], [2.6, -4.4]]) circle(c, px + ox, y + oy, 0.65, "#f39c2b", "#b9651a", 0.3);
+  }
   // A courtyard fountain before the door: a low round basin of blue tile
   const fy = y + 18;
   ellipse(c, x, fy + 2.4, 15, 9, "#c9b891", EDGE, LW);                                           // the basin's wall, below its rim
@@ -1802,12 +1839,19 @@ function drawPalace(c, x, y) {
   ellipse(c, x, fy, 12, 6.9, "#4a93c4", tealDark, 0.8);                                          // water
   c.save(); c.beginPath(); c.ellipse(x, fy, 12, 6.9, 0, 0, Math.PI * 2); c.clip(); ellipse(c, x, fy - 6.4, 13, 3.4, "rgba(20,50,80,0.3)"); c.restore();   // the far rim's shade on the water
   ellipse(c, x - 3, fy - 1, 4, 1.6, "rgba(255,255,255,0.35)");                                   // a glint on the water
-  ellipse(c, x, fy - 0.3, 2.6, 1.2, "#c9b891"); circle(c, x, fy - 1.5, 2.4, wall, EDGE, 0.6);    // central spout
+  for (let n = 0; n < 16; n++) { const a = n / 16 * Math.PI * 2; rect(c, x + Math.cos(a) * 13.5 - 0.6, fy + Math.sin(a) * 7.9 - 0.4, 1.2, 0.8, n % 2 ? teal : gold); }   // tiles set round the rim
+  ellipse(c, x, fy - 0.3, 2.6, 1.2, "#c9b891"); rect(c, x - 0.9, fy - 5, 1.8, 5, wall, EDGE, 0.5);  // central spout: a stem, a small upper bowl, a knob
+  ellipse(c, x, fy - 4.4, 4.2, 1.5, "#c9b891", EDGE, 0.5); ellipse(c, x, fy - 5, 4.2, 1.5, wall, EDGE, 0.6); ellipse(c, x, fy - 5, 3, 0.9, "#6aa9d2"); circle(c, x, fy - 6.2, 1.1, wall, EDGE, 0.5);
   // Minarets: square towers at the front corners, each with a balcony and a small dome on the middle of its top
   for (const tx of [x - 40, x + 40]) {
     sideFace(tx + 7, y - 78, 82); topFace(tx - 7, y - 78, 14);
-    face(tx - 7, y - 78, 14, 82, "#f8efdc", "#d3c3a2");
-    line(c, tx - 7, y - 62, tx + 7, y - 62, teal, 1.4); line(c, tx + 7, y - 62, tx + 7 + SX, y - 62 - D, tealDark, 1.4);
+    face(tx - 7, y - 78, 14, 82, "#f8efdc", "#d3c3a2"); courses(tx - 7, y - 78, 14, 82);
+    frieze(tx - 7, tx + 7, y - 62, 2.4); line(c, tx + 7, y - 62, tx + 7 + SX, y - 62 - D, tealDark, 2.2);
+    line(c, tx - 7, y - 74.5, tx + 7, y - 74.5, teal, 0.9); line(c, tx + 7, y - 74.5, tx + 7 + SX, y - 74.5 - D, tealDark, 0.9);          // a thin band under the dome
+    rect(c, tx - 7.6, y - 21, 15.2, 1.6, "#f6ecd8", EDGE, 0.5); line(c, tx + 7.6, y - 20.2, tx + 7 + SX, y - 20.2 - D, "#9d8c6b", 1.4);   // a string course lower down
+    rect(c, tx - 1.2, y - 34, 2.4, 7, DARK); rect(c, tx - 1.2, y - 34, 0.7, 7, "#b9a882"); rect(c, tx - 1.2, y - 27.7, 2.4, 0.7, "#fff6e0");   // a slit window on the stair
+    rect(c, tx - 8.4, y - 1.5, 16.8, 5.5, "#e3d5b7", EDGE, LW); line(c, tx + 8.4, y - 1.5, tx + 7 + SX, y - 1.5 - D + 1, "#9d8c6b", 1);     // its plinth
+    for (let k = -1; k <= 1; k++) poly(c, [[tx + k * 5 - 2.3, y - 46], [tx + k * 5 + 2.3, y - 46], [tx + k * 5 + 1.1, y - 43.2], [tx + k * 5 - 1.1, y - 43.2]], "#e3d5b7", EDGE, 0.5);   // brackets under the balcony
     rect(c, tx - 2, y - 70, 4, 7, DARK); rect(c, tx - 2, y - 70, 0.8, 7, "#b9a882"); rect(c, tx - 2, y - 63.8, 4, 0.8, "#fff6e0");   // window, with its reveal and sill
     for (let k = -1; k <= 1; k++) rect(c, tx + k * 5 - 0.8, y - 56, 1.6, 6, EDGE);                 // balusters
     rect(c, tx - 9, y - 57.2, 18, 1.4, wall, EDGE, 0.6);                                           // their rail
@@ -2007,7 +2051,7 @@ export const CASTLE_STYLES = [
 function drawCastle(c, x, y, styleIndex, r) {
   const S = CASTLE_STYLES[styleIndex] || CASTLE_STYLES[0];
   if (S.pagoda) return drawPagoda(c, x, y, r);
-  if (S.palace) return drawPalace(c, x, y);
+  if (S.palace) return drawPalace(c, x, y, r);
   const stone = (x0, y0, w, h, light = S.light, dark = S.dark) => {
     const g = c.createLinearGradient(x0, 0, x0 + w, 0);
     g.addColorStop(0, light); g.addColorStop(1, dark);
