@@ -127,9 +127,9 @@ function cannonImpact(s) {
 function updateFish(dt) {
   if (!state.wildlife.has("fish")) return;                   // not one of this map's kinds of ambient life
   const often = state.fewAnimals ? 0.4 : 1;                  // battery saver: they leap less often
-  const leap = (x, y, dur, size, hop) => {                   // it travels four times its size; one that comes down wholly on the bank, nose to tail clear of the water, is stranded
+  const leap = (x, y, dur, size, hop) => {                   // it travels four times its size; one that comes down with about three quarters of its length on the bank is stranded (its tail may still trail in the water)
     const dir = Math.random() < 0.5 ? 1 : -1;
-    state.fish.push({ x, y, t: 0, dur, dir, kind: Math.random(), size, hop, beached: !onWater({ x: x + dir * size * 4, y }, size * 1.1) });
+    state.fish.push({ x, y, t: 0, dur, dir, kind: Math.random(), size, hop, beached: !onWater({ x: x + dir * size * 4, y }, size * 0.6) });
   };
   for (const r of map.rivers) {
     if (Math.random() < dt * 0.35 * often) {
