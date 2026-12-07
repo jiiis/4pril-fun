@@ -2044,7 +2044,8 @@ export function drawSign(c, x, y, face = { dc: 1, dr: 0 }) {
 // Style 0: a weathered grey stone keep with round corner towers under slate roofs.
 // Style 1: a warm sandstone palace with square towers, terracotta tiled roofs and a green banner.
 // Both have a gatehouse, battlements, arrow slits and a portcullis. Lit from the left, shaded on the right.
-const KEEP_TOP = 76, KEEP_DX = 1.5;                                  // the stone castle's central tower: how high it stands, and how far right of centre (its banner follows, in draw.js)                                         // how high the stone castle's central tower stands (its banner flies from here, in draw.js)
+const KEEP_TOP = 76, KEEP_DX = 1.5;                                  // the stone castle's central tower: how high it stands, and how far right of centre
+export const KEEP_BACK = 2.3;                                        // and how far back on the platform (its banner follows, in draw.js)
 export const CASTLE_STYLES = [
   { light: "#b0aca4", dark: "#6e6a63", keepLight: "#a8a49c", keepDark: "#66625b", gateLight: "#9e9a92", gateDark: "#605c56", towerLight: "#b8b4ac", towerMid: "#8f8b84", towerDark: "#5a5650", roof: "#3f4a56", roofEdge: "#2b333c", roofShine: "rgba(140,160,180,0.35)", banner: "#1565c0", square: false },
   { banner: "#2e7d32", palace: true },                                  // white desert palace with turquoise domes: drawn by drawPalace
@@ -2157,27 +2158,30 @@ function drawCastle(c, x, y, styleIndex, r) {
   };
   shadow(c, x, y + 6, 58, 11, 55);
   // The curtain wall carries a broad platform, and the central tower stands on it, clear of both parapets.
-  const PD = 7, PX = PD * SLANT, kx = x + KEEP_DX, ky = y - 38;   // the platform runs back PD up and PX right; the tower's face meets it at ky
+  const PD = 14, PX = PD * SLANT, KD = 7, KDX = KD * SLANT;       // the platform runs back PD up and PX right; the tower on it is KD deep
+  const kx = x + KEEP_DX + (KEEP_BACK - (KD - D) / 2) * SLANT, kT = y - KEEP_TOP - KEEP_BACK + (KD - D) / 2, kH = KEEP_TOP - 38, ky = kT + kH;   // the tower's face: its left-hand edge is at kx - 16, its top at kT, and it meets the platform at ky
   c.save(); c.beginPath(); c.rect(x - 60, y - 70, 100, 40); c.clip();   // its far corner lies behind the right-hand tower
   flatTop(x - 44, y - 36, 88, S.light, S.dark, 0, 1, PD, PX);
   flatTop(x - 44, y - 36, 88, S.light, S.dark, 0, 2, PD, PX);
   c.restore();
-  poly(c, [[kx - 16, ky], [kx + 16, ky], [kx + 16 + SX + 7, ky - D + 1.5], [kx + 16 + SX, ky - D]], "rgba(0,0,0,0.2)");   // its shadow on the platform
-  flatTop(kx - 16, y - KEEP_TOP, 32, S.keepLight, S.keepDark, KEEP_TOP - 38, 1);
-  flatTop(kx - 16, y - KEEP_TOP, 32, S.keepLight, S.keepDark, 0, 2);
-  ellipse(c, kx + SX / 2 + 0.8, y - KEEP_TOP - D / 2 + 0.2, 2.2, 0.8, "rgba(0,0,0,0.3)");   // the banner's pole is rooted in the middle of the walk, behind the near merlons (draw.js carries it on up from their tops)
-  rect(c, kx + SX / 2 - 1, y - KEEP_TOP - 6, 2, 6 - D / 2, "#3e2723");
-  flatTop(kx - 16, y - KEEP_TOP, 32, S.keepLight, S.keepDark, 0, 3);
-  wall(kx - 16, y - KEEP_TOP, 32, KEEP_TOP - 38, S.keepLight, S.keepDark);
-  slit(kx - 7, y - KEEP_TOP + 8); slit(kx + 7, y - KEEP_TOP + 8); gw(kx - 3, y - KEEP_TOP + 19, 6, 7);
+  poly(c, [[kx - 16, ky], [kx + 16, ky], [kx + 16 + KDX + 7, ky - KD + 1.5], [kx + 16 + KDX, ky - KD]], "rgba(0,0,0,0.2)");   // its shadow on the platform
+  flatTop(kx - 16, kT, 32, S.keepLight, S.keepDark, kH, 1, KD, KDX);
+  flatTop(kx - 16, kT, 32, S.keepLight, S.keepDark, 0, 2, KD, KDX);
+  ellipse(c, kx + KDX / 2 + 0.8, kT - KD / 2 + 0.2, 2.2, 0.8, "rgba(0,0,0,0.3)");   // the banner's pole is rooted in the middle of the walk, behind the near merlons (draw.js carries it on up from their tops)
+  rect(c, kx + KDX / 2 - 1, kT - 8, 2, 8 - KD / 2, "#3e2723");
+  flatTop(kx - 16, kT, 32, S.keepLight, S.keepDark, 0, 3, KD, KDX);
+  wall(kx - 16, kT, 32, kH, S.keepLight, S.keepDark);
+  slit(kx - 7, kT + 8); slit(kx + 7, kT + 8); gw(kx - 3, kT + 19, 6, 7);
   flatTop(x - 44, y - 36, 88, S.light, S.dark, 0, 3);
   wall(x - 44, y - 36, 88, 40);
   slit(x - 20.5, y - 26); slit(x + 20.5, y - 26); gw(x - 36, y - 20, 5, 6); gw(x + 31, y - 20, 5, 6);
-  for (const [sx, sw] of [[x - 28, 7], [x + 18, 6]]) { const sh = c.createLinearGradient(sx, 0, sx + sw, 0); sh.addColorStop(0, "rgba(0,0,0,0.3)"); sh.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = sh; c.fillRect(sx, sx < x ? y - 36 : y - 30, sw, sx < x ? 40 : 34); }
-  sideFace(x + 13, y - 30, 34);                               // the gatehouse stands out from the wall: its side, its top, its face
+  for (const [sx, sw] of [[x - 28, 7], [x + 18 - SX / 2, 6]]) { const sh = c.createLinearGradient(sx, 0, sx + sw, 0); sh.addColorStop(0, "rgba(0,0,0,0.3)"); sh.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = sh; c.fillRect(sx, sx < x ? y - 36 : y - 30, sw, sx < x ? 40 : 34); }
+  c.save(); c.translate(-SX / 2, 0);                          // the gatehouse sits a touch left, so that with its side showing it reads as centred
+  sideFace(x + 13, y - 30, 34);                               // it stands out from the wall: its side, its top, its face
   poly(c, [[x - 13 + SX, y - 30 - D], [x + 13 + SX, y - 30 - D], [x + 13, y - 30], [x - 13, y - 30]], WALK, STONE_EDGE, STONE_LINE);
   stone(x - 13, y - 30, 26, 34, S.gateLight, S.gateDark);
   gateArt();
+  c.restore();
   for (const tx of [x - 40, x + 40]) { roundTower(tx, y - 64, y + 3, 12, 15, 26); slit(tx - 3, y - 52, 0.85); slit(tx - 3, y - 32, 0.85); }   // seen from the right, a round tower's front lies left of its middle
   for (const [ix, iy] of [[x - 36, y - 10], [x - 33, y - 20], [x + 38, y - 14]]) { circle(c, ix, iy, 2.5, "#4a7a2a"); circle(c, ix + 2, iy - 3, 2, "#5b8f33"); }
 
