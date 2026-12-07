@@ -1,6 +1,7 @@
 import { ctx, rect, circle, ellipse, reachOval, poly, line } from "./gfx.js";
 import { state } from "../state.js";
-import { SPOT_SQUASH, REACH_WIDE, SLANT } from "../config.js";
+import { SPOT_SQUASH, REACH_WIDE, SLANT, ROAD_EDGE } from "../config.js";
+import { map, roadDistance } from "../map.js";
 import { rng } from "../util.js";
 import { addLight } from "./lights.js";
 import { depthScale } from "./scenery.js";
@@ -324,7 +325,10 @@ export function drawArcherTower(t, x, y, lv) {
     let rungs = towerLadders.get(t);                                  // a worn ladder up to the deck: at tier 1 at its front, down to the grass between the sills; at tiers 2 and 3 off its right-hand end (below)
     if (!rungs || rungs.lv !== lv || rungs.fx !== fx || rungs.fy !== fy) {
       const top = fy - h + 2, bottom = fy + 9, side = [fy - h - 8.5 - D / 2, fy + 7];   // side: the middle of that ladder, from the deck's end to the ground beside the base
-      rungs = { lv, fx, fy, ...(lv > 1 ? roughLadder(wear(fx + 3, fy), fx + reach + 8 + DX / 2, side[0], side[1], DX * 0.4, side[0] + 7, 6, D * 0.4)
+      // The ladder stands off the deck's right-hand end, unless its foot would land on a road there and the left is clearer: then it stands off the left-hand end
+      const foot = (s) => (map.paths?.length ? roadDistance({ x: t.x + s * 30 * depthScale(t.y), y: t.y + 3 }) : Infinity);
+      const end = lv > 1 && foot(1) < ROAD_EDGE + 6 && foot(-1) > foot(1) ? -1 : 1;
+      rungs = { lv, fx, fy, end, ...(lv > 1 ? roughLadder(wear(fx + 3, fy), fx + end * (reach + 8) + DX / 2, side[0], side[1], DX * 0.4, side[0] + 7, 6, D * 0.4)
         : roughLadder(wear(fx + 3, fy), fx, top, bottom, 3.5, bottom - 4 - 6 * Math.floor((bottom - 6 - top) / 6), 6)) };
       towerLadders.set(t, rungs);
     }
@@ -344,16 +348,17 @@ export function drawArcherTower(t, x, y, lv) {
     }
     ctx.strokeStyle = "#7d5a3f"; ctx.lineWidth = 0.8; ctx.stroke(seams); ctx.strokeStyle = "rgba(84,56,34,0.7)"; ctx.lineWidth = 0.6; ctx.stroke(marks);
     beam(fx - reach, deck, reach * 2, 6);
-    if (lv > 1) {                                                    // the ladder stands off the deck's right-hand end, seen from its side (its far pole higher, its rungs running back), with a rough board across the gap
-      const a = fx + reach - 1, b = fx + reach + 9.5, u0 = 0.12, u1 = 0.88, at = (xx, u, drop = 0) => [xx + DX * u, deck - D * u + drop];
+    if (lv > 1) {                                                    // the ladder stands off one end of the deck, seen from its side (its far pole higher, its rungs running back), with a rough board across the gap
+      const e = rungs.end, a = fx + e * (reach - 1), b = fx + e * (reach + 9.5), u0 = 0.12, u1 = 0.88, at = (xx, u, drop = 0) => [xx + DX * u, deck - D * u + drop];
       poly(ctx, [at(a, u0), at(b, u0 + 0.03), at(b, u0 + 0.03, 1.6), at(a, u0, 1.6)], "#7a543b", WOOD_EDGE, 0.7);                 // its front edge
-      poly(ctx, [at(b, u0 + 0.03), at(b - 0.5, u1), at(b - 0.5, u1, 1.6), at(b, u0 + 0.03, 1.6)], "#64452f", WOOD_EDGE, 0.7);     // its end
-      poly(ctx, [at(a, u0), at(b, u0 + 0.03), at(b - 0.5, u1), at(a, u1 - 0.04)], "#b08a68", WOOD_EDGE, 0.7);                     // its top: two planks, not quite square, split and nailed
-      line(ctx, ...at(a, 0.5), ...at(b - 0.2, 0.47), "#7d5a3f", 0.6);
-      line(ctx, ...at(a + 2, 0.3), ...at(a + 5.5, 0.31), "rgba(84,56,34,0.7)", 0.5); line(ctx, ...at(a + 3.5, 0.7), ...at(a + 7, 0.69), "rgba(84,56,34,0.7)", 0.5);
-      for (const [xx, u] of [[a + 1.2, 0.28], [a + 1.2, 0.72], [b - 1.6, 0.28], [b - 1.6, 0.72]]) rect(ctx, at(xx, u)[0] - 0.3, at(xx, u)[1] - 0.3, 0.6, 0.6, "#5e432e");
+      if (e > 0) poly(ctx, [at(b, u0 + 0.03), at(b - 0.5, u1), at(b - 0.5, u1, 1.6), at(b, u0 + 0.03, 1.6)], "#64452f", WOOD_EDGE, 0.7);     // its end (hidden on the left)
+      poly(ctx, [at(a, u0), at(b, u0 + 0.03), at(b - 0.5 * e, u1), at(a, u1 - 0.04)], "#b08a68", WOOD_EDGE, 0.7);                 // its top: two planks, not quite square, split and nailed
+      line(ctx, ...at(a, 0.5), ...at(b - 0.2 * e, 0.47), "#7d5a3f", 0.6);
+      line(ctx, ...at(a + 2 * e, 0.3), ...at(a + 5.5 * e, 0.31), "rgba(84,56,34,0.7)", 0.5); line(ctx, ...at(a + 3.5 * e, 0.7), ...at(a + 7 * e, 0.69), "rgba(84,56,34,0.7)", 0.5);
+      for (const [xx, u] of [[a + 1.2 * e, 0.28], [a + 1.2 * e, 0.72], [b - 1.6 * e, 0.28], [b - 1.6 * e, 0.72]]) rect(ctx, at(xx, u)[0] - 0.3, at(xx, u)[1] - 0.3, 0.6, 0.6, "#5e432e");
       for (const [u, tip] of [[0.9, 0.4], [0.1, -0.3]]) {              // two sticks side by side from the stone base out to the ladder's foot, one to each pole (the far one first), to steady it
-        const x0 = fx + (lv === 3 ? 25 : 21) + DX * u, x1 = fx + reach + 8.5 + DX * u, yy = fy - 2 - D * u;
+        const x0 = e > 0 ? fx + (lv === 3 ? 25 : 21) + DX * u : fx - (lv === 3 ? 25 + 3 * SLANT : 21 + 2 * SLANT);   // on the left they come out from behind the base's front edge
+        const x1 = fx + e * (reach + 8.5) + DX * u, yy = fy - 2 - D * u;
         line(ctx, x0, yy, x1, yy + tip, WOOD_EDGE, 1.9); line(ctx, x0, yy, x1, yy + tip, "#8b6b4a", 1.1);
       }
       drawLadder(rungs);
