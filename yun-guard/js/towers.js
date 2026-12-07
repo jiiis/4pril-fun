@@ -57,7 +57,8 @@ export const ROOST_ART_SCALE = ARCHER_ART_SCALE * 1.1;   // the Falcon Roost (it
 // The Falcon Roost is a bare tree: the first falcon stands on the tip of its tall limb, the second on the tip of its low one, the third on its middle one.
 const FALCON_PERCHES = [[-13, -107], [33.5, -63], [8, -89]];
 // The tower is drawn larger the nearer it stands (depthScale), so the tips of its limbs move with it.
-export const falconPerch = (t, index) => { const k = ROOST_ART_SCALE * depthScale(t.y); return { x: t.x + FALCON_PERCHES[index][0] * k, y: t.y + FALCON_PERCHES[index][1] * k }; };
+export const roostSide = (t) => ((Math.floor((t.looks?.roof ?? 0) * 1e6) + (t.spot || 0)) % 2 ? -1 : 1);   // which way round a Falcon Roost grows: 1 with its tall limb on the left, -1 mirrored (fixed for each tower; the artwork follows)
+export const falconPerch = (t, index) => { const k = ROOST_ART_SCALE * depthScale(t.y); return { x: t.x + FALCON_PERCHES[index][0] * roostSide(t) * k, y: t.y + FALCON_PERCHES[index][1] * k }; };
 export const FALCONER_DECK = 49;                                       // how high the roost's lone falconer stands, on the plank in the tree's fork
 const falconer = (t) => t.specialization === "falcon";
 export const moonbowOrigin = (t) => ({ x: t.x + 35 * ARCHER_ART_SCALE, y: t.y - 68 * ARCHER_ART_SCALE });

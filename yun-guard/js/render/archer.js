@@ -5,7 +5,7 @@ import { rng } from "../util.js";
 import { addLight } from "./lights.js";
 import { depthScale } from "./scenery.js";
 import { masonry as stonework, timber as woodwork, tiledRoof as roofTiles, lantern, insetWindow } from "./tower-materials.js";
-import { specializationDef, skillRank, archerHeight, archerSlots, ARCHER_ART_SCALE, ROOST_ART_SCALE, falconPerch, FALCONER_DECK } from "../towers.js";
+import { specializationDef, skillRank, archerHeight, archerSlots, ARCHER_ART_SCALE, ROOST_ART_SCALE, falconPerch, roostSide, FALCONER_DECK } from "../towers.js";
 
 const FLAT = { flat: true };
 const MOSS = { flat: true, tone: "moss" };
@@ -39,15 +39,15 @@ function drawArcherSpecialization(t, x, y) {
 }
 
 // The Falcon Roost: a dead tree, bare and weathered, whose trunk forks into three limbs: a tall one, a middle one and a low
-// one. A lone falconer stands on a plank in the fork, and the falcons rest on the tips of the limbs, one each (see
+// one (always those three, ending where the falcons perch; how they bend on the way there is each tree's own). A lone falconer stands on a plank in the fork, and the falcons rest on the tips of the limbs, one each (see
 // falconPerch). No two roosts are quite alike: each grows its own bends, twigs and wear when it is built.
 const BARK = "#9a836b", BARK_SHADE = "#7a6652", BARK_EDGE = "#56432f";
 // The roots, the trunk and the three limbs, each a curve tapering from its thick end to its thin one:
 // [from, bend, bend, to, widths, how far its bends may wander, how far its tip may]. The limbs keep their tips, where the falcons stand.
 const ROOST_LIMBS = [
-  [-2, -6, -8, 2, -12, 6, -19, 9, 6, 1.6, 2, 2.5], [2, -6, 8, 2, 13, 6, 21, 9, 6, 1.6, 2, 2.5], [-1, -4, -3, 4, -4, 7, -6, 11, 4, 1.4, 1.5, 2], [2, -4, 4, 5, 6, 7, 9, 11, 4, 1.4, 1.5, 2],
-  [0, 5, -1.5, -12, 1.5, -30, 0, -46, 12.5, 9.5, 1.5, 0],
-  [1, -42, 4, -56, 10, -70, 8, -88, 5.6, 2.4, 3.5, 0], [-4, -40, -12, -60, -18, -82, -13, -106, 7.2, 2.6, 3.5, 0], [4, -40, 14, -48, 24, -50, 33, -62, 5.6, 2.4, 3, 0],
+  [-2, -6, -8, 2, -12, 6, -19, 9, 6, 1.6, 3, 4.5], [2, -6, 8, 2, 13, 6, 21, 9, 6, 1.6, 3, 4.5], [-1, -4, -3, 4, -4, 7, -6, 11, 4, 1.4, 2.5, 3.5], [2, -4, 4, 5, 6, 7, 9, 11, 4, 1.4, 2.5, 3.5],
+  [0, 5, -1.5, -12, 1.5, -30, 0, -46, 12.5, 9.5, 3.2, 0],
+  [1, -42, 4, -56, 10, -70, 8, -88, 5.6, 2.4, 6, 0], [-4, -40, -12, -60, -18, -82, -13, -106, 7.2, 2.6, 6.5, 0], [4, -40, 14, -48, 24, -50, 33, -62, 5.6, 2.4, 5.5, 0],
 ];
 // What grows from them: [which limb, how far along it, reach, widths, kind]. A twig may be missing; a stub is a limb long since snapped off; the lantern's twig is always there.
 const TWIG = 0, STUB = 1, LANTERN_TWIG = 2;
@@ -62,7 +62,7 @@ function roostTree(t) {
   let tree = roosts.get(t);
   if (tree) return tree;
   const r = rng(Math.floor((t.looks?.roof ?? 0) * 1e6) + t.spot * 131 + 7), sway = (by) => (r() - 0.5) * 2 * by;
-  const wood = new Path2D(), lit = new Path2D(), marks = [], stubs = [];
+  const wood = new Path2D(), lit = new Path2D(), marks = [], stubs = [], m = roostSide(t);   // m: -1 for a tree grown the other way round, its tall limb on the right
   const at = ([x0, y0, ax, ay, bx, by, x1, y1], u) => { const v = 1 - u; return [v * v * v * x0 + 3 * v * v * u * ax + 3 * v * u * u * bx + u * u * u * x1, v * v * v * y0 + 3 * v * v * u * ay + 3 * v * u * u * by + u * u * u * y1]; };
   function grow(curve, thick, thin) {
     const [x0, y0, ax, ay, bx, by, x1, y1] = curve, left = [], inner = [], right = [], steps = 12;
@@ -86,14 +86,15 @@ function roostTree(t) {
     }
   }
   const limbs = ROOST_LIMBS.map(([x0, y0, ax, ay, bx, by, x1, y1, thick, thin, bend, tip]) => {
-    const curve = [x0, y0, ax + sway(bend), ay + sway(bend), bx + sway(bend), by + sway(bend), x1 + sway(tip), y1 + sway(tip)];
-    grow(curve, thick * (0.9 + r() * 0.2), thin);
+    const curve = [x0 * m, y0, ax * m + sway(bend), ay + sway(bend), bx * m + sway(bend), by + sway(bend), x1 * m + sway(tip), y1 + sway(tip)];
+    grow(curve, thick * (0.82 + r() * 0.36), thin * (0.85 + r() * 0.3));   // a stout tree or a spindly one
     return curve;
   });
   let lantern;
   for (const [limb, along, reachX, reachY, thick, thin, kind] of ROOST_TWIGS) {
-    const [sx, sy] = at(limbs[limb], Math.min(1, along + sway(0.05))), ex = sx + reachX + sway(kind === TWIG ? 3 : 1), ey = sy + reachY + sway(kind === TWIG ? 3 : 1);
-    if (kind === TWIG && r() < 0.2) continue;
+    const long = kind === TWIG ? 0.7 + r() * 0.65 : 1;              // twigs of every length, and more of them missing
+    const [sx, sy] = at(limbs[limb], Math.min(1, along + sway(kind === TWIG ? 0.09 : 0.05))), ex = sx + reachX * m * long + sway(kind === TWIG ? 4 : 1), ey = sy + reachY * long + sway(kind === TWIG ? 4 : 1);
+    if (kind === TWIG && r() < 0.28) continue;
     grow([sx, sy, sx + (ex - sx) / 3 + sway(1.2), sy + (ey - sy) / 3 + sway(1.2), sx + (ex - sx) * 2 / 3 + sway(1.2), sy + (ey - sy) * 2 / 3 + sway(1.2), ex, ey], thick, thin);
     if (kind === STUB) stubs.push([t.x + ex, t.y + ey]);
     if (kind === LANTERN_TWIG) lantern = [t.x + ex, t.y + ey + 8];
@@ -115,6 +116,7 @@ function drawRoost(t, x, y) {
   ellipse(ctx, hx, hy, 2.1, 4, "#35281f");                                                            // a hollow, and bare wood where the bark has come away
   poly(ctx, [[bx - f * 1.5, by - 5], [bx + f, by - 8], [bx + f * 1.5, by + 1], [bx - f, by + 4]], "#b9a688", "#6e5a45", 0.5);
   for (let i = 0; i < rend; i++) line(ctx, x + 1 + i * 2, y - 19, x + 2.5 + i * 2, y - 12, "#e6d6b8", 0.9);   // Talon Rend: gouges raked into the bark
+  ctx.save(); ctx.translate(x, 0); ctx.scale(roostSide(t), 1); ctx.translate(-x, 0);                  // the ladder, the catch and the plank turn round with the tree
   for (const dx of [11, 16]) line(ctx, x + dx, y - 45, x + dx, y + 8, "#cdb98c", 0.8);                // a rope ladder up to the plank
   for (let yy = y - 39; yy < y + 6; yy += 7) line(ctx, x + 11, yy, x + 16, yy, "#8b6b4a", 1.1);
   for (let i = 0; i < quarry; i++) {                                                                  // Quarry: the day's catch hung under the plank
@@ -129,6 +131,7 @@ function drawRoost(t, x, y) {
   line(ctx, x + left + 2, top + 1.8 - tilt * 0.6, x + right - 3, top + 2 + tilt * 0.6, "#6f553d", 0.6);
   line(ctx, x + split, top + 0.4, x + split + 1.2, top + 3.4, "#5a4330", 0.7);
   for (const dx of [-6, 6]) for (const turn of [-1, 0, 1]) line(ctx, x + dx + turn, top - 0.8, x + dx + turn - 0.4, top + 6.2, "#cdb98c", 0.6);   // rope lashings
+  ctx.restore();
   const looks = t.looks ?? GHOST_LOOKS, who = looks.archers[0];
   drawArcherGirl(x, y - FALCONER_DECK, Math.cos(t.angle) >= 0 ? 1 : -1, t.anim, chosen(CREW_HAIR, who.hair), chosen(HAIR_STYLES, who.style), chosen(CREW_DRESSES, looks.dress)[0], t.angle, true, state.time - (t.lastShot ?? -99) > 2.5, x * 0.01, true);
   for (let i = 0; i < 3 && flight === 3; i++) poly(ctx, [[tree.lantern[0] - 7 + i * 2.5, tree.lantern[1] - 7], [tree.lantern[0] - 5.5 + i * 2.5, tree.lantern[1] - 2], [tree.lantern[0] - 8 + i * 2.5, tree.lantern[1] - 3]], "#e4d6b2", "#75583a", 0.5);   // Hunting Flight at full strength: three feathers tied by the lantern
@@ -528,7 +531,7 @@ export function drawArcherAir(tower) {
   ctx.save();
   for (const [index, bird] of (tower.falcons || []).entries()) {
     const flying = bird.target || bird.returning;
-    if (!flying) { drawPerchedFalcon(bird.x, bird.y, index === 1 ? 1 : -1, bird.phase + index * 2, depthScale(tower.y)); continue; }
+    if (!flying) { drawPerchedFalcon(bird.x, bird.y, (index === 1 ? 1 : -1) * roostSide(tower), bird.phase + index * 2, depthScale(tower.y)); continue; }
     const aim = bird.target || falconPerch(tower, index);
     const angle = flying ? Math.atan2(aim.y - bird.y, aim.x - bird.x) : 0;
     const wing = flying ? 5 + Math.sin(bird.phase) * 5 : 2;
