@@ -130,7 +130,7 @@ export function generateMap(seed, opts = {}) {
   // A home's size where depthScale is 1; like everything else it is drawn smaller the farther away it stands, but never smaller than homeMin
   const fullScale = 1.4, homeMin = 1.26, homeScale = (base, y) => Math.max(homeMin * base / fullScale, base * depthScale(y));
   // How much grass is around a castle of size sc at (x, y)? The least distance from its walls to any road.
-  const HOME_EARTH = [[82, 4], [72, -12], [72, 18], [45, 27], [0, 30]];   // the rim of the widest patch of worn earth (the temple's), right-hand half, from the home's anchor at size 1
+  const HOME_EARTH = [[82, 4], [72, -12], [72, 18], [45, 27], [27, 24], [20, 33], [0, 38]];   // the rim of the worn earth under the widest home (the temple) and under the palace's fountain, right-hand half, from the home's anchor at size 1
   const roomAround = (x, y, sc) => {
     const hw = 52 * sc, top = y - 96 * sc, bot = y + 12 * sc;
     let best = Infinity;

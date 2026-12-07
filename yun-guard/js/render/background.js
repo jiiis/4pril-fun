@@ -696,21 +696,28 @@ function drawWeed(c, x, y, s, v, r) {
 // round building bows toward the viewer by `bow` in the middle; the look is fixed by the spot it stands on.
 // footingUnder is drawn before the building and footingOver after it.
 const footSeed = (x, y) => Math.floor(x * 13 + y * 7) + 1;
-function earthPatch(c, x, y, rx, ry, fill, rough) {         // a rough oval, a little fuller than an ellipse at its ends
-  const full = (v) => Math.sign(v) * Math.abs(v) ** 0.85;
+function earthPatch(c, x, y, rx, ry, fill, rough, lobe = null) {   // a rough oval, a little fuller than an ellipse at its ends; lobe [dy, rx, ry]: a second oval below it, run into it in one smooth outline
+  const full = (v) => Math.sign(v) * Math.abs(v) ** 0.85, lumps = (a) => 1 + rough.reduce((sum, [amp, phase], n) => sum + amp * Math.sin(a * (n + 2) + phase), 0);
+  const oval = (cx, cy, ox, oy) => { c.beginPath(); for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, k = lumps(a); c.lineTo(cx + full(Math.cos(a)) * ox * k, cy + full(Math.sin(a)) * oy * k); } c.closePath(); c.fillStyle = fill; c.fill(); };
+  if (!lobe) return oval(x, y, rx, ry);
+  const [dy, lrx, lry] = lobe, lo = y + dy - lry, hi = y + ry;                 // where the two overlap, top to bottom
+  if (hi - lo < 2) { oval(x, y, rx, ry); return oval(x, y + dy, lrx, lry); }   // they do not meet: two patches
+  const oy = (lo + hi) / 2;                                                    // seen from a point inside both, the outline is the farther of the two edges, the corner between them rounded off
+  const reach = (cy, a, b, dx, dy2) => { const A = (dx / a) ** 2 + (dy2 / b) ** 2, B = 2 * (oy - cy) * dy2 / (b * b), C = ((oy - cy) / b) ** 2 - 1; return (-B + Math.sqrt(Math.max(0, B * B - 4 * A * C))) / (2 * A); };
   c.beginPath();
-  for (let i = 0; i < 48; i++) {
-    const a = i / 48 * Math.PI * 2, k = 1 + rough.reduce((sum, [amp, phase], n) => sum + amp * Math.sin(a * (n + 2) + phase), 0);
-    c.lineTo(x + full(Math.cos(a)) * rx * k, y + full(Math.sin(a)) * ry * k);
+  for (let i = 0; i < 120; i++) {
+    const a = i / 120 * Math.PI * 2, dx = Math.cos(a), dy2 = Math.sin(a), r1 = reach(y, rx, ry, dx, dy2), r2 = reach(y + dy, lrx, lry, dx, dy2), m = Math.max(r1, r2);
+    const r = (m + Math.log(Math.exp((r1 - m) / 5) + Math.exp((r2 - m) / 5)) * 5) * lumps(a);
+    c.lineTo(x + dx * r, oy + dy2 * r);
   }
   c.closePath(); c.fillStyle = fill; c.fill();
 }
-export function footingUnder(c, x, y, half, bow = 0) {
+export function footingUnder(c, x, y, half, bow = 0, lobe = null) {   // lobe [dy, rx, ry]: more worn earth below the foot (the palace's fountain stands on it), joined on smoothly
   const r = rng(footSeed(x, y));
   const rough = Array.from({ length: 6 }, (_, n) => [(0.03 + r() * 0.05) / (1 + n * 0.25), r() * 7]);   // lumps of several sizes, shared by all three layers so the rim follows the earth
-  earthPatch(c, x, y + 1, half * 1.05 + 13, 7.5 + half * 0.13 + bow, "rgba(52,92,30,0.4)", rough);   // trampled grass round the edge
-  earthPatch(c, x, y + 1, half * 1.05 + 9.5, 5.6 + half * 0.11 + bow, "#96805a", rough);             // bare earth
-  earthPatch(c, x + 1, y + 1, half + 1, 3 + half * 0.06 + bow * 0.8, "#a68f66", rough);              // its drier middle
+  earthPatch(c, x, y + 1, half * 1.05 + 13, 7.5 + half * 0.13 + bow, "rgba(52,92,30,0.4)", rough, lobe && [lobe[0], lobe[1] + 3.5, lobe[2] + 2]);   // trampled grass round the edge
+  earthPatch(c, x, y + 1, half * 1.05 + 9.5, 5.6 + half * 0.11 + bow, "#96805a", rough, lobe);             // bare earth
+  earthPatch(c, x + 1, y + 1, half + 1, 3 + half * 0.06 + bow * 0.8, "#a68f66", rough, lobe && [lobe[0], lobe[1] - 9, lobe[2] - 5]);              // its drier middle
   ellipse(c, x, y, half + 1.5, 1.6 + half * 0.03 + bow, "rgba(20,14,8,0.4)");                        // the dark line where the building touches
   for (const side of [-1, 1]) for (let n = 0; n < 1 + r() * 2.5; n++) drawTuft(c, x + side * (half + r() * 5), y - r() * (4 + half * 0.08), 0.7 + r() * 0.6, Math.floor(r() * TUFT_KINDS), r);   // grass up each side, tucked behind the wall
 }
@@ -1100,7 +1107,9 @@ function castleRegions(k) {
 export function drawCastleAt(c, k, damage = true) {
   const [half, drop, bow, door] = castleFoot(k);
   c.save(); c.translate(k.x, k.y); c.scale(k.scale, k.scale);
-  footingUnder(c, 0, drop, half, bow);
+  const palace = (CASTLE_STYLES[k.style] || CASTLE_STYLES[0]).palace;
+  footingUnder(c, 0, drop, half, bow, palace ? [16.4, 25, 15] : null);                        // the palace's fountain stands on worn earth too, run into the palace's own
+  if (palace) ellipse(c, 0, 20.4, 16.5, 10, "rgba(20,14,8,0.4)");                             // the dark line where its basin touches
   const r = rng(Math.floor(k.x * 13 + k.y * 7));
   drawCastle(c, 0, 0, k.style, r);
   const regions = castleRegions(k);
