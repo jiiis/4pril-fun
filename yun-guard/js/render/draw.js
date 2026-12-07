@@ -269,6 +269,7 @@ function drawWater() {
     }
     if (p >= 1 && !f.beached) continue;
     const x = f.x + f.dir * p * f.size * 4, y = f.y - Math.sin(p * Math.PI) * f.hop;
+    if (p < 1) ellipse(ctx, x + 1, f.y + 0.5, f.size * 1.15, f.size * 0.32, `rgba(10,36,60,${(0.28 / (1 + (f.y - y) * 0.05)).toFixed(3)})`);   // its shadow on the water below, fainter the higher it leaps
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(f.dir, 1);

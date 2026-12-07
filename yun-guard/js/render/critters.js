@@ -76,6 +76,7 @@ export function drawFrogs() {
     }
     if (f.doing === "under") continue;
     const k = 0.79 * depthScale(f.y), body = "#9bcb45", dark = "#5f8f2a", edge = "#4b7422";
+    ellipse(ctx, f.x + 0.8 * k, f.y + 0.4 * k, 3.4 * k, 1.1 * k, `rgba(10,32,40,${(0.26 / (1 + f.z * 0.12)).toFixed(3)})`);   // its shadow on the water (or the bank) below it, fainter the higher it hops
     ctx.save();
     ctx.translate(f.x, f.y - f.z); ctx.scale(f.dir * k, k);
     if (f.doing === "hop") {                                          // nose up on the way up, down on the way down, legs trailing
@@ -108,7 +109,8 @@ export function drawWaterBird(kind, x, y, dir, t, black = false) {   // black: a
   ctx.strokeStyle = "#e3f2fd"; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(-4, 2); ctx.lineTo(-16, 5); ctx.moveTo(-4, 2); ctx.lineTo(-16, -1); ctx.stroke();   // wake follows the bird's scale
   ctx.globalAlpha = 1;
-  ctx.translate(0, Math.sin(t * 2) * 0.6);
+  if (kind === "swan") ellipse(ctx, 0.5 * dir, 0.8, 10.5, 2.6, "rgba(10,36,60,0.16)"); else ellipse(ctx, 0.5 * dir, 0.8, 7.5, 2, "rgba(10,36,60,0.16)");   // its shadow on the water, a little to the right whichever way it faces
+  const body = () => {
   if (kind === "swan") {
     const [feathers, edge, wing, bill, eye] = black ? ["#2e2e33", "#141417", "#3d3d44", "#d6362f", "#e8483f"] : ["#fafafa", "#c3ccd1", "#ffffff", "#ff8f00", "#212121"];
     poly(ctx, [[-8, -4], [-12.5, -7.5], [-8, -1.5]], feathers, edge, 0.6);   // tail
@@ -144,6 +146,13 @@ export function drawWaterBird(kind, x, y, dir, t, black = false) {   // black: a
     poly(ctx, [[5.6, -6.9], [9.1, -6.1], [5.6, -5.3]], "#fdd835");          // bill
     circle(ctx, 4.3, -7.6, 0.7, "#212121");
   }
+  };
+  ctx.save();                                                              // its reflection: the bird upside down under the waterline, squashed, faint, and wavering with the ripples
+  ctx.transform(1, 0, Math.sin(t * 2.3) * 0.07, -0.72, 0, 0.6); ctx.globalAlpha = 0.24;
+  body();
+  ctx.restore();
+  ctx.translate(0, Math.sin(t * 2) * 0.6);
+  body();
   ctx.restore();
 }
 
