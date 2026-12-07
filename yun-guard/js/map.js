@@ -77,12 +77,20 @@ export function generateMap(seed, opts = {}) {
       if (!added) continue;                                                       // no room for this one; still try for the next
       routes.push(added); paths.push(cellsToWaypoints(added.cells, rand)); allCells = [...allCells, ...added.cells];
     }
+    // Still short of the roads the level asked for (an entrance or exit that did not fit): make it up with loops, a road
+    // that forks off one of the roads and rejoins it further on. One go at each road, in a random order.
+    const loops = routes.slice(); shuffle(loops, rand);
+    for (const from of loops) {
+      if (routes.length >= Math.min(maxRoads, 1 + wanted)) break;
+      const added = forkAndRejoin(from, rand, allCells);
+      if (added) { routes.push(added); paths.push(cellsToWaypoints(added.cells, rand)); allCells = [...allCells, ...added.cells]; }
+    }
     farScale = 1;
     return { routes, paths, allCells };
   };
   const distinct = (l, k) => new Set(l.routes.map((r) => r[k].edge + ":" + r[k].pos)).size;
   const layoutScore = (l) => l.routes.length + 2 * Math.min(minIn, distinct(l, "entry")) + 2 * Math.min(minOut, distinct(l, "exit"));
-  const enough = (l) => l.routes.length >= need && layoutScore(l) >= need + 2 * (minIn) + 2 * (minOut);
+  const enough = (l) => l.routes.length >= need && distinct(l, "entry") >= minIn && distinct(l, "exit") >= minOut;   // (counted separately: a loop too many does not make up for a missing entrance)
   let best = layout();
   for (let attempt = 1; attempt < 5 && !enough(best); attempt++) { const l = layout(false); if (layoutScore(l) > layoutScore(best)) best = l; }
   map.routes = best.routes; map.paths = best.paths;

@@ -112,6 +112,7 @@ Simpler alternatives, none tried yet:
 
 - `WORLD_SIZES`, `setWorld`, `MARGIN`, `cellX` / `cellY` and `worldArea` in `js/config.js`; `W` and `H` are live values of the loaded map. `mapOptionsFor` in `js/levels.js` carries the size, pads, chances and the caps `maxEntries`, `maxExits`, `maxRoads`.
 - The rolled number of entrances and exits is an exact target: a map gets no more than it rolled, and while one is still owed and the size's road cap allows, the layout adds a road for it and tries that road harder (no whole-map regeneration was added).
+- Since 2026-12-07, a map still short of the roads it rolled once the entrances and exits have been tried makes up the difference with loops (a road that forks off a road and rejoins it), one go at each road. Roads per map on 20 maps a level went from 2.25 to 3.0 at level 70 and from 2.8 to 3.6 at level 100, for about 0.2 s more generation time; the "Roads" column below predates this.
 - A road's first bend after an entrance or before an exit is rounded with the rest of the road (the straight run through the margin, where the lair and the gate stand, stays exact).
 - The main road's minimum length is about a fifth of the grid, capped at 36 cells, so the larger worlds leave their extra ground to the other roads.
 - Scenery, animals, hills and grass blades are scattered in proportion to the world's area, and the scenery cache's memory budget grows in the same proportion.

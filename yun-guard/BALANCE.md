@@ -257,6 +257,12 @@ Future control mechanics require resistance, cooldowns, and stacking limits; sum
 
 ## Change record
 
+### 2026-12-07 — Loops make up missing roads
+
+- When a map ends up with fewer roads than its level rolled (an extra entrance or exit did not fit), the shortfall is made up with loops: a road that forks off an existing road and rejoins it further on. No new entrances or exits.
+- Measured on 20 maps per level, roads per map before → after: level 30 1.85 → 2.0, level 50 2.1 → 2.7, level 70 2.25 → 3.0, level 90 2.85 → 3.55, level 100 2.8 → 3.6. Pads unchanged.
+- Not retuned: waves, gold, monster counts. More forks split the monsters over more ground, so high levels are harder to cover with the same towers.
+
 ### 2026-12-06 — World size by level
 
 - Five world sizes stepping every 20 levels, 1280 × 720 to 1600 × 900 (was 1440 × 810 throughout).
