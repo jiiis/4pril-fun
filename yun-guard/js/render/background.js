@@ -1459,14 +1459,14 @@ export function paifangRoofOutline(g) {                          // the long roo
   const [a, b] = gatePillars(g), { at } = paifangSpan(a, b), [t0, t1] = PAIFANG_ENDS, R = (t, off, down) => at(t, off, down, PAIFANG_ROOF);
   return [R(t0, -13, 8.9), R(t1, -12, 6.5), R(t1, 12, 6.5), R(t0, 13, 8.9)];
 }
-export const PAIFANG_SHEAR = SLANT * 0.8;                        // the gate's roof over a level pair of posts leans back to the right this much for every 1 up (its finial follows, in draw.js)
+export const PAIFANG_SHEAR = SLANT * 0.8;                        // the gate's roof over a level pair of posts leans back to the right this much for every 1 up (its finial stays in the middle of the posts)
 function drawPaifang(c, g) {
   const [a, b] = gatePillars(g), r = rng(Math.floor(a.x * 13 + a.y * 7) + 3);
   const across = Math.abs(a.y - b.y) < 1;                                 // posts left and right of the road: the beam and roof run across; otherwise they run back from the near post to the far one
   const tarnish = (x0, y0, w, h, n) => { for (let i = 0; i < n; i++) ellipse(c, x0 + r() * w, y0 + r() * h, 0.6 + r() * 1.2, 0.5 + r() * 0.7, "rgba(92,70,20,0.4)"); };   // dull spots on old gilding
   const roof = (cx, cy, hw) => {                                           // an up-swept tiled roof centred at (cx, cy) with half-width hw, its glaze dulled and patchy
     const shape = new Path2D(), glaze = c.createLinearGradient(cx - hw, 0, cx + hw, 0);
-    c.save(); c.translate(cx, cy); c.transform(1, 0, -PAIFANG_SHEAR, 1, 0, 0); c.translate(-cx, -cy);   // from the right: whatever lies farther back shows farther right
+    c.save(); c.translate(cx - 2.5 * PAIFANG_SHEAR, cy); c.transform(1, 0, -PAIFANG_SHEAR, 1, 0, 0); c.translate(-cx, -cy);   // from the right: whatever lies farther back shows farther right; it is set a little left, so the roof still sits squarely over the posts
     // Seen from above, like the temple: the near eave runs along the bottom, each end eave runs back to a far corner, and the hips climb from the corners to the ridge.
     const ridge = hw < 12 ? 0.6 : hw * 0.55, top = cy - 10, near = (side) => [cx + side * (hw + 10), cy - 2.6], far = (side) => [cx + side * (hw + 4), cy - 8.2], end = (side) => [cx + side * ridge, top + 0.6];
     // Each corner sweeps up to a point (翘角): both eaves curve into it, and the eave's thickness tapers away toward it.
@@ -1504,10 +1504,10 @@ function drawPaifang(c, g) {
     for (const [color, lw, lift] of [["#174f1c", 2.4, 0], ["rgba(255,255,220,0.3)", 0.6, 0.8]]) {            // the ridge beam, lit along its top
       c.beginPath(); c.moveTo(cx - ridge, cy - 9.2 - lift); c.quadraticCurveTo(cx, cy - 10.6 - lift, cx + ridge, cy - 9.2 - lift); c.strokeStyle = color; c.lineWidth = lw; c.stroke();
     }
-    const fg = c.createRadialGradient(cx - 0.6, cy - 10.6, 0.3, cx, cy - 10, 2.4);
-    fg.addColorStop(0, "#fff8dc"); fg.addColorStop(0.6, "#ffd54f"); fg.addColorStop(1, "#c9a227");
-    circle(c, cx, cy - 10, 2.4, fg, "#b8902a", 0.6);                     // bright ridge finial (glows live in draw.js)
     c.restore();
+    const fx = cx, fg = c.createRadialGradient(fx - 0.6, cy - 10.6, 0.3, fx, cy - 10, 2.4);   // outside the lean, so the ball stays round; dead centre between the posts, over the name board
+    fg.addColorStop(0, "#fff8dc"); fg.addColorStop(0.6, "#ffd54f"); fg.addColorStop(1, "#c9a227");
+    circle(c, fx, cy - 10, 2.4, fg, "#b8902a", 0.6);                     // bright ridge finial (glows live in draw.js)
   };
   for (const p of [a, b]) {
     postScale(c, p);

@@ -5,7 +5,7 @@ import { view, viewport } from "../ui.js";
 import { map } from "../map.js";
 import { SPOT_RADIUS, SPOT_SQUASH, REACH_WIDE, W, H, TOWERS, FISH_BEACHED, FISH_DECAY, POST_SLANT } from "../config.js";
 import { towerRange, abilityDef } from "../towers.js";
-import { buildBackground, drawSign, CASTLE_STYLES, gatePillars, PAIFANG_SHEAR, paifangRoofOutline, lairStakes, drawDecoItem, drawCastleAt, drawCastleDamage, drawGateStructure, gateAnchorY, drawLairStructure, lairAnchorY, lairParts, LAIR_SCALE, cherryToneOf } from "./background.js";
+import { buildBackground, drawSign, CASTLE_STYLES, gatePillars, paifangRoofOutline, lairStakes, drawDecoItem, drawCastleAt, drawCastleDamage, drawGateStructure, gateAnchorY, drawLairStructure, lairAnchorY, lairParts, LAIR_SCALE, cherryToneOf } from "./background.js";
 import { drawTower, drawRuin, flag } from "./towers.js";
 import { drawTowerBadge } from "./tower-badges.js";
 import { drawBramblePatches, drawArcherAir, drawMoonShot } from "./archer.js";
@@ -626,7 +626,7 @@ export function draw() {
     if (g.style === 1) {                                                    // paifang: red lanterns swing from the posts with a warm glow
       // The gold finials on the roofs catch the sun with a soft pulsing glow
       const tw = 0.5 + 0.5 * Math.sin(state.time * 2.2 + i + 1);
-      const finials = [Math.abs(a.y - b.y) < 1 ? { x: (a.x + b.x) / 2 + 10 * PAIFANG_SHEAR * da, y: a.y - 66 * da } : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 58.6 * dm }];   // one finial, in the middle of the roof whichever way it runs
+      const finials = [Math.abs(a.y - b.y) < 1 ? { x: (a.x + b.x) / 2, y: a.y - 66 * da } : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 58.6 * dm }];   // one finial, in the middle of the roof whichever way it runs
       for (const f of finials) { ctx.globalAlpha = 0.12 + tw * 0.18; circle(ctx, f.x, f.y, 4 + tw * 3, "rgba(255,225,130,0.7)"); ctx.globalAlpha = 0.3 + tw * 0.5; circle(ctx, f.x - 0.5, f.y - 0.5, 0.9, "#fffbe6"); ctx.globalAlpha = 1; addLight(ctx, f.x, f.y, 9, "gold"); }
       // One lantern on each post. Under the long roof both hang the same way: under the roof, on the side of the post away from the screen's edge.
       // The far post stands behind the roof, so the roof cuts across its lantern as it does the post
