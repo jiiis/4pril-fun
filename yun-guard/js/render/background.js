@@ -190,6 +190,7 @@ function strokePath(c, width, color) {
 let roadSamples = [];                                           // every road sample with its drawn width (bridges read these)
 let roadFillet = () => false;                                    // is this point inside a rounded corner of the road? (bridges ask this too)
 const ROAD_BANK = 8;                                             // the earthen bank layer is this much wider than the surface
+const CREEP_GREEN = "#7eb24c";                                    // turf creeping onto a road: the grass colour beside it
 const ROAD_ROUGH = 4;                                            // the road's edge wanders this far in and out of its average line, by itself on each side
 const ROAD_RAGGED = 10;                                          // how far the wandering edge and the plants along it can reach past the bank
 const roadReach = (w) => w / 2 + ROAD_BANK / 2 + ROAD_RAGGED;    // from the centre line to the outermost bit of road at width w
@@ -348,6 +349,44 @@ function drawRoad(c, rand, paths) {
   layer("#b8864f", 1, -20, 6, 0, [184, 134, 79]);                // worn centre
 
   const edgeOk = (k, q) => !onOtherRoad(k, q) && !inFillet(q) && !overRiver(q);
+  // Grass creeping in from the verge: here and there a low, ragged fringe of turf lies over the bank, now and then just onto
+  // the surface. Its inner edge is uneven and ends in blades, not a smooth outline, and it lies thin at both ends.
+  roads.forEach(({ pts, w, edge }, k) => [-1, 1].forEach((side, s) => {
+    const reach = patchyField(rand, pts.length), last = pts.length - 2;
+    const sample = (t, depth) => {                                             // the point `depth` in from the outer edge of the bank, t points along
+      const i = Math.min(last, Math.floor(t)), f = t - i, a = pts[i], b = pts[i + 1];
+      const o = side * ((w[i] + (w[i + 1] - w[i]) * f) / 2 + edge[s][i] + (edge[s][i + 1] - edge[s][i]) * f + ROAD_BANK / 2 + 1.5 - depth);
+      return [a.x + (b.x - a.x) * f + a.nx * o, a.y + (b.y - a.y) * f + a.ny * o];
+    };
+    for (let i0 = 1; i0 < last; i0++) {
+      if (reach[i0] < 0.45) continue;
+      let i1 = i0; const most = 3 + Math.floor(rand() * 6); while (i1 < last && reach[i1] >= 0.45 && i1 - i0 < most) i1++;
+      const from = i0; i0 = i1 + Math.floor(rand() * 3);
+      if (i1 - from < 2) continue;
+      const mid = sample((from + i1) / 2, 0), ends = [sample(from, 0), sample(i1, 0)];
+      if (![mid, ...ends].every(([x, y]) => edgeOk(k, { x, y }))) continue;
+      const ds = depthScale(mid[1]), deep = (1.5 + rand() * 4) * ds, step = 0.2;
+      const outer = [], inner = [], lobes = 1 + Math.floor(rand() * 2), turn = rand() * 6.3; let drift = rand();
+      for (let t = from; t <= i1 + 1e-6; t += step) {
+        const u = (t - from) / (i1 - from); drift += (rand() - 0.5) * 0.5; drift = Math.max(0.25, Math.min(1, drift));
+        outer.push(sample(t, 0)); inner.push(sample(t, 1.5 + Math.sin(Math.PI * u) ** 0.7 * (2 + deep * (0.62 + 0.38 * Math.sin(u * Math.PI * lobes + turn))) * (0.45 * drift + 0.55 * rand())));   // ragged: no two neighbours reach equally far
+      }
+      c.lineCap = "round"; c.lineJoin = "round";
+      c.beginPath(); inner.forEach(([x, y], n) => (n ? c.lineTo(x, y + 1.1) : c.moveTo(x, y + 1.1))); c.strokeStyle = "rgba(45,26,10,0.12)"; c.lineWidth = 1.4; c.stroke();   // the turf's shade on the earth
+      poly(c, [...outer, ...inner.slice().reverse()], CREEP_GREEN);
+      c.beginPath(); inner.forEach(([x, y], n) => (n ? c.lineTo(x, y) : c.moveTo(x, y))); c.strokeStyle = "rgba(62,122,44,0.55)"; c.lineWidth = 0.9; c.stroke();   // the darker underside of the turf's edge
+      const inX = -side * pts[from].nx, inY = -side * pts[from].ny;             // toward the middle of the road
+      inner.forEach(([x, y], n) => {                                            // blades along the inner edge, standing up and leaning in
+        if (rand() < 0.3) return;
+        const h = (1.2 + rand() * 2.6) * ds * (inY < 0 ? 1 : 0.15), lean = (inY < 0 ? 0.4 : 1) + rand() * (inY < 0 ? 1.4 : 2.4);   // on the far side of a road they hang in over the edge
+        line(c, x - inX * 1.2, y - inY * 1.2, x + inX * lean * ds + (rand() - 0.5), y + inY * lean * ds - h, pick(GREENS, rand), 0.8 * ds);
+      });
+      for (let n = 0; n < outer.length * 0.5; n++) {                            // and blades through the turf, so it is not a flat patch
+        const j = Math.floor(rand() * outer.length), f = rand(), x = outer[j][0] + (inner[j][0] - outer[j][0]) * f, y = outer[j][1] + (inner[j][1] - outer[j][1]) * f;
+        line(c, x, y, x + (rand() - 0.5) * 1.6, y - (1.5 + rand() * 2) * ds, pick(GREENS, rand), 0.7 * ds);
+      }
+    }
+  }));
   roads.forEach(({ pts, w }, k) => {
     // Surface texture: dark blotches, pebbles, wheel-worn patches and grass tufts along the edges
     const verge = patchyField(rand, pts.length);
