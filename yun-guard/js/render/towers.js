@@ -13,10 +13,14 @@ import { archerHeight, mageHeight, teslaHeight, ballistaHeight, visLevel, towerS
 // (x, y) is the centre of its build spot, t.angle points at the last target,
 // t.anim counts down after a shot, t.lastShot is when the crew last fired.
 const TOWER_FOOT = { archer: [16, 9], mage: [13, 10], cannon: [17, 12], tesla: [20, 12], ballista: [18, 12], barracks: [17, 12] };   // half the width of each tower's foot, and how far below its build spot it stands
+// How much grows against a tower's foot: it grows with the base tiers (almost nothing at tier 1, so the foot shows), and is full on every specialization.
+// Only the redesigned towers follow this yet (see "Tower foot growth" in AGENTS.md); the rest draw the full growth.
+const FOOT_GROWTH = [0.12, 0.5, 1], GROWS_WITH_TIER = new Set(["archer"]);
+const footGrowth = (t, lv) => (GROWS_WITH_TIER.has(t.type) && !t.specialization ? FOOT_GROWTH[Math.min(lv, 3) - 1] : 1);
 const ARCHER_BASE_FOOT = [17, 12];                           // the base archer tower stands deeper than the trees and shrines it grows into
 export function drawTower(t) {
   const { x, y } = t, [footHalf, footDrop] = t.def === TOWERS.archer && !t.specialization ? ARCHER_BASE_FOOT : TOWER_FOOT[t.type];
-  footingUnder(ctx, x, y + footDrop, footHalf);
+  footingUnder(ctx, x, y + footDrop, footHalf, 0, null, undefined, footGrowth(t, visLevel(t)));
   const art = t.def === TOWERS.archer ? ARCHER_ART_SCALE : t.def === TOWERS.barracks ? BARRACKS_ART_SCALE : 1;
   ctx.save();
   ctx.translate(x, y); ctx.scale(art, art); ctx.translate(-x, -y);
@@ -42,7 +46,7 @@ export function drawTower(t) {
   else drawCannon(t, x, y, lv);
   if (t.ability) drawAbility(t, x, y);
   ctx.restore();
-  footingOver(ctx, x, y + footDrop, footHalf);
+  footingOver(ctx, x, y + footDrop, footHalf, 0, 0, footGrowth(t, lv));
   if (built < 1) drawScaffold(t, x, y, false, rise, strip, strip ? -1 : built / 0.7);   // its front frame, over the building; the hammer is put down when the taking apart begins
 }
 

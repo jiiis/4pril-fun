@@ -363,23 +363,23 @@ const outline = (x, y, w, h, color, width) => { ctx.strokeStyle = color; ctx.lin
 // moss at its foot, nicked and knotted timber, a few weathered tiles.
 const wear = (x, y) => rng(Math.floor(x * 7 + y * 13));
 function stone(x, y, w, h, footing = false) {                      // rough masonry, like the castle's: sides that step in and out a little with each course, beds that waver, stones of no two lengths
-  const rows = Math.max(1, Math.round(h / 9)), step = h / rows, r = wear(x, y), right = [], left = [], shade = [[x + w * 0.7, y]];
+  const rows = Math.max(1, Math.round(h / 6)), step = h / rows, r = wear(x, y), right = [], left = [], shade = [[x + w * 0.7, y]];
   for (let i = 0; i < rows; i++) {
-    const a = (r() - 0.5) * 0.9, b = (r() - 0.5) * 0.9, top = y + i * step, end = top + step;
+    const a = (r() - 0.5) * 0.45, b = (r() - 0.5) * 0.45, top = y + i * step, end = top + step;
     right.push([x + w + a, top], [x + w + a, end]); left.unshift([x + b, end], [x + b, top]); shade.push([x + w + a, top], [x + w + a, end]);
   }
   const shape = right.concat(left);
   poly(ctx, shape, "#b3aea2");
   shade.push([x + w * 0.7, y + h]); poly(ctx, shade, "#948f84");     // the shaded side
   for (let i = 0; i < 2; i++) {                                      // a couple of darker, stained blocks
-    const row = Math.floor(r() * rows), bx = x + (row % 2 ? 6 : 12) + Math.floor(r() * Math.max(1, (w - 16) / 12)) * 12;
-    rect(ctx, bx, y + row * step, Math.min(12, x + w - bx), step, "rgba(70,62,50,0.16)");
+    const row = Math.floor(r() * rows), bx = x + (row % 2 ? 4 : 8) + Math.floor(r() * Math.max(1, (w - 12) / 8)) * 8;
+    rect(ctx, bx, y + row * step, Math.min(8, x + w - bx), step, "rgba(70,62,50,0.16)");
   }
-  ctx.strokeStyle = "#7f7a70"; ctx.lineWidth = 0.9; ctx.beginPath();
+  ctx.strokeStyle = "#7f7a70"; ctx.lineWidth = 0.8; ctx.beginPath();
   for (let i = 0; i < rows; i++) {
     const top = y + i * step;
-    if (i) { ctx.moveTo(x + 1, top + (r() - 0.5) * 0.8); ctx.lineTo(x + w * (0.35 + r() * 0.3), top + (r() - 0.5) * 0.8); ctx.lineTo(x + w - 1, top + (r() - 0.5) * 0.8); }   // the bed under the course above
-    for (let xx = x + 5 + r() * 8; xx < x + w - 4; xx += 9 + r() * 6) { ctx.moveTo(xx + (r() - 0.5) * 0.7, top + 1); ctx.lineTo(xx + (r() - 0.5) * 0.7, top + step - 1); }
+    if (i) { ctx.moveTo(x + 1, top + (r() - 0.5) * 0.4); ctx.lineTo(x + w * (0.35 + r() * 0.3), top + (r() - 0.5) * 0.4); ctx.lineTo(x + w - 1, top + (r() - 0.5) * 0.4); }   // the bed under the course above
+    for (let xx = x + 3.5 + r() * 5; xx < x + w - 3; xx += 6 + r() * 4) { ctx.moveTo(xx + (r() - 0.5) * 0.35, top + 0.8); ctx.lineTo(xx + (r() - 0.5) * 0.35, top + step - 0.8); }
   }
   ctx.stroke();
   let cx = x + w * (0.2 + r() * 0.5), cy = y + 1;                      // a crack wandering down from the top
@@ -428,26 +428,26 @@ const topFace = (x0, y0, w, fill, edge) => poly(ctx, [[x0, y0], [x0 + w, y0], [x
 const sideFace = (xr, y0, h, fill, edge) => poly(ctx, [[xr, y0], [xr + AX, y0 - AD], [xr + AX, y0 - AD + h], [xr, y0 + h]], fill, edge, 0.85);
 const farBeam = (x, y, w, h) => { beam(x, y, w, h); rect(ctx, x, y, w, h, "rgba(46,30,16,0.24)"); };   // a timber of the back frame, in shade
 const rail = (x1, y1, x2, y2) => { line(ctx, x1, y1, x2, y2, WOOD_EDGE, 2.4); line(ctx, x1, y1 - 0.2, x2, y2 - 0.2, "#c29c78", 1.2); };
-function pad(x, y) {                                                // a small stone under one post, 12 wide and 5 high, its top PAD deep with the post's foot (at y) in the middle of it
-  const PAD = 4, px = PAD * SLANT, x0 = x - px / 2, top = y + PAD / 2 - 0.5;
-  poly(ctx, [[x0 + 12, top], [x0 + 12 + px, top - PAD], [x0 + 12 + px, top - PAD + 5], [x0 + 12, top + 5]], "#857f75", STONE_EDGE, 0.85);
-  poly(ctx, [[x0, top], [x0 + 12, top], [x0 + 12 + px, top - PAD], [x0 + px, top - PAD]], "#cbc6ba", STONE_EDGE, 0.85);
-  stone(x0, top, 12, 5, true);
+function pad(x, y) {                                                // a small stone under one post (which stands 4 to 8 right of x, its foot at y, on the middle of the stone's top): PW wide, PH high, PAD deep
+  const PW = 9, PH = 3.5, PAD = 4, px = PAD * SLANT, x0 = x + 6 - PW / 2 - px / 2, top = y + PAD / 2 - 0.5;
+  poly(ctx, [[x0 + PW, top], [x0 + PW + px, top - PAD], [x0 + PW + px, top - PAD + PH], [x0 + PW, top + PH]], "#857f75", STONE_EDGE, 0.85);
+  poly(ctx, [[x0, top], [x0 + PW, top], [x0 + PW + px, top - PAD], [x0 + px, top - PAD]], "#cbc6ba", STONE_EDGE, 0.85);
+  stone(x0, top, PW, PH, true);
 }
 function block(x, y, w, h, footing = false) {                        // a block of stone: its shaded right-hand side, its pale top, its face. The side and the top are as worn as the face
-  const r = wear(x + 3, y + 1), rows = Math.max(1, Math.round(h / 9)), step = h / rows;
+  const r = wear(x + 3, y + 1), rows = Math.max(1, Math.round(h / 6)), step = h / rows;
   sideFace(x + w, y, h, "#857f75", STONE_EDGE);
   ctx.strokeStyle = "#6c675f"; ctx.lineWidth = 0.8; ctx.beginPath();
   for (let i = 0; i < rows; i++) {
     const top = y + i * step, u = 0.3 + r() * 0.4;                     // each course's bed, and one joint in it
-    if (i) { ctx.moveTo(x + w, top + (r() - 0.5) * 0.6); ctx.lineTo(x + w + AX, top - AD + (r() - 0.5) * 0.6); }
+    if (i) { ctx.moveTo(x + w, top + (r() - 0.5) * 0.3); ctx.lineTo(x + w + AX, top - AD + (r() - 0.5) * 0.3); }
     if (step > 4) { ctx.moveTo(x + w + AX * u, top - AD * u + 1); ctx.lineTo(x + w + AX * u, top - AD * u + step - 1); }
   }
   ctx.stroke();
   topFace(x, y, w, "#cbc6ba", STONE_EDGE);
   ctx.strokeStyle = "#a39e92"; ctx.beginPath();                      // the top's stones: a wavering bed along it, joints running back across it
-  if (w > 20) { ctx.moveTo(x + AX * 0.5 + 1, y - AD * 0.5 + (r() - 0.5) * 0.8); ctx.lineTo(x + w * 0.5 + AX * 0.5, y - AD * 0.5 + (r() - 0.5) * 0.8); ctx.lineTo(x + w + AX * 0.5 - 1, y - AD * 0.5 + (r() - 0.5) * 0.8); }
-  for (let xx = x + 5 + r() * 6; xx < x + w - 4; xx += 9 + r() * 6) { const far = r() < 0.5 || w <= 20, u0 = w <= 20 ? 0 : far ? 0.5 : 0, u1 = w <= 20 ? 1 : far ? 1 : 0.5; ctx.moveTo(xx + AX * u0, y - AD * u0 - (u0 ? 0 : 0.6)); ctx.lineTo(xx + AX * u1 + (r() - 0.5) * 0.6, y - AD * u1 + (u1 === 1 ? 0.6 : 0)); }
+  if (w > 20) { ctx.moveTo(x + AX * 0.5 + 1, y - AD * 0.5 + (r() - 0.5) * 0.4); ctx.lineTo(x + w * 0.5 + AX * 0.5, y - AD * 0.5 + (r() - 0.5) * 0.4); ctx.lineTo(x + w + AX * 0.5 - 1, y - AD * 0.5 + (r() - 0.5) * 0.4); }
+  for (let xx = x + 3.5 + r() * 4; xx < x + w - 3; xx += 6 + r() * 4) { const far = r() < 0.5 || w <= 20, u0 = w <= 20 ? 0 : far ? 0.5 : 0, u1 = w <= 20 ? 1 : far ? 1 : 0.5; ctx.moveTo(xx + AX * u0, y - AD * u0 - (u0 ? 0 : 0.6)); ctx.lineTo(xx + AX * u1 + (r() - 0.5) * 0.3, y - AD * u1 + (u1 === 1 ? 0.6 : 0)); }
   ctx.stroke();
   ctx.fillStyle = "rgba(60,54,46,0.28)"; ctx.beginPath();            // pits in both
   for (let i = 0, n = Math.round(w / 7); i < n; i++) { const u = 0.15 + r() * 0.7; ctx.rect(x + 2 + r() * (w - 4) + AX * u, y - AD * u, 0.8 + r() * 0.8, 0.6 + r() * 0.4); }

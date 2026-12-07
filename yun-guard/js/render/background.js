@@ -695,6 +695,7 @@ function drawWeed(c, x, y, s, v, r) {
 // leaves and small stones gather round its foot. The foot runs from x - half to x + half at height y, and on a
 // round building bows toward the viewer by `bow` in the middle; the look is fixed by the spot it stands on.
 // footingUnder is drawn before the building and footingOver after it.
+const few = (count, thin) => (thin < 1 ? Math.round(count * thin) : count);   // a thinned count, which may come to none
 const footSeed = (x, y) => Math.floor(x * 13 + y * 7) + 1;
 function earthPatch(c, x, y, rx, ry, fill, rough, lobe = null) {   // a rough oval, a little fuller than an ellipse at its ends; lobe [dx, dy, rx, ry, blend]: a second oval below it, run into it in one smooth outline (blend: how far the corner between them is rounded off)
   const full = (v) => Math.sign(v) * Math.abs(v) ** 0.85, lumps = (a) => 1 + rough.reduce((sum, [amp, phase], n) => sum + amp * Math.sin(a * (n + 2) + phase), 0);
@@ -712,27 +713,27 @@ function earthPatch(c, x, y, rx, ry, fill, rough, lobe = null) {   // a rough ov
   }
   c.closePath(); c.fillStyle = fill; c.fill();
 }
-export function footingUnder(c, x, y, half, bow = 0, lobe = null, seed = footSeed(x, y)) {   // lobe [dx, dy, rx, ry, blend]: more worn earth below the foot (the palace's fountain stands on it), joined on smoothly
+export function footingUnder(c, x, y, half, bow = 0, lobe = null, seed = footSeed(x, y), thin = 1) {   // lobe [dx, dy, rx, ry, blend]: more worn earth below the foot (the palace's fountain stands on it), joined on smoothly
   const r = rng(seed);
   const rough = Array.from({ length: 6 }, (_, n) => [(0.03 + r() * 0.05) / (1 + n * 0.25), r() * 7]);   // lumps of several sizes, shared by all three layers so the rim follows the earth
   earthPatch(c, x, y + 1, half * 1.05 + 13, 7.5 + half * 0.13 + bow, "rgba(52,92,30,0.4)", rough, lobe && [lobe[0], lobe[1], lobe[2] + 3.5, lobe[3] + 2, lobe[4]]);   // trampled grass round the edge
   earthPatch(c, x, y + 1, half * 1.05 + 9.5, 5.6 + half * 0.11 + bow, "#96805a", rough, lobe);             // bare earth
   earthPatch(c, x + 1, y + 1, half + 1, 3 + half * 0.06 + bow * 0.8, "#a68f66", rough, lobe && [lobe[0], lobe[1], lobe[2] - 9, lobe[3] - 5, lobe[4]]);              // its drier middle
   ellipse(c, x, y, half + 1.5, 1.6 + half * 0.03 + bow, "rgba(20,14,8,0.4)");                        // the dark line where the building touches
-  for (const side of [-1, 1]) for (let n = 0; n < 1 + r() * 2.5; n++) drawTuft(c, x + side * (half + r() * 5), y - r() * (4 + half * 0.08), 0.7 + r() * 0.6, Math.floor(r() * TUFT_KINDS), r);   // grass up each side, tucked behind the wall
+  for (const side of [-1, 1]) for (let n = 0; n < few(1 + r() * 2.5, thin); n++) drawTuft(c, x + side * (half + r() * 5), y - r() * (4 + half * 0.08), 0.7 + r() * 0.6, Math.floor(r() * TUFT_KINDS), r);   // grass up each side, tucked behind the wall
 }
 // gap: half the width of a doorway in the middle of the foot, left clear
-export function footingOver(c, x, y, half, bow = 0, gap = 0) {
+export function footingOver(c, x, y, half, bow = 0, gap = 0, thin = 1) {   // thin < 1: less grass and fewer, smaller leaves, where the foot itself should show
   const r = rng(footSeed(x, y) + 5), front = (dx) => y + bow * Math.sqrt(Math.max(0, 1 - Math.min(1, Math.abs(dx) / half) ** 2));
   const depth = 3 + half * 0.08, spread = () => (r() - 0.5) * 2 * (half + 7);
   for (let n = 0; n < 4 + half / 5; n++) { const dx = spread(); ellipse(c, x + dx, front(dx) + 1.5 + r() * depth, 0.7 + r() * 1.3, 0.5 + r() * 0.7, pick(["#8d8a82", "#b5b0a6", "#6f6b64"], r)); }   // small stones on the earth
-  for (let n = 0; n < r() * 2.5 + half / 30; n++) { const dx = spread(); drawTuft(c, x + dx, front(dx) + 2 + r() * depth, 0.6 + r() * 0.4, Math.floor(r() * TUFT_KINDS), r); }                // the odd tuft growing out of it
-  for (let n = 0; n < 2 + half / 4; n++) {                                        // grass against the foot, in clumps with bare gaps between
-    const dx = (r() - 0.5) * 2 * (half + 3), s = 0.7 + r() * 0.6, v = r() < 0.75 ? (r() < 0.5 ? 0 : 2) : (r() < 0.5 ? 1 : 3);
+  for (let n = 0; n < few(r() * 2.5 + half / 30, thin); n++) { const dx = spread(); drawTuft(c, x + dx, front(dx) + 2 + r() * depth, 0.6 + r() * 0.4, Math.floor(r() * TUFT_KINDS), r); }                // the odd tuft growing out of it
+  for (let n = 0; n < few(2 + half / 4, thin); n++) {                               // grass against the foot, in clumps with bare gaps between
+    const dx = (r() - 0.5) * 2 * (half + 3), s = (0.7 + r() * 0.6) * (thin < 1 ? 0.8 : 1), v = r() < 0.75 ? (r() < 0.5 ? 0 : 2) : (r() < 0.5 ? 1 : 3);
     if (Math.abs(dx) >= gap) drawTuft(c, x + dx, front(dx) + 0.5 + r() * 1.5, s, v, r);
   }
-  for (let n = 0; n < 1 + r() * 3 + half / 25; n++) {                             // low clumps of leaves, mostly toward the corners
-    const dx = (r() < 0.5 ? -1 : 1) * half * (0.55 + r() * 0.5), s = 0.6 + r() * 0.6, fy = front(dx);
+  for (let n = 0; n < few(1 + r() * 3 + half / 25, thin); n++) {                    // low clumps of leaves, mostly toward the corners
+    const dx = (r() < 0.5 ? -1 : 1) * half * (0.55 + r() * 0.5), s = (0.6 + r() * 0.6) * (thin < 1 ? 0.75 : 1), fy = front(dx);
     if (Math.abs(dx) < gap) continue;
     ellipse(c, x + dx, fy - 0.5, 3.6 * s, 2.8 * s, pick(["#3f7a2c", "#487a30"], r));
     ellipse(c, x + dx + (r() - 0.3) * 2 * s, fy - 1.8 * s, 2.4 * s, 2 * s, pick(["#5c9a3f", "#6aa845"], r));

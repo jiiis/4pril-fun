@@ -25,6 +25,10 @@ The approved reference for outlines is the archer tower in `js/render/archer.js`
 
 `TOWER_SIZES` in `js/towers.js` declares how much room each tower's building takes up on screen (half its width and its height above the build spot) for every look: levels 1 to 3, and each specialization or ability that changes the building. The builders' scaffold is fitted to it. Nothing measures the artwork automatically, so whenever a tower's artwork changes size, or a tower type, specialization or building-changing ability is added, update its row in the same change, measuring the rendered building rather than estimating.
 
+# Tower foot growth
+
+The grass and leaves against a tower's foot grow with its base tier: almost none at tier 1 (so the foot itself shows), about half at tier 2, the full growth at tier 3 and on every specialization. `footGrowth` in `js/render/towers.js` holds the amounts and passes them to `footingOver` as `thin`. Apply it to each tower type when its artwork is redesigned (the archer tower is done; the others still draw full growth at every tier).
+
 # Building viewpoint
 
 Buildings (home castles, gates, towers) are drawn as seen a little from above and from the right. The approved reference is the stone castle and its gate posts (`drawCastle` and `drawStoneGate` in `js/render/background.js`). Follow it for new or reworked buildings unless explicitly directed otherwise:
