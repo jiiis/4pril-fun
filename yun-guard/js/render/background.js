@@ -2044,7 +2044,7 @@ export function drawSign(c, x, y, face = { dc: 1, dr: 0 }) {
 // Style 0: a weathered grey stone keep with round corner towers under slate roofs.
 // Style 1: a warm sandstone palace with square towers, terracotta tiled roofs and a green banner.
 // Both have a gatehouse, battlements, arrow slits and a portcullis. Lit from the left, shaded on the right.
-const KEEP_TOP = 76, KEEP_DX = 1.5;                                  // the stone castle's central tower: how high it stands, and how far right of centre
+const KEEP_TOP = 76, KEEP_DX = 0, GATE_DX = -1.5;                                  // the stone castle's central tower: how high it stands, and how far right of centre
 export const KEEP_BACK = 2.3;                                        // and how far back on the platform (its banner follows, in draw.js)
 export const CASTLE_STYLES = [
   { light: "#b0aca4", dark: "#6e6a63", keepLight: "#a8a49c", keepDark: "#66625b", gateLight: "#9e9a92", gateDark: "#605c56", towerLight: "#b8b4ac", towerMid: "#8f8b84", towerDark: "#5a5650", roof: "#3f4a56", roofEdge: "#2b333c", roofShine: "rgba(140,160,180,0.35)", banner: "#1565c0", square: false },
@@ -2175,8 +2175,8 @@ function drawCastle(c, x, y, styleIndex, r) {
   flatTop(x - 44, y - 36, 88, S.light, S.dark, 0, 3);
   wall(x - 44, y - 36, 88, 40);
   slit(x - 20.5, y - 26); slit(x + 20.5, y - 26); gw(x - 36, y - 20, 5, 6); gw(x + 31, y - 20, 5, 6);
-  for (const [sx, sw] of [[x - 28, 7], [x + 18 - SX / 2, 6]]) { const sh = c.createLinearGradient(sx, 0, sx + sw, 0); sh.addColorStop(0, "rgba(0,0,0,0.3)"); sh.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = sh; c.fillRect(sx, sx < x ? y - 36 : y - 30, sw, sx < x ? 40 : 34); }
-  c.save(); c.translate(-SX / 2, 0);                          // the gatehouse sits a touch left, so that with its side showing it reads as centred
+  for (const [sx, sw] of [[x - 28, 7], [x + 18 + GATE_DX - SX / 2, 6]]) { const sh = c.createLinearGradient(sx, 0, sx + sw, 0); sh.addColorStop(0, "rgba(0,0,0,0.3)"); sh.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = sh; c.fillRect(sx, sx < x ? y - 36 : y - 30, sw, sx < x ? 40 : 34); }
+  c.save(); c.translate(GATE_DX - SX / 2, 0);                          // the gatehouse sits a touch left, so that with its side showing it reads as centred
   sideFace(x + 13, y - 30, 34);                               // it stands out from the wall: its side, its top, its face
   poly(c, [[x - 13 + SX, y - 30 - D], [x + 13 + SX, y - 30 - D], [x + 13, y - 30], [x - 13, y - 30]], WALK, STONE_EDGE, STONE_LINE);
   stone(x - 13, y - 30, 26, 34, S.gateLight, S.gateDark);
