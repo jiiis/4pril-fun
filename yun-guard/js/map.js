@@ -309,7 +309,9 @@ function smoothPoints(pts, passes) {
 // Give a course its widths, check it fits the map (clear of castles, lairs and other water; crossing roads
 // only squarely, with a bridge) and register it. Returns the river, or null if it doesn't fit.
 function finishRiver(pts, rand, { base, taper = false, parent = null, joinAt = null }) {
-  const tooClose = pts.some((p) => map.castles.some((k) => dist(p, { x: k.x, y: k.y - 40 * k.scale }) < 80 * k.scale + 45 || (Math.abs(p.x - k.x) < 82 * k.scale + 50 && Math.abs(p.y - k.y - 4 * k.scale) < 26 * k.scale + 50))   /* clear of the home, whatever its size, and of the worn earth it stands on */ || map.entries.some((e) => dist(p, e) < 60))
+  const pillars = map.exits.flatMap(gatePillarPoints);
+  const tooClose = pts.some((p) => map.castles.some((k) => dist(p, { x: k.x, y: k.y - 40 * k.scale }) < 80 * k.scale + 45 || (Math.abs(p.x - k.x) < 82 * k.scale + 50 && Math.abs(p.y - k.y - 4 * k.scale) < 26 * k.scale + 50))   /* clear of the home, whatever its size, and of the worn earth it stands on */ || map.entries.some((e) => dist(p, e) < 60)
+    || map.exits.some((g) => dist(p, g) < 110) || pillars.some((pp) => dist(p, pp) < 75))   // nor through a gate: its posts stand on dry ground, and no bridge lies under it
     || map.rivers.some((r) => r !== parent && pts.some((p) => closestPointOnPath(r.points, p).d < 80))
     || (parent && pts.some((p) => dist(p, joinAt) > 150 && closestPointOnPath(parent.points, p).d < 70));   // a tributary keeps its distance until it joins
   if (tooClose) return null;
@@ -438,11 +440,12 @@ export function onWater(p, reach = 0) {
 function makePonds(rand) {
   map.ponds = [];
   const want = rand() < 0.15 ? 0 : Math.min(3, 1 + Math.floor(rand() * 4));
+  const pillars = map.exits.flatMap(gatePillarPoints);                      // a gate's posts stand on dry ground: the pond's bank stops short of them, however far it bulges
   for (let attempt = 0; attempt < 240 && map.ponds.length < want; attempt++) {
     const p = { x: 60 + rand() * (W - 120), y: 60 + rand() * (H - 120), seed: Math.floor(rand() * 1e6) };
     // The pond grows to fit the open ground around it: a small pool squeezed between roads, a lake in a wide meadow
     const riverRoom = map.rivers.length ? Math.min(...map.rivers.map((r) => closestPointOnPath(r.points, p).d - r.width / 2)) : Infinity;
-    const room = Math.min(roadDistance(p), riverRoom, ...map.castles.map((k) => dist(p, k) - 60 * k.scale), ...map.entries.map((e) => dist(p, e) - 40), ...map.ponds.map((q) => dist(p, q) - q.rx * (q.kmax || 1) - 30));
+    const room = Math.min(roadDistance(p), riverRoom, ...map.castles.map((k) => dist(p, k) - 60 * k.scale), ...map.entries.map((e) => dist(p, e) - 40), ...pillars.map((pp) => (dist(p, pp) - 30) / 1.3 + 72), ...map.ponds.map((q) => dist(p, q) - q.rx * (q.kmax || 1) - 30));
     const rx = Math.min(170, (room - 72) * 1.0);                            // keeps a clear bank of grass between the water and the road
     if (rx < 80) continue;                                                   // no puddles: too cramped here, try elsewhere
     p.rx = rx * (0.9 + rand() * 0.1); p.ry = p.rx * (0.6 + rand() * 0.25);
