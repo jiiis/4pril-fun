@@ -85,6 +85,18 @@ function drawLadder({ ladder, nicks }) {
   ctx.strokeStyle = "#b89c78"; ctx.lineWidth = 0.45; ctx.stroke(nicks);
   ctx.restore();
 }
+// Which end of the deck the base tower's ladder stands off: 1 the right, -1 the left, 0 where there is none there (tier 1, the specializations).
+// The right, unless its foot would land on a road there and the left is clearer. Worked out once per tower.
+const ladderEnds = new WeakMap();
+export function ladderEnd(t, lv) {
+  if (lv < 2 || t.specialization) return 0;
+  let end = ladderEnds.get(t);
+  if (!end) {
+    const foot = (s) => (map.paths?.length ? roadDistance({ x: t.x + s * 30 * depthScale(t.y), y: t.y + 3 }) : Infinity);
+    ladderEnds.set(t, end = foot(1) < ROAD_EDGE + 6 && foot(-1) > foot(1) ? -1 : 1);
+  }
+  return end;
+}
 const towerLadders = new WeakMap();                                   // the base tower's ladder, worked out once per tower and tier
 const roosts = new WeakMap();                                         // worked out once per tower
 function roostTree(t) {
@@ -326,8 +338,7 @@ export function drawArcherTower(t, x, y, lv) {
     if (!rungs || rungs.lv !== lv || rungs.fx !== fx || rungs.fy !== fy) {
       const top = fy - h + 2, bottom = fy + 9, side = [fy - h - 8.5 - D / 2, fy + 7];   // side: the middle of that ladder, from the deck's end to the ground beside the base
       // The ladder stands off the deck's right-hand end, unless its foot would land on a road there and the left is clearer: then it stands off the left-hand end
-      const foot = (s) => (map.paths?.length ? roadDistance({ x: t.x + s * 30 * depthScale(t.y), y: t.y + 3 }) : Infinity);
-      const end = lv > 1 && foot(1) < ROAD_EDGE + 6 && foot(-1) > foot(1) ? -1 : 1;
+      const end = ladderEnd(t, lv) || 1;
       rungs = { lv, fx, fy, end, ...(lv > 1 ? roughLadder(wear(fx + 3, fy), fx + end * (reach + 8) + DX / 2, side[0], side[1], DX * 0.4, side[0] + 7, 6, D * 0.4)
         : roughLadder(wear(fx + 3, fy), fx, top, bottom, 3.5, bottom - 4 - 6 * Math.floor((bottom - 6 - top) / 6), 6)) };
       towerLadders.set(t, rungs);

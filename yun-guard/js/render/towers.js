@@ -2,7 +2,7 @@ import { ctx, rect, circle, ellipse, poly, line, shadow, standingShadow, withCtx
 import { TOWERS, SLANT } from "../config.js";
 import { state } from "../state.js";
 import { BUILD_TIME, SELL_TIME } from "../combat.js";
-import { drawArcherTower } from "./archer.js";
+import { drawArcherTower, ladderEnd } from "./archer.js";
 import { addLight } from "./lights.js";
 import { masonry, timber, tiledRoof, lantern, insetWindow } from "./tower-materials.js";
 import { footingUnder, footingOver } from "./background.js";
@@ -20,7 +20,8 @@ const footGrowth = (t, lv) => (GROWS_WITH_TIER.has(t.type) && !t.specialization 
 const ARCHER_BASE_FOOT = [17, 12], ARCHER_MID_FOOT = [20, 14], ARCHER_TOP_FOOT = [24, 16];   // the base archer tower stands deeper than the trees and shrines it grows into; tier 3's stone base is broader and deeper still
 export function drawTower(t) {
   const { x, y } = t, [footHalf, footDrop] = t.def === TOWERS.archer && !t.specialization ? (visLevel(t) >= 3 ? ARCHER_TOP_FOOT : visLevel(t) === 2 ? ARCHER_MID_FOOT : ARCHER_BASE_FOOT) : TOWER_FOOT[t.type];
-  footingUnder(ctx, x, y + footDrop, footHalf, 0, null, undefined, footGrowth(t, visLevel(t)));
+  const lean = t.def === TOWERS.archer ? ladderEnd(t, visLevel(t)) : 0;   // the worn earth reaches a little further out on the side the ladder stands, under its foot
+  footingUnder(ctx, x, y + footDrop, footHalf, 0, lean ? [lean * (footHalf - 0.5), 0, 13, 6, 7] : null, undefined, footGrowth(t, visLevel(t)));
   const art = t.def === TOWERS.archer ? (t.specialization === "falcon" ? ROOST_ART_SCALE : ARCHER_ART_SCALE) : t.def === TOWERS.barracks ? BARRACKS_ART_SCALE : 1;
   ctx.save();
   ctx.translate(x, y); ctx.scale(art, art); ctx.translate(-x, -y);
