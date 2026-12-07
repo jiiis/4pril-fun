@@ -773,6 +773,7 @@ export function postPair(cx, cy, dx, dy) {
 export const gateSpan = (y) => ROAD_EDGE + roadSpread(y) + 8;                // posts stand just off the bank, wherever on the map the road is
 function gatePillarPoints(g) { const span = gateSpan(g.y); return postPair(g.x, g.y, -g.out.y * span, g.out.x * span); }   // as drawn (gatePillars in render/background.js)
 
+const WEDGE = 3;                                                        // how much a place in the wedge of a fork is worth (a sharp bend's inside is worth about 4)
 function pickSpots(cells, rand) {
   const want = ROAD_EDGE + SPOT_RADIUS + 6;                               // pad edge a clear 6px off the bank ...
   const wantAt = (y) => want + roadSpread(y) + SPOT_RADIUS * (depthScale(y) - 1);   // ... at the size the road and the pad are drawn at this height
@@ -801,6 +802,23 @@ function pickSpots(cells, rand) {
       }
     }
   }
+  // The wedge of grass between two roads that part at a fork sees both of them, so it is a good place for a pad. Round each junction, the
+  // grass between the roads falls into sectors; in each sector narrower than about 110 degrees, the place nearest the junction where a pad fits.
+  const STEP = Math.PI / 24, on = (q) => roadDistance(q) < ROAD_WIDTH * 0.5, fits = (q) => roadDistance(q) + roadSpread(q.y) >= wantAt(q.y) - 2;
+  for (const j of junctions) {
+    const at = (a, r) => ({ x: j.x + Math.cos(a) * r, y: j.y + Math.sin(a) * r }), ring = Array.from({ length: 48 }, (_, n) => on(at(n * STEP, 130)));
+    const start = ring.findIndex((v, n) => v && !ring[(n + 1) % 48]);
+    if (start < 0) continue;
+    for (let n = start + 1, run = []; n <= start + 48; n++) {
+      if (!ring[n % 48]) { run.push(n); continue; }
+      if (run.length && run.length * STEP < Math.PI * 0.6) {                // a wedge, not the open side of a road
+        let best = null;
+        for (const m of run) for (let r = 50; r <= 220; r += 10) { const q = at(m * STEP, r); if (fits(q)) { if (!best || r < best.r) best = { ...q, r }; break; } }
+        if (best) candidates.push({ x: best.x, y: best.y, score: 1 + 2.2 + WEDGE + rand() * 0.5, wedge: 1 });
+      }
+      run = [];
+    }
+  }
   const ok = (p) => {
     if (p.x < 40 || p.x > W - 40 || p.y < 40 || p.y > H - 40) return false;
     if (p.x < MARGIN_X || p.x > W - MARGIN_X || p.y < MARGIN_Y || p.y > H - MARGIN_Y) return false;   // no building in any margin
@@ -826,7 +844,7 @@ function pickSpots(cells, rand) {
       if (!best || value > best.value) best = { p, value };
     }
     if (!best) break;
-    spots.push({ x: best.p.x, y: best.p.y });
+    spots.push({ x: best.p.x, y: best.p.y, wedge: best.p.wedge });
     for (const p of pool) p.away = Math.min(p.away, dist(p, best.p));
   }
   return spots;
