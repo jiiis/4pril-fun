@@ -5,7 +5,7 @@ import { rng } from "../util.js";
 import { addLight } from "./lights.js";
 import { depthScale } from "./scenery.js";
 import { masonry as stonework, timber as woodwork, tiledRoof as roofTiles, lantern, insetWindow } from "./tower-materials.js";
-import { specializationDef, skillRank, archerHeight, archerSlots, ARCHER_ART_SCALE, falconPerch, FALCONER_DECK } from "../towers.js";
+import { specializationDef, skillRank, archerHeight, archerSlots, ARCHER_ART_SCALE, ROOST_ART_SCALE, falconPerch, FALCONER_DECK } from "../towers.js";
 
 const FLAT = { flat: true };
 const MOSS = { flat: true, tone: "moss" };
@@ -505,7 +505,7 @@ function drawPerchedFalcon(x, y, dir, phase, depth) {             // phase runs 
   const flick = Math.max(0, Math.sin(phase * 0.31 + 2) - 0.85) / 0.15 * Math.sin(phase * 6) * 0.22;      // ... flicks its tail
   const rouse = Math.max(0, Math.sin(phase * 0.17 + 4) - 0.9) / 0.1 * Math.abs(Math.sin(phase * 5));     // ... or rouses, shaking its wing loose
   const blink = (phase * 0.37 + Math.sin(phase * 0.11) * 2) % 1 < 0.045;
-  ctx.save(); ctx.translate(x, y); ctx.scale(dir * ARCHER_ART_SCALE * depth, ARCHER_ART_SCALE * depth);   // the size of the tree it stands on
+  ctx.save(); ctx.translate(x, y); ctx.scale(dir * ROOST_ART_SCALE * depth, ROOST_ART_SCALE * depth);   // the size of the tree it stands on
   ctx.save(); ctx.translate(-1, -2.4); ctx.rotate(flick); ctx.translate(1, 2.4);
   poly(ctx, [[-1.4, -3], [-3.4, 3.6], [-0.8, 2.8], [0.6, -2]], "#806044", "#5a4330", 0.5);            // the tail, hanging behind the limb
   ctx.restore();
@@ -532,7 +532,7 @@ export function drawArcherAir(tower) {
     const aim = bird.target || falconPerch(tower, index);
     const angle = flying ? Math.atan2(aim.y - bird.y, aim.x - bird.x) : 0;
     const wing = flying ? 5 + Math.sin(bird.phase) * 5 : 2;
-    ctx.save(); ctx.translate(bird.x, bird.y); ctx.rotate(angle); ctx.scale(ARCHER_ART_SCALE, ARCHER_ART_SCALE);
+    ctx.save(); ctx.translate(bird.x, bird.y); ctx.rotate(angle); ctx.scale(ROOST_ART_SCALE, ROOST_ART_SCALE);
     poly(ctx, [[-2, -1], [-8, -wing - 2], [2, -4], [5, -1]], "#bd9a65", "#694d37", 0.8);
     poly(ctx, [[-2, 1], [-8, wing + 2], [2, 4], [5, 1]], "#decb9d", "#75583a", 0.8);
     ellipse(ctx, 0, 0, 5, 2.5, "#e4d6b2", "#75583a", 0.7);

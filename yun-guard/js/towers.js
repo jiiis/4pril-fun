@@ -53,10 +53,11 @@ export const visLevel = (t) => Math.min(t.level, 3);                   // ordina
 
 // Archer structures stay close to the build pad width; projectiles use the same visual scale.
 export const ARCHER_ART_SCALE = 0.8;
+export const ROOST_ART_SCALE = ARCHER_ART_SCALE * 1.1;   // the Falcon Roost (its tree, its falconer and its falcons) is drawn a little larger than the other archer towers
 // The Falcon Roost is a bare tree: the first falcon stands on the tip of its tall limb, the second on the tip of its low one, the third on its middle one.
 const FALCON_PERCHES = [[-13, -107], [33.5, -63], [8, -89]];
 // The tower is drawn larger the nearer it stands (depthScale), so the tips of its limbs move with it.
-export const falconPerch = (t, index) => { const k = ARCHER_ART_SCALE * depthScale(t.y); return { x: t.x + FALCON_PERCHES[index][0] * k, y: t.y + FALCON_PERCHES[index][1] * k }; };
+export const falconPerch = (t, index) => { const k = ROOST_ART_SCALE * depthScale(t.y); return { x: t.x + FALCON_PERCHES[index][0] * k, y: t.y + FALCON_PERCHES[index][1] * k }; };
 export const FALCONER_DECK = 49;                                       // how high the roost's lone falconer stands, on the plank in the tree's fork
 const falconer = (t) => t.specialization === "falcon";
 export const moonbowOrigin = (t) => ({ x: t.x + 35 * ARCHER_ART_SCALE, y: t.y - 68 * ARCHER_ART_SCALE });
@@ -71,7 +72,7 @@ export const ballistaHeight = (lv) => 30 + Math.min(lv, 3) * 6;
 // One entry per look: levels 1 to 3, then any specialization or ability that changes the building. Keep these in step with the artwork;
 // a new tower type needs its own row. The builders' scaffold is fitted to them.
 const TOWER_SIZES = {
-  archer:   { 1: [19, 57], 2: [19, 61], 3: [24, 91], falcon: [26, 86], thorn: [29, 89], moon: [30, 91] },
+  archer:   { 1: [19, 57], 2: [19, 61], 3: [24, 91], falcon: [29, 95], thorn: [29, 89], moon: [30, 91] },
   mage:     { 1: [17, 79], 2: [17, 86], 3: [22, 95], storm: [22, 99] },
   cannon:   { 1: [28, 31], 2: [28, 37], 3: [31, 44] },
   tesla:    { 1: [17, 61], 2: [17, 73], 3: [22, 81], overcharge: [22, 95] },
@@ -92,11 +93,11 @@ export const archerSlots = (lv, base = false) =>   // base: the plain tier 3 tow
   : [{ dx: -11, dy: 0 }, { dx: 11, dy: 0 }, { dx: 0, dy: -7 }];
 
 // The way the archers on the deck look and aim: from the deck toward the target, not from the tower's foot.
-export const crewAim = (t, target) => Math.atan2(target.y - (t.y - (falconer(t) ? FALCONER_DECK + 14 : archerHeight(t.level) + 20) * ARCHER_ART_SCALE), target.x - t.x);
+export const crewAim = (t, target) => Math.atan2(target.y - (t.y - (falconer(t) ? (FALCONER_DECK + 14) * ROOST_ART_SCALE : (archerHeight(t.level) + 20) * ARCHER_ART_SCALE)), target.x - t.x);
 
 // Where a shot leaves the tower: the active archer's bow, the wizard's staff, or the cannon barrel.
 export function shotOrigin(t) {
-  if (falconer(t)) return { x: t.x, y: t.y - (FALCONER_DECK + 14) * ARCHER_ART_SCALE };   // every arrow is the falconer's
+  if (falconer(t)) return { x: t.x, y: t.y - (FALCONER_DECK + 14) * ROOST_ART_SCALE };   // every arrow is the falconer's
   if (t.def === TOWERS.archer) {
     const slots = archerSlots(t.level, !t.specialization), s = slots[t.shooter % slots.length];
     return { x: t.x + s.dx * ARCHER_ART_SCALE, y: t.y + (-archerHeight(t.level) - 20 + s.dy) * ARCHER_ART_SCALE };

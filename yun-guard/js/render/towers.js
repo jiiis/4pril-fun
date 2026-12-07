@@ -7,7 +7,7 @@ import { addLight } from "./lights.js";
 import { masonry, timber, tiledRoof, lantern, insetWindow } from "./tower-materials.js";
 import { footingUnder, footingOver } from "./background.js";
 import { drawSummoningHall, BARRACKS_ART_SCALE, BARRACKS_MATERIAL_STYLE } from "./barracks.js";
-import { archerHeight, mageHeight, teslaHeight, ballistaHeight, visLevel, towerSize, ARCHER_ART_SCALE } from "../towers.js";
+import { archerHeight, mageHeight, teslaHeight, ballistaHeight, visLevel, towerSize, ARCHER_ART_SCALE, ROOST_ART_SCALE } from "../towers.js";
 
 // Simple structural shapes gain material shading, equipment and detail at each tier.
 // (x, y) is the centre of its build spot, t.angle points at the last target,
@@ -21,7 +21,7 @@ const ARCHER_BASE_FOOT = [17, 12];                           // the base archer 
 export function drawTower(t) {
   const { x, y } = t, [footHalf, footDrop] = t.def === TOWERS.archer && !t.specialization ? ARCHER_BASE_FOOT : TOWER_FOOT[t.type];
   footingUnder(ctx, x, y + footDrop, footHalf, 0, null, undefined, footGrowth(t, visLevel(t)));
-  const art = t.def === TOWERS.archer ? ARCHER_ART_SCALE : t.def === TOWERS.barracks ? BARRACKS_ART_SCALE : 1;
+  const art = t.def === TOWERS.archer ? (t.specialization === "falcon" ? ROOST_ART_SCALE : ARCHER_ART_SCALE) : t.def === TOWERS.barracks ? BARRACKS_ART_SCALE : 1;
   ctx.save();
   ctx.translate(x, y); ctx.scale(art, art); ctx.translate(-x, -y);
   const lv = visLevel(t);                                      // specializations supply their own buildings; legacy abilities add ornaments
