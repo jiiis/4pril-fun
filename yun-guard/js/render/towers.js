@@ -13,8 +13,9 @@ import { archerHeight, mageHeight, teslaHeight, ballistaHeight, visLevel, towerS
 // (x, y) is the centre of its build spot, t.angle points at the last target,
 // t.anim counts down after a shot, t.lastShot is when the crew last fired.
 const TOWER_FOOT = { archer: [16, 9], mage: [13, 10], cannon: [17, 12], tesla: [20, 12], ballista: [18, 12], barracks: [17, 12] };   // half the width of each tower's foot, and how far below its build spot it stands
+const ARCHER_BASE_FOOT = [17, 12];                           // the base archer tower stands deeper than the trees and shrines it grows into
 export function drawTower(t) {
-  const { x, y } = t, [footHalf, footDrop] = TOWER_FOOT[t.type];
+  const { x, y } = t, [footHalf, footDrop] = t.def === TOWERS.archer && !t.specialization ? ARCHER_BASE_FOOT : TOWER_FOOT[t.type];
   footingUnder(ctx, x, y + footDrop, footHalf);
   const art = t.def === TOWERS.archer ? ARCHER_ART_SCALE : t.def === TOWERS.barracks ? BARRACKS_ART_SCALE : 1;
   ctx.save();

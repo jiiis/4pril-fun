@@ -1,6 +1,6 @@
 import { ctx, rect, circle, ellipse, reachOval, poly, line } from "./gfx.js";
 import { state } from "../state.js";
-import { SPOT_SQUASH, REACH_WIDE } from "../config.js";
+import { SPOT_SQUASH, REACH_WIDE, SLANT } from "../config.js";
 import { rng } from "../util.js";
 import { addLight } from "./lights.js";
 import { depthScale } from "./scenery.js";
@@ -202,35 +202,53 @@ function drawMoonShrine(t, x, y) {
 //  ARCHER TOWER
 // =====================================================================
 export function drawArcherTower(t, x, y, lv) {
-  const h = archerHeight(lv), looks = t.looks ?? GHOST_LOOKS;
+  const h = archerHeight(lv), looks = t.looks ?? GHOST_LOOKS, fx = x - AX / 2, fy = y + AD / 2, bx = x + AX / 2, by = y - AD / 2;
   if (t.specialization === "falcon") { drawRoost(t, x, y); return; }   // a tree of its own, with its own crew of one
   if (t.specialization) drawArcherSpecialization(t, x, y);
   else {
+    // Seen a little from above and from the right, like the castles: the tower is AD deep, standing evenly about its spot, so its
+    // front frame sits down and to the left (fx, fy) and its back frame up and to the right (bx, by). The crew stands on the middle of the deck.
     if (lv === 1) {
-      for (const dx of [-21, 9]) stone(x + dx, y + 5, 12, 5, true);    // a low footing under each post
-      for (const dx of [-17, 13]) beam(x + dx, y - h, 4, h + 5);
-      brace(x - 14, y - h + 6, x + 14, y + 2); brace(x + 14, y - h + 6, x - 14, y + 2);
+      for (const dx of [-21, 9]) block(fx + dx, fy + 5, 12, 5, true);  // a low stone sill under each pair of posts
+      for (const dx of [-17, 13]) farBeam(bx + dx, by - h, 4, h + 5);
+      brace(bx - 14, by - h + 6, bx + 14, by + 2, true); brace(bx + 14, by - h + 6, bx - 14, by + 2, true);
+      for (const dx of [-15, 15]) brace(fx + dx, fy - h * 0.45, bx + dx, by - h * 0.45, dx < 0);   // a tie from each front post to the one behind it
+      for (const dx of [-17, 13]) beam(fx + dx, fy - h, 4, h + 5);
+      brace(fx - 14, fy - h + 6, fx + 14, fy + 2); brace(fx + 14, fy - h + 6, fx - 14, fy + 2);
     } else {
-      stone(x - 18, y - 16, 36, 27, true);
-      for (const dx of [-13, 8]) beam(x + dx, y - h, 5, h - 16);
-      if (lv === 3) { stone(x - 14, y - h + 18, 28, h - 34); rect(ctx, x - 3, y - 26, 6, 10, "#27332f", STONE_EDGE, 0.9); }   // the stone core and its window
-      else brace(x - 9, y - h + 5, x + 9, y - 18);
+      block(fx - 18, fy - 16, 36, 27, true);
+      for (const dx of [-13, 8]) farBeam(bx + dx, by - h, 5, h - 16);
+      if (lv === 3) {                                                // the stone core, its window (with its reveal and sill), and the front posts rising out of its top
+        block(fx - 14, fy - h + 18, 28, h - 34);
+        rect(ctx, fx - 3, fy - 26, 6, 10, "#27332f", STONE_EDGE, 0.9); rect(ctx, fx - 2.5, fy - 25.5, 1.2, 9, "#8e897e"); rect(ctx, fx - 2.5, fy - 17.6, 5, 1.1, "#d0cbbf");
+        for (const dx of [-13, 8]) beam(fx + dx, fy - h, 5, 18);
+      } else {
+        brace(bx + 9, by - h + 5, bx - 9, by - 18, true);
+        for (const dx of [-13, 8]) beam(fx + dx, fy - h, 5, h - 16);
+        brace(fx - 9, fy - h + 5, fx + 9, fy - 18);
+      }
     }
-    if (lv < 3) {                                                    // a ladder up to the deck (the stone core hides it at tier 3)
-      for (const dx of [-3.5, 3.5]) line(ctx, x + dx, y - h + 2, x + dx, y + (lv === 1 ? 9 : -17), WOOD_EDGE, 1);   // down to the grass between the footings, or to the stone base
-      for (let yy = y + (lv === 1 ? 5 : -21); yy > y - h + 2; yy -= 6) line(ctx, x - 3.5, yy, x + 3.5, yy, WOOD_EDGE, 1);
+    if (lv < 3) {                                                    // a ladder up to the deck's front (the stone core hides it at tier 3)
+      for (const dx of [-3.5, 3.5]) line(ctx, fx + dx, fy - h + 2, fx + dx, fy + (lv === 1 ? 9 : -17), WOOD_EDGE, 1);   // down to the grass between the sills, or to the stone base
+      for (let yy = fy + (lv === 1 ? 5 : -21); yy > fy - h + 2; yy -= 6) line(ctx, fx - 3.5, yy, fx + 3.5, yy, WOOD_EDGE, 1);
     }
-    const reach = lv === 3 ? 26 : 23;                                // the deck: wider at tier 3, to carry the roof posts
-    beam(x - reach, y - h - 6, reach * 2, 6);
-    for (const dx of [-20, 18]) beam(x + dx, y - h - 15, 2.4, 9);    // its rail
-    line(ctx, x - 21, y - h - 15, x + 21, y - h - 15, WOOD_EDGE, 2.4); line(ctx, x - 21, y - h - 15.2, x + 21, y - h - 15.2, "#c29c78", 1.2);
+    const reach = lv === 3 ? 26 : 23, deck = fy - h - 6;             // the deck: wider at tier 3, to carry the roof posts. Its right-hand end, its planked top, its front
+    sideFace(fx + reach, deck, 6, "#7a543b", WOOD_EDGE);
+    topFace(fx - reach, deck, reach * 2, "#b98f6c", WOOD_EDGE);
+    for (let px = fx - reach + 7; px < fx + reach - 3; px += 7) line(ctx, px, deck - 0.5, px + AX, deck - AD + 0.5, "#8f6a4c", 0.8);
+    beam(fx - reach, deck, reach * 2, 6);
+    for (const dx of [-20, 18]) farBeam(bx + dx, by - h - 15, 2.4, 9);   // the far rail and the two side rails (the near one is drawn over the crew's feet, below)
+    rail(bx - 21, by - h - 15, bx + 21, by - h - 15);
+    for (const dx of [-18.8, 19.2]) rail(fx + dx, fy - h - 15, bx + dx, by - h - 15);
     if (lv === 3) {
-      for (const dx of [-24, 21]) beam(x + dx, y - h - 44, 3, 38);
-      beam(x - 8, y - h - 13, 16, 7);                                // the middle archer's step
-      roof(x, y - h - 43, 30, 19, chosen(ROOFS, looks.roof));
+      for (const dx of [-24, 21]) farBeam(bx + dx, by - h - 41, 3, 35);
+      poly(ctx, [[x - 9.2, y - h - 11], [x + 6.8, y - h - 11], [x + 9.1, y - h - 15], [x - 6.9, y - h - 15]], "#b98f6c", WOOD_EDGE, 0.85);   // the middle archer's step: its top, its front
+      beam(x - 9.2, y - h - 11, 16, 6);
+      for (const dx of [-24, 21]) beam(fx + dx, fy - h - 44, 3, 38);
+      hipRoof(x, y - h - 46, 30, 19, chosen(ROOFS, looks.roof));
     }
-    if (lv === 2) pennant(x - 20, y - h - 31, 16, chosen(ROOFS, looks.roof), x);   // the pennant flies the colour the roof will have
-    lantern(x + 19, y - h - 2, x, 22, true);
+    if (lv === 2) pennant(bx - 20, by - h - 31, 16, chosen(ROOFS, looks.roof), x);   // the pennant flies the colour the roof will have
+    lantern(fx + 19, fy - h - 2, x, 22, true);
   }
   const dir = Math.cos(t.angle) >= 0 ? 1 : -1, idle = state.time - (t.lastShot ?? -99) > 2.5;
   const dresses = chosen(CREW_DRESSES, looks.dress);
@@ -238,6 +256,10 @@ export function drawArcherTower(t, x, y, lv) {
   for (let i = slots.length - 1; i >= 0; i--) {                   // back to front: the third archer stands behind the first two
     const s = slots[i], who = looks.archers[i];
     drawArcherGirl(x + s.dx, y - h - 6 + s.dy, dir, t.shooter === i ? t.anim : 0, chosen(CREW_HAIR, who.hair), chosen(HAIR_STYLES, who.style), dresses[i], t.angle, lv === 3, idle, i * 2.1 + x * 0.01);
+  }
+  if (!t.specialization) {                                         // the near rail, in front of the crew's feet
+    for (const dx of [-20, 18]) beam(fx + dx, fy - h - 15, 2.4, 9);
+    rail(fx - 21, fy - h - 15, fx + 21, fy - h - 15);
   }
 }
 
@@ -360,24 +382,38 @@ function beam(x, y, w, h) {
   }
   outline(x, y, w, h, WOOD_EDGE, 0.85);
 }
-function brace(x1, y1, x2, y2) { line(ctx, x1, y1, x2, y2, WOOD_EDGE, 3.3); line(ctx, x1, y1, x2, y2, "#946a4c", 1.8); }
-function roof(x, y, halfWidth, height, [tiles, courses, edge]) {                            // a filled gable: swept slopes down to a straight eave
-  const gable = new Path2D();
-  gable.moveTo(x - halfWidth, y);
-  gable.quadraticCurveTo(x - halfWidth * 0.78, y - 2, x - halfWidth * 0.5, y - height * 0.48);
-  gable.quadraticCurveTo(x - halfWidth * 0.16, y - height * 0.87, x, y - height);
-  gable.quadraticCurveTo(x + halfWidth * 0.16, y - height * 0.87, x + halfWidth * 0.5, y - height * 0.48);
-  gable.quadraticCurveTo(x + halfWidth * 0.78, y - 2, x + halfWidth, y);
-  gable.closePath();
-  ctx.fillStyle = tiles; ctx.fill(gable);
-  ctx.save(); ctx.clip(gable);                                       // a few weathered tiles
-  for (let i = 0, r = wear(x, y); i < 4; i++) rect(ctx, x + (r() - 0.5) * halfWidth * 1.3, y - height * (0.08 + r() * 0.6), 4 + r() * 3, 3, i % 2 ? "rgba(0,0,0,0.13)" : "rgba(255,255,255,0.13)");
+function brace(x1, y1, x2, y2, far = false) { line(ctx, x1, y1, x2, y2, far ? "#4b3525" : WOOD_EDGE, 3.3); line(ctx, x1, y1, x2, y2, far ? "#76553d" : "#946a4c", 1.8); }
+// The base tower's depth: how far its back stands behind its front (up AD, right AX), and the pieces that show it.
+const AD = 8, AX = AD * SLANT;
+const topFace = (x0, y0, w, fill, edge) => poly(ctx, [[x0, y0], [x0 + w, y0], [x0 + w + AX, y0 - AD], [x0 + AX, y0 - AD]], fill, edge, 0.85);
+const sideFace = (xr, y0, h, fill, edge) => poly(ctx, [[xr, y0], [xr + AX, y0 - AD], [xr + AX, y0 - AD + h], [xr, y0 + h]], fill, edge, 0.85);
+const farBeam = (x, y, w, h) => { beam(x, y, w, h); rect(ctx, x, y, w, h, "rgba(46,30,16,0.24)"); };   // a timber of the back frame, in shade
+const rail = (x1, y1, x2, y2) => { line(ctx, x1, y1, x2, y2, WOOD_EDGE, 2.4); line(ctx, x1, y1 - 0.2, x2, y2 - 0.2, "#c29c78", 1.2); };
+function block(x, y, w, h, footing = false) {                        // a block of stone: its shaded right-hand side, its pale top, its face
+  sideFace(x + w, y, h, "#857f75", STONE_EDGE);
+  for (let i = 1, rows = Math.max(1, Math.round(h / 9)), step = h / rows; i < rows; i++) line(ctx, x + w, y + i * step, x + w + AX, y + i * step - AD, "#6c675f", 0.8);
+  topFace(x, y, w, "#cbc6ba", STONE_EDGE);
+  stone(x, y, w, h, footing);
+}
+// A tiled roof coming to a point, seen from above and from the right: its front slope (eave from fl to fr) and its shaded right-hand slope (eave from fr back to br)
+function hipRoof(x, y, halfWidth, height, [tiles, courses, edge]) {
+  const RD = AD + 3, RX = RD * SLANT, top = [x, y - height], fl = [x - halfWidth - RX / 2, y + RD / 2], fr = [x + halfWidth - RX / 2, y + RD / 2], br = [x + halfWidth + RX / 2, y - RD / 2];
+  const at = (c, u, v) => [c[0] + (top[0] - c[0]) * u, c[1] + (top[1] - c[1]) * v];
+  const up = (p, c) => { p.quadraticCurveTo(...at(c, 0.22, 0.1), ...at(c, 0.5, 0.48)); p.quadraticCurveTo(...at(c, 0.84, 0.87), ...top); };   // a swept hip, from an eave corner up to the point
+  const down = (p, c) => { p.quadraticCurveTo(...at(c, 0.84, 0.87), ...at(c, 0.5, 0.48)); p.quadraticCurveTo(...at(c, 0.22, 0.1), ...c); };
+  const course = (a, b, f) => line(ctx, ...at(a, 1 - f * 0.9, 1 - f), ...at(b, 1 - f * 0.9, 1 - f), courses, 0.9);
+  ctx.lineJoin = "round";
+  const side = new Path2D(); side.moveTo(...fr); up(side, fr); down(side, br); side.closePath();
+  ctx.fillStyle = tiles; ctx.fill(side); ctx.fillStyle = "rgba(0,0,0,0.22)"; ctx.fill(side);
+  for (const f of [0.42, 0.72]) course(fr, br, f);
+  ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.stroke(side);
+  const front = new Path2D(); front.moveTo(...fl); up(front, fl); down(front, fr); front.closePath();
+  ctx.fillStyle = tiles; ctx.fill(front);
+  ctx.save(); ctx.clip(front);                                       // a few weathered tiles
+  for (let i = 0, r = wear(x, y); i < 4; i++) rect(ctx, x + (r() - 0.5) * halfWidth * 1.3, fl[1] - (height + RD / 2) * (0.08 + r() * 0.6), 4 + r() * 3, 3, i % 2 ? "rgba(0,0,0,0.13)" : "rgba(255,255,255,0.13)");
   ctx.restore();
-  for (const f of [0.42, 0.72]) {                                    // two courses of tiles
-    const hw = halfWidth * f * 0.9, yy = y - height * (1 - f);
-    line(ctx, x - hw, yy, x + hw, yy, courses, 0.9);
-  }
-  ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.lineJoin = "round"; ctx.stroke(gable);
+  for (const f of [0.42, 0.72]) course(fl, fr, f);
+  ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.stroke(front);
 }
 
 export function drawBramblePatches(tower) {
