@@ -1,5 +1,5 @@
 import { ctx, rect, circle, ellipse, poly, line, shadow, withCtx } from "./gfx.js";
-import { TOWERS } from "../config.js";
+import { TOWERS, SLANT } from "../config.js";
 import { state } from "../state.js";
 import { BUILD_TIME, SELL_TIME } from "../combat.js";
 import { drawArcherTower } from "./archer.js";
@@ -24,7 +24,7 @@ export function drawTower(t) {
   const tall = t.def === TOWERS.archer ? archerHeight(lv) : t.def === TOWERS.mage ? mageHeight(lv) : t.def === TOWERS.tesla ? teslaHeight(lv) : t.def === TOWERS.ballista ? ballistaHeight(lv) + 8 : 30;
   shadow(ctx, x, y + 10, 22, 8, tall);
   ctx.save(); ctx.translate(x, y); ctx.scale(1 / art, 1 / art); ctx.translate(-x, -y);   // the scaffold stands outside the art scaling: every one is built of the same timber
-  const built = (state.time - (t.builtAt ?? -BUILD_TIME)) / BUILD_TIME, rise = Math.min(1, built / 0.25), strip = Math.max(0, (built - 0.7) / 0.3);   // just built or upgraded: the scaffold goes up, stands, then is taken apart
+  const built = SCAFFOLD_ALWAYS ? 0.69 : (state.time - (t.builtAt ?? -BUILD_TIME)) / BUILD_TIME, rise = Math.min(1, built / 0.25), strip = Math.max(0, (built - 0.7) / 0.3);   // just built or upgraded: the scaffold goes up, stands, then is taken apart
   if (built < 1) drawScaffold(t, x, y, true, rise, strip);           // its back frame, behind the building
   ctx.restore();
   if (t.raised && built < 0.7) {                               // a new tower rises straight up out of the ground inside the scaffold, and is whole before it is stripped
@@ -86,14 +86,15 @@ export function drawRuin(r) {
 // It is two frames, a darker one behind the building and one in front, tied together at the corners; drawTower paints each in turn.
 // It is fitted to the tower (towerSize): the poles stand just clear of its walls, and a taller tower gets more bays, never bigger ones.
 // `rise` runs from 0 to 1 as it is put up, then `fall` from 0 (standing) to 1 as it is taken apart by hand: piece by piece from the top down, each at its own moment, and the bare poles one at a time last.
+const SCAFFOLD_ALWAYS = true;                                   // TEMPORARY, for checking the scaffold: every tower keeps it up. Set back to false.
 const BAY = 15;                                                // how far apart the scaffold's ledgers are
-const SCAFFOLD_DEPTH = { x: 5, y: 8 };                         // the back frame stands this much narrower each side and higher up the screen
+const SCAFFOLD_DEPTH = { x: 8 * SLANT, y: 8 };                 // the back frame stands this far to the right and higher up the screen: seen from the right like the buildings, what is farther back shows up and to the right
 function drawScaffold(t, x, y, back, rise, fall, work = -1, wrecking = false) {
   const foot = y + 11, { half, height } = towerSize(t), reach = half + 6, top = y - height - 10, NICK = "#7a5a3a";
   const EDGE = back ? "#4a3521" : "#5e432b", ROPE = back ? "#a8986f" : "#d9c79c";
   const WOODS = back ? ["#8f7350", "#80653f", "#977a57", "#735a3c"] : ["#b89466", "#a5825a", "#c2a077", "#94754f"];   // weathered poles, no two quite the same
   const at = n => { const v = Math.sin((t.spot + 1) * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };   // this tower's own unevenness
-  const squeeze = (reach - SCAFFOLD_DEPTH.x) / reach, bx = v => x + (v - x) * squeeze;   // where a point of the front frame falls on the back one
+  const bx = v => v + SCAFFOLD_DEPTH.x;                           // where a point of the front frame falls on the back one
   const seg = (x1, y1, x2, y2, color, w) => back ? line(ctx, bx(x1), y1 - SCAFFOLD_DEPTH.y, bx(x2), y2 - SCAFFOLD_DEPTH.y, color, w) : line(ctx, x1, y1, x2, y2, color, w);
   const beam = (x1, y1, x2, y2, w, n) => { seg(x1, y1, x2, y2, EDGE, w + 1.4); seg(x1, y1, x2, y2, WOODS[Math.floor(at(n) * 4)], w); };
   const poles = (reach > 27 ? [-1, 1, 0] : [-1, 1]).map((side, i) => ({ fx: x + side * reach + (at(i) - 0.5) * 1.5, tx: x + side * reach + (at(i + 2) - 0.5) * 2.5, ty: top - at(i + 4) * 4 }));   // crooked, and cut to no particular length; a wide frame gets a third pole up its middle
