@@ -39,7 +39,7 @@ function drawArcherSpecialization(t, x, y) {
 }
 
 // The Falcon Roost: a dead tree, bare and weathered, whose trunk forks into three limbs: a tall one, a middle one and a low
-// one (always those three, ending where the falcons perch; how they bend on the way there is each tree's own). A lone falconer stands on a plank in the fork, and the falcons rest on the tips of the limbs, one each (see
+// one (always those three, ending where the falcons perch; how they bend on the way there is each tree's own). A lone falconer stands in a round crow's nest about the fork, and the falcons rest on the tips of the limbs, one each (see
 // falconPerch). No two roosts are quite alike: each grows its own bends, twigs and wear when it is built.
 // Its weathered bark: about hsl(31, 19%, 51%) in the light, darker in shade and darker again round the edge. Each tree's is a little
 // warmer or greyer, paler or deeper, and stronger or flatter in contrast than the next (rolled apart from its shape).
@@ -53,7 +53,8 @@ function roostBark(seed) {
 const ROOST_LIMBS = [
   [-2, -6, -8, 2, -12, 6, -19, 9, 6, 1.6, 3, 4.5], [2, -6, 8, 2, 13, 6, 21, 9, 6, 1.6, 3, 4.5], [-1, -4, -3, 4, -4, 7, -6, 11, 4, 1.4, 2.5, 3.5], [2, -4, 4, 5, 6, 7, 9, 11, 4, 1.4, 2.5, 3.5],
   [0, 5, -1.5, -12, 1.5, -30, 0, -46, 12.5, 9.5, 3.2, 0],
-  [1, -42, 4, -56, 10, -70, 8, -88, 5.6, 2.4, 6, 0], [-4, -40, -12, -60, -18, -82, -13, -106, 7.2, 2.6, 6.5, 0], [4, -40, 14, -48, 24, -50, 33, -62, 5.6, 2.4, 5.5, 0],
+  [1, -42, 4, -56, 10, -70, 8, -88, 5.6, 2.4, 6, 0], [-2, -30, -8, -52, -18, -82, -13, -106, 7.2, 2.6, 5, 0], [2, -28, 5, -45, 20, -46, 33, -62, 5.6, 2.4, 4, 0],
+  [2, -1, 8, -1, 13, 1, 19, 2, 5, 1.4, 1, 1.2], [-1, 2, -3, 8, -6, 12, -10, 16, 6, 1.6, 1.5, 2],   // two more roots, both lying on the ground: one running off to the right, one toward the viewer
 ];
 // What grows from them: [which limb, how far along it, reach, widths, kind]. A twig may be missing; a stub is a limb long since snapped off; the lantern's twig is always there.
 const TWIG = 0, STUB = 1, LANTERN_TWIG = 2;
@@ -69,32 +70,56 @@ function roostTree(t) {
   if (tree) return tree;
   const r = rng(Math.floor((t.looks?.roof ?? 0) * 1e6) + t.spot * 131 + 7), sway = (by) => (r() - 0.5) * 2 * by;
   const tones = roostBark(Math.floor((t.looks?.roof ?? 0) * 1e6) + t.spot * 53 + 19);
-  const wood = new Path2D(), lit = new Path2D(), marks = [], stubs = [], m = roostSide(t);   // m: -1 for a tree grown the other way round, its tall limb on the right
+  const wood = new Path2D(), lit = new Path2D(), marks = [], stubs = [], m = roostSide(t);
+  const core = new Path2D(), rings = new Path2D(), own = {};         // core: the far side of each thick piece; rings: the bark round the trunk; own: the two outer limbs, each on its own   // m: -1 for a tree grown the other way round, its tall limb on the right
   const at = ([x0, y0, ax, ay, bx, by, x1, y1], u) => { const v = 1 - u; return [v * v * v * x0 + 3 * v * v * u * ax + 3 * v * u * u * bx + u * u * u * x1, v * v * v * y0 + 3 * v * v * u * ay + 3 * v * u * u * by + u * u * u * y1]; };
-  function grow(curve, thick, thin) {
-    const [x0, y0, ax, ay, bx, by, x1, y1] = curve, left = [], inner = [], right = [], steps = 12;
+  function grow(curve, thick, thin, mine = null, flare = 0) {      // flare: how much it swells where it leaves the trunk
+    const [x0, y0, ax, ay, bx, by, x1, y1] = curve, left = [], inner = [], right = [], mid = [], steps = 12;
     for (let i = 0; i <= steps; i++) {
       const u = i / steps, v = 1 - u, [cx, cy] = at(curve, u), px = t.x + cx, py = t.y + cy;
       let dx = 3 * v * v * (ax - x0) + 6 * v * u * (bx - ax) + 3 * u * u * (x1 - bx), dy = 3 * v * v * (ay - y0) + 6 * v * u * (by - ay) + 3 * u * u * (y1 - by);
       const length = Math.hypot(dx, dy) || 1; dx /= length; dy /= length;
-      const half = (thick + (thin - thick) * u) / 2 * (i && i < steps ? 0.88 + r() * 0.24 : 1);   // an uneven edge: old wood is lumpy
+      const half = (thick + (thin - thick) * u) / 2 * (i && i < steps ? 0.88 + r() * 0.24 : 1) * (1 + flare * v ** 2.5 * Math.min(1, u / 0.1));   // it starts inside the trunk, then swells as it leaves   // an uneven edge: old wood is lumpy
       const side = dy < 0 || (dy === 0 && dx > 0) ? 1 : -1;                                     // which way is the tree's left, whichever way the piece runs
       left.push([px + dy * half * side, py - dx * half * side]); right.push([px - dy * half * side, py + dx * half * side]);
-      inner.push([px - dy * half * side * 0.15, py + dx * half * side * 0.15]);
+      inner.push([px - dy * half * side * 0.15, py + dx * half * side * 0.15]); mid.push([px - dy * half * side * 0.5, py + dx * half * side * 0.5]);
+      if (thick >= 9 && i > 1 && i < steps && i % 2 === 0) { rings.moveTo(px + dy * half * side, py - dx * half * side); rings.quadraticCurveTo(px, py + half * 0.6, px - dy * half * side, py + dx * half * side); }
       if (thick >= 4 && i && i < steps && r() < 0.75) {                                         // bark: dark fissures and paler weathered ridges, along the grain
         const across = (r() - 0.5) * 1.5 * half, reach = 1.5 + r() * 2.5, mx = px - dy * across, my = py + dx * across;
         marks.push([mx - dx * reach, my - dy * reach, mx + dx * reach, my + dy * reach, r() < 0.65 ? tones.fissure : tones.ridge, 0.7]);
+        if (mine) mine.marks.push(marks[marks.length - 1]);
       }
     }
-    for (const [path, far] of [[wood, right], [lit, inner]]) {
-      left.forEach(([px, py], i) => (i ? path.lineTo(px, py) : path.moveTo(px, py)));
+    for (const [path, far, near = left] of [[wood, right], [lit, inner], ...(thick >= 4 ? [[core, right, mid]] : []), ...(mine ? [[mine.wood, right], [mine.lit, inner], [mine.core, right, mid]] : [])]) {
+      near.forEach(([px, py], i) => (i ? path.lineTo(px, py) : path.moveTo(px, py)));
       for (let i = far.length - 1; i >= 0; i--) path.lineTo(far[i][0], far[i][1]);
       path.closePath();
     }
+    if (mine) {                                                        // its outline, left open where it grows out of the trunk, so no line cuts across the joint
+      const crook = x1 > x0 ? [2, 1] : [1, 2];                         // the line on the side of the crook starts a little way out, the outer one at the trunk
+      left.forEach(([px, py], i) => (i > crook[0] ? mine.edge.lineTo(px, py) : i === crook[0] && mine.edge.moveTo(px, py)));
+      for (let i = right.length - 1; i >= crook[1]; i--) mine.edge.lineTo(right[i][0], right[i][1]);
+      for (let i = 3; i <= steps; i++) (i > 3 ? mine.far.lineTo(left[i][0], left[i][1]) : mine.far.moveTo(left[i][0], left[i][1]));   // what is shaded when it stands back: all but the joint
+      for (let i = steps; i >= 3; i--) mine.far.lineTo(right[i][0], right[i][1]);
+      for (let i = 1; flare && i <= 4; i++) {                          // the collar: bark bunched up in creases round the joint, each sagging toward the trunk
+        const [lx, ly] = left[i], [rx, ry] = right[i], sag = 2.6 - i * 0.35 + r() * 0.8, dx = (ry - ly), dy = (lx - rx), n = Math.hypot(dx, dy) || 1, u = 0.12 + r() * 0.1, v = 0.88 - r() * 0.1;
+        const cx = (lx + rx) / 2 + dx / n * sag + (r() - 0.5), cy = (ly + ry) / 2 + dy / n * sag;
+        mine.creases.moveTo(lx + (rx - lx) * u, ly + (ry - ly) * u); mine.creases.quadraticCurveTo(cx, cy, lx + (rx - lx) * v, ly + (ry - ly) * v);
+      }
+    }
   }
-  const limbs = ROOST_LIMBS.map(([x0, y0, ax, ay, bx, by, x1, y1, thick, thin, bend, tip]) => {
-    const curve = [x0 * m, y0, ax * m + sway(bend), ay + sway(bend), bx * m + sway(bend), by + sway(bend), x1 * m + sway(tip), y1 + sway(tip)];
-    grow(curve, thick * (0.82 + r() * 0.36), thin * (0.85 + r() * 0.3));   // a stout tree or a spindly one
+  let trunk;
+  const limbs = ROOST_LIMBS.map(([x0, y0, ax, ay, bx, by, x1, y1, thick, thin, bend, tip], index) => {
+    const k = index >= 8 ? 1 : m;                                    // the two roots that show depth run the same way on every tree
+    let curve = [x0 * k, y0, ax * k + sway(bend), ay + sway(bend), bx * k + sway(bend), by + sway(bend), x1 * k + sway(tip), y1 + sway(tip)], wide = thick * (0.82 + r() * 0.36);
+    const slim = thin * (0.85 + r() * 0.3);
+    if (index === 4) trunk = { curve, thick: wide, thin: slim };
+    if (index === 6 || index === 7) {                                // the two outer limbs grow from inside the trunk, wherever it has wandered to, and no wider than it there
+      const [tx, ty] = at(trunk.curve, 0.76), off = (index === 7 ? 1.5 : -1.5) * m;
+      curve = [tx + off, ty, curve[2] + tx, curve[3], curve[4], curve[5], curve[6], curve[7]];
+      wide = Math.min(wide, (trunk.thick + (trunk.thin - trunk.thick) * 0.76) - 3.6);
+    }
+    grow(curve, wide, slim, index === 6 || index === 7 ? (own[index] = { wood: new Path2D(), lit: new Path2D(), core: new Path2D(), edge: new Path2D(), creases: new Path2D(), far: new Path2D(), marks: [] }) : null, index === 7 ? 0.65 : index === 6 ? 0.5 : 0);   // a stout tree or a spindly one
     return curve;
   });
   let lantern;
@@ -106,9 +131,33 @@ function roostTree(t) {
     if (kind === STUB) stubs.push([t.x + ex, t.y + ey]);
     if (kind === LANTERN_TWIG) lantern = [t.x + ex, t.y + ey + 8];
   }
-  const [hx, hy] = at(limbs[4], 0.56 + sway(0.08)), [bx, by] = at(limbs[4], 0.3 + sway(0.06)), flip = r() < 0.5 ? -1 : 1;
-  roosts.set(t, tree = { tones, wood, lit, marks, stubs, lantern, hollow: [t.x + hx - flip, t.y + hy], bare: [t.x + bx + flip * 3, t.y + by], flip,
-    deck: { left: -15 + sway(1.5), right: 17 + sway(1.5), tilt: sway(0.8), split: -8 + r() * 14 } });
+  const [hx, hy] = at(limbs[4], 0.48 + sway(0.08)), [bx, by] = at(limbs[4], 0.22 + sway(0.05)), flip = r() < 0.5 ? -1 : 1, lean = 0.5 + r() * 2;
+  // The crow's nest: rough boards laid side by side, no two as wide or as long, so its round edge is ragged; split, nailed and butted
+  const dl = -15 + sway(1.5), dr = 17 + sway(1.5), cx = t.x + (dl + dr) / 2 * m, top = t.y - FALCONER_DECK, rx = (dr - dl) / 2 + 3, ry = rx * 0.3;
+  const deck = { cx, top, rx, ry, boards: [new Path2D(), new Path2D(), new Path2D()], under: new Path2D(), seams: new Path2D(), wear: new Path2D() };
+  const cuts = [-1];
+  while (cuts[cuts.length - 1] < 1) cuts.push(Math.min(1, cuts[cuts.length - 1] + 0.26 + r() * 0.16));
+  if (cuts.length > 2 && 1 - cuts[cuts.length - 2] < 0.16) cuts.splice(-2, 1);
+  for (let i = 0, was = null; i < cuts.length - 1; i++) {
+    const b0 = cuts[i], b1 = cuts[i + 1], bm = (b0 + b1) / 2, w = Math.sqrt(1 - Math.min(0.72, bm * bm));
+    const l = cx - rx * w * (0.9 + r() * 0.16), e = cx + rx * w * (0.9 + r() * 0.16), y0 = top + b0 * ry, y1 = top + b1 * ry, ym = (y0 + y1) / 2;
+    deck.boards[Math.floor(r() * 3)].rect(l, y0, e - l, y1 - y0); deck.under.rect(l, y0, e - l, y1 - y0 + 2.6);
+    if (was) { deck.seams.moveTo(Math.max(l, was[0]), y0); deck.seams.lineTo(Math.min(e, was[1]), y0); }
+    if (r() < 0.5) { const jx = l + (e - l) * (0.3 + r() * 0.4); deck.seams.moveTo(jx, y0); deck.seams.lineTo(jx, y1); }   // two short boards butted end to end
+    for (let n = 0; n < 2; n++) if (r() < 0.7) { const sx = l + (e - l) * (0.1 + r() * 0.6), sy = ym + (r() - 0.5) * 0.8; deck.wear.moveTo(sx, sy); deck.wear.lineTo(sx + 3 + r() * 6, sy + (r() - 0.5) * 0.5); }   // splits along the grain
+    for (const nx of [l + 1.2, e - 1.8]) deck.wear.rect(nx, ym - 0.3, 0.6, 0.6);                                           // a nail at each end
+    was = [l, e];
+  }
+  // The ladder: two crooked poles and rungs of the same old wood, none quite level, one or two snapped; pale nicks where it has worn
+  const ladder = new Path2D(), nicks = new Path2D();
+  for (const dx of [11, 16]) for (let n = 0; n <= 6; n++) { const px = t.x + dx + (n && n < 6 ? (r() - 0.5) * 0.9 : 0), py = t.y - 45 + n * 53 / 6; if (n) ladder.lineTo(px, py); else ladder.moveTo(px, py); }
+  for (let yy = t.y - 39; yy < t.y + 6; yy += 7) {
+    const a = (r() - 0.5) * 1.3, b = (r() - 0.5) * 1.3;
+    if (r() < 0.14) { ladder.moveTo(t.x + 11, yy + a); ladder.lineTo(t.x + 13 + r(), yy + a + 1.3); }
+    else { ladder.moveTo(t.x + 10.6, yy + a); ladder.lineTo(t.x + 16.4, yy + b); if (r() < 0.5) { const nx = t.x + 12 + r() * 2; nicks.moveTo(nx, yy + (a + b) / 2); nicks.lineTo(nx + 1.2, yy + (a + b) / 2); } }
+  }
+  for (let n = 0; n < 6; n++) { const nx = t.x + (n % 2 ? 11 : 16), ny = t.y - 42 + r() * 44; nicks.moveTo(nx, ny); nicks.lineTo(nx, ny + 1.5 + r() * 2); }
+  roosts.set(t, tree = { core, rings, own, tones, wood, lit, marks, stubs, lantern, hollow: [t.x + hx - flip * lean, t.y + hy], bare: [t.x + bx + flip * 3, t.y + by], flip, deck, ladder, nicks });
   return tree;
 }
 function drawRoost(t, x, y) {
@@ -117,31 +166,46 @@ function drawRoost(t, x, y) {
   ctx.lineJoin = "round"; ctx.strokeStyle = tree.tones.edge; ctx.lineWidth = 1.8; ctx.stroke(tree.wood);     // one outline round the whole tree, with no seams where its pieces meet
   ctx.fillStyle = tree.tones.shade; ctx.fill(tree.wood);
   ctx.fillStyle = tree.tones.bark; ctx.fill(tree.lit);                                                           // lit from the left
+  // Seen a little from above and from the right, like the buildings: the trunk is round (its far side in deeper shade, its bark ringing it),
+  // the limb on the left stands back in shade and the one on the right comes forward, in front of the nest.
+  const side = roostSide(t), back = side > 0 ? 6 : 7, fore = 13 - back;
+  ctx.fillStyle = "rgba(30,20,10,0.16)"; ctx.fill(tree.core); ctx.strokeStyle = "rgba(50,36,22,0.38)"; ctx.lineWidth = 0.6; ctx.stroke(tree.rings);
+  ctx.fillStyle = "rgba(24,16,8,0.2)"; ctx.fill(tree.own[back].far);
   for (const [x1, y1, x2, y2, color, width] of tree.marks) line(ctx, x1, y1, x2, y2, color, width);
-  for (const [sx, sy] of tree.stubs) circle(ctx, sx, sy, 1.1, "#c7b392", tree.tones.edge, 0.5);                // pale heartwood where they broke
+  for (const [sx, sy] of tree.stubs) { ellipse(ctx, sx, sy, 2, 1.2, "#c7b392", tree.tones.edge, 0.5); ellipse(ctx, sx, sy, 0.9, 0.5, null, "#9c8763", 0.4); }   // pale heartwood where they broke: the cut face, seen from above
   const [hx, hy] = tree.hollow, [bx, by] = tree.bare, f = tree.flip;
   ellipse(ctx, hx, hy, 2.1, 4, "#35281f");                                                            // a hollow, and bare wood where the bark has come away
   poly(ctx, [[bx - f * 1.5, by - 5], [bx + f, by - 8], [bx + f * 1.5, by + 1], [bx - f, by + 4]], "#b9a688", "#6e5a45", 0.5);
   for (let i = 0; i < rend; i++) line(ctx, x + 1 + i * 2, y - 19, x + 2.5 + i * 2, y - 12, "#e6d6b8", 0.9);   // Talon Rend: gouges raked into the bark
   ctx.save(); ctx.translate(x, 0); ctx.scale(roostSide(t), 1); ctx.translate(-x, 0);                  // the ladder, the catch and the plank turn round with the tree
-  for (const dx of [11, 16]) line(ctx, x + dx, y - 45, x + dx, y + 8, "#cdb98c", 0.8);                // a rope ladder up to the plank
-  for (let yy = y - 39; yy < y + 6; yy += 7) line(ctx, x + 11, yy, x + 16, yy, "#8b6b4a", 1.1);
+  ctx.lineCap = "round"; ctx.strokeStyle = WOOD_EDGE; ctx.lineWidth = 1.9; ctx.stroke(tree.ladder);   // a worn wooden ladder up to the nest
+  ctx.strokeStyle = "#8b6b4a"; ctx.lineWidth = 1.1; ctx.stroke(tree.ladder);
+  ctx.strokeStyle = "#b89c78"; ctx.lineWidth = 0.45; ctx.stroke(tree.nicks);
   for (let i = 0; i < quarry; i++) {                                                                  // Quarry: the day's catch hung under the plank
     const xx = x - 12 + i * 4;
     line(ctx, xx, y - 45, xx, y - 41, "#cdb98c", 0.7);
     ellipse(ctx, xx, y - 39, 1.6, 2.6, "#a8825a", "#6f5237", 0.6);
   }
-  // The deck is two rough, weathered boards lashed into the fork: not quite level, their ends ragged, one of them split.
-  const { left, right, tilt, split } = tree.deck, top = y - FALCONER_DECK;
-  poly(ctx, [[x + left + 4, top + 3], [x + right - 5, top + 3.2], [x + right - 6, top + 6], [x + left + 5.5, top + 5.6]], "#74593f", WOOD_EDGE, 0.7);
-  poly(ctx, [[x + left, top - tilt], [x + right, top + tilt], [x + right - 1.3, top + 1.6 + tilt], [x + right + 0.5, top + 2.4 + tilt], [x + right - 0.6, top + 3.8 + tilt], [x + left + 1.2, top + 3.6 - tilt], [x + left - 0.6, top + 1.8 - tilt]], "#94775a", WOOD_EDGE, 0.8);
-  line(ctx, x + left + 2, top + 1.8 - tilt * 0.6, x + right - 3, top + 2 + tilt * 0.6, "#6f553d", 0.6);
-  line(ctx, x + split, top + 0.4, x + split + 1.2, top + 3.4, "#5a4330", 0.7);
-  for (const dx of [-6, 6]) for (const turn of [-1, 0, 1]) line(ctx, x + dx + turn, top - 0.8, x + dx + turn - 0.4, top + 6.2, "#cdb98c", 0.6);   // rope lashings
   ctx.restore();
+  // A round crow's nest of rough boards about the fork, seen from above, with a rope rail on short posts: the far half of the rail here, the near half after the falconer
+  const { cx, top, rx, ry, boards, under, seams, wear } = tree.deck;
+  const post = (a) => line(ctx, cx + Math.cos(a) * rx, top + Math.sin(a) * ry, cx + Math.cos(a) * rx, top + Math.sin(a) * ry - 6, WOOD_EDGE, 1.2);
+  const rope = (from, to) => { ctx.strokeStyle = "#cdb98c"; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.ellipse(cx, top - 6, rx, ry, 0, from, to); ctx.stroke(); };
+  ctx.lineJoin = "miter"; ctx.strokeStyle = WOOD_EDGE; ctx.lineWidth = 1.5; ctx.stroke(under);
+  ctx.fillStyle = "#64492f"; ctx.fill(under);                                                         // the boards' ends and edges, below their tops
+  ["#a98a69", "#93775a", "#b89b79"].forEach((tone, i) => { ctx.fillStyle = tone; ctx.fill(boards[i]); });
+  ctx.strokeStyle = "#63482f"; ctx.lineWidth = 0.6; ctx.stroke(seams); ctx.strokeStyle = "rgba(74,50,30,0.75)"; ctx.lineWidth = 0.5; ctx.stroke(wear);
+  rope(Math.PI, Math.PI * 2); for (const u of [0.15, 0.5, 0.85]) post(Math.PI + u * Math.PI);
+  const limb = tree.own[fore];                                                                        // the forward limb passes in front of the nest, growing out of the trunk with no line across the joint
+  ctx.lineJoin = ctx.lineCap = "round"; ctx.strokeStyle = tree.tones.edge; ctx.lineWidth = 1.8; ctx.stroke(limb.edge);
+  ctx.fillStyle = tree.tones.shade; ctx.fill(limb.wood); ctx.fillStyle = tree.tones.bark; ctx.fill(limb.lit);
+  ctx.fillStyle = "rgba(30,20,10,0.16)"; ctx.fill(limb.core);
+  for (const [x1, y1, x2, y2, color, width] of limb.marks) line(ctx, x1, y1, x2, y2, color, width);
+  ctx.strokeStyle = tree.tones.fissure; ctx.lineWidth = 0.7; ctx.stroke(limb.creases);
   const looks = t.looks ?? GHOST_LOOKS, who = looks.archers[0];
   drawArcherGirl(x, y - FALCONER_DECK, Math.cos(t.angle) >= 0 ? 1 : -1, t.anim, chosen(CREW_HAIR, who.hair), chosen(HAIR_STYLES, who.style), chosen(CREW_DRESSES, looks.dress)[0], t.angle, true, state.time - (t.lastShot ?? -99) > 2.5, x * 0.01, true);
   for (let i = 0; i < 3 && flight === 3; i++) poly(ctx, [[tree.lantern[0] - 7 + i * 2.5, tree.lantern[1] - 7], [tree.lantern[0] - 5.5 + i * 2.5, tree.lantern[1] - 2], [tree.lantern[0] - 8 + i * 2.5, tree.lantern[1] - 3]], "#e4d6b2", "#75583a", 0.5);   // Hunting Flight at full strength: three feathers tied by the lantern
+  rope(0, Math.PI); for (const u of [0, 0.25, 0.5, 0.75, 1]) post(u * Math.PI);                       // the near half of the rail, in front of her
   lantern(tree.lantern[0], tree.lantern[1], x, 23, true);                                            // hung from a twig of the middle limb
   ctx.restore();
 }
