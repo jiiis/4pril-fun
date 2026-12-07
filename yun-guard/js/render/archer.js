@@ -498,19 +498,28 @@ export function drawBramblePatches(tower) {
 }
 
 // A falcon at rest stands upright on the tip of its limb, feet at (x, y) and as large as its tree is drawn, looking out from the tree; now and then it turns its head.
-function drawPerchedFalcon(x, y, dir, phase, depth) {
+function drawPerchedFalcon(x, y, dir, phase, depth) {             // phase runs on at 2 a second while it stands, so each bird keeps its own time
   const look = Math.sin(phase * 0.35) > 0.6 ? -1 : 1;
+  const breath = Math.sin(phase * 1.5), sway = Math.sin(phase * 0.45) * 0.25;                            // it breathes, and shifts its weight from foot to foot
+  const cock = Math.max(0, Math.sin(phase * 0.23 + 1) - 0.75) * 4 * 0.3 * look;                          // now and then it cocks its head
+  const flick = Math.max(0, Math.sin(phase * 0.31 + 2) - 0.85) / 0.15 * Math.sin(phase * 6) * 0.22;      // ... flicks its tail
+  const rouse = Math.max(0, Math.sin(phase * 0.17 + 4) - 0.9) / 0.1 * Math.abs(Math.sin(phase * 5));     // ... or rouses, shaking its wing loose
+  const blink = (phase * 0.37 + Math.sin(phase * 0.11) * 2) % 1 < 0.045;
   ctx.save(); ctx.translate(x, y); ctx.scale(dir * ARCHER_ART_SCALE * depth, ARCHER_ART_SCALE * depth);   // the size of the tree it stands on
+  ctx.save(); ctx.translate(-1, -2.4); ctx.rotate(flick); ctx.translate(1, 2.4);
   poly(ctx, [[-1.4, -3], [-3.4, 3.6], [-0.8, 2.8], [0.6, -2]], "#806044", "#5a4330", 0.5);            // the tail, hanging behind the limb
+  ctx.restore();
   for (const dx of [-0.9, 0.9]) line(ctx, dx, -1.6, dx, 0, "#d9a441", 0.9);                             // its feet on the wood
-  ellipse(ctx, 0, -6.4, 3.1, 5.3, "#bd9a65", "#694d37", 0.7);
-  ellipse(ctx, 1, -5.6, 1.9, 3.8, "#e4d6b2");
+  ctx.translate(sway, -rouse * 0.4);
+  ellipse(ctx, 0, -6.4, 3.1 + breath * 0.1 + rouse * 0.3, 5.3 + breath * 0.12, "#bd9a65", "#694d37", 0.7);
+  ellipse(ctx, 1, -5.6, 1.9 + breath * 0.08, 3.8, "#e4d6b2");
   for (const dy of [-6.8, -5, -3.2]) line(ctx, 0.2, dy, 1.9, dy, "#b89a70", 0.5);                       // a barred breast
-  poly(ctx, [[-2.6, -9.6], [-3.5, -3.4], [-1.7, 0.4], [-0.5, -5.4]], "#9c7a4e", "#694d37", 0.5);       // the folded wing
-  circle(ctx, 0.6, -12.3, 2.5, "#eadbb8", "#75583a", 0.6);
-  ctx.fillStyle = "#806044"; ctx.beginPath(); ctx.arc(0.6, -12.3, 2.5, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();   // a dark cap
-  circle(ctx, 0.6 + look * 1.1, -12.6, 0.6, "#31271e");
-  poly(ctx, [[0.6 + look * 2.3, -12.4], [0.6 + look * 4.2, -11.5], [0.6 + look * 2.3, -10.9]], "#bd914d");
+  poly(ctx, [[-2.6 - rouse * 0.5, -9.6], [-3.5 - rouse * 1.3, -3.4], [-1.7 - rouse * 0.9, 0.4], [-0.5, -5.4]], "#9c7a4e", "#694d37", 0.5);       // the folded wing
+  ctx.translate(0.6, -12.3 - breath * 0.15); ctx.rotate(cock);                                          // the head, on its own pivot
+  circle(ctx, 0, 0, 2.5, "#eadbb8", "#75583a", 0.6);
+  ctx.fillStyle = "#806044"; ctx.beginPath(); ctx.arc(0, 0, 2.5, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();   // a dark cap
+  if (blink) line(ctx, look * 0.6, -0.3, look * 1.6, -0.3, "#31271e", 0.5); else circle(ctx, look * 1.1, -0.3, 0.6, "#31271e");
+  poly(ctx, [[look * 2.3, -0.1], [look * 4.2, 0.8], [look * 2.3, 1.4]], "#bd914d");
   ctx.restore();
 }
 
