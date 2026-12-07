@@ -5,7 +5,7 @@ import { view, viewport } from "../ui.js";
 import { map } from "../map.js";
 import { SPOT_RADIUS, SPOT_SQUASH, REACH_WIDE, W, H, TOWERS, FISH_BEACHED, FISH_DECAY, POST_SLANT, SLANT } from "../config.js";
 import { towerRange, abilityDef } from "../towers.js";
-import { buildBackground, drawSign, CASTLE_STYLES, gatePillars, MOORISH_POST, paifangRoofOutline, lairStakes, drawDecoItem, drawCastleAt, drawCastleDamage, drawGateStructure, gateAnchorY, drawLairStructure, lairAnchorY, lairParts, LAIR_SCALE, cherryToneOf } from "./background.js";
+import { buildBackground, drawSign, CASTLE_STYLES, gatePillars, MOORISH_POST, PALACE_BACK, paifangRoofOutline, lairStakes, drawDecoItem, drawCastleAt, drawCastleDamage, drawGateStructure, gateAnchorY, drawLairStructure, lairAnchorY, lairParts, LAIR_SCALE, cherryToneOf } from "./background.js";
 import { drawTower, drawRuin, flag } from "./towers.js";
 import { drawTowerBadge } from "./tower-badges.js";
 import { drawBramblePatches, drawArcherAir, drawMoonShot } from "./archer.js";
@@ -687,7 +687,7 @@ export function draw() {
     }
     if (k.style === 1) {                                                    // the palace flies no flag: the crescent glints and the fountain plays
       const sc = k.scale, tw = 0.5 + 0.5 * Math.sin(state.time * 2.2 + i + 3);
-      const cx = k.x, cy = k.y - (60 + 20 * 2.25 + 4) * sc;
+      const cx = k.x + PALACE_BACK * SLANT * sc, cy = k.y - (60 + PALACE_BACK + 20 * 2.25 + 4) * sc;
       // The gold crescent burns bright: a strong halo, a four-point star glint, and a white-hot tip
       const halo = ctx.createRadialGradient(cx, cy, 1, cx, cy, (8.5 + tw * 2) * sc);
       halo.addColorStop(0, "rgba(255,245,200,0.55)"); halo.addColorStop(0.35, "rgba(255,220,120,0.3)"); halo.addColorStop(1, "rgba(255,200,90,0)");

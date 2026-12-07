@@ -1740,11 +1740,12 @@ function drawMoorishGate(c, g) {
 
 // A desert palace: cream walls with a scalloped parapet and horseshoe arches, two slender minaret towers with
 // little balconies, and turquoise onion domes tipped with gold. The big central dome carries the banner.
+export const PALACE_BACK = 2.3;                                  // how far back the palace's drum and great dome stand from where they would on a shallow block (the crescent's glint follows in draw.js)
 function drawPalace(c, x, y, r) {
   const wall = "#f1e6d0", teal = "#2a9d8f", tealDark = "#1b6f66", tealLight = "#5fc4b6", gold = "#e9c55a", goldDark = "#b8902a";
   // Seen a little from above and from the right, like the stone castle: every square part shows its face (lit on the left), its pale top
   // running back up and to the right, and its right-hand side in shade; round parts (the domes, the fountain) curve at the same tilt.
-  const D = 4, SX = D * SLANT, PD = 7, PX = PD * SLANT, T = 0.16, MS = 1.2 * SLANT;
+  const D = 4, SX = D * SLANT, PD = 14, PX = PD * SLANT, T = 0.16, MS = 1.2 * SLANT;
   const TOP = "#fbf5e6", SIDE = "#b3a17f", EDGE = "#a39274", LW = 0.8, DARK = "#3e2a1a";
   const face = (x0, y0, w, h, light = "#f8efdc", dark = "#dccdae") => { const g = c.createLinearGradient(x0, 0, x0 + w, 0); g.addColorStop(0, light); g.addColorStop(1, dark); rect(c, x0, y0, w, h, g, EDGE, LW); };
   const sideFace = (xr, top, h, sx = SX, dy = D) => poly(c, [[xr, top], [xr + sx, top - dy], [xr + sx, top - dy + h], [xr, top + h]], SIDE, EDGE, LW);
@@ -1790,27 +1791,28 @@ function drawPalace(c, x, y, r) {
   };
   shadow(c, x, y + 6, 58, 11, 55);
   // The main block's roof is a terrace: the far parapet in shade, the terrace, and the block's right-hand side
-  scallops(x - 44 + PX, y - 36 - PD, 88, "#d3c4a3", "#a8966f");
-  sideFace(x + 44, y - 36, 40, PX, PD);
-  topFace(x - 44, y - 36, 88, PX, PD);
+  scallops(x - 44 + PX, y - 36 - PD, 91, "#d3c4a3", "#a8966f");
+  sideFace(x + 47, y - 36, 40, PX, PD);                                   // the block's right-hand side stands flush with the minaret's, so the two run back along one line at the ground
+  topFace(x - 44, y - 36, 91, PX, PD);
   for (let xx = x - 38 + r() * 4; xx < x + 42; xx += 8 + r() * 3) line(c, xx + PX, y - 36 - PD + 0.6, xx, y - 36 - 0.6, "rgba(141,122,88,0.28)", 0.5);   // the terrace's paving
-  line(c, x - 44 + PX / 2, y - 36 - PD / 2, x + 44 + PX / 2, y - 36 - PD / 2, "rgba(141,122,88,0.22)", 0.5);
-  { const sh = c.createLinearGradient(0, y - 36 - PD, 0, y - 36 - PD + 4); sh.addColorStop(0, "rgba(90,70,40,0.22)"); sh.addColorStop(1, "rgba(90,70,40,0)"); poly(c, [[x - 44 + PX, y - 36 - PD], [x + 44 + PX, y - 36 - PD], [x + 44, y - 36], [x - 44, y - 36]], sh); }
+  for (const f of [1 / 3, 2 / 3]) line(c, x - 44 + PX * f, y - 36 - PD * f, x + 44 + PX * f, y - 36 - PD * f, "rgba(141,122,88,0.22)", 0.5);
+  { const sh = c.createLinearGradient(0, y - 36 - PD, 0, y - 36 - PD + 4); sh.addColorStop(0, "rgba(90,70,40,0.22)"); sh.addColorStop(1, "rgba(90,70,40,0)"); poly(c, [[x - 44 + PX, y - 36 - PD], [x + 47 + PX, y - 36 - PD], [x + 47, y - 36], [x - 44, y - 36]], sh); }
   // The central drum stands on the terrace, clear of both parapets, and carries the great dome on the middle of its top
-  const dx0 = x - 18 - SX / 2, dTop = y - 58, dFoot = y - 38.5;
-  poly(c, [[dx0, dFoot], [dx0 + 36, dFoot], [dx0 + 36 + SX + 7, dFoot - D + 1.5], [dx0 + 36 + SX, dFoot - D]], "rgba(90,70,40,0.2)");   // its shadow on the terrace
-  sideFace(dx0 + 36, dTop, dFoot - dTop); topFace(dx0, dTop, 36); face(dx0, dTop, 36, dFoot - dTop); courses(dx0, dTop, 36, dFoot - dTop);
+  const DD = 7, DX = DD * SLANT;                                           // the drum is deeper than a wall is thick
+  const gx = x + PALACE_BACK * SLANT, dx0 = gx - 18 - DX / 2, dTop = y - 60 - PALACE_BACK + DD / 2, dFoot = dTop + 19.5;
+  poly(c, [[dx0, dFoot], [dx0 + 36, dFoot], [dx0 + 36 + DX + 7, dFoot - DD + 1.5], [dx0 + 36 + DX, dFoot - DD]], "rgba(90,70,40,0.2)");   // its shadow on the terrace
+  sideFace(dx0 + 36, dTop, dFoot - dTop, DX, DD); topFace(dx0, dTop, 36, DX, DD); face(dx0, dTop, 36, dFoot - dTop); courses(dx0, dTop, 36, dFoot - dTop);
   for (const ax of [-15, -5, 5, 15]) arch(dx0 + 18 + ax, dFoot - 2.5, 6, 12, 2);
-  frieze(dx0, dx0 + 36, dTop + 2.6, 2.4); line(c, dx0 + 36, dTop + 2.6, dx0 + 36 + SX, dTop + 2.6 - D, tealDark, 2.2);
+  frieze(dx0, dx0 + 36, dTop + 2.6, 2.4); line(c, dx0 + 36, dTop + 2.6, dx0 + 36 + DX, dTop + 2.6 - DD, tealDark, 2.2);
   rect(c, dx0 - 0.6, dFoot - 1.6, 37.2, 1.6, "#e6d8bb", EDGE, 0.5);                                // a low kerb round its foot
-  dome(x, y - 60, 20);
+  dome(gx, y - 60 - PALACE_BACK, 20);
   // A gold crescent crowns the great dome (it glints live in draw.js)
-  const cy0 = y - 60 - 20 * 2.25 - 4;                                       // (draw.js puts the glint at this same height)
+  const cy0 = y - 60 - PALACE_BACK - 20 * 2.25 - 4;                                       // (draw.js puts the glint at this same height)
   c.fillStyle = gold; c.beginPath();
-  c.arc(x, cy0, 3.4, Math.PI * 0.25, Math.PI * 1.75);                     // outer edge of the crescent
-  c.arc(x + 1.8, cy0 - 0.8, 2.9, Math.PI * 1.6, Math.PI * 0.4, true);     // inner edge, curving back
+  c.arc(gx, cy0, 3.4, Math.PI * 0.25, Math.PI * 1.75);                     // outer edge of the crescent
+  c.arc(gx + 1.8, cy0 - 0.8, 2.9, Math.PI * 1.6, Math.PI * 0.4, true);     // inner edge, curving back
   c.closePath(); c.fill(); c.strokeStyle = goldDark; c.lineWidth = 0.6; c.stroke();
-  line(c, x, cy0 + 3.4, x, cy0 + 7, goldDark, 1.2);                         // its little stem
+  line(c, gx, cy0 + 3.4, gx, cy0 + 7, goldDark, 1.2);                         // its little stem
   // The near parapet, then the face of the main block over its foot
   scallops(x - 44, y - 36, 88, wall, SIDE);
   face(x - 44, y - 36, 88, 40); courses(x - 44, y - 36, 88, 40);
@@ -1820,17 +1822,17 @@ function drawPalace(c, x, y, r) {
   for (const side of [-1, 1]) { poly(c, [[x + side * 8.6, y - 24.6], [x + side * 9.9, y - 23], [x + side * 8.6, y - 21.4], [x + side * 7.3, y - 23]], gold); circle(c, x + side * 8.6, y - 23, 0.45, "#f4fbf9"); }
   { const sh = c.createLinearGradient(x - 33, 0, x - 25, 0); sh.addColorStop(0, "rgba(90,70,40,0.28)"); sh.addColorStop(1, "rgba(90,70,40,0)"); c.fillStyle = sh; c.fillRect(x - 33, y - 36, 8, 40); }   // the left-hand minaret's shadow on the wall
   arch(x, y + 4, 16, 28, 1);                                               // great door
-  for (const ax of [-24, 24]) { arch(x + ax, y - 8, 8, 16, 2); rect(c, x + ax - 5, y - 8, 10, 1.3, "#f6ecd8", EDGE, 0.5); }   // side arches, screened, each on a little sill
+  for (const ax of [-22.25, 22.25]) { arch(x + ax, y - 8, 8, 16, 2); rect(c, x + ax - 5, y - 8, 10, 1.3, "#f6ecd8", EDGE, 0.5); }   // side arches, screened, each on a little sill
   // The step runs out toward the viewer: its top, its front and its right-hand end
   poly(c, [[x - 10, y + 4], [x + 10, y + 4], [x + 10 - 2 * SLANT, y + 6], [x - 10 - 2 * SLANT, y + 6]], TOP, EDGE, LW);
   poly(c, [[x + 10, y + 4], [x + 10, y + 6.6], [x + 10 - 2 * SLANT, y + 8.6], [x + 10 - 2 * SLANT, y + 6]], SIDE, EDGE, LW);
   rect(c, x - 10 - 2 * SLANT, y + 6, 20, 2.6, "#d9cbb0", EDGE, LW);
-  for (const px of [x - 14.5, x + 14.5]) {                                 // a clipped orange tree in a terracotta pot either side of the door
+  for (const px of [x - 13.5, x + 13.5]) {                                 // a clipped orange tree in a terracotta pot either side of the door
     ellipse(c, px + 1, y + 6.3, 3.6, 1.2, "rgba(0,0,0,0.2)");
     poly(c, [[px - 3, y + 1.2], [px + 3, y + 1.2], [px + 2.2, y + 6], [px - 2.2, y + 6]], "#b5653a", "#7d4426", 0.6); ellipse(c, px, y + 1.2, 3.3, 1, "#c97a4a", "#7d4426", 0.5);
-    line(c, px, y + 1, px, y - 2, "#5e432b", 1);
-    circle(c, px, y - 5, 4.2, "#3f7a35", "#2c5a26", 0.6); circle(c, px - 1.3, y - 6.2, 2.7, "#56984a"); circle(c, px + 1.6, y - 3.6, 1.6, "#33682c");
-    for (const [ox, oy] of [[-2, -4], [1.6, -6.4], [0.4, -2.6], [2.6, -4.4]]) circle(c, px + ox, y + oy, 0.65, "#f39c2b", "#b9651a", 0.3);
+    line(c, px, y + 1, px, y - 1.5, "#5e432b", 1);
+    circle(c, px, y - 4.3, 3.6, "#3f7a35", "#2c5a26", 0.6); circle(c, px - 1.1, y - 5.3, 2.3, "#56984a"); circle(c, px + 1.4, y - 3.1, 1.4, "#33682c");
+    for (const [ox, oy] of [[-1.7, -3.5], [1.4, -5.5], [0.3, -2.3], [2.2, -3.8]]) circle(c, px + ox, y + oy, 0.65, "#f39c2b", "#b9651a", 0.3);
   }
   // A courtyard fountain before the door: a low round basin of blue tile
   const fy = y + 18;
