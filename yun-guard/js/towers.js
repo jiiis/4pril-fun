@@ -32,6 +32,7 @@ export function specialize(t, key) {
   const def = SPECIALIZATIONS[t.type]?.[key];
   if (!def || !canSpecialise(t)) return false;
   t.specialization = key; t.skills = {}; t.level = MAX_LEVEL;
+  if (key === "thorn") t.angle = -Math.PI / 2;                 // the Thornweavers' archers start out looking toward their pole (see drawArcherTower), until they have something to aim at
   // Replace the squad in place; retain wounds, cooldowns and fallen-unit respawn timers.
   if (t.def.soldiers) {
     t.soldiers = t.soldiers.filter((soldier) => !soldier.hatchling).sort((a, b) => Number(b.hp > 0) - Number(a.hp > 0)).slice(0, def.count);
@@ -93,8 +94,8 @@ export const archerSlots = (lv, base = false) =>   // base: the plain tier 3 tow
   : base ? [{ dx: -11, dy: 0.5 }, { dx: 11, dy: 0.5 }, { dx: 2, dy: -3.5 }]
   : [{ dx: -11, dy: 0 }, { dx: 11, dy: 0 }, { dx: 0, dy: -7 }];
 
-// The Thornweavers' deck carries two archers; the third of the crew works the windlass beside them.
-const THORN_SLOTS = { 1: [{ dx: 3, dy: 0 }, { dx: 17, dy: 0 }], [-1]: [{ dx: -3, dy: 0 }, { dx: -17, dy: 0 }] };
+// The Thornweavers' deck carries two archers at the pole's end; the third of the crew works the windlass at the other end, by the ladder.
+const THORN_SLOTS = { 1: [{ dx: -4.5, dy: 0 }, { dx: -17.5, dy: 0 }], [-1]: [{ dx: -1.5, dy: 0 }, { dx: 11.5, dy: 0 }] };
 export const crewSlots = (t, lv = t.level) => (t.specialization === "thorn" ? THORN_SLOTS[clearSide(t)] : archerSlots(lv, !t.specialization));
 
 // Which way round a tower is built when its artwork has a side to it: 1 as drawn, -1 the other way round, whenever the road lies

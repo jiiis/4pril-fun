@@ -223,8 +223,8 @@ function drawRoost(t, x, y) {
 
 // The Thornweavers: a timber post standing over a thorn cart. The cart carries, on uprights, a middle
 // deck where the thorn is wound on a roller into tight bundles (the roller's wheel stands out past the post's right-hand side, by the
-// ladder). A spring pole staked into the ground behind the post is hauled back by a windlass on the top deck and let go, to throw a
-// bundle onto the road. Two archers keep the deck; the third of the crew works the windlass.
+// ladder). A spring pole stepped into the cart's outrigger is hauled in over the cart by a windlass at the far end of the top deck and let go, to throw a
+// bundle onto the road. Two archers keep the pole's end of the deck; the third of the crew works the windlass at the other.
 // Everything that stands still is drawn once into a picture of its own (see thornPicture); only the pole, its rope, the crew and the lantern are drawn every frame.
 const THORN_REACH = 29, THORN_POLE = [-36, -2, -38, -40, -41, -80, -44, -112];   // half the top deck; the pole at rest, from its foot (on the cart bed's outrigger) to its tip, about the back frame: it stands leaning a little away from the cart
 const THORN_WIND = 1.5, THORN_HOLD = 0.25, THORN_SPRING = 0.6, THORN_FLIGHT = 0.7;   // seconds: to haul the pole back, to hold it there, for it to spring and settle, for a bundle to reach the road from the moment the pole is let go
@@ -418,8 +418,8 @@ function thornCartParts(t, x, y, fx, fy, bx, by, h, D, s) {   // s: 1 as describ
   for (const dx of [-21, 19]) farBeam(bx + dx, by - h - 15, 2.4, 9);   // the far rail and the two side rails (the near one is drawn over the crew's feet)
   rail(bx - 22, by - h - 15, bx + 22, by - h - 15);
   for (const dx of [-19.8, 20.2]) rail(fx + dx, fy - h - 15, bx + dx, by - h - 15);
-  // Seed Drift: spare bundles stacked ready on the deck's end by the ladder, one for each rank
-  for (const [dx, dy] of [[24, -8], [25.5, -11.5], [24.5, -14.5]].slice(0, skillRank(t, "seeddrift"))) fascine(r, X(dx), deck + dy, 11, 3);
+  // Seed Drift: spare bundles stacked ready on the deck's end by the pole, one for each rank
+  for (const [dx, dy] of [[-24, -8], [-25.5, -11.5], [-24.5, -14.5]].slice(0, skillRank(t, "seeddrift"))) fascine(r, X(dx), deck + dy, 11, 3);
   // Deep Roots: long pegs to pin the thorn down, leaning ready against the outrigger, one for each rank
   for (let i = 0, n = skillRank(t, "deeproots"); i < n; i++) stake(X(-36 - i * 3.2), fy + 11.5, X(-32 - i * 1.6), fy - 6 + i * 1.5, 2.6);
 }
@@ -451,28 +451,29 @@ function drawThornCart(t, x, y, fx, fy, bx, by, h, D, s) {
   const curve = [px(P[0]), by + P[1], px(P[2]), by + P[3], px(P[4]), by + P[5], px(P[6]), by + P[7]];
   const pole = poleLine(curve, s * THORN_DRAW * bend), [tx, ty, ta] = pole[pole.length - 1];   // hauled back it bends in over the cart, toward the windlass; let go it whips out, away from the cart
   const loaded = c.sprung > 0 ? THORN_SPRING - c.sprung < THORN_LEAVES : c.wind > 0.15;   // a bundle rides on its tip from soon after the hauling begins until the pole whips through
-  if (loaded) { c.tip = [tx - x, ty - 4.5 - y]; c.turn = ta + Math.PI / 2; }   // where a bundle leaves it, and how it lies then
+  const lx = tx + Math.cos(ta) * 6.5, ly = ty + Math.sin(ta) * 6.5;   // the bundle is lashed across the very end of the pole
+  if (loaded) { c.tip = [lx - x, ly - y]; c.turn = ta + Math.PI / 2; }   // where a bundle leaves it, and how it lies then
   thornPicture(c, skillRank(t, "deeproots") * 4 + skillRank(t, "seeddrift"), x - 52, y - 88, 106, 112, () => thornCartParts(t, x, y, fx, fy, bx, by, h, D, s));
   springPole(seed + 11, pole);                                       // (nothing of the cart stands in front of the pole, so it is drawn over the picture)
   rect(ctx, curve[0] - 6.5, curve[1] - 2.5, 11, 4.5, "#946a4c", WOOD_EDGE, 0.7);   // the near cleat, and the lashing above it
   for (const k of [-1, 0, 1]) line(ctx, curve[0] - 4.5, curve[1] - 8 + k * 1.3, curve[0] + 3.5, curve[1] - 9 + k * 1.3, ROPE, 0.8);
-  // The hauling rope, from the pole down to the windlass: taut as the pole is hauled back; let go, it is flung slack, a wave running down it that dies away, and hangs loose
-  const [hx, hy] = pole[14], wx = fx - s * 23, wy = fy - h - 19, tau = THORN_SPRING - c.sprung, sag = 7 * (1 - Math.max(0, bend));
+  // The hauling rope, from the pole across the deck and down to the windlass at its other end, so that it draws the pole in over the cart: taut as the pole is hauled back; let go, it is flung slack, a wave running down it that dies away, and hangs loose
+  const hx = pole[15][0] * 0.4 + pole[16][0] * 0.6, hy = pole[15][1] * 0.4 + pole[16][1] * 0.6, wx = fx + s * 25.5, wy = fy - h - 19, tau = THORN_SPRING - c.sprung, sag = 7 * (1 - Math.max(0, bend));
   const whip = c.sprung > 0 ? Math.exp(-5 * tau) : 0, w1 = 9 * whip * Math.sin(30 * tau), w2 = -7 * whip * Math.sin(30 * tau - 1.3);
   for (const [color, w] of [[ROPE_EDGE, 1.3], [ROPE, 0.6]]) {
     ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(hx, hy);
     ctx.bezierCurveTo(hx + (wx - hx) / 3 + s * (sag + w1), hy + (wy - hy) / 3 + sag * 0.6, hx + (wx - hx) * 2 / 3 + s * (sag + w2), hy + (wy - hy) * 2 / 3 + sag, wx, wy); ctx.stroke();
   }
-  if (loaded) { ctx.save(); ctx.translate(tx, ty - 4.5); ctx.rotate(c.turn); fascine(rng(seed + 31), 0, 0, 19, 5.6); ctx.restore(); }   // lashed across its tip, it leans as the tip does
-  lantern(fx + s * 28, fy - 24, x, 23, true);
+  if (loaded) { ctx.save(); ctx.translate(lx, ly); ctx.rotate(c.turn); fascine(rng(seed + 31), 0, 0, 19, 5.6); ctx.restore(); }   // lashed across its tip, it leans as the tip does
+  lantern(fx - s * 8, fy - h + 8, x, 23, true);                    // a lantern hangs under the top deck, below where the two archers stand
   return c;
 }
 
-// The third of the crew at the windlass, in front of the two archers; then the near rail, and the tools hung on it.
+// The third of the crew at the windlass, at the deck's end away from the pole; then the near rail, and the tools hung on it.
 function drawThornCrew(t, x, y, fx, fy, h, c, looks, dresses, s) {
   const turn = c.sprung > 0 ? 0 : poleBend(c) * 12, hair = chosen(CREW_HAIR, looks.archers[2].hair), style = chosen(HAIR_STYLES, looks.archers[2].style), dress = dresses[2];
   const XW = (dx, w) => (s > 0 ? fx + dx : fx - dx - w);
-  ctx.save(); ctx.translate(x - s * 11, y - h - 6); ctx.scale(-s * CREW_SCALE, CREW_SCALE);   // she faces the windlass, both hands on its crank
+  ctx.save(); ctx.translate(fx + s * 12.2, y - h - 6); ctx.scale(s * CREW_SCALE, CREW_SCALE);   // she faces the windlass, both hands on its crank
   line(ctx, -2, 0, -2, -5, "#5d4037", 2); line(ctx, 2, 0, 2, -5, "#5d4037", 2);
   poly(ctx, [[-4.5, -5], [4.5, -5], [3, -12], [-3, -12]], dress, DRESS_EDGE.get(dress), 0.8); rect(ctx, -3, -15, 6, 3.5, dress); rect(ctx, -3.5, -12, 7, 1.5, "#4e342e");
   circle(ctx, -0.5, -19, 4.4, hair); style(hair, 0); circle(ctx, 0, -18.5, 3.8, "#ffcc80");
@@ -481,14 +482,14 @@ function drawThornCrew(t, x, y, fx, fy, h, c, looks, dresses, s) {
   const hx = 8.5 + Math.cos(turn) * 2.6 - 4.5 * off, hy = -9.5 + Math.sin(turn) * 2.6 - 7 * off;
   line(ctx, 1, -13.5, hx, hy, "#ffcc80", 2); line(ctx, -1, -12.5, hx, hy + 0.6, "#ffcc80", 1.8);
   ctx.restore();
-  const wx = fx - s * 23, wy = fy - h - 10;                          // the windlass: a drum between two cheeks, the rope wound on it, a crank
+  const wx = fx + s * 25.5, wy = fy - h - 10;                          // the windlass: a drum between two cheeks, the rope wound on it, a crank
   for (const dx of [-4, 4]) rect(ctx, wx + dx - 1.2, wy - 10, 2.4, 11, "#8a6247", WOOD_EDGE, 0.6);
   rect(ctx, wx - 3.4, wy - 9.4, 6.8, 5, "#a37858", WOOD_EDGE, 0.6); for (const k of [-1.8, 0, 1.8]) line(ctx, wx + k, wy - 9.4, wx + k, wy - 4.4, ROPE, 1);
-  line(ctx, wx + s * 4.2, wy - 7, wx + s * (4.2 - Math.cos(turn) * 3), wy - 7 + Math.sin(turn) * 3, WOOD_EDGE, 1.7);
-  for (const dx of [-3, 19]) beam(XW(dx, 2.4), fy - h - 15, 2.4, 9);   // the near rail stops short of the windlass
-  rail(XW(-4, 26), fy - h - 15, XW(-4, 26) + 26, fy - h - 15);
+  line(ctx, wx - s * 4.2, wy - 7, wx - s * (4.2 - Math.cos(turn) * 3), wy - 7 + Math.sin(turn) * 3, WOOD_EDGE, 1.7);
+  for (const dx of [-21.4, 0.6]) beam(XW(dx, 2.4), fy - h - 15, 2.4, 9);   // the near rail stops short of the windlass
+  rail(XW(-22, 26), fy - h - 15, XW(-22, 26) + 26, fy - h - 15);
   for (let i = 0, n = skillRank(t, "barbedgrowth"); i < n; i++) {    // Barbed Growth: billhooks for cutting heavier thorn, hung on the rail, one for each rank
-    const px = fx + s * (3.5 + i * 6.5), py = fy - h - 14.5;
+    const px = fx - s * (3.5 + i * 6.5), py = fy - h - 14.5;
     line(ctx, px, py, px, py + 5.5, WOOD_EDGE, 1.7); line(ctx, px, py, px, py + 5.5, "#a37858", 0.8);
     ctx.strokeStyle = "#4c544f"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px, py + 5); ctx.quadraticCurveTo(px + 0.4, py + 9.4, px + 3.2, py + 7.6); ctx.stroke();
     ctx.strokeStyle = "#c3cacb"; ctx.lineWidth = 0.8; ctx.stroke();
@@ -645,7 +646,7 @@ export function drawArcherTower(t, x, y, lv) {
     if (lv === 2) pennant(bx - 20 - g, by - h - 31, 16, chosen(ROOFS, looks.roof), x);   // the pennant flies the colour the roof will have
     if (lv === 3) fineLantern(fx + 19 + g, fy - h + 1, x); else lantern(fx + 19 + g, fy - h - 2, x, 22, true);
   }
-  const dir = Math.cos(t.angle) >= 0 ? 1 : -1, idle = state.time - (t.lastShot ?? -99) > 2.5;
+  const dir = cart && t.angle === -Math.PI / 2 ? -clearSide(t) : Math.cos(t.angle) >= 0 ? 1 : -1, idle = state.time - (t.lastShot ?? -99) > 2.5;
   const dresses = chosen(CREW_DRESSES, looks.dress);
   const slots = crewSlots(t, lv);
   for (let i = slots.length - 1; i >= 0; i--) {                   // back to front: the third archer stands behind the first two
