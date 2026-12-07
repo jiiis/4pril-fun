@@ -24,7 +24,7 @@ export function drawTower(t) {
   const tall = t.def === TOWERS.archer ? archerHeight(lv) : t.def === TOWERS.mage ? mageHeight(lv) : t.def === TOWERS.tesla ? teslaHeight(lv) : t.def === TOWERS.ballista ? ballistaHeight(lv) + 8 : 30;
   shadow(ctx, x, y + 10, 22, 8, tall);
   ctx.save(); ctx.translate(x, y); ctx.scale(1 / art, 1 / art); ctx.translate(-x, -y);   // the scaffold stands outside the art scaling: every one is built of the same timber
-  const built = SCAFFOLD_ALWAYS ? 0.69 : (state.time - (t.builtAt ?? -BUILD_TIME)) / BUILD_TIME, rise = Math.min(1, built / 0.25), strip = Math.max(0, (built - 0.7) / 0.3);   // just built or upgraded: the scaffold goes up, stands, then is taken apart
+  const built = (state.time - (t.builtAt ?? -BUILD_TIME)) / BUILD_TIME, rise = Math.min(1, built / 0.25), strip = Math.max(0, (built - 0.7) / 0.3);   // just built or upgraded: the scaffold goes up, stands, then is taken apart
   if (built < 1) drawScaffold(t, x, y, true, rise, strip);           // its back frame, behind the building
   ctx.restore();
   if (t.raised && built < 0.7) {                               // a new tower rises straight up out of the ground inside the scaffold, and is whole before it is stripped
@@ -86,7 +86,6 @@ export function drawRuin(r) {
 // It is two frames, a darker one behind the building and one in front, tied together at the corners; drawTower paints each in turn.
 // It is fitted to the tower (towerSize): the poles stand just clear of its walls, and a taller tower gets more bays, never bigger ones.
 // `rise` runs from 0 to 1 as it is put up, then `fall` from 0 (standing) to 1 as it is taken apart by hand: piece by piece from the top down, each at its own moment, and the bare poles one at a time last.
-const SCAFFOLD_ALWAYS = true;                                   // TEMPORARY, for checking the scaffold: every tower keeps it up. Set back to false.
 const BAY = 15;                                                // how far apart the scaffold's ledgers are
 const SCAFFOLD_DEPTH = { x: 8 * SLANT, y: 8 };                 // the back frame stands this far to the right and higher up the screen: seen from the right like the buildings, what is farther back shows up and to the right
 function drawScaffold(t, x, y, back, rise, fall, work = -1, wrecking = false) {
