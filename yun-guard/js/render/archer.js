@@ -41,7 +41,13 @@ function drawArcherSpecialization(t, x, y) {
 // The Falcon Roost: a dead tree, bare and weathered, whose trunk forks into three limbs: a tall one, a middle one and a low
 // one (always those three, ending where the falcons perch; how they bend on the way there is each tree's own). A lone falconer stands on a plank in the fork, and the falcons rest on the tips of the limbs, one each (see
 // falconPerch). No two roosts are quite alike: each grows its own bends, twigs and wear when it is built.
-const BARK = "#9a836b", BARK_SHADE = "#7a6652", BARK_EDGE = "#56432f";
+// Its weathered bark: about hsl(31, 19%, 51%) in the light, darker in shade and darker again round the edge. Each tree's is a little
+// warmer or greyer, paler or deeper, and stronger or flatter in contrast than the next (rolled apart from its shape).
+function roostBark(seed) {
+  const r = rng(seed), hue = 31 + (r() - 0.5) * 10, sat = 19 * (0.75 + r() * 0.55), lit = 51 + (r() - 0.5) * 9, depth = 0.85 + r() * 0.35;
+  const tone = (s, l) => `hsl(${hue.toFixed(1)},${s.toFixed(1)}%,${l.toFixed(1)}%)`;
+  return { bark: tone(sat, lit), shade: tone(sat + 1, lit - 11 * depth), edge: tone(sat + 10, lit - 25 * depth), fissure: tone(sat + 4, lit - 19 * depth), ridge: tone(sat + 3, lit + 11) };
+}
 // The roots, the trunk and the three limbs, each a curve tapering from its thick end to its thin one:
 // [from, bend, bend, to, widths, how far its bends may wander, how far its tip may]. The limbs keep their tips, where the falcons stand.
 const ROOST_LIMBS = [
@@ -62,6 +68,7 @@ function roostTree(t) {
   let tree = roosts.get(t);
   if (tree) return tree;
   const r = rng(Math.floor((t.looks?.roof ?? 0) * 1e6) + t.spot * 131 + 7), sway = (by) => (r() - 0.5) * 2 * by;
+  const tones = roostBark(Math.floor((t.looks?.roof ?? 0) * 1e6) + t.spot * 53 + 19);
   const wood = new Path2D(), lit = new Path2D(), marks = [], stubs = [], m = roostSide(t);   // m: -1 for a tree grown the other way round, its tall limb on the right
   const at = ([x0, y0, ax, ay, bx, by, x1, y1], u) => { const v = 1 - u; return [v * v * v * x0 + 3 * v * v * u * ax + 3 * v * u * u * bx + u * u * u * x1, v * v * v * y0 + 3 * v * v * u * ay + 3 * v * u * u * by + u * u * u * y1]; };
   function grow(curve, thick, thin) {
@@ -76,7 +83,7 @@ function roostTree(t) {
       inner.push([px - dy * half * side * 0.15, py + dx * half * side * 0.15]);
       if (thick >= 4 && i && i < steps && r() < 0.75) {                                         // bark: dark fissures and paler weathered ridges, along the grain
         const across = (r() - 0.5) * 1.5 * half, reach = 1.5 + r() * 2.5, mx = px - dy * across, my = py + dx * across;
-        marks.push([mx - dx * reach, my - dy * reach, mx + dx * reach, my + dy * reach, r() < 0.65 ? "#62503d" : "#b7a384", 0.7]);
+        marks.push([mx - dx * reach, my - dy * reach, mx + dx * reach, my + dy * reach, r() < 0.65 ? tones.fissure : tones.ridge, 0.7]);
       }
     }
     for (const [path, far] of [[wood, right], [lit, inner]]) {
@@ -100,18 +107,18 @@ function roostTree(t) {
     if (kind === LANTERN_TWIG) lantern = [t.x + ex, t.y + ey + 8];
   }
   const [hx, hy] = at(limbs[4], 0.56 + sway(0.08)), [bx, by] = at(limbs[4], 0.3 + sway(0.06)), flip = r() < 0.5 ? -1 : 1;
-  roosts.set(t, tree = { wood, lit, marks, stubs, lantern, hollow: [t.x + hx - flip, t.y + hy], bare: [t.x + bx + flip * 3, t.y + by], flip,
+  roosts.set(t, tree = { tones, wood, lit, marks, stubs, lantern, hollow: [t.x + hx - flip, t.y + hy], bare: [t.x + bx + flip * 3, t.y + by], flip,
     deck: { left: -15 + sway(1.5), right: 17 + sway(1.5), tilt: sway(0.8), split: -8 + r() * 14 } });
   return tree;
 }
 function drawRoost(t, x, y) {
   const quarry = skillRank(t, "quarry"), rend = skillRank(t, "talonrend"), flight = skillRank(t, "huntingflight"), tree = roostTree(t);
   ctx.save();
-  ctx.lineJoin = "round"; ctx.strokeStyle = BARK_EDGE; ctx.lineWidth = 1.8; ctx.stroke(tree.wood);     // one outline round the whole tree, with no seams where its pieces meet
-  ctx.fillStyle = BARK_SHADE; ctx.fill(tree.wood);
-  ctx.fillStyle = BARK; ctx.fill(tree.lit);                                                           // lit from the left
+  ctx.lineJoin = "round"; ctx.strokeStyle = tree.tones.edge; ctx.lineWidth = 1.8; ctx.stroke(tree.wood);     // one outline round the whole tree, with no seams where its pieces meet
+  ctx.fillStyle = tree.tones.shade; ctx.fill(tree.wood);
+  ctx.fillStyle = tree.tones.bark; ctx.fill(tree.lit);                                                           // lit from the left
   for (const [x1, y1, x2, y2, color, width] of tree.marks) line(ctx, x1, y1, x2, y2, color, width);
-  for (const [sx, sy] of tree.stubs) circle(ctx, sx, sy, 1.1, "#c7b392", BARK_EDGE, 0.5);                // pale heartwood where they broke
+  for (const [sx, sy] of tree.stubs) circle(ctx, sx, sy, 1.1, "#c7b392", tree.tones.edge, 0.5);                // pale heartwood where they broke
   const [hx, hy] = tree.hollow, [bx, by] = tree.bare, f = tree.flip;
   ellipse(ctx, hx, hy, 2.1, 4, "#35281f");                                                            // a hollow, and bare wood where the bark has come away
   poly(ctx, [[bx - f * 1.5, by - 5], [bx + f, by - 8], [bx + f * 1.5, by + 1], [bx - f, by + 4]], "#b9a688", "#6e5a45", 0.5);
