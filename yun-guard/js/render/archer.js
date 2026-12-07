@@ -221,14 +221,14 @@ function drawRoost(t, x, y) {
   ctx.restore();
 }
 
-// The Thornweavers: a timber post standing over a thorn cart. The cart carries a rack of loose cut thorn, and on the rack a middle
+// The Thornweavers: a timber post standing over a thorn cart. The cart carries, on uprights, a middle
 // deck where the thorn is wound on a roller into tight bundles (the roller's wheel stands out past the post's right-hand side, by the
 // ladder). A spring pole staked into the ground behind the post is hauled back by a windlass on the top deck and let go, to throw a
 // bundle onto the road. Two archers keep the deck; the third of the crew works the windlass.
 // Everything that stands still is drawn once into a picture of its own (see thornPicture); only the pole, its rope, the crew and the lantern are drawn every frame.
 const THORN_REACH = 29, THORN_POLE = [-36, -2, -38, -40, -41, -80, -44, -112];   // half the top deck; the pole at rest, from its foot (on the cart bed's outrigger) to its tip, about the back frame: it stands leaning a little away from the cart
 const THORN_WIND = 1.5, THORN_HOLD = 0.25, THORN_SPRING = 0.6, THORN_FLIGHT = 0.7;   // seconds: to haul the pole back, to hold it there, for it to spring and settle, for a bundle to reach the road from the moment the pole is let go
-const THORN_DRAW = 0.8, THORN_LEAVES = 0.07;                                 // how far its tip is bent over the cart when hauled right back (radians); how long after it is let go the bundle leaves it, as it whips through where it stands at rest
+const THORN_DRAW = 1.15, THORN_LEAVES = 0.07;                                 // how far its tip is bent over the cart when hauled right back (radians); how long after it is let go the bundle leaves it, as it whips through where it stands at rest
 const poleBend = (c) => { const tau = THORN_SPRING - c.sprung; return c.sprung > 0 ? Math.exp(-6 * tau) * Math.cos(22 * tau) : c.wind >= 1 ? 1 : 1 - (1 - c.wind) ** 2; };   // 1 hauled right back, 0 at rest. The hauling slows as the pole stiffens; let go, it whips past rest and settles
 const POLE_BARK = ["#8a6f52", "#a88c6a", "#4f3b28"], ROPE = "#cdb98c", ROPE_EDGE = "#8f7d55", THORN_EDGE = "#3f321c";
 const LEAVES = ["#6f9446", "#93b25c", "#557a38"];
@@ -283,24 +283,6 @@ function roundPole(x0, y0, x1, y1, w) {
   ctx.lineCap = "round";
   line(ctx, x0, y0, x1, y1, WOOD_EDGE, w + 1.5); line(ctx, x0, y0, x1, y1, "#946a4c", w); line(ctx, x0 - w * 0.22, y0, x1 - w * 0.22, y1, "#b08a68", w * 0.3);
   ctx.lineCap = "butt";
-}
-function thornRack(r, x0, y0, w, h) {   // an open rack of poles packed with loose cut thorn
-  rect(ctx, x0, y0, w, h, "#3d3220"); ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip(); ctx.lineCap = "round";
-  for (let i = 0; i < w * h / 16; i++) {
-    const px = x0 + r() * w, py = y0 + r() * h, a = r() * Math.PI, len = 5 + r() * 8;
-    line(ctx, px - Math.cos(a) * len, py - Math.sin(a) * len * 0.7, px + Math.cos(a) * len, py + Math.sin(a) * len * 0.7, ["#8d7a55", "#6b5a3c", "#7a6848", "#5f7a3d"][Math.floor(r() * 4)], 1);
-    if (r() < 0.2) leaf(px, py, a, 4, Math.floor(r() * 3));
-  }
-  ctx.restore();
-  for (let i = 0; i < h / 7; i++) for (const sd of [-1, 1]) {        // a few stems poke out between the poles
-    const py = y0 + 3 + r() * (h - 6), px = sd < 0 ? x0 : x0 + w;
-    line(ctx, px, py, px + sd * (2 + r() * 3), py - 1 - r() * 2, "#6b5a3c", 0.9); spike(px + sd * 3, py - 2, sd > 0 ? -0.5 : Math.PI + 0.5, 2.2);
-  }
-  for (const px of [x0, x0 + w]) roundPole(px, y0 + h, px, y0 - 2, 2.8);
-  for (const u of [0.06, 0.5, 0.94]) {
-    roundPole(x0 - 2, y0 + h * u, x0 + w + 2, y0 + h * u, 2.2);
-    for (const px of [x0, x0 + w]) for (const k of [-1, 1]) line(ctx, px - 2, y0 + h * u + k * 2, px + 2, y0 + h * u - k * 2, ROPE, 0.8);
-  }
 }
 function stake(x0, y0, x1, y1, w = 3, far = false) {   // a sharpened stake, its point pale where it was cut
   const dx = x1 - x0, dy = y1 - y0, n = Math.hypot(dx, dy) || 1, px = -dy / n * w / 2, py = dx / n * w / 2, mx = x0 + dx * 0.72, my = y0 + dy * 0.72;
@@ -375,16 +357,32 @@ function thornCartParts(t, x, y, fx, fy, bx, by, h, D, s) {   // s: 1 as describ
   line(ctx, bx - s * 31, by - 1, bx + s * 13, by - 1, WOOD_EDGE, 3); line(ctx, bx - s * 31, by - 1, bx + s * 13, by - 1, "#76553d", 1.7);   // the undercarriage: an axle for each pair of wheels, and a pole along each side from wheel to wheel, just above their centres
   line(ctx, X(-31), fy + 1, X(13), fy + 1, WOOD_EDGE, 3.2); line(ctx, X(-31), fy + 1, X(13), fy + 1, "#946a4c", 1.8);
   if (s > 0) sideFace(fx + 22, fy - 7, 3.5, "#7a543b", WOOD_EDGE, D);
-  topFace(fx - 22, fy - 7, 44, "#a98a69", WOOD_EDGE, D); beam(fx - 22, fy - 7, 44, 3.5);   // the cart's bed
-  // The rack takes the lowest third of the way up to the top deck, loose cut thorn stowed in it; the middle deck lies on the rack
-  poly(ctx, [[fx + 22, fy - 22], [fx + 22 + DX, fy - 22 - D], [fx + 22 + DX, fy - 7 - D], [fx + 22, fy - 7]], "#33291b", THORN_EDGE, 0.7);
-  thornRack(r, fx - 22, fy - 22, 44, 15);
-  for (const dx of [-8, 7]) roundPole(fx + dx, fy - 7, fx + dx, fy - 22, 2.2);
+  topFace(fx - 22, fy - 7, 44, "#a98a69", WOOD_EDGE, D);            // the cart's bed: old boards, no two alike, split, gouged, stained and scuffed pale where loads have been dragged over them
+  const br = rng(seed + 41), seams = new Path2D(), marks = new Path2D(), y0 = fy - 7;
+  for (let a = fx - 22, b; a < fx + 21; a = b) {
+    b = Math.min(fx + 22, a + 4 + br() * 4.5); if (fx + 22 - b < 2.5) b = fx + 22;
+    poly(ctx, [[a, y0], [b, y0], [b + DX, y0 - D], [a + DX, y0 - D]], ["rgba(60,36,18,0.2)", "rgba(255,236,200,0.14)", "rgba(74,60,34,0.14)", "rgba(60,36,18,0.08)"][Math.floor(br() * 4)]);
+    if (b < fx + 22) { const j = (br() - 0.5) * 0.9; seams.moveTo(b, y0 - 0.4); seams.lineTo(b + DX + j, y0 - D + 0.4); }
+    const m = (a + b) / 2;
+    for (let k = 0; k < 2; k++) if (br() < 0.7) { const u = 0.08 + br() * 0.5, v = u + 0.12 + br() * 0.3, o = (br() - 0.5) * (b - a) * 0.6; marks.moveTo(m + o + DX * u, y0 - D * u); marks.lineTo(m + o + DX * v + (br() - 0.5), y0 - D * v); }   // splits along the grain
+    if (br() < 0.35) { const u = 0.2 + br() * 0.6; marks.rect(m + DX * u - 0.6, y0 - D * u - 0.4, 1.2, 0.8); }   // a knot
+    if (br() < 0.3) { const u = 0.15 + br() * 0.6; poly(ctx, [[b - 1.4 + DX * u, y0 - D * u], [b + DX * u, y0 - D * u - 0.9], [b + DX * u + 0.5, y0 - D * u + 0.6]], "#4b3525"); }   // a corner broken off at a seam
+  }
+  for (let i = 0; i < 4; i++) { const u = 0.2 + br() * 0.6; ellipse(ctx, fx - 16 + br() * 32 + DX * u, y0 - D * u, 2.5 + br() * 3.5, 0.9 + br() * 0.8, i % 2 ? "rgba(62,44,26,0.22)" : "rgba(226,206,170,0.2)"); }   // stains and pale scuffs
+  ctx.strokeStyle = "#6f4f38"; ctx.lineWidth = 0.9; ctx.stroke(seams); ctx.strokeStyle = "rgba(70,46,28,0.8)"; ctx.lineWidth = 0.6; ctx.stroke(marks);
+  beam(fx - 22, fy - 7, 44, 3.5);
+  // The lowest third of the way up to the top deck stands empty: only the uprights that carry the middle deck, four at the back and four at the front
+  for (const dx of [-22, -8, 7, 22]) { const px = fx + dx + DX, w = dx * dx > 100 ? 2.8 : 2.2; line(ctx, px, fy - 7 - D, px, fy - 22 - D, "#4b3525", w + 1.5); line(ctx, px, fy - 7 - D, px, fy - 22 - D, "#76553d", w); }
+  for (const dx of [-22, -8, 7, 22]) roundPole(fx + dx, fy - 7, fx + dx, fy - 22, dx * dx > 100 ? 2.8 : 2.2);
   sideFace(fx + 24, fy - 22, 3, "#7a543b", WOOD_EDGE, D); topFace(fx - 24, fy - 22, 48, "#b08a68", WOOD_EDGE, D);
   for (const u of [0.2, 0.4, 0.6, 0.8]) line(ctx, fx - 24 + 48 * u, fy - 22.4, fx - 24 + 48 * u + DX, fy - 22 - D + 0.4, "#7d5a3f", 0.7);
   beam(fx - 24, fy - 22, 48, 3);
   fascine(r, fx - 11, fy - 30.5, 20, 5); fascine(r, fx + 11, fy - 30.5, 20, 5); fascine(r, X(-11), fy - 40.5, 20, 5);   // three bundles: two end to end, the third on top at the pole's end
   for (const dx of [-31, 13]) { rect(ctx, X(dx) - 1.6, fy - 3.5, 3.2, 5.5, "#8a6247", WOOD_EDGE, 0.7); cartWheel(X(dx), fy + 3, 8); wheelStones(X(dx), fy + 12, false); }   // (each axle hangs from the bed by a block at either end)   // the near wheels: one under the outrigger, one under the bed
+  const sticks = () => {                                             // two sticks side by side from the cart out to the ladder's foot, one to each pole, to steady it
+    for (const [u, tip] of [[0.95, 0.4], [0.55, -0.3]]) { const xa = s > 0 ? fx + 25 + DX * u : fx - 21, xb = X(reach + 8.5) + DX * u, y2 = fy - 2 - D * u; line(ctx, xa, y2, xb, y2 + tip, WOOD_EDGE, 1.9); line(ctx, xa, y2, xb, y2 + tip, "#8b6b4a", 1.1); }
+  };
+  if (s < 0) sticks();                                               // on the left they run in behind the post's near timber
   for (const dx of [-23, 21]) beam(fx + dx, fy - h, 4, h + 5);
   const yy = fy - 40.5;                                              // the roller, beside the top bundle and the same way round: a cheek on the load carries its inner end, the post the other
   rect(ctx, XW(-1.5, 3.4), yy - 5, 3.4, 10, "#8a6247", WOOD_EDGE, 0.8);
@@ -404,7 +402,7 @@ function thornCartParts(t, x, y, fx, fy, bx, by, h, D, s) {   // s: 1 as describ
   if (s > 0) poly(ctx, [at(b0, u0 + 0.03), at(b0 - 0.5, u1), at(b0 - 0.5, u1, 1.6), at(b0, u0 + 0.03, 1.6)], "#64452f", WOOD_EDGE, 0.7);   // its end (hidden on the left)
   poly(ctx, [at(a0, u0), at(b0, u0 + 0.03), at(b0 - 0.5 * s, u1), at(a0, u1 - 0.04)], "#b08a68", WOOD_EDGE, 0.7);
   line(ctx, ...at(a0, uc), ...at(b0 - 0.2 * s, uc - 0.02), "#7d5a3f", 0.6);
-  for (const [u, tip] of [[0.95, 0.4], [0.55, -0.3]]) { const xa = (s > 0 ? fx + 25 : fx - 21) + DX * u, xb = X(reach + 8.5) + DX * u, y2 = fy - 2 - D * u; line(ctx, xa, y2, xb, y2 + tip, WOOD_EDGE, 1.9); line(ctx, xa, y2, xb, y2 + tip, "#8b6b4a", 1.1); }
+  if (s > 0) sticks();
   drawLadder(roughLadder(rng(seed + 23), X(reach + 8) + DX * uc, fy - h - 8.5 - D * uc, fy + 7 + D / 2 - D * uc, DX * (u1 - u0) / 2, fy - h - 1.5 - D * uc, 6, D * (u1 - u0) / 2));
   // The roller's wheel stands close against the cart's end face and parallel to it, nearer the front than the ladder; a crank handle on its rim
   const wx = (s > 0 ? fx + 33.5 : fx - 31) + DX * 0.18, wy = yy - D * 0.18 + 1, ax = s > 0 ? fx + 25 : fx - 26.5;   // its wooden axle runs out past the post to carry it
