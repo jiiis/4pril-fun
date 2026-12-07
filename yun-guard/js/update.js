@@ -9,7 +9,7 @@ import { updateCritters } from "./critters.js";
 import { updateLegend } from "./legend.js";
 import { slayCritter } from "./critters.js";
 import { updateWeather } from "./weather.js";
-import { hurt, addFloater, addBurst, addGroundBurst, addSmoke, addScorch, addBlood, makeCorpse, SELL_TIME } from "./combat.js";
+import { hurt, addFloater, addBurst, addGroundBurst, addSmoke, addScorch, addBlood, makeCorpse, SELL_TIME, underConstruction } from "./combat.js";
 import { towerRange, towerDamage, towerRate, shotOrigin, archerSlots, abilityDef, crewAim } from "./towers.js";
 import { dist, groundDist, clamp } from "./util.js";
 import { refreshHud, setWaveButton, endGame } from "./ui.js";
@@ -300,6 +300,7 @@ export function update(dt) {
   for (const t of state.towers) {
     if (t.recoil > 0) t.recoil -= dt;
     if (t.anim > 0) t.anim -= dt;
+    if (underConstruction(t)) continue;       // being built, upgraded or specialized: no shots, no static field, until the scaffold comes down
     if (t.type === "archer" && t.specialization) { updateArcher(t, dt); continue; }
     if (t.def.soldiers) continue;             // barracks don't shoot
     const ab = abilityDef(t);

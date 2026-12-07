@@ -257,6 +257,13 @@ Future control mechanics require resistance, cooldowns, and stacking limits; sum
 
 ## Change record
 
+### 2026-12-07 — No attacks under the scaffold
+
+- A tower cannot attack while its builders' scaffold is up: for `BUILD_TIME` (1 second) after it is built, upgraded a tier, given an ability, or specialized. That covers shots, the static field, and a specialized archer tower's falcons, brambles and moonbow. Skill ranks raise no scaffold, so they cause no pause.
+- Its cooldown does not run during that second, so a new tower fires as soon as the scaffold comes down.
+- Barracks are unchanged: their soldiers still muster and fight during the build.
+- Not retuned: costs, damage, waves. Every build and tier upgrade now costs one second of that tower's fire, which matters most when upgrading mid-wave.
+
 ### 2026-12-07 — Loops make up missing roads
 
 - When a map ends up with fewer roads than its level rolled (an extra entrance or exit did not fit), the shortfall is made up with loops: a road that forks off an existing road and rejoins it further on. No new entrances or exits.
