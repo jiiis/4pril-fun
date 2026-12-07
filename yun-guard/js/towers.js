@@ -85,9 +85,10 @@ export function towerSize(t) {
 
 // Where each archer stands on the platform: one girl at level 1, two at level 2, three at level 3. The first two keep
 // their sides when the third joins, on the step between and behind them (the artwork draws the last slot first).
-export const archerSlots = (lv) =>
+export const archerSlots = (lv, base = false) =>   // base: the plain tier 3 tower, whose third archer stands further back on the deck, between the other two (the specializations keep her on a step)
   lv === 1 ? [{ dx: 0, dy: 0 }]
   : lv === 2 ? [{ dx: -8, dy: 0 }, { dx: 8, dy: 0 }]
+  : base ? [{ dx: -11, dy: 0.5 }, { dx: 11, dy: 0.5 }, { dx: 2, dy: -3.5 }]
   : [{ dx: -11, dy: 0 }, { dx: 11, dy: 0 }, { dx: 0, dy: -7 }];
 
 // The way the archers on the deck look and aim: from the deck toward the target, not from the tower's foot.
@@ -97,7 +98,7 @@ export const crewAim = (t, target) => Math.atan2(target.y - (t.y - (falconer(t) 
 export function shotOrigin(t) {
   if (falconer(t)) return { x: t.x, y: t.y - (FALCONER_DECK + 14) * ARCHER_ART_SCALE };   // every arrow is the falconer's
   if (t.def === TOWERS.archer) {
-    const slots = archerSlots(t.level), s = slots[t.shooter % slots.length];
+    const slots = archerSlots(t.level, !t.specialization), s = slots[t.shooter % slots.length];
     return { x: t.x + s.dx * ARCHER_ART_SCALE, y: t.y + (-archerHeight(t.level) - 20 + s.dy) * ARCHER_ART_SCALE };
   }
   if (t.def === TOWERS.mage) return { x: t.x + 10, y: t.y - mageHeight(t.level) - 34 };
