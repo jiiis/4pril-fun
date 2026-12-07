@@ -12,7 +12,7 @@ const HALO = { april: ["#9fa8ff", 1.2], avril: ["#f06292", 1], adrien: ["#ffd54f
 const BAR = { april: "#5c6bc0", avril: "#f06292", ember: "#ff7043", willow: "#8bc34a", meilin: "#4dd0e1", adrien: "#ffca28" };
 const ORDER_MARK = 0.5;                                            // seconds the mark of a fresh move order shows
 const LEGEND_SCALE = 0.58;                                         // legends and their companions: a legend stands about 21 world pixels to the top of the head, as the towers' crews do
-const legendScale = (h) => h.kind === "adrien" ? 0.62 : LEGEND_SCALE;   // Adrien, the paladin, is a little bigger than the rest
+const legendScale = (h) => h.kind === "adrien" ? 0.66 : LEGEND_SCALE;   // Adrien, the paladin, is a little bigger than the rest
 const COMPANION_SCALE = { lion: 0.66, dragon: 0.72, bear: 0.8, loong: 0.8 };   // the big beasts keep their bulk beside the smaller legends; the dog and the eagle are sized with theirs
 const companionScale = (g) => COMPANION_SCALE[g.def.kind] ?? LEGEND_SCALE;
 // Where every legend's head sits. It holds still while the chest and shoulders breathe: a head rising and falling by a

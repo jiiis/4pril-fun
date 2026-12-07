@@ -17,9 +17,9 @@ const TOWER_FOOT = { archer: [16, 9], mage: [13, 10], cannon: [17, 12], tesla: [
 // Only the redesigned towers follow this yet (see "Tower foot growth" in AGENTS.md); the rest draw the full growth.
 const FOOT_GROWTH = [0.12, 0.5, 1], GROWS_WITH_TIER = new Set(["archer"]);
 const footGrowth = (t, lv) => (GROWS_WITH_TIER.has(t.type) && !t.specialization ? FOOT_GROWTH[Math.min(lv, 3) - 1] : 1);
-const ARCHER_BASE_FOOT = [17, 12];                           // the base archer tower stands deeper than the trees and shrines it grows into
+const ARCHER_BASE_FOOT = [17, 12], ARCHER_TOP_FOOT = [21, 15];   // the base archer tower stands deeper than the trees and shrines it grows into; tier 3's stone base is broader and deeper still
 export function drawTower(t) {
-  const { x, y } = t, [footHalf, footDrop] = t.def === TOWERS.archer && !t.specialization ? ARCHER_BASE_FOOT : TOWER_FOOT[t.type];
+  const { x, y } = t, [footHalf, footDrop] = t.def === TOWERS.archer && !t.specialization ? (visLevel(t) >= 3 ? ARCHER_TOP_FOOT : ARCHER_BASE_FOOT) : TOWER_FOOT[t.type];
   footingUnder(ctx, x, y + footDrop, footHalf, 0, null, undefined, footGrowth(t, visLevel(t)));
   const art = t.def === TOWERS.archer ? (t.specialization === "falcon" ? ROOST_ART_SCALE : ARCHER_ART_SCALE) : t.def === TOWERS.barracks ? BARRACKS_ART_SCALE : 1;
   ctx.save();

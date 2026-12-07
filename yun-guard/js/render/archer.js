@@ -64,6 +64,27 @@ const ROOST_TWIGS = [
   [7, 0.62, 6, 8, 2, 0.7, TWIG], [7, 0.36, 3, -8, 1.6, 0.6, TWIG],
   [4, 0.44, 8, -6, 3.2, 2.4, STUB], [6, 0.3, -6, -2, 2.6, 2, STUB],
 ];
+// A worn wooden ladder: two crooked poles and rungs of the same old wood, none quite level, one or two snapped, with pale nicks where it has
+// worn. Worked out once (r: the owner's own chance), then drawn each frame. half: half its width; first: its top rung; step: between rungs.
+function roughLadder(r, x, top, bottom, half, first, step, rise = 0) {   // rise: for a ladder seen from its side, how much higher its far (right-hand) pole stands than its middle
+  const ladder = new Path2D(), nicks = new Path2D(), n = Math.max(2, Math.round((bottom - top) / 9));
+  for (const s of [-1, 1]) for (let i = 0; i <= n; i++) { const px = x + s * half + (i && i < n ? (r() - 0.5) * 0.9 : 0), py = top + (bottom - top) * i / n - s * rise; if (i) ladder.lineTo(px, py); else ladder.moveTo(px, py); }
+  for (let yy = first; yy < bottom - 2; yy += step) {
+    const a = (r() - 0.5) * 1.3, b = (r() - 0.5) * 1.3;
+    if (r() < 0.14) { ladder.moveTo(x - half, yy + a + rise); ladder.lineTo(x - half + (2 + r()) * (rise ? 0.5 : 1), yy + a + rise * 0.4 + 1.3); }
+    else { ladder.moveTo(x - half - 0.4, yy + a + rise); ladder.lineTo(x + half + 0.4, yy + b - rise); if (!rise && r() < 0.5) { const nx = x - half + 1 + r() * (half * 2 - 3); nicks.moveTo(nx, yy + (a + b) / 2); nicks.lineTo(nx + 1.2, yy + (a + b) / 2); } }
+  }
+  for (let i = 0; i < n; i++) { const s = i % 2 ? -1 : 1, nx = x + s * half, ny = top + 3 + r() * (bottom - top - 9) - s * rise; nicks.moveTo(nx, ny); nicks.lineTo(nx, ny + 1.5 + r() * 2); }
+  return { ladder, nicks };
+}
+function drawLadder({ ladder, nicks }) {
+  ctx.save(); ctx.lineCap = ctx.lineJoin = "round";
+  ctx.strokeStyle = WOOD_EDGE; ctx.lineWidth = 1.9; ctx.stroke(ladder);
+  ctx.strokeStyle = "#8b6b4a"; ctx.lineWidth = 1.1; ctx.stroke(ladder);
+  ctx.strokeStyle = "#b89c78"; ctx.lineWidth = 0.45; ctx.stroke(nicks);
+  ctx.restore();
+}
+const towerLadders = new WeakMap();                                   // the base tower's ladder, worked out once per tower and tier
 const roosts = new WeakMap();                                         // worked out once per tower
 function roostTree(t) {
   let tree = roosts.get(t);
@@ -79,12 +100,12 @@ function roostTree(t) {
       const u = i / steps, v = 1 - u, [cx, cy] = at(curve, u), px = t.x + cx, py = t.y + cy;
       let dx = 3 * v * v * (ax - x0) + 6 * v * u * (bx - ax) + 3 * u * u * (x1 - bx), dy = 3 * v * v * (ay - y0) + 6 * v * u * (by - ay) + 3 * u * u * (y1 - by);
       const length = Math.hypot(dx, dy) || 1; dx /= length; dy /= length;
-      const half = (thick + (thin - thick) * u) / 2 * (i && i < steps ? 0.88 + r() * 0.24 : 1) * (1 + flare * v ** 2.5 * Math.min(1, u / 0.1));   // it starts inside the trunk, then swells as it leaves   // an uneven edge: old wood is lumpy
+      const half = (thick + (thin - thick) * u) / 2 * (i && i < steps ? 0.82 + r() * 0.36 : 1) * (1 + flare * v ** 2.5 * Math.min(1, u / 0.1));   // it starts inside the trunk, then swells as it leaves   // an uneven edge: old wood is lumpy
       const side = dy < 0 || (dy === 0 && dx > 0) ? 1 : -1;                                     // which way is the tree's left, whichever way the piece runs
       left.push([px + dy * half * side, py - dx * half * side]); right.push([px - dy * half * side, py + dx * half * side]);
       inner.push([px - dy * half * side * 0.15, py + dx * half * side * 0.15]); mid.push([px - dy * half * side * 0.5, py + dx * half * side * 0.5]);
       if (thick >= 9 && i > 1 && i < steps && i % 2 === 0) { rings.moveTo(px + dy * half * side, py - dx * half * side); rings.quadraticCurveTo(px, py + half * 0.6, px - dy * half * side, py + dx * half * side); }
-      if (thick >= 4 && i && i < steps && r() < 0.75) {                                         // bark: dark fissures and paler weathered ridges, along the grain
+      if (thick >= 3 && i && i < steps && r() < 0.75) {                                         // bark: dark fissures and paler weathered ridges, along the grain
         const across = (r() - 0.5) * 1.5 * half, reach = 1.5 + r() * 2.5, mx = px - dy * across, my = py + dx * across;
         marks.push([mx - dx * reach, my - dy * reach, mx + dx * reach, my + dy * reach, r() < 0.65 ? tones.fissure : tones.ridge, 0.7]);
         if (mine) mine.marks.push(marks[marks.length - 1]);
@@ -148,15 +169,7 @@ function roostTree(t) {
     for (const nx of [l + 1.2, e - 1.8]) deck.wear.rect(nx, ym - 0.3, 0.6, 0.6);                                           // a nail at each end
     was = [l, e];
   }
-  // The ladder: two crooked poles and rungs of the same old wood, none quite level, one or two snapped; pale nicks where it has worn
-  const ladder = new Path2D(), nicks = new Path2D();
-  for (const dx of [11, 16]) for (let n = 0; n <= 6; n++) { const px = t.x + dx + (n && n < 6 ? (r() - 0.5) * 0.9 : 0), py = t.y - 45 + n * 53 / 6; if (n) ladder.lineTo(px, py); else ladder.moveTo(px, py); }
-  for (let yy = t.y - 39; yy < t.y + 6; yy += 7) {
-    const a = (r() - 0.5) * 1.3, b = (r() - 0.5) * 1.3;
-    if (r() < 0.14) { ladder.moveTo(t.x + 11, yy + a); ladder.lineTo(t.x + 13 + r(), yy + a + 1.3); }
-    else { ladder.moveTo(t.x + 10.6, yy + a); ladder.lineTo(t.x + 16.4, yy + b); if (r() < 0.5) { const nx = t.x + 12 + r() * 2; nicks.moveTo(nx, yy + (a + b) / 2); nicks.lineTo(nx + 1.2, yy + (a + b) / 2); } }
-  }
-  for (let n = 0; n < 6; n++) { const nx = t.x + (n % 2 ? 11 : 16), ny = t.y - 42 + r() * 44; nicks.moveTo(nx, ny); nicks.lineTo(nx, ny + 1.5 + r() * 2); }
+  const { ladder, nicks } = roughLadder(r, t.x + 13.5, t.y - 45, t.y + 8, 2.5, t.y - 39, 7);
   roosts.set(t, tree = { core, rings, own, tones, wood, lit, marks, stubs, lantern, hollow: [t.x + hx - flip * lean, t.y + hy], bare: [t.x + bx + flip * 3, t.y + by], flip, deck, ladder, nicks });
   return tree;
 }
@@ -178,9 +191,7 @@ function drawRoost(t, x, y) {
   poly(ctx, [[bx - f * 1.5, by - 5], [bx + f, by - 8], [bx + f * 1.5, by + 1], [bx - f, by + 4]], "#b9a688", "#6e5a45", 0.5);
   for (let i = 0; i < rend; i++) line(ctx, x + 1 + i * 2, y - 19, x + 2.5 + i * 2, y - 12, "#e6d6b8", 0.9);   // Talon Rend: gouges raked into the bark
   ctx.save(); ctx.translate(x, 0); ctx.scale(roostSide(t), 1); ctx.translate(-x, 0);                  // the ladder, the catch and the plank turn round with the tree
-  ctx.lineCap = "round"; ctx.strokeStyle = WOOD_EDGE; ctx.lineWidth = 1.9; ctx.stroke(tree.ladder);   // a worn wooden ladder up to the nest
-  ctx.strokeStyle = "#8b6b4a"; ctx.lineWidth = 1.1; ctx.stroke(tree.ladder);
-  ctx.strokeStyle = "#b89c78"; ctx.lineWidth = 0.45; ctx.stroke(tree.nicks);
+  drawLadder(tree);                                                                                   // a worn wooden ladder up to the nest
   for (let i = 0; i < quarry; i++) {                                                                  // Quarry: the day's catch hung under the plank
     const xx = x - 12 + i * 4;
     line(ctx, xx, y - 45, xx, y - 41, "#cdb98c", 0.7);
@@ -291,22 +302,31 @@ export function drawArcherTower(t, x, y, lv) {
       for (const dx of [-17, 13]) beam(fx + dx, fy - h, 4, h + 5);
       brace(fx - 14, fy - h + 6, fx + 14, fy + 2); brace(fx + 14, fy - h + 6, fx - 14, fy + 2);
     } else {
-      block(fx - 18, fy - 16, 36, 27, true);
+      if (lv === 3) block(fx - 22 - 3 * SLANT, fy - 13, 44, 27, true, AD + 6);   // tier 3's base is broader and deeper than the frame all round, so no post stands on its edge
+      else block(fx - 18, fy - 16, 36, 27, true);
       for (const dx of [-13, 8]) farBeam(bx + dx, by - h, 5, h - 16);
-      if (lv === 3) {                                                // the stone core, its window (with its reveal and sill), and the front posts rising out of its top
+      if (lv === 3) {                                                // six posts carry the deck: the stone core with its window (reveal and sill), a pair rising out of its top, and an outer pair from the base
+        for (const dx of [-18.5, 14.5]) farBeam(bx + dx, by - h, 4, h - 16);
         block(fx - 14, fy - h + 18, 28, h - 34);
         rect(ctx, fx - 3, fy - 26, 6, 10, "#27332f", STONE_EDGE, 0.9); rect(ctx, fx - 2.5, fy - 25.5, 1.2, 9, "#8e897e"); rect(ctx, fx - 2.5, fy - 17.6, 5, 1.1, "#d0cbbf");
         for (const dx of [-13, 8]) beam(fx + dx, fy - h, 5, 18);
+        for (const dx of [-18.5, 14.5]) beam(fx + dx, fy - h, 4, h - 16);
+        for (const s of [-1, 1]) brace(fx + s * 17, fy - h + 12, fx + s * 24, fy - h + 1);   // a knee brace out to each end of the deck
+        beam(fx - 19, fy - h + 12, 38, 3.5);                         // and a rail tying all four front posts together
       } else {
         brace(bx + 9, by - h + 5, bx - 9, by - 18, true);
         for (const dx of [-13, 8]) beam(fx + dx, fy - h, 5, h - 16);
         brace(fx - 9, fy - h + 5, fx + 9, fy - 18);
       }
     }
-    if (lv < 3) {                                                    // a ladder up to the deck's front (the stone core hides it at tier 3)
-      for (const dx of [-3.5, 3.5]) line(ctx, fx + dx, fy - h + 2, fx + dx, fy + (lv === 1 ? 9 : -17), WOOD_EDGE, 1);   // down to the grass between the sills, or to the stone base
-      for (let yy = fy + (lv === 1 ? 5 : -21); yy > fy - h + 2; yy -= 6) line(ctx, fx - 3.5, yy, fx + 3.5, yy, WOOD_EDGE, 1);
+    let rungs = towerLadders.get(t);                                  // a worn ladder up to the deck: at its front, down to the grass between the sills or to tier 2's stone base; at tier 3 against its right-hand end (below)
+    if (!rungs || rungs.lv !== lv || rungs.fx !== fx || rungs.fy !== fy) {
+      const top = fy - h + 2, bottom = fy + (lv === 1 ? 9 : -17), side = [fy - h - 8.5 - AD / 2, fy + 7];   // side: the middle of the tier 3 ladder, from the deck's end to the ground beside the base
+      rungs = { lv, fx, fy, ...(lv === 3 ? roughLadder(wear(fx + 3, fy), fx + 34 + AX / 2, side[0], side[1], AX * 0.4, side[0] + 7, 6, AD * 0.4)
+        : roughLadder(wear(fx + 3, fy), fx, top, bottom, 3.5, bottom - 4 - 6 * Math.floor((bottom - 6 - top) / 6), 6)) };
+      towerLadders.set(t, rungs);
     }
+    if (lv < 3) drawLadder(rungs);
     const reach = lv === 3 ? 26 : 23, deck = fy - h - 6;             // the deck: wider at tier 3, to carry the roof posts. Its right-hand end, its planked top, its front
     sideFace(fx + reach, deck, 6, "#7a543b", WOOD_EDGE);
     topFace(fx - reach, deck, reach * 2, "#b98f6c", WOOD_EDGE);
@@ -322,6 +342,16 @@ export function drawArcherTower(t, x, y, lv) {
     }
     ctx.strokeStyle = "#7d5a3f"; ctx.lineWidth = 0.8; ctx.stroke(seams); ctx.strokeStyle = "rgba(84,56,34,0.7)"; ctx.lineWidth = 0.6; ctx.stroke(marks);
     beam(fx - reach, deck, reach * 2, 6);
+    if (lv === 3) {                                                  // the ladder stands off the deck's right-hand end, seen from its side (its far pole higher, its rungs running back), with a rough board across the gap
+      const a = fx + reach - 1, b = fx + 35.5, u0 = 0.12, u1 = 0.88, at = (xx, u, drop = 0) => [xx + AX * u, deck - AD * u + drop];
+      poly(ctx, [at(a, u0), at(b, u0 + 0.03), at(b, u0 + 0.03, 1.6), at(a, u0, 1.6)], "#7a543b", WOOD_EDGE, 0.7);                 // its front edge
+      poly(ctx, [at(b, u0 + 0.03), at(b - 0.5, u1), at(b - 0.5, u1, 1.6), at(b, u0 + 0.03, 1.6)], "#64452f", WOOD_EDGE, 0.7);     // its end
+      poly(ctx, [at(a, u0), at(b, u0 + 0.03), at(b - 0.5, u1), at(a, u1 - 0.04)], "#b08a68", WOOD_EDGE, 0.7);                     // its top: two planks, not quite square, split and nailed
+      line(ctx, ...at(a, 0.5), ...at(b - 0.2, 0.47), "#7d5a3f", 0.6);
+      line(ctx, ...at(a + 2, 0.3), ...at(a + 5.5, 0.31), "rgba(84,56,34,0.7)", 0.5); line(ctx, ...at(a + 3.5, 0.7), ...at(a + 7, 0.69), "rgba(84,56,34,0.7)", 0.5);
+      for (const [xx, u] of [[a + 1.2, 0.28], [a + 1.2, 0.72], [b - 1.6, 0.28], [b - 1.6, 0.72]]) rect(ctx, at(xx, u)[0] - 0.3, at(xx, u)[1] - 0.3, 0.6, 0.6, "#5e432e");
+      drawLadder(rungs);
+    }
     for (const dx of [-20, 18]) farBeam(bx + dx, by - h - 15, 2.4, 9);   // the far rail and the two side rails (the near one is drawn over the crew's feet, below)
     rail(bx - 21, by - h - 15, bx + 21, by - h - 15);
     for (const dx of [-18.8, 19.2]) rail(fx + dx, fy - h - 15, bx + dx, by - h - 15);
@@ -498,8 +528,8 @@ function beam(x, y, w, h) {
 function brace(x1, y1, x2, y2, far = false) { line(ctx, x1, y1, x2, y2, far ? "#4b3525" : WOOD_EDGE, 3.3); line(ctx, x1, y1, x2, y2, far ? "#76553d" : "#946a4c", 1.8); }
 // The base tower's depth: how far its back stands behind its front (up AD, right AX), and the pieces that show it.
 const AD = 8, AX = AD * SLANT;
-const topFace = (x0, y0, w, fill, edge) => poly(ctx, [[x0, y0], [x0 + w, y0], [x0 + w + AX, y0 - AD], [x0 + AX, y0 - AD]], fill, edge, 0.85);
-const sideFace = (xr, y0, h, fill, edge) => poly(ctx, [[xr, y0], [xr + AX, y0 - AD], [xr + AX, y0 - AD + h], [xr, y0 + h]], fill, edge, 0.85);
+const topFace = (x0, y0, w, fill, edge, d = AD) => poly(ctx, [[x0, y0], [x0 + w, y0], [x0 + w + d * SLANT, y0 - d], [x0 + d * SLANT, y0 - d]], fill, edge, 0.85);
+const sideFace = (xr, y0, h, fill, edge, d = AD) => poly(ctx, [[xr, y0], [xr + d * SLANT, y0 - d], [xr + d * SLANT, y0 - d + h], [xr, y0 + h]], fill, edge, 0.85);
 const farBeam = (x, y, w, h) => { beam(x, y, w, h); rect(ctx, x, y, w, h, "rgba(46,30,16,0.24)"); };   // a timber of the back frame, in shade
 const rail = (x1, y1, x2, y2) => { line(ctx, x1, y1, x2, y2, WOOD_EDGE, 2.4); line(ctx, x1, y1 - 0.2, x2, y2 - 0.2, "#c29c78", 1.2); };
 function pad(x, y) {                                                // a small stone under one post (which stands 4 to 8 right of x, its foot at y, on the middle of the stone's top): PW wide, PH high, PAD deep
@@ -508,9 +538,10 @@ function pad(x, y) {                                                // a small s
   poly(ctx, [[x0, top], [x0 + PW, top], [x0 + PW + px, top - PAD], [x0 + px, top - PAD]], "#cbc6ba", STONE_EDGE, 0.85);
   stone(x0, top, PW, PH, true);
 }
-function block(x, y, w, h, footing = false) {                        // a block of stone: its shaded right-hand side, its pale top, its face. The side and the top are as worn as the face
+function block(x, y, w, h, footing = false, AD = 8) {             // AD: how deep it is (the tower's own depth unless given)
+  const AX = AD * SLANT;                        // a block of stone: its shaded right-hand side, its pale top, its face. The side and the top are as worn as the face
   const r = wear(x + 3, y + 1), rows = Math.max(1, Math.round(h / 6)), step = h / rows;
-  sideFace(x + w, y, h, "#857f75", STONE_EDGE);
+  sideFace(x + w, y, h, "#857f75", STONE_EDGE, AD);
   ctx.strokeStyle = "#6c675f"; ctx.lineWidth = 0.8; ctx.beginPath();
   for (let i = 0; i < rows; i++) {
     const top = y + i * step, u = 0.3 + r() * 0.4;                     // each course's bed, and one joint in it
@@ -518,7 +549,7 @@ function block(x, y, w, h, footing = false) {                        // a block 
     if (step > 4) { ctx.moveTo(x + w + AX * u, top - AD * u + 1); ctx.lineTo(x + w + AX * u, top - AD * u + step - 1); }
   }
   ctx.stroke();
-  topFace(x, y, w, "#cbc6ba", STONE_EDGE);
+  topFace(x, y, w, "#cbc6ba", STONE_EDGE, AD);
   ctx.strokeStyle = "#a39e92"; ctx.beginPath();                      // the top's stones: a wavering bed along it, joints running back across it
   if (w > 20) { ctx.moveTo(x + AX * 0.5 + 1, y - AD * 0.5 + (r() - 0.5) * 0.4); ctx.lineTo(x + w * 0.5 + AX * 0.5, y - AD * 0.5 + (r() - 0.5) * 0.4); ctx.lineTo(x + w + AX * 0.5 - 1, y - AD * 0.5 + (r() - 0.5) * 0.4); }
   for (let xx = x + 3.5 + r() * 4; xx < x + w - 3; xx += 6 + r() * 4) { const far = r() < 0.5 || w <= 20, u0 = w <= 20 ? 0 : far ? 0.5 : 0, u1 = w <= 20 ? 1 : far ? 1 : 0.5; ctx.moveTo(xx + AX * u0, y - AD * u0 - (u0 ? 0 : 0.6)); ctx.lineTo(xx + AX * u1 + (r() - 0.5) * 0.3, y - AD * u1 + (u1 === 1 ? 0.6 : 0)); }
