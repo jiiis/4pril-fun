@@ -1706,17 +1706,18 @@ function drawMoorishGate(c, g) {
   if (across) {                                                            // a shallow horseshoe arch joining the post caps over the road
     const lx = Math.min(a.x, b.x), rx = Math.max(a.x, b.x), cx = (lx + rx) / 2, cy = a.y - 36, hw = (rx - lx) / 2;
     spanScale(c, a.y);
-    const ring = (dx, dy) => { const s = new Path2D(); s.ellipse(cx + dx, cy + dy, hw + 2, 22, 0, Math.PI, 0); s.ellipse(cx + dx, cy + dy, hw - 7, 14, 0, 0, Math.PI, true); s.closePath(); return s; };
+    const AD = 2.5, AX = AD * SLANT;                                      // the arch is a slender thing: its top runs back less far than a post's
+    const ring = (dx, dy) => { const s = new Path2D(); s.ellipse(cx + dx, cy + dy, hw + 2, 22, 0, Math.PI, 0); s.ellipse(cx + dx, cy + dy, hw - 7, 16.5, 0, 0, Math.PI, true); s.closePath(); return s; };
     const back = c.createLinearGradient(cx, 0, cx + hw + 2 + SX, 0); back.addColorStop(0, TOP); back.addColorStop(0.75, TOP); back.addColorStop(1, SIDE);
-    c.fillStyle = back; c.fill(ring(SX, -D)); c.strokeStyle = EDGE; c.lineWidth = LW; c.stroke(ring(SX, -D));          // its top, running back: pale over the crown, in shade where it turns down on the right
-    const opening = (dx, dy, down) => { const s = new Path2D(); s.ellipse(cx + dx, cy + dy, hw - 7, 14, 0, Math.PI, 0); s.lineTo(cx + dx + hw - 7, cy + down); s.lineTo(cx + dx - hw + 7, cy + down); s.closePath(); return s; };
-    const reveal = opening(0, 0, 0); reveal.addPath(opening(SX, -D, 0));
+    c.fillStyle = back; c.fill(ring(AX, -AD)); c.strokeStyle = EDGE; c.lineWidth = LW; c.stroke(ring(AX, -AD));          // its top, running back: pale over the crown, in shade where it turns down on the right
+    const opening = (dx, dy, down) => { const s = new Path2D(); s.ellipse(cx + dx, cy + dy, hw - 7, 16.5, 0, Math.PI, 0); s.lineTo(cx + dx + hw - 7, cy + down); s.lineTo(cx + dx - hw + 7, cy + down); s.closePath(); return s; };
+    const reveal = opening(0, 0, 0); reveal.addPath(opening(AX, -AD, 0));
     c.save(); c.clip(opening(0, 0, 0)); c.fillStyle = "#b9a882"; c.fill(reveal, "evenodd"); c.restore();              // the arch's thickness, showing inside it on the left
     const front = c.createLinearGradient(lx, 0, rx, 0); front.addColorStop(0, "#f8efdc"); front.addColorStop(1, "#dccdae");
     c.fillStyle = front; c.fill(ring(0, 0)); c.strokeStyle = EDGE; c.lineWidth = LW; c.stroke(ring(0, 0));
-    c.strokeStyle = teal; c.lineWidth = 2; c.beginPath(); c.ellipse(cx, cy, hw - 2.5, 18, 0, Math.PI * 1.04, Math.PI * 1.96); c.stroke();   // tile band along the arch
-    for (let t = 1.1; t < 1.92; t += 0.1) circle(c, cx + Math.cos(t * Math.PI) * (hw - 2.5), cy + Math.sin(t * Math.PI) * 18, 0.9, gold);
-    onionDome(c, cx + SX / 2, cy - 22 - D / 2, 6);                          // a small dome crowns the arch, on the middle of its top
+    c.strokeStyle = teal; c.lineWidth = 1.6; c.beginPath(); c.ellipse(cx, cy, hw - 2.5, 19.3, 0, Math.PI * 1.04, Math.PI * 1.96); c.stroke();   // tile band along the arch
+    for (let t = 1.1; t < 1.92; t += 0.1) circle(c, cx + Math.cos(t * Math.PI) * (hw - 2.5), cy + Math.sin(t * Math.PI) * 19.3, 0.9, gold);
+    onionDome(c, cx + AX / 2, cy - 22 - AD / 2, 6);                          // a small dome crowns the arch, on the middle of its top
     c.restore();
     post(a); post(b);
     return;

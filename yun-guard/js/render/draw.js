@@ -618,7 +618,7 @@ export function draw() {
     if (g.style === 2) {                                                    // Moorish gate: the gold tips of the domes catch the sun
       const tw = 0.5 + 0.5 * Math.sin(state.time * 2.2 + i + 2);
       const tips = [{ x: a.x + 2 * SLANT * da, y: a.y - (41 + 7 * 2.25) * da }, { x: b.x + 2 * SLANT * db, y: b.y - (41 + 7 * 2.25) * db }];   // each dome stands on the middle of its cap, a little right of and above the post's face
-      tips.push(Math.abs(a.y - b.y) < 1 ? { x: (a.x + b.x) / 2 + 2 * SLANT, y: a.y - (36 + 22 + 2 + 6 * 2.25) * da } : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - (39 + 19 + 6 * 2.25) * dm });   // and the one on the arch's crown, whichever way it runs
+      tips.push(Math.abs(a.y - b.y) < 1 ? { x: (a.x + b.x) / 2 + 1.25 * SLANT, y: a.y - (36 + 22 + 1.25 + 6 * 2.25) * da } : { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - (39 + 19 + 6 * 2.25) * dm });   // and the one on the arch's crown, whichever way it runs
       for (const f of tips) { ctx.globalAlpha = 0.12 + tw * 0.18; circle(ctx, f.x, f.y, 4 + tw * 3, "rgba(255,225,130,0.7)"); ctx.globalAlpha = 0.3 + tw * 0.5; circle(ctx, f.x - 0.4, f.y - 0.4, 0.8, "#fffbe6"); ctx.globalAlpha = 1; addLight(ctx, f.x, f.y, 9, "gold"); }
       for (const p of [a, b]) addLight(ctx, p.x, p.y - 17 * depthScale(p.y), 9, "lantern");   // the little arched windows
       return;
