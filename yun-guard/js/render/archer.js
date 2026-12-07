@@ -287,8 +287,8 @@ function drawMoonShrine(t, x, y) {
 //  ARCHER TOWER
 // =====================================================================
 export function drawArcherTower(t, x, y, lv) {
-  const D = lv === 1 ? AD : AD + 1, DX = D * SLANT;                  // tiers 2 and 3 are broader than tier 1, and as much deeper: the deck is square
-  const h = archerHeight(lv), g = lv === 2 && !t.specialization ? 3 : 0, looks = t.looks ?? GHOST_LOOKS;   // g: how much broader tier 2 stands either side than tier 1 (its height is already as much greater)
+  const D = AD + Math.min(lv, 3) - 1, DX = D * SLANT, reach = 20 + Math.min(lv, 3) * 3;   // each tier is broader than the last (reach: half its deck), and as much deeper: the deck is square
+  const h = archerHeight(lv), g = lv > 1 && !t.specialization ? 3 : 0, looks = t.looks ?? GHOST_LOOKS;   // g: how much farther out the rails and inner posts of tiers 2 and 3 stand than tier 1's (its height is already as much greater)
   const fx = x - DX / 2, fy = y + D / 2, bx = x + DX / 2, by = y - D / 2;
   if (t.specialization === "falcon") { drawRoost(t, x, y); return; }   // a tree of its own, with its own crew of one
   if (t.specialization) drawArcherSpecialization(t, x, y);
@@ -304,17 +304,17 @@ export function drawArcherTower(t, x, y, lv) {
       for (const dx of [-17, 13]) beam(fx + dx, fy - h, 4, h + 5);
       brace(fx - 14, fy - h + 6, fx + 14, fy + 2); brace(fx + 14, fy - h + 6, fx - 14, fy + 2);
     } else {
-      if (lv === 3) block(fx - 22 - 3 * SLANT, fy - 13, 44, 27, true, D + 6);   // tier 3's base is broader and deeper than the frame all round, so no post stands on its edge
+      if (lv === 3) block(fx - 25 - 3 * SLANT, fy - 13, 50, 27, true, D + 6);   // tier 3's base is broader and deeper than the frame all round, so no post stands on its edge
       else block(fx - 21 - 2 * SLANT, fy - 14, 42, 27, true, D + 4);   // tier 2's too, by less
       for (const dx of [-13 - g, 8 + g]) farBeam(bx + dx, by - h, 5, h - 16);
       if (lv === 3) {                                                // six posts carry the deck: the stone core with its window (reveal and sill), a pair rising out of its top, and an outer pair from the base
-        for (const dx of [-18.5, 14.5]) farBeam(bx + dx, by - h, 4, h - 16);
-        block(fx - 14, fy - h + 18, 28, h - 34, false, D);
+        for (const dx of [-21.5, 17.5]) farBeam(bx + dx, by - h, 4, h - 16);
+        block(fx - 16, fy - h + 18, 32, h - 34, false, D);
         rect(ctx, fx - 3, fy - 26, 6, 10, "#27332f", STONE_EDGE, 0.9); rect(ctx, fx - 2.5, fy - 25.5, 1.2, 9, "#8e897e"); rect(ctx, fx - 2.5, fy - 17.6, 5, 1.1, "#d0cbbf");
-        for (const dx of [-13, 8]) beam(fx + dx, fy - h, 5, 18);
-        for (const dx of [-18.5, 14.5]) beam(fx + dx, fy - h, 4, h - 16);
-        for (const s of [-1, 1]) brace(fx + s * 17, fy - h + 12, fx + s * 24, fy - h + 1);   // a knee brace out to each end of the deck
-        beam(fx - 19, fy - h + 12, 38, 3.5);                         // and a rail tying all four front posts together
+        for (const dx of [-16, 11]) beam(fx + dx, fy - h, 5, 18);
+        for (const dx of [-21.5, 17.5]) beam(fx + dx, fy - h, 4, h - 16);
+        for (const s of [-1, 1]) brace(fx + s * 20, fy - h + 12, fx + s * 27, fy - h + 1);   // a knee brace out to each end of the deck
+        beam(fx - 22, fy - h + 12, 44, 3.5);                         // and a rail tying all four front posts together
       } else {
         brace(bx + 9 + g, by - h + 5, bx - 9 - g, by - 18, true);
         for (const dx of [-13 - g, 8 + g]) beam(fx + dx, fy - h, 5, h - 16);
@@ -324,12 +324,12 @@ export function drawArcherTower(t, x, y, lv) {
     let rungs = towerLadders.get(t);                                  // a worn ladder up to the deck: at tier 1 at its front, down to the grass between the sills; at tiers 2 and 3 off its right-hand end (below)
     if (!rungs || rungs.lv !== lv || rungs.fx !== fx || rungs.fy !== fy) {
       const top = fy - h + 2, bottom = fy + 9, side = [fy - h - 8.5 - D / 2, fy + 7];   // side: the middle of that ladder, from the deck's end to the ground beside the base
-      rungs = { lv, fx, fy, ...(lv > 1 ? roughLadder(wear(fx + 3, fy), fx + 34 + DX / 2, side[0], side[1], DX * 0.4, side[0] + 7, 6, D * 0.4)
+      rungs = { lv, fx, fy, ...(lv > 1 ? roughLadder(wear(fx + 3, fy), fx + reach + 8 + DX / 2, side[0], side[1], DX * 0.4, side[0] + 7, 6, D * 0.4)
         : roughLadder(wear(fx + 3, fy), fx, top, bottom, 3.5, bottom - 4 - 6 * Math.floor((bottom - 6 - top) / 6), 6)) };
       towerLadders.set(t, rungs);
     }
     if (lv === 1) drawLadder(rungs);
-    const reach = lv === 1 ? 23 : 26, deck = fy - h - 6;             // the deck: wider at tier 3, to carry the roof posts. Its right-hand end, its planked top, its front
+    const deck = fy - h - 6;             // the deck: wider at tier 3, to carry the roof posts. Its right-hand end, its planked top, its front
     sideFace(fx + reach, deck, 6, "#7a543b", WOOD_EDGE, D);
     topFace(fx - reach, deck, reach * 2, "#b98f6c", WOOD_EDGE, D);
     const dr = wear(fx, deck), seams = new Path2D(), marks = new Path2D();   // rough planks: no two as wide, some paler or darker, split, nicked, knotted and nailed
@@ -345,25 +345,30 @@ export function drawArcherTower(t, x, y, lv) {
     ctx.strokeStyle = "#7d5a3f"; ctx.lineWidth = 0.8; ctx.stroke(seams); ctx.strokeStyle = "rgba(84,56,34,0.7)"; ctx.lineWidth = 0.6; ctx.stroke(marks);
     beam(fx - reach, deck, reach * 2, 6);
     if (lv > 1) {                                                    // the ladder stands off the deck's right-hand end, seen from its side (its far pole higher, its rungs running back), with a rough board across the gap
-      const a = fx + reach - 1, b = fx + 35.5, u0 = 0.12, u1 = 0.88, at = (xx, u, drop = 0) => [xx + DX * u, deck - D * u + drop];
+      const a = fx + reach - 1, b = fx + reach + 9.5, u0 = 0.12, u1 = 0.88, at = (xx, u, drop = 0) => [xx + DX * u, deck - D * u + drop];
       poly(ctx, [at(a, u0), at(b, u0 + 0.03), at(b, u0 + 0.03, 1.6), at(a, u0, 1.6)], "#7a543b", WOOD_EDGE, 0.7);                 // its front edge
       poly(ctx, [at(b, u0 + 0.03), at(b - 0.5, u1), at(b - 0.5, u1, 1.6), at(b, u0 + 0.03, 1.6)], "#64452f", WOOD_EDGE, 0.7);     // its end
       poly(ctx, [at(a, u0), at(b, u0 + 0.03), at(b - 0.5, u1), at(a, u1 - 0.04)], "#b08a68", WOOD_EDGE, 0.7);                     // its top: two planks, not quite square, split and nailed
       line(ctx, ...at(a, 0.5), ...at(b - 0.2, 0.47), "#7d5a3f", 0.6);
       line(ctx, ...at(a + 2, 0.3), ...at(a + 5.5, 0.31), "rgba(84,56,34,0.7)", 0.5); line(ctx, ...at(a + 3.5, 0.7), ...at(a + 7, 0.69), "rgba(84,56,34,0.7)", 0.5);
       for (const [xx, u] of [[a + 1.2, 0.28], [a + 1.2, 0.72], [b - 1.6, 0.28], [b - 1.6, 0.72]]) rect(ctx, at(xx, u)[0] - 0.3, at(xx, u)[1] - 0.3, 0.6, 0.6, "#5e432e");
+      for (const [u, tip] of [[0.9, 0.4], [0.1, -0.3]]) {              // two sticks side by side from the stone base out to the ladder's foot, one to each pole (the far one first), to steady it
+        const x0 = fx + (lv === 3 ? 25 : 21) + DX * u, x1 = fx + reach + 8.5 + DX * u, yy = fy - 2 - D * u;
+        line(ctx, x0, yy, x1, yy + tip, WOOD_EDGE, 1.9); line(ctx, x0, yy, x1, yy + tip, "#8b6b4a", 1.1);
+      }
       drawLadder(rungs);
     }
     for (const dx of [-20 - g, 18 + g]) farBeam(bx + dx, by - h - 15, 2.4, 9);   // the far rail and the two side rails (the near one is drawn over the crew's feet, below)
     rail(bx - 21 - g, by - h - 15, bx + 21 + g, by - h - 15);
     for (const dx of [-18.8 - g, 19.2 + g]) rail(fx + dx, fy - h - 15, bx + dx, by - h - 15);
     if (lv === 3) {
-      for (const dx of [-24, 21]) farBeam(bx + dx, by - h - 38, 3, 32);
-      for (const dx of [-24, 21]) beam(fx + dx, fy - h - 44, 3, 38);
-      hipRoof(x, y - h - 43, 30, 19, chosen(ROOFS, looks.roof), D);
+      for (const dx of [-27, 24]) farBeam(bx + dx, by - h - 38, 3, 32);
+      for (const dx of [-27, 24]) beam(fx + dx, fy - h - 44, 3, 38);
+      hipRoof(x, y - h - 43, 33, 21, chosen(ROOFS, looks.roof), D);
+      pennant(x, y - h - 78, 15, chosen(ROOFS, looks.roof), x);       // a flag on the roof's tip, the size of tier 2's
     }
     if (lv === 2) pennant(bx - 20 - g, by - h - 31, 16, chosen(ROOFS, looks.roof), x);   // the pennant flies the colour the roof will have
-    lantern(fx + 19 + g, fy - h - 2, x, 22, true);
+    if (lv === 3) fineLantern(fx + 19 + g, fy - h + 1, x); else lantern(fx + 19 + g, fy - h - 2, x, 22, true);
   }
   const dir = Math.cos(t.angle) >= 0 ? 1 : -1, idle = state.time - (t.lastShot ?? -99) > 2.5;
   const dresses = chosen(CREW_DRESSES, looks.dress);
@@ -455,6 +460,28 @@ function drawArcherGirl(px, py, dir, anim, hair, style, dress, angle, fire = fal
   ctx.restore();
 }
 
+// Tier 3's lantern: larger and finer than the plain one, on a chain, with a brass cap and finial, a tapered glass between brass bars and a red tassel. It glows further.
+function fineLantern(x, y, seed) {
+  const flicker = Math.sin(state.time * 8 + seed) * 0.15 + Math.sin(state.time * 13 + seed) * 0.07, BRASS = "#a8843a", BRASS_EDGE = "#5f4719";
+  const reach = 17 + flicker * 6, halo = ctx.createRadialGradient(x, y, 0.5, x, y, reach);
+  halo.addColorStop(0, "rgba(255,226,146,0.95)"); halo.addColorStop(0.4, "rgba(255,206,112,0.46)"); halo.addColorStop(1, "rgba(255,190,90,0)");
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(x, y, reach, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#4c544f"; ctx.lineWidth = 0.6; ctx.beginPath();                                   // the chain
+  for (const yy of [-12.4, -10.9, -9.4]) { ctx.moveTo(x + 0.6, y + yy); ctx.ellipse(x, y + yy, 0.6, 0.9, 0, 0, Math.PI * 2); }
+  ctx.stroke();
+  poly(ctx, [[x - 5.4, y - 5], [x - 3.2, y - 6.3], [x - 1, y - 8.2], [x + 1, y - 8.2], [x + 3.2, y - 6.3], [x + 5.4, y - 5]], BRASS, BRASS_EDGE, 0.6);   // the cap, swept out at its eaves
+  line(ctx, x - 3.6, y - 6, x + 3.6, y - 6, "#d8b866", 0.5);
+  circle(ctx, x, y - 8.7, 1, "#d8b866");
+  poly(ctx, [[x - 3.6, y - 5], [x + 3.6, y - 5], [x + 2.7, y + 5], [x - 2.7, y + 5]], "#f3bf63", BRASS_EDGE, 0.6);          // the glass, narrowing downward
+  ellipse(ctx, x, y - 0.2, 2.1, 4, "#ffe8a4"); ellipse(ctx, x, y + 0.9, 1.1, 2.4 + flicker * 1.5, "#fffbe2");            // the glow inside and the flame
+  for (const u of [-1, -0.34, 0.34, 1]) line(ctx, x + u * 3.6, y - 5, x + u * 2.7, y + 5, u * u === 1 ? BRASS_EDGE : "rgba(122,92,36,0.75)", u * u === 1 ? 0.8 : 0.55);   // brass bars
+  line(ctx, x - 3.1, y, x + 3.1, y, "rgba(122,92,36,0.6)", 0.5);
+  rect(ctx, x - 3.5, y + 5, 7, 1.6, BRASS, BRASS_EDGE, 0.6);                                           // the foot, a drop under it and a tassel that stirs
+  poly(ctx, [[x - 1.6, y + 6.6], [x + 1.6, y + 6.6], [x, y + 8.6]], BRASS, BRASS_EDGE, 0.5);
+  const stir = Math.sin(state.time * 2.1 + seed) * 0.6;
+  line(ctx, x, y + 8.6, x + stir, y + 12, "#b5483a", 1.1); circle(ctx, x, y + 8.9, 0.7, "#d8b866");
+  addLight(ctx, x, y, 31 + flicker, "lantern");
+}
 function pennant(x, y, length, [color, , edge], seed) {
   rect(ctx, x - 1, y, 2, length, WOOD_EDGE);
   const wave = Math.sin(state.time * 5 + seed) * 2;
