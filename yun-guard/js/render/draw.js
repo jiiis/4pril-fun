@@ -5,7 +5,7 @@ import { view, viewport } from "../ui.js";
 import { map } from "../map.js";
 import { SPOT_RADIUS, SPOT_SQUASH, REACH_WIDE, W, H, TOWERS, FISH_BEACHED, FISH_DECAY, POST_SLANT, SLANT } from "../config.js";
 import { towerRange, abilityDef } from "../towers.js";
-import { buildBackground, drawSign, CASTLE_STYLES, gatePillars, MOORISH_POST, PALACE_BACK, KEEP_BACK, paifangRoofOutline, lairStakes, drawDecoItem, drawCastleAt, drawCastleDamage, drawGateStructure, gateAnchorY, drawLairStructure, lairAnchorY, lairParts, LAIR_SCALE, cherryToneOf } from "./background.js";
+import { buildBackground, drawSign, CASTLE_STYLES, gatePillars, MOORISH_POST, PALACE_BACK, FOUNTAIN_DX, KEEP_BACK, paifangRoofOutline, lairStakes, drawDecoItem, drawCastleAt, drawCastleDamage, drawGateStructure, gateAnchorY, drawLairStructure, lairAnchorY, lairParts, LAIR_SCALE, cherryToneOf } from "./background.js";
 import { drawTower, drawRuin, flag } from "./towers.js";
 import { drawTowerBadge } from "./tower-badges.js";
 import { drawBramblePatches, drawArcherAir, drawMoonShot } from "./archer.js";
@@ -702,7 +702,7 @@ export function draw() {
         ctx.globalAlpha = 0.3 + gw * 0.5; circle(ctx, gx - 0.5 * sc, gy - 0.5 * sc, 0.8, "#fffbe6"); ctx.globalAlpha = 1;
         addLight(ctx, gx, gy, 8 * sc, "gold");
       });
-      const fx = k.x, fy = k.y + 17 * sc;
+      const fx = k.x + FOUNTAIN_DX * sc, fy = k.y + 17 * sc;
       for (let j = 0; j < 6; j++) {                                         // water droplets arcing out of the spout
         const p = (state.time * 0.9 + j / 6) % 1, side = j % 2 ? 1 : -1, dx = side * p * 7 * sc, dy = -(Math.sin(p * Math.PI) * 10 + 2) * sc;
         ctx.globalAlpha = 0.85 * (1 - p * 0.6); circle(ctx, fx + dx, fy - 1 * sc + dy, 1 * sc, "#e3f2fd");

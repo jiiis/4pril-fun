@@ -72,7 +72,7 @@ export function updateWeather(dt) {
     d.x += d.vx * dt; d.y += d.vy * dt;
     if (w.type === "snow") d.x += Math.sin(state.time * 1.5 + d.wob) * 12 * dt;
     if (d.y > d.land) {                                        // it lands: a little splash ring, or a flake settling
-      if (d.x > 0 && d.x < W && w.splashes.length < 160) w.splashes.push({ x: d.x, y: d.land, t: 0, snow: w.type === "snow" });
+      if (d.x > 0 && d.x < W && w.splashes.length < 160) w.splashes.push({ x: d.x, y: d.land, t: 0, snow: w.type === "snow", r: d.r });
       Object.assign(d, newDrop(w.type, false));
     } else if (d.x < -20 || d.x > W + 20) Object.assign(d, newDrop(w.type, false));
   }
@@ -89,7 +89,7 @@ function newDrop(type, anywhere) {
   const land = Math.random() * H;   // where it hits the ground: anywhere on the screen
   const y = anywhere ? Math.random() * land : -10 - Math.random() * 30;
   if (type === "rain") return { x, y, land, vx: -60, vy: 520 + Math.random() * 160, len: 10 + Math.random() * 8 };
-  return { x, y, land, vx: -8, vy: 28 + Math.random() * 30, r: 1 + Math.random() * 1.8, wob: Math.random() * 6 };
+  return { x, y, land, vx: -8, vy: 28 + Math.random() * 30, r: 0.9 + Math.random() * 1, wob: Math.random() * 6 };
 }
 
 export function drawWeather(ctx) {
@@ -117,9 +117,9 @@ export function drawWeather(ctx) {
   } else {
     ctx.fillStyle = `rgba(255,255,255,${0.85 * k})`;         // no haze: just the falling snow
     for (const d of w.drops) { ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill(); }
-    // Flakes settling: a small white fleck that fades into the dusting
+    // Flakes settling: a small white fleck, the size of the flake that made it, that fades into the dusting
     ctx.fillStyle = "#ffffff";
-    for (const s of w.splashes) { ctx.globalAlpha = (1 - s.t / 1.2) * 0.7; ctx.beginPath(); ctx.ellipse(s.x, s.y, 2.2, 1.1, 0, 0, Math.PI * 2); ctx.fill(); }
+    for (const s of w.splashes) { ctx.globalAlpha = (1 - s.t / 1.2) * 0.7; ctx.beginPath(); const fr = (s.r ?? 1.5) * 1.15; ctx.ellipse(s.x, s.y, fr, fr * 0.5, 0, 0, Math.PI * 2); ctx.fill(); }
     ctx.globalAlpha = 1;
   }
 }

@@ -772,6 +772,16 @@ function riverShape(r) {
     return v.map((x) => x * 1.5);
   };
   const sd = Math.floor(pts[0].x * 3 + pts[0].y * 5) + 13;
+  // A tributary narrows to nothing as it runs into its river: full width where its middle crosses the river's bank, a point at the river's
+  // middle. So it never ends in a square cut inside the river, and none of it reaches across to the far bank.
+  const mouth = pts.map((p, i) => {
+    if (!r.parent) return 1;
+    if (i === pts.length - 1) return 0;
+    const q = closestPointOnPath(r.parent.points, p);
+    let near = r.parent.points[0];
+    for (const pp of r.parent.points) if (Math.hypot(pp.x - q.x, pp.y - q.y) < Math.hypot(near.x - q.x, near.y - q.y)) near = pp;
+    return Math.min(1, q.d / (near.w / 2));
+  });
   const nzL = nz(sd), nzR = nz(sd + 1), mudL = nz(sd + 2), mudR = nz(sd + 3);
   // The fine roughness of each bank, one value for every short step along it: a swell some 20 long with a shorter bite on top
   const fine = (seed) => {
@@ -784,15 +794,15 @@ function riverShape(r) {
   // Add to the current path the band between the two banks, scaled to a fraction of the local width, shifted sideways if asked
   const trace = (c, scale, extra = 0, shift = 0, mud = 0) => {
     const sc = (i) => (typeof scale === "function" ? scale(i) : scale);
-    const offL = (i) => pts[i].w * sc(i) / 2 + extra + shift + nzL[i] * 5 * Math.min(1, sc(i) + 0.3) + (mud ? mud * (1 + mudL[i]) : 0);
-    const offR = (i) => -(pts[i].w * sc(i) / 2 + extra - shift + nzR[i] * 5 * Math.min(1, sc(i) + 0.3) + (mud ? mud * (1 + mudR[i]) : 0));
+    const offL = (i) => mouth[i] * (pts[i].w * sc(i) / 2 + extra + shift + nzL[i] * 5 * Math.min(1, sc(i) + 0.3) + (mud ? mud * (1 + mudL[i]) : 0));
+    const offR = (i) => -mouth[i] * (pts[i].w * sc(i) / 2 + extra - shift + nzR[i] * 5 * Math.min(1, sc(i) + 0.3) + (mud ? mud * (1 + mudR[i]) : 0));
     // Each bank is a curve through its points, not straight runs between them, so no corner shows however sharply
     // the river turns. The points are far apart, so the curve is followed in short steps and each step is nudged in
     // or out by the bank's own fine roughness: little bites and lumps on top of the long coves and points.
     const bank = (off, fine, side) => {
       const P = pts.map((p, i) => { const o = off(i); return [p.x + normals[i].x * o, p.y + normals[i].y * o]; }), last = pts.length - 1, out = [];
       for (let i = 0; i < last; i++) {
-        const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(last, i + 2)], k = Math.min(1, sc(i) + 0.3) * side;
+        const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(last, i + 2)], k = Math.min(1, sc(i) + 0.3) * side * Math.min(mouth[i], mouth[i + 1]);
         for (let j = 0; j < RIVER_SUB; j++) {
           const t = j / RIVER_SUB, t2 = t * t, t3 = t2 * t, f = fine[i * RIVER_SUB + j] * k, nx = normals[i].x + (normals[i + 1].x - normals[i].x) * t, ny = normals[i].y + (normals[i + 1].y - normals[i].y) * t;
           const at = (d) => 0.5 * (2 * p1[d] + (p2[d] - p0[d]) * t + (2 * p0[d] - 5 * p1[d] + 4 * p2[d] - p3[d]) * t2 + (3 * p1[d] - p0[d] - 3 * p2[d] + p3[d]) * t3);
@@ -1111,19 +1121,19 @@ export function drawCastleAt(c, k, damage = true) {
   c.save(); c.translate(k.x, k.y); c.scale(k.scale, k.scale);
   const palace = (CASTLE_STYLES[k.style] || CASTLE_STYLES[0]).palace;
   const pr = rng(Math.floor(k.x * 13 + k.y * 7) + 23);                                        // no two palaces stand on the same patch: the fountain's earth is its own size, a little to one side, and runs into the palace's more or less broadly
-  if (palace) footingUnder(c, 0, drop, half, bow, [(pr() - 0.5) * 8, 15.4 + pr() * 2, 24 + pr() * 6, 14 + pr() * 3, 6 + pr() * 7], Math.floor(k.x * 13 + k.y * 7) + 1);
+  if (palace) footingUnder(c, 0, drop, half, bow, [FOUNTAIN_DX + (pr() - 0.5) * 8, 15.4 + pr() * 2, 24 + pr() * 6, 14 + pr() * 3, 6 + pr() * 7], Math.floor(k.x * 13 + k.y * 7) + 1);
   else footingUnder(c, 0, drop, half, bow);
-  if (palace) ellipse(c, 0, 20.4, 16.5, 10, "rgba(20,14,8,0.4)");                             // the dark line where its basin touches
+  if (palace) ellipse(c, FOUNTAIN_DX, 20.4, 16.5, 10, "rgba(20,14,8,0.4)");                             // the dark line where its basin touches
   const r = rng(Math.floor(k.x * 13 + k.y * 7)), fr = rng(Math.floor(k.x * 13 + k.y * 7) + 11);
-  if (palace) for (const side of [-1, 1]) for (let n = 0; n < 1 + fr() * 2; n++) drawTuft(c, side * (14 + fr() * 6), 19 - fr() * 5, 0.6 + fr() * 0.4, Math.floor(fr() * TUFT_KINDS), fr);   // grass up each side of the basin, tucked behind it
+  if (palace) for (const side of [-1, 1]) for (let n = 0; n < 1 + fr() * 2; n++) drawTuft(c, FOUNTAIN_DX + side * (14 + fr() * 6), 19 - fr() * 5, 0.6 + fr() * 0.4, Math.floor(fr() * TUFT_KINDS), fr);   // grass up each side of the basin, tucked behind it
   drawCastle(c, 0, 0, k.style, r);
   const regions = castleRegions(k);
   wearOut(c, r, regions);                                                              // lightly weathered to begin with ...
   footingOver(c, 0, drop, half, bow, door);
   if (palace) {                                                                        // round the fountain: grass against the basin's foot, the odd tuft and small stones out on its earth
-    for (let n = 0; n < 3 + fr() * 2; n++) { const a = 0.35 + fr() * (Math.PI - 0.7); drawTuft(c, Math.cos(a) * 16, 21.4 + Math.sin(a) * 9.6 + fr() * 1.2, 0.55 + fr() * 0.35, fr() < 0.6 ? (fr() < 0.5 ? 0 : 2) : Math.floor(fr() * TUFT_KINDS), fr); }
-    for (let n = 0; n < 2 + fr() * 2; n++) { const a = fr() * Math.PI * 2, d = 0.72 + fr() * 0.22; if (Math.sin(a) > -0.3) drawTuft(c, Math.cos(a) * 25 * d, 21.4 + Math.sin(a) * 15 * d, 0.5 + fr() * 0.4, Math.floor(fr() * TUFT_KINDS), fr); }
-    for (let n = 0; n < 5; n++) { const a = fr() * Math.PI, d = 0.7 + fr() * 0.25; ellipse(c, Math.cos(a) * 25 * d, 21.4 + Math.sin(a) * 15 * d, 0.7 + fr() * 1.2, 0.5 + fr() * 0.6, pick(["#8d8a82", "#b5b0a6", "#6f6b64"], fr)); }
+    for (let n = 0; n < 3 + fr() * 2; n++) { const a = 0.35 + fr() * (Math.PI - 0.7); drawTuft(c, FOUNTAIN_DX + Math.cos(a) * 16, 21.4 + Math.sin(a) * 9.6 + fr() * 1.2, 0.55 + fr() * 0.35, fr() < 0.6 ? (fr() < 0.5 ? 0 : 2) : Math.floor(fr() * TUFT_KINDS), fr); }
+    for (let n = 0; n < 2 + fr() * 2; n++) { const a = fr() * Math.PI * 2, d = 0.72 + fr() * 0.22; if (Math.sin(a) > -0.3) drawTuft(c, FOUNTAIN_DX + Math.cos(a) * 25 * d, 21.4 + Math.sin(a) * 15 * d, 0.5 + fr() * 0.4, Math.floor(fr() * TUFT_KINDS), fr); }
+    for (let n = 0; n < 5; n++) { const a = fr() * Math.PI, d = 0.7 + fr() * 0.25; ellipse(c, FOUNTAIN_DX + Math.cos(a) * 25 * d, 21.4 + Math.sin(a) * 15 * d, 0.7 + fr() * 1.2, 0.5 + fr() * 0.6, pick(["#8d8a82", "#b5b0a6", "#6f6b64"], fr)); }
   }
   c.restore();
   if (damage) drawCastleDamage(c, k);
@@ -1619,10 +1629,11 @@ function drawPaifang(c, g) {
         else if (k < 0.8) line(c, ...R(t, off - 2.5, Math.abs(off - 2.5) / 2), ...R(t, off + 2.5, Math.abs(off + 2.5) / 2), r() < 0.5 ? "rgba(255,255,220,0.16)" : "rgba(0,20,0,0.2)", 2.4);
         else rect(c, px - 1.4, py - 1.1, 2.8, 2.2, "rgba(18,40,20,0.55)");
       }
-      c.strokeStyle = "#b8962a"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(...FL); c.lineTo(...NL); c.lineTo(...NR); c.lineTo(...FR); c.stroke();   // gold trim along the eaves, worn through in places
+      c.strokeStyle = "#b8962a"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(...FL); c.lineTo(...NL); c.moveTo(...NR); c.lineTo(...FR); c.stroke();
+      c.lineWidth = 0.7; c.beginPath(); c.moveTo(...NL); c.lineTo(...NR); c.stroke();                           // thinner across the near end, which is small   // gold trim along the eaves, worn through in places
       for (let n = 0; n < L / 22; n++) { const t = r(), side = r() < 0.5 ? -1 : 1, w = 0.02 + r() * 0.03; line(c, ...R(t, side * 12.6, 6.5), ...R(t + w, side * 12.6, 6.5), "rgba(60,80,40,0.75)", 1.4); }
       c.strokeStyle = "#1b5e20"; c.lineWidth = 0.9; c.beginPath(); c.moveTo(...FL); c.lineTo(...E1); c.lineTo(...FR); c.stroke();
-      for (const P of [NL, NR]) line(c, ...E0, ...P, "#174f1c", 2);                                               // a raised beam down each hip
+      for (const P of [NL, NR]) line(c, ...E0, ...P, "#174f1c", 1.1);                                              // a raised beam down each hip
       line(c, ...E0, ...E1, "#174f1c", 2.4); line(c, E0[0] - 0.5, E0[1] - 0.4, E1[0] - 0.5, E1[1] - 0.4, "rgba(255,255,220,0.3)", 0.6);   // the ridge beam, lit along its top
       const [fx, fy] = R(0.5, 0, -0.6); circle(c, fx, fy, 2.4, "#ffd54f", "#b8902a", 0.6);                        // ridge finial
     }
@@ -1742,6 +1753,7 @@ function drawMoorishGate(c, g) {
 
 // A desert palace: cream walls with a scalloped parapet and horseshoe arches, two slender minaret towers with
 // little balconies, and turquoise onion domes tipped with gold. The big central dome carries the banner.
+export const FOUNTAIN_DX = -18 * SLANT * 0.15;                     // the palace's fountain stands before the door, toward the viewer: so down the screen and a little to the left
 export const PALACE_BACK = 2.3;                                  // how far back the palace's drum and great dome stand from where they would on a shallow block (the crescent's glint follows in draw.js)
 function drawPalace(c, x, y, r) {
   const wall = "#f1e6d0", teal = "#2a9d8f", tealDark = "#1b6f66", tealLight = "#5fc4b6", gold = "#e9c55a", goldDark = "#b8902a";
@@ -1838,7 +1850,7 @@ function drawPalace(c, x, y, r) {
   }
   // A courtyard fountain before the door: a low round basin of blue tile
   const fy = y + 18;
-  ellipse(c, x, fy + 2.4, 15, 9, "#c9b891", EDGE, LW);                                           // the basin's wall, below its rim
+  { const x0 = x; x = x0 + FOUNTAIN_DX;  ellipse(c, x, fy + 2.4, 15, 9, "#c9b891", EDGE, LW);                                           // the basin's wall, below its rim
   ellipse(c, x, fy, 15, 9, wall, EDGE, LW);                                                      // stone rim (squashed like the build pads)
   ellipse(c, x, fy, 12, 6.9, "#4a93c4", tealDark, 0.8);                                          // water
   c.save(); c.beginPath(); c.ellipse(x, fy, 12, 6.9, 0, 0, Math.PI * 2); c.clip(); ellipse(c, x, fy - 6.4, 13, 3.4, "rgba(20,50,80,0.3)"); c.restore();   // the far rim's shade on the water
@@ -1846,6 +1858,7 @@ function drawPalace(c, x, y, r) {
   for (let n = 0; n < 16; n++) { const a = n / 16 * Math.PI * 2; rect(c, x + Math.cos(a) * 13.5 - 0.6, fy + Math.sin(a) * 7.9 - 0.4, 1.2, 0.8, n % 2 ? teal : gold); }   // tiles set round the rim
   ellipse(c, x, fy - 0.3, 2.6, 1.2, "#c9b891"); rect(c, x - 0.9, fy - 5, 1.8, 5, wall, EDGE, 0.5);  // central spout: a stem, a small upper bowl, a knob
   ellipse(c, x, fy - 4.4, 4.2, 1.5, "#c9b891", EDGE, 0.5); ellipse(c, x, fy - 5, 4.2, 1.5, wall, EDGE, 0.6); ellipse(c, x, fy - 5, 3, 0.9, "#6aa9d2"); circle(c, x, fy - 6.2, 1.1, wall, EDGE, 0.5);
+  x = x0; }
   // Minarets: square towers at the front corners, each with a balcony and a small dome on the middle of its top
   for (const tx of [x - 40, x + 40]) {
     sideFace(tx + 7, y - 78, 82); topFace(tx - 7, y - 78, 14);
