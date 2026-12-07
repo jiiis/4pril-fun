@@ -1,4 +1,4 @@
-import { ROAD_EDGE, TOWERS, MAX_LEVEL, UPGRADE_COST_FACTOR, ABILITIES, ABILITY_COST_FACTOR, W, H } from "./config.js";
+import { TOWERS, MAX_LEVEL, UPGRADE_COST_FACTOR, ABILITIES, ABILITY_COST_FACTOR, W, H } from "./config.js";
 import { closestPointOnPath, groundDist, clamp } from "./util.js";
 import { map, roadDistance } from "./map.js";
 import { depthScale } from "./render/scenery.js";
@@ -97,14 +97,16 @@ export const archerSlots = (lv, base = false) =>   // base: the plain tier 3 tow
 const THORN_SLOTS = { 1: [{ dx: 3, dy: 0 }, { dx: 17, dy: 0 }], [-1]: [{ dx: -3, dy: 0 }, { dx: -17, dy: 0 }] };
 export const crewSlots = (t, lv = t.level) => (t.specialization === "thorn" ? THORN_SLOTS[clearSide(t)] : archerSlots(lv, !t.specialization));
 
-// Which side of an archer tower its ladder hangs off: 1 the right, unless the ladder's foot would land on a road there and the left
-// is clearer: then -1. The Thornweavers' whole cart is built the other way round to suit (ladder on the left, pole on the right). Worked out once per tower.
+// Which way round a tower is built when its artwork has a side to it: 1 as drawn, -1 the other way round, whenever the road lies
+// nearer its right-hand side than its left, however far off. The base archer tower's ladder hangs off the right (1) or the left (-1);
+// the Thornweavers' cart has its ladder on the right and its pole on the left (1), or the reverse (-1), so the pole stands toward the road.
+// Every tower that can be built either way round follows this one rule (see "Tower sides" in AGENTS.md). Worked out once per tower.
 const clearSides = new WeakMap();
 export function clearSide(t) {
   let side = clearSides.get(t);
   if (!side) {
     const foot = (s) => (map.paths?.length ? roadDistance({ x: t.x + s * 30 * depthScale(t.y), y: t.y + 3 }) : Infinity);
-    clearSides.set(t, side = foot(1) < ROAD_EDGE + 6 && foot(-1) > foot(1) ? -1 : 1);
+    clearSides.set(t, side = foot(1) < foot(-1) ? -1 : 1);
   }
   return side;
 }

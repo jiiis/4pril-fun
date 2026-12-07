@@ -38,6 +38,10 @@ Things that stand up from the ground throw a shadow sized from the thing itself,
 - New standing scenery or buildings: call `standingShadow` with their real size instead of typing shadow radii by hand. To change how large shadows are overall, change the measure inside `standingShadow`, never one caller.
 - Still set by hand with `shadow(...)`: the home castles, gates, bushes, rocks, monsters, soldiers and the legend. Move one to `standingShadow` when its artwork is reworked.
 
+# Tower sides
+
+When a tower's artwork has a side to it (a ladder off one end, a pole or outrigger on one side), it is built the other way round whenever the road lies nearer its right-hand side than its left, however far off. `clearSide` in `js/towers.js` is the one rule: it applies to the base archer tower's ladder at tiers 2 and 3, to the Thornweavers' cart, and to every future tower redesign that can be built either way round. Do not add a second rule or a distance threshold. Being built the other way round means laying the parts out on the other side in the same viewpoint (see "Building viewpoint"), never mirroring the picture; anything gameplay reads from the layout (crew positions, shot origins) follows it.
+
 # Building viewpoint
 
 Buildings (home castles, gates, towers) are drawn as seen a little from above and from the right. The approved reference is the stone castle and its gate posts (`drawCastle` and `drawStoneGate` in `js/render/background.js`). Follow it for new or reworked buildings unless explicitly directed otherwise:

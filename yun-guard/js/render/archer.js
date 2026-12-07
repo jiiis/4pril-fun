@@ -82,7 +82,7 @@ function drawLadder({ ladder, nicks }) {
   ctx.restore();
 }
 // Which end of the deck the base tower's ladder stands off: 1 the right, -1 the left, 0 where there is none there (tier 1, the specializations).
-// The right, unless its foot would land on a road there and the left is clearer (see clearSide).
+// The left whenever the road lies nearer the tower's right-hand side than its left (see clearSide).
 export const ladderEnd = (t, lv) => (lv < 2 || t.specialization ? 0 : clearSide(t));
 const towerLadders = new WeakMap();                                   // the base tower's ladder, worked out once per tower and tier
 const roosts = new WeakMap();                                         // worked out once per tower
