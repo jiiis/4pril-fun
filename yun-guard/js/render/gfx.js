@@ -99,6 +99,14 @@ export function shadow(c, x, y, rx, ry = rx * 0.4, h = 0) {   // h: how tall the
   twoTone(c, x, y, rx * k, ry * k, h * k);
 }
 
+// The shadow of something that stands up from the ground (a tower, a tree), sized from the thing itself: half its width and its height.
+// Everything that uses this throws a shadow by the same measure, so two things as tall and as broad throw shadows as large.
+// See "Shadow sizes" in AGENTS.md.
+export function standingShadow(c, x, y, half, height) {
+  const reach = half * 0.5 + height * 0.2;
+  shadow(c, x, y, reach, reach * 0.36, height);
+}
+
 // Flying things touch nothing, so they throw only the ring tone, with no core.
 export function airShadow(c, x, y, rx, ry = rx * 0.4) {
   const k = SHADOW_STYLE.scale;

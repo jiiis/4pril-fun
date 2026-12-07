@@ -29,6 +29,15 @@ The approved reference for outlines is the archer tower in `js/render/archer.js`
 
 The grass and leaves against a tower's foot grow with its base tier: almost none at tier 1 (so the foot itself shows), about half at tier 2, the full growth at tier 3 and on every specialization. `footGrowth` in `js/render/towers.js` holds the amounts and passes them to `footingOver` as `thin`. Apply it to each tower type when its artwork is redesigned (the archer tower is done; the others still draw full growth at every tier).
 
+# Shadow sizes
+
+Things that stand up from the ground throw a shadow sized from the thing itself, by one shared measure: `standingShadow(c, x, y, half, height)` in `js/render/gfx.js`, given half the thing's width and its height. Two things as tall and as broad throw shadows as large (an archer tower about as tall as a tree throws about the same shadow), and a taller tier or specialization throws a larger one.
+
+- Towers: `drawTower` passes each look's `TOWER_SIZES` row, so every tier, specialization and new tower type is covered as long as its row matches the artwork (see "Tower sizes").
+- Trees: `12 * s` half-width and `40 * s` height.
+- New standing scenery or buildings: call `standingShadow` with their real size instead of typing shadow radii by hand. To change how large shadows are overall, change the measure inside `standingShadow`, never one caller.
+- Still set by hand with `shadow(...)`: the home castles, gates, bushes, rocks, monsters, soldiers and the legend. Move one to `standingShadow` when its artwork is reworked.
+
 # Building viewpoint
 
 Buildings (home castles, gates, towers) are drawn as seen a little from above and from the right. The approved reference is the stone castle and its gate posts (`drawCastle` and `drawStoneGate` in `js/render/background.js`). Follow it for new or reworked buildings unless explicitly directed otherwise:

@@ -1,7 +1,7 @@
 import { W, H, worldArea, ROAD_WIDTH, SLANT, DEPTH_NEAR, depthScale } from "../config.js";
 import { rng, pointsAlongPath, closestPointOnPath, pointAtArc } from "../util.js";
 import { map, pondPads, postPair, gateSpan } from "../map.js";
-import { createCanvas, rect, circle, ellipse, poly, line, shadow } from "./gfx.js";
+import { createCanvas, rect, circle, ellipse, poly, line, shadow, standingShadow } from "./gfx.js";
 import { addLight } from "./lights.js";
 import { state } from "../state.js";
 
@@ -1173,7 +1173,7 @@ const DRAW_DECO = {
     if (v === 1) s *= 1.46;                                                  // pines grow tall
     else if (v <= 4) s = 1.43 + (s - 0.95) * 0.36;                            // the leafy trees on a trunk (broadleaf, birch, cherry, autumn) stand in scale with the towers and animals, and close to one another in size: 0.95 to 1.4 becomes 1.43 to 1.59
     else s *= 1.08;                                                          // the leafless trees, a little larger than their given size like the rest
-    shadow(c, x, y + 4 * s, 14 * s, 5 * s, 34 * s);
+    standingShadow(c, x, y + 4 * s, 12 * s, 40 * s);                         // a tree stands about 12 either side of its trunk and 40 tall, times its scale
     if (v === 0) {                                                           // broadleaf: a knobbly canopy of blobs
       const trunk = ["#6d4c41", "#5d4037", "#795548"][Math.floor(r() * 3)];
       treeTrunk(c, x, y, s, 6, trunk);                                                                   // runs up into the canopy

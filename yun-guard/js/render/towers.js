@@ -1,4 +1,4 @@
-import { ctx, rect, circle, ellipse, poly, line, shadow, withCtx } from "./gfx.js";
+import { ctx, rect, circle, ellipse, poly, line, shadow, standingShadow, withCtx } from "./gfx.js";
 import { TOWERS, SLANT } from "../config.js";
 import { state } from "../state.js";
 import { BUILD_TIME, SELL_TIME } from "../combat.js";
@@ -25,9 +25,10 @@ export function drawTower(t) {
   ctx.save();
   ctx.translate(x, y); ctx.scale(art, art); ctx.translate(-x, -y);
   const lv = visLevel(t);                                      // specializations supply their own buildings; legacy abilities add ornaments
-  // Taller towers get a slightly larger shadow.
-  const tall = t.def === TOWERS.archer ? archerHeight(lv) : t.def === TOWERS.mage ? mageHeight(lv) : t.def === TOWERS.tesla ? teslaHeight(lv) : t.def === TOWERS.ballista ? ballistaHeight(lv) + 8 : 30;
-  shadow(ctx, x, y + 10, 22, 8, tall);
+  // The shadow is sized from the building itself (its declared half-width and height, see TOWER_SIZES), by the same measure as a tree's:
+  // a tower as tall as a tree throws a shadow as large, and every tier and specialization throws one to its own size.
+  const size = towerSize(t);
+  standingShadow(ctx, x, y + 10, size.half / art, size.height / art);   // (the sizes are in world pixels; this is drawn inside the art scale)
   ctx.save(); ctx.translate(x, y); ctx.scale(1 / art, 1 / art); ctx.translate(-x, -y);   // the scaffold stands outside the art scaling: every one is built of the same timber
   const built = (state.time - (t.builtAt ?? -BUILD_TIME)) / BUILD_TIME, rise = Math.min(1, built / 0.25), strip = Math.max(0, (built - 0.7) / 0.3);   // just built or upgraded: the scaffold goes up, stands, then is taken apart
   if (built < 1) drawScaffold(t, x, y, true, rise, strip);           // its back frame, behind the building
