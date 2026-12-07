@@ -361,6 +361,9 @@ function thornCartParts(t, x, y, fx, fy, bx, by, h, D, s) {   // s: 1 as describ
   const X = (dx) => fx + s * dx, XW = (dx, w) => (s > 0 ? fx + dx : fx - dx - w);   // a point, and the left-hand edge of something w wide, on whichever side they fall
   for (const dx of [-23, 21]) farBeam(bx + dx, by - h, 4, h + 5);   // the post: four timbers standing on the ground about the cart
   cartWheel(bx + s * 13, by + 1, 8, true); wheelStones(bx + s * 13, by + 10, true);   // (the other far wheel is under the pole's outrigger, drawn with it)
+  cartAxle(X(13), fy, bx + s * 13, by);
+  line(ctx, bx - s * 31, by - 1, bx + s * 13, by - 1, WOOD_EDGE, 3); line(ctx, bx - s * 31, by - 1, bx + s * 13, by - 1, "#76553d", 1.7);   // the undercarriage: an axle for each pair of wheels, and a pole along each side from wheel to wheel, just above their centres
+  line(ctx, X(-31), fy + 1, X(13), fy + 1, WOOD_EDGE, 3.2); line(ctx, X(-31), fy + 1, X(13), fy + 1, "#946a4c", 1.8);
   if (s > 0) sideFace(fx + 22, fy - 7, 3.5, "#7a543b", WOOD_EDGE, D);
   topFace(fx - 22, fy - 7, 44, "#a98a69", WOOD_EDGE, D); beam(fx - 22, fy - 7, 44, 3.5);   // the cart's bed
   // The rack takes the lowest third of the way up to the top deck, loose cut thorn stowed in it; the middle deck lies on the rack
@@ -371,7 +374,7 @@ function thornCartParts(t, x, y, fx, fy, bx, by, h, D, s) {   // s: 1 as describ
   for (const u of [0.2, 0.4, 0.6, 0.8]) line(ctx, fx - 24 + 48 * u, fy - 22.4, fx - 24 + 48 * u + DX, fy - 22 - D + 0.4, "#7d5a3f", 0.7);
   beam(fx - 24, fy - 22, 48, 3);
   fascine(r, fx - 11, fy - 30.5, 20, 5); fascine(r, fx + 11, fy - 30.5, 20, 5); fascine(r, X(-11), fy - 40.5, 20, 5);   // three bundles: two end to end, the third on top at the pole's end
-  for (const dx of [-31, 13]) { cartWheel(X(dx), fy + 3, 8); wheelStones(X(dx), fy + 12, false); }   // the near wheels: one under the outrigger, one under the bed
+  for (const dx of [-31, 13]) { rect(ctx, X(dx) - 1.6, fy - 3.5, 3.2, 5.5, "#8a6247", WOOD_EDGE, 0.7); cartWheel(X(dx), fy + 3, 8); wheelStones(X(dx), fy + 12, false); }   // (each axle hangs from the bed by a block at either end)   // the near wheels: one under the outrigger, one under the bed
   for (const dx of [-23, 21]) beam(fx + dx, fy - h, 4, h + 5);
   const yy = fy - 40.5;                                              // the roller, beside the top bundle and the same way round: a cheek on the load carries its inner end, the post the other
   rect(ctx, XW(-1.5, 3.4), yy - 5, 3.4, 10, "#8a6247", WOOD_EDGE, 0.8);
@@ -406,6 +409,9 @@ function thornCartParts(t, x, y, fx, fy, bx, by, h, D, s) {   // s: 1 as describ
   // Deep Roots: long pegs to pin the thorn down, leaning ready against the outrigger, one for each rank
   for (let i = 0, n = skillRank(t, "deeproots"); i < n; i++) stake(X(-36 - i * 3.2), fy + 11.5, X(-32 - i * 1.6), fy - 6 + i * 1.5, 2.6);
 }
+function cartAxle(nx, fy, farX, by) {   // from the near wheel's hub to the far one's
+  line(ctx, nx, fy + 3, farX, by + 1, WOOD_EDGE, 3.2); line(ctx, nx, fy + 3, farX, by + 1, "#76553d", 1.8);
+}
 function wheelStones(cx, ground, far) {   // a stone wedged in on each side of a wheel, so the cart cannot roll
   for (const sd of [-1, 1]) poly(ctx, [[cx + sd * 10.8, ground], [cx + sd * 4.4, ground], [cx + sd * 5.2, ground - 3.2], [cx + sd * 7.6, ground - 4.4], [cx + sd * 9.8, ground - 2.6]], far ? "#857f75" : "#b3aea2", STONE_EDGE, 0.7);
 }
@@ -420,6 +426,7 @@ function drawThornCart(t, x, y, fx, fy, bx, by, h, D, s) {
   // The cart's bed runs on past its end as an outrigger, over the cart's wheels at that end and propped at its outer end; the pole's foot is stepped into it, between two cleats, and lashed
   farBeam(s > 0 ? bx - 43 : bx + 40.4, by - 4, 2.6, 14); beam(XW(-43, 2.6), fy - 4, 2.6, 16);
   cartWheel(bx - s * 31, by + 1, 8, true); wheelStones(bx - s * 31, by + 10, true);
+  cartAxle(fx - s * 31, fy, bx - s * 31, by);
   topFace(XW(-44, 22), fy - 7, 22, "#a98a69", WOOD_EDGE, D);
   rect(ctx, curve[0] - 5.5, curve[1] - 6, 11, 4, "#76553d", WOOD_EDGE, 0.7);
   springPole(seed + 11, curve);
