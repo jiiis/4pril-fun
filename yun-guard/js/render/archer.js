@@ -1,18 +1,16 @@
-import { ctx, rect, circle, ellipse, reachOval, poly, line } from "./gfx.js";
+import { ctx, rect, circle, ellipse, poly, line, createCanvas, withCtx } from "./gfx.js";
 import { state } from "../state.js";
-import { SPOT_SQUASH, REACH_WIDE, SLANT, ROAD_EDGE } from "../config.js";
-import { map, roadDistance } from "../map.js";
+import { SPOT_SQUASH, REACH_WIDE, SLANT } from "../config.js";
 import { rng } from "../util.js";
 import { addLight } from "./lights.js";
 import { depthScale } from "./scenery.js";
 import { masonry as stonework, timber as woodwork, tiledRoof as roofTiles, lantern, insetWindow } from "./tower-materials.js";
-import { specializationDef, skillRank, archerHeight, archerSlots, ARCHER_ART_SCALE, ROOST_ART_SCALE, falconPerch, roostSide, FALCONER_DECK } from "../towers.js";
+import { specializationDef, skillRank, archerHeight, crewSlots, clearSide, ARCHER_ART_SCALE, ROOST_ART_SCALE, falconPerch, roostSide, FALCONER_DECK } from "../towers.js";
 
 const FLAT = { flat: true };
 const MOSS = { flat: true, tone: "moss" };
 const masonry = (x, y, w, h, jade) => stonework(x, y, w, h, jade, jade ? MOSS : FLAT);
 const timber = (x, y, w, h) => woodwork(x, y, w, h, FLAT);
-const livingTimber = (x, y, w, h) => woodwork(x, y, w, h, MOSS);
 const tiledRoof = (x, y, w, h, color) => roofTiles(x, y, w, h, color, FLAT);
 
 function crescent(x, y, radius, color) {
@@ -25,17 +23,15 @@ function crescent(x, y, radius, color) {
 
 function drawArcherSpecialization(t, x, y) {
   ctx.save();
-  const frame = t.specialization === "thorn" ? livingTimber : timber;
-  // Both paths keep the veteran archers' deck and firing positions.
-  masonry(x - 20, y - 15, 40, 27, t.specialization === "thorn");
-  for (const dx of [-16, 11]) frame(x + dx, y - 57, 5, 44);
-  masonry(x - 12, y - 32, 24, 18, t.specialization === "thorn");
+  // The Moonbow keeps the veteran archers' deck and firing positions.
+  masonry(x - 20, y - 15, 40, 27);
+  for (const dx of [-16, 11]) timber(x + dx, y - 57, 5, 44);
+  masonry(x - 12, y - 32, 24, 18);
   insetWindow(x - 3, y - 26, 6, 9);
-  frame(x - 24, y - 58, 48, 6);
-  for (const dx of [-22, 20]) frame(x + dx, y - 69, 2, 11);
+  timber(x - 24, y - 58, 48, 6);
+  for (const dx of [-22, 20]) timber(x + dx, y - 69, 2, 11);
   line(ctx, x - 22, y - 69, x + 22, y - 69, "#c5ab7c", 1.1);
-  if (t.specialization === "thorn") drawWeavers(t, x, y);
-  else drawMoonShrine(t, x, y);
+  drawMoonShrine(t, x, y);
   ctx.restore();
 }
 
@@ -86,17 +82,8 @@ function drawLadder({ ladder, nicks }) {
   ctx.restore();
 }
 // Which end of the deck the base tower's ladder stands off: 1 the right, -1 the left, 0 where there is none there (tier 1, the specializations).
-// The right, unless its foot would land on a road there and the left is clearer. Worked out once per tower.
-const ladderEnds = new WeakMap();
-export function ladderEnd(t, lv) {
-  if (lv < 2 || t.specialization) return 0;
-  let end = ladderEnds.get(t);
-  if (!end) {
-    const foot = (s) => (map.paths?.length ? roadDistance({ x: t.x + s * 30 * depthScale(t.y), y: t.y + 3 }) : Infinity);
-    ladderEnds.set(t, end = foot(1) < ROAD_EDGE + 6 && foot(-1) > foot(1) ? -1 : 1);
-  }
-  return end;
-}
+// The right, unless its foot would land on a road there and the left is clearer (see clearSide).
+export const ladderEnd = (t, lv) => (lv < 2 || t.specialization ? 0 : clearSide(t));
 const towerLadders = new WeakMap();                                   // the base tower's ladder, worked out once per tower and tier
 const roosts = new WeakMap();                                         // worked out once per tower
 function roostTree(t) {
@@ -234,35 +221,254 @@ function drawRoost(t, x, y) {
   ctx.restore();
 }
 
-function drawWeavers(t, x, y) {
-  const roots = skillRank(t, "deeproots"), barbs = skillRank(t, "barbedgrowth"), drift = skillRank(t, "seeddrift");
-  for (const dx of [-27, 24]) livingTimber(x + dx, y - 91, 3, 37);
-  tiledRoof(x, y - 92, 33, 19, "green");
-  // Living vines climb the fixed trellis; leaves move lightly in the wind, never the load-bearing frame.
-  for (const side of [-1, 1]) {
-    ctx.strokeStyle = "#667c48"; ctx.lineWidth = 3.2;
-    ctx.beginPath(); ctx.moveTo(x + side * 24, y + 6);
-    ctx.bezierCurveTo(x + side * 36, y - 25, x + side * 30, y - 47, x + side * 27, y - 91); ctx.stroke();
-    line(ctx, x + side * 24 - 0.6, y - 12, x + side * 24 - 0.6, y - 23, "#a7af73", 0.7);
-    for (let i = 0; i < 7; i++) {
-      const yy = y - 8 - i * 12, xx = x + side * (25 + Math.sin(i * 2) * 3), sway = Math.sin(state.time * 1.6 + i + x) * 0.7;
-      poly(ctx, [[xx, yy], [xx + side * (9 + sway), yy - 7], [xx + side * 8, yy - 1]], i % 2 ? "#7c9558" : "#a0af6f");
-      line(ctx, xx + side, yy - 1, xx + side * 7, yy - 5, "#c0c691", 0.55);
-      if (barbs && i % 2 === 0) poly(ctx, [[xx, yy + 2], [xx + side * (3 + barbs), yy - 1], [xx + side, yy + 4]], "#b9ab7c");
-    }
+// The Thornweavers: a timber post standing over a thorn cart. The cart carries a rack of loose cut thorn, and on the rack a middle
+// deck where the thorn is wound on a roller into tight bundles (the roller's wheel stands out past the post's right-hand side, by the
+// ladder). A spring pole staked into the ground behind the post is hauled back by a windlass on the top deck and let go, to throw a
+// bundle onto the road. Two archers keep the deck; the third of the crew works the windlass.
+// Everything that stands still is drawn once into a picture of its own (see thornPicture); only the pole, its rope, the crew and the lantern are drawn every frame.
+const THORN_REACH = 29, THORN_POLE = [-36, -2, -40, -48, -38, -94, -6, -110];   // half the top deck; the pole at rest, from its foot (on the cart bed's outrigger) to its tip, about the back frame
+const THORN_WIND = 1.5, THORN_SPRING = 0.6, THORN_FLIGHT = 0.7;              // seconds: to haul the pole back, for it to spring and settle, for a bundle to reach the road
+const POLE_BARK = ["#8a6f52", "#a88c6a", "#4f3b28"], ROPE = "#cdb98c", ROPE_EDGE = "#8f7d55", THORN_EDGE = "#3f321c";
+const LEAVES = ["#6f9446", "#93b25c", "#557a38"];
+const MAIN_CTX = ctx;                                                        // the game's own canvas: the only place the cart's picture is used
+const carts = new WeakMap();                                                 // per tower: how far its pole is wound, and the picture of its standing parts
+
+function leaf(px, py, ang, len, tone = 0) {
+  const c = Math.cos(ang), s = Math.sin(ang), w = len * 0.36, p = new Path2D();
+  p.moveTo(px, py); p.quadraticCurveTo(px + c * len * 0.45 - s * w, py + s * len * 0.45 + c * w, px + c * len, py + s * len);
+  p.quadraticCurveTo(px + c * len * 0.45 + s * w, py + s * len * 0.45 - c * w, px, py);
+  ctx.fillStyle = LEAVES[tone]; ctx.fill(p); ctx.strokeStyle = "#3f5a28"; ctx.lineWidth = 0.5; ctx.stroke(p);
+}
+function spike(px, py, ang, len) {
+  const c = Math.cos(ang), s = Math.sin(ang);
+  poly(ctx, [[px - s * 1.1, py + c * 1.1], [px + c * len, py + s * len], [px + s * 1.1, py - c * 1.1]], "#c9b88a", "#6f6340", 0.45);
+}
+function fascine(r, cx, cy, len, rad) {   // cut thorn bound into a bundle with two ropes: a tangle of thorny stems, pinched where the ropes bite, ragged at both ends
+  const x0 = cx - len / 2, top = [], bottom = [];
+  [[0, 0.55], [0.12, 1.02], [0.27, 0.8], [0.42, 1.1], [0.58, 1.06], [0.73, 0.8], [0.88, 1.02], [1, 0.55]].forEach(([u, k], i) => {
+    const jx = i % 7 ? (r() - 0.5) * 1.2 : 0;
+    top.push([x0 + len * u + jx, cy - rad * k * (0.92 + r() * 0.18)]); bottom.push([x0 + len * u + jx, cy + rad * k * (0.92 + r() * 0.18)]);
+  });
+  poly(ctx, top.concat(bottom.slice().reverse()), "#4a4a2b", THORN_EDGE, 0.7);
+  ctx.lineCap = "round";
+  for (let i = 0, n = Math.round(len * rad / 5); i < n; i++) {         // the stems: long, crossing, none quite straight, green wood among the brown
+    const px = x0 + r() * len, py = cy + (r() - 0.5) * rad * 1.5, a = (r() - 0.5) * 0.7, half = 2.5 + r() * 4, dx = Math.cos(a) * half, dy = Math.sin(a) * half;
+    ctx.strokeStyle = ["#8d7a55", "#6b5a3c", "#7a8a4a", "#5f7a3d", "#a39468", "#566b36"][Math.floor(r() * 6)]; ctx.lineWidth = 0.6 + r() * 0.5;
+    ctx.beginPath(); ctx.moveTo(Math.max(x0 - 2.5, px - dx), py - dy); ctx.quadraticCurveTo(px, py + (r() - 0.5) * 2, Math.min(x0 + len + 2.5, px + dx), py + dy); ctx.stroke();
   }
-  livingTimber(x - 16, y + 5, 32, 6);
-  for (let i = 0; i < 3 + roots; i++) {
-    const xx = x - 12 + i * 5;
-    ellipse(ctx, xx, y + 4, 3, 1.4, "#45543a");
-    line(ctx, xx, y + 4, xx - 1, y - 1 - roots, "#97a969", 1);
+  for (let i = 0; i < len / 4; i++) {                                // stem ends sticking out of both ends
+    const sd = i % 2 ? 1 : -1, px = sd < 0 ? x0 + 0.5 : x0 + len - 0.5, yy = cy + (r() - 0.5) * rad, ex = px + sd * (1.5 + r() * 3), ey = yy + (r() - 0.5) * 3.5;
+    line(ctx, px, yy, ex, ey, r() < 0.5 ? "#6b5a3c" : "#5f7a3d", 0.8); spike(ex, ey, (sd > 0 ? 0 : Math.PI) + (r() - 0.5) * 1.6, 2);
   }
-  lantern(x - 25, y - 45, x, 23, true);
-  for (let i = 0; i < drift; i++) {
-    const xx = x + 8 + i * 5;
-    line(ctx, xx, y - 83, xx, y - 76, "#8e9569", 0.6);
-    ellipse(ctx, xx, y - 74, 2, 3, "#c0bd8e");
+  for (let i = 0; i < len / 2.2; i++) {                              // thorns standing out all round it, and a few among the stems
+    const px = x0 + 1 + r() * (len - 2), side = r() < 0.5 ? -1 : 1, edge = r() < 0.72;
+    spike(px, cy + side * rad * (edge ? 0.9 : r() * 0.6), side * (Math.PI / 2 + (r() - 0.5) * 1.3), edge ? 2 + r() * 1.3 : 1.6);
   }
+  for (let i = 0; i < len / 7; i++) leaf(x0 + 1 + r() * (len - 2), cy + (r() - 0.5) * rad * 1.6, r() * 6.28, 2.6 + r() * 1.4, Math.floor(r() * 3));   // a few leaves still on
+  for (const u of [0.27, 0.73]) { line(ctx, x0 + len * u, cy - rad * 0.86, x0 + len * u, cy + rad * 0.86, ROPE_EDGE, 2); line(ctx, x0 + len * u, cy - rad * 0.86, x0 + len * u, cy + rad * 0.86, ROPE, 1); }
+  ctx.lineCap = "butt";
+}
+function cartWheel(cx, cy, R, far = false) {
+  ctx.lineCap = "butt";
+  for (const [c, w] of [[WOOD_EDGE, 3.4], [far ? "#76553d" : "#946a4c", 1.9]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke(); }
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 4 + 0.2, dx = Math.cos(a) * R, dy = Math.sin(a) * R;
+    line(ctx, cx - dx, cy - dy, cx + dx, cy + dy, WOOD_EDGE, 1.9); line(ctx, cx - dx, cy - dy, cx + dx, cy + dy, far ? "#76553d" : "#a37858", 0.9);
+  }
+  circle(ctx, cx, cy, 2.4, "#6f4f38", WOOD_EDGE, 0.6);
+}
+function roundPole(x0, y0, x1, y1, w) {
+  ctx.lineCap = "round";
+  line(ctx, x0, y0, x1, y1, WOOD_EDGE, w + 1.5); line(ctx, x0, y0, x1, y1, "#946a4c", w); line(ctx, x0 - w * 0.22, y0, x1 - w * 0.22, y1, "#b08a68", w * 0.3);
+  ctx.lineCap = "butt";
+}
+function thornRack(r, x0, y0, w, h) {   // an open rack of poles packed with loose cut thorn
+  rect(ctx, x0, y0, w, h, "#3d3220"); ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip(); ctx.lineCap = "round";
+  for (let i = 0; i < w * h / 16; i++) {
+    const px = x0 + r() * w, py = y0 + r() * h, a = r() * Math.PI, len = 5 + r() * 8;
+    line(ctx, px - Math.cos(a) * len, py - Math.sin(a) * len * 0.7, px + Math.cos(a) * len, py + Math.sin(a) * len * 0.7, ["#8d7a55", "#6b5a3c", "#7a6848", "#5f7a3d"][Math.floor(r() * 4)], 1);
+    if (r() < 0.2) leaf(px, py, a, 4, Math.floor(r() * 3));
+  }
+  ctx.restore();
+  for (let i = 0; i < h / 7; i++) for (const sd of [-1, 1]) {        // a few stems poke out between the poles
+    const py = y0 + 3 + r() * (h - 6), px = sd < 0 ? x0 : x0 + w;
+    line(ctx, px, py, px + sd * (2 + r() * 3), py - 1 - r() * 2, "#6b5a3c", 0.9); spike(px + sd * 3, py - 2, sd > 0 ? -0.5 : Math.PI + 0.5, 2.2);
+  }
+  for (const px of [x0, x0 + w]) roundPole(px, y0 + h, px, y0 - 2, 2.8);
+  for (const u of [0.06, 0.5, 0.94]) {
+    roundPole(x0 - 2, y0 + h * u, x0 + w + 2, y0 + h * u, 2.2);
+    for (const px of [x0, x0 + w]) for (const k of [-1, 1]) line(ctx, px - 2, y0 + h * u + k * 2, px + 2, y0 + h * u - k * 2, ROPE, 0.8);
+  }
+}
+function stake(x0, y0, x1, y1, w = 3, far = false) {   // a sharpened stake, its point pale where it was cut
+  const dx = x1 - x0, dy = y1 - y0, n = Math.hypot(dx, dy) || 1, px = -dy / n * w / 2, py = dx / n * w / 2, mx = x0 + dx * 0.72, my = y0 + dy * 0.72;
+  poly(ctx, [[x0 + px, y0 + py], [mx + px, my + py], [x1, y1], [mx - px, my - py], [x0 - px, y0 - py]], far ? "#76553d" : "#946a4c", WOOD_EDGE, 0.7);
+  poly(ctx, [[mx + px, my + py], [x1, y1], [mx - px, my - py]], far ? "#b7a37c" : "#dcc9a2", WOOD_EDGE, 0.5);
+}
+const along = ([x0, y0, ax, ay, bx, by, x1, y1], u) => { const v = 1 - u; return [v * v * v * x0 + 3 * v * v * u * ax + 3 * v * u * u * bx + u * u * u * x1, v * v * v * y0 + 3 * v * v * u * ay + 3 * v * u * u * by + u * u * u * y1]; };
+function springPole(seed, curve) {   // a green pole, thick at its foot and whippy at its tip, in its bark
+  const [x0, y0, ax, ay, bx, by, x1, y1] = curve, r = rng(seed), [fill, lit, edge] = POLE_BARK, L = [], R = [], M = [], N = 16;
+  for (let i = 0; i <= N; i++) {
+    const u = i / N, v = 1 - u, [px, py] = along(curve, u);
+    let dx = 3 * v * v * (ax - x0) + 6 * v * u * (bx - ax) + 3 * u * u * (x1 - bx), dy = 3 * v * v * (ay - y0) + 6 * v * u * (by - ay) + 3 * u * u * (y1 - by);
+    const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n;
+    const half = (5.6 - 3.4 * u) / 2 * (i && i < N ? 0.85 + r() * 0.3 : 1);
+    L.push([px + dy * half, py - dx * half]); R.push([px - dy * half, py + dx * half]); M.push([px, py, dx, dy, half]);
+  }
+  const shape = L.concat(R.slice().reverse());
+  poly(ctx, shape, fill);
+  poly(ctx, L.concat(L.map(([lx, ly], i) => [lx + (M[i][0] - lx) * 0.55, ly + (M[i][1] - ly) * 0.55]).reverse()), lit);
+  for (let i = 2; i < N - 1; i += 2) { const [px, py, dx, dy, half] = M[i]; line(ctx, px - dx * 1.6 + dy * half * 0.2, py - dy * 1.6 - dx * half * 0.2, px + dx * 1.6 - dy * half * 0.3, py + dy * 1.6 + dx * half * 0.3, edge, 0.5); }
+  poly(ctx, shape, null, edge, 0.85);
+}
+
+// How far the pole is wound: the crew hauls it back and lets it go for as long as the brambles are growing or at work, and holds it where it is otherwise.
+function cartState(t) {
+  let c = carts.get(t);
+  if (!c) carts.set(t, c = { wind: 0.55, sprung: 0, at: state.time, thrown: -99, throws: 0, to: null, tip: [0, 0], key: "", seen: "", laid: new WeakSet() });
+  const dt = Math.min(0.1, Math.max(0, state.time - c.at)), patches = t.patches || [], growth = specializationDef(t).growth; c.at = state.time;
+  const fresh = patches.find((p) => p.age < growth * 0.2 && !c.laid.has(p));   // a trap just begun: its bundle is thrown at once, wherever the pole is, to land as the trap starts to spread
+  const fling = (p) => { c.wind = 0; c.sprung = THORN_SPRING; c.thrown = state.time; c.to = { x: p.x, y: p.y }; };
+  if (fresh) { c.laid.add(fresh); fling(fresh); }
+  else if (c.sprung > 0) c.sprung = Math.max(0, c.sprung - dt);
+  else if (patches.length && (state.time - (t.brambleHit ?? -99) < 1.2 || patches.some((p) => p.age < growth))) {
+    c.wind += dt / THORN_WIND;
+    if (c.wind >= 1) fling(patches[c.throws++ % patches.length]);
+  }
+  return c;
+}
+
+// The standing parts are drawn once into a picture at exactly the size and place they have on screen, and that picture is
+// drawn each frame after. While the view is moving (or the tower is rising out of the ground) they are drawn directly instead,
+// and the picture is made again once the view has stood still for a frame: nothing is ever shown scaled or softened.
+function thornPicture(c, look, left, top, wide, high, draw) {   // look: whatever else the picture depends on; the rest: the room it takes, in the units being drawn in
+  const m = ctx.getTransform(), key = [m.a, m.d, m.e, m.f, look].join();
+  if (ctx !== MAIN_CTX || m.b || m.c || !(m.a > 0 && m.d > 0)) { draw(); return; }
+  if (c.key !== key) {
+    if (c.seen !== key) { c.seen = key; draw(); return; }
+    const x0 = Math.floor(m.a * left + m.e), y0 = Math.floor(m.d * top + m.f), w = Math.ceil(m.a * wide) + 2, h = Math.ceil(m.d * high) + 2;
+    if (!c.canvas || c.canvas.width !== w || c.canvas.height !== h) { c.canvas = createCanvas(w, h); c.pen = c.canvas.getContext("2d"); }
+    else { c.pen.setTransform(1, 0, 0, 1, 0, 0); c.pen.clearRect(0, 0, w, h); }
+    c.pen.setTransform(m.a, 0, 0, m.d, m.e - x0, m.f - y0);
+    withCtx(c.pen, draw);
+    c.key = key; c.x0 = x0; c.y0 = y0;
+  }
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c.canvas, c.x0, c.y0); ctx.restore();
+}
+
+function thornCartParts(t, x, y, fx, fy, bx, by, h, D, s) {   // s: 1 as described above; -1 the other way round, the pole on the right and the ladder on the left
+  const DX = D * SLANT, deck = fy - h - 6, reach = THORN_REACH, seed = Math.floor(x * 3 + y * 7), r = rng(seed + 5);
+  const X = (dx) => fx + s * dx, XW = (dx, w) => (s > 0 ? fx + dx : fx - dx - w);   // a point, and the left-hand edge of something w wide, on whichever side they fall
+  for (const dx of [-23, 21]) farBeam(bx + dx, by - h, 4, h + 5);   // the post: four timbers standing on the ground about the cart
+  cartWheel(bx + s * 13, by + 1, 8, true); wheelStones(bx + s * 13, by + 10, true);   // (the other far wheel is under the pole's outrigger, drawn with it)
+  if (s > 0) sideFace(fx + 22, fy - 7, 3.5, "#7a543b", WOOD_EDGE, D);
+  topFace(fx - 22, fy - 7, 44, "#a98a69", WOOD_EDGE, D); beam(fx - 22, fy - 7, 44, 3.5);   // the cart's bed
+  // The rack takes the lowest third of the way up to the top deck, loose cut thorn stowed in it; the middle deck lies on the rack
+  poly(ctx, [[fx + 22, fy - 22], [fx + 22 + DX, fy - 22 - D], [fx + 22 + DX, fy - 7 - D], [fx + 22, fy - 7]], "#33291b", THORN_EDGE, 0.7);
+  thornRack(r, fx - 22, fy - 22, 44, 15);
+  for (const dx of [-8, 7]) roundPole(fx + dx, fy - 7, fx + dx, fy - 22, 2.2);
+  sideFace(fx + 24, fy - 22, 3, "#7a543b", WOOD_EDGE, D); topFace(fx - 24, fy - 22, 48, "#b08a68", WOOD_EDGE, D);
+  for (const u of [0.2, 0.4, 0.6, 0.8]) line(ctx, fx - 24 + 48 * u, fy - 22.4, fx - 24 + 48 * u + DX, fy - 22 - D + 0.4, "#7d5a3f", 0.7);
+  beam(fx - 24, fy - 22, 48, 3);
+  fascine(r, fx - 11, fy - 30.5, 20, 5); fascine(r, fx + 11, fy - 30.5, 20, 5); fascine(r, X(-11), fy - 40.5, 20, 5);   // three bundles: two end to end, the third on top at the pole's end
+  for (const dx of [-31, 13]) { cartWheel(X(dx), fy + 3, 8); wheelStones(X(dx), fy + 12, false); }   // the near wheels: one under the outrigger, one under the bed
+  for (const dx of [-23, 21]) beam(fx + dx, fy - h, 4, h + 5);
+  const yy = fy - 40.5;                                              // the roller, beside the top bundle and the same way round: a cheek on the load carries its inner end, the post the other
+  rect(ctx, XW(-1.5, 3.4), yy - 5, 3.4, 10, "#8a6247", WOOD_EDGE, 0.8);
+  line(ctx, fx, yy, X(26), yy, WOOD_EDGE, 2.6); line(ctx, fx, yy, X(26), yy, "#946a4c", 1.3);
+  fascine(r, X(11), yy, 17, 5.6);
+  ctx.lineCap = "round";
+  for (const [dy0, dy1] of [[-3, -2], [0, 1.5], [3, -0.5]]) { line(ctx, X(-2), yy + dy0 + 0.5, X(3), yy + dy1, THORN_EDGE, 1.5); line(ctx, X(-2), yy + dy0 + 0.5, X(3), yy + dy1, "#8c6a48", 0.8); }   // thorn running from the top bundle onto the roller
+  ctx.lineCap = "butt";
+  rect(ctx, XW(19.5, 7), yy - 3.5, 7, 7, "#8a6247", WOOD_EDGE, 0.8);
+  sideFace(fx + reach, deck, 6, "#7a543b", WOOD_EDGE, D); topFace(fx - reach, deck, reach * 2, "#b98f6c", WOOD_EDGE, D);   // the top deck
+  const dr = wear(fx, deck); ctx.strokeStyle = "#7d5a3f"; ctx.lineWidth = 0.8; ctx.beginPath();
+  for (let a = fx - reach + 5 + dr() * 4; a < fx + reach - 3; a += 5 + dr() * 4) { ctx.moveTo(a, deck - 0.5); ctx.lineTo(a + DX, deck - D + 0.5); }
+  ctx.stroke(); beam(fx - reach, deck, reach * 2, 6);
+  // The ladder hangs off the deck's end as tier 3's does (the end away from the pole), but toward the back, a rough board bridging the gap
+  const u0 = 0.5, u1 = 0.98, uc = (u0 + u1) / 2, at = (xx, u, drop = 0) => [xx + DX * u, deck - D * u + drop], a0 = X(reach - 1), b0 = X(reach + 9.5);
+  poly(ctx, [at(a0, u0), at(b0, u0 + 0.03), at(b0, u0 + 0.03, 1.6), at(a0, u0, 1.6)], "#7a543b", WOOD_EDGE, 0.7);
+  if (s > 0) poly(ctx, [at(b0, u0 + 0.03), at(b0 - 0.5, u1), at(b0 - 0.5, u1, 1.6), at(b0, u0 + 0.03, 1.6)], "#64452f", WOOD_EDGE, 0.7);   // its end (hidden on the left)
+  poly(ctx, [at(a0, u0), at(b0, u0 + 0.03), at(b0 - 0.5 * s, u1), at(a0, u1 - 0.04)], "#b08a68", WOOD_EDGE, 0.7);
+  line(ctx, ...at(a0, uc), ...at(b0 - 0.2 * s, uc - 0.02), "#7d5a3f", 0.6);
+  for (const [u, tip] of [[0.95, 0.4], [0.55, -0.3]]) { const xa = (s > 0 ? fx + 25 : fx - 21) + DX * u, xb = X(reach + 8.5) + DX * u, y2 = fy - 2 - D * u; line(ctx, xa, y2, xb, y2 + tip, WOOD_EDGE, 1.9); line(ctx, xa, y2, xb, y2 + tip, "#8b6b4a", 1.1); }
+  drawLadder(roughLadder(rng(seed + 23), X(reach + 8) + DX * uc, fy - h - 8.5 - D * uc, fy + 7 + D / 2 - D * uc, DX * (u1 - u0) / 2, fy - h - 1.5 - D * uc, 6, D * (u1 - u0) / 2));
+  // The roller's wheel stands close against the cart's end face and parallel to it, nearer the front than the ladder; a crank handle on its rim
+  const wx = (s > 0 ? fx + 33.5 : fx - 31) + DX * 0.18, wy = yy - D * 0.18 + 1, ax = s > 0 ? fx + 25 : fx - 26.5;   // its wooden axle runs out past the post to carry it
+  line(ctx, ax, yy, wx, wy, WOOD_EDGE, 3.2); line(ctx, ax, yy, wx, wy, "#946a4c", 1.8); line(ctx, ax, yy - 0.5, wx, wy - 0.5, "#b08a68", 0.6);
+  for (const [ox, far] of [[-1.8, true], [0, false]]) { ctx.save(); ctx.translate(wx + ox, wy); ctx.transform(0.21, -0.364, 0, 1, 0, 0); cartWheel(0, 0, 8, far); ctx.restore(); }
+  line(ctx, wx, wy, wx + 4 * s, wy - 0.5, WOOD_EDGE, 1.8); line(ctx, wx + 4 * s, wy - 3.5, wx + 4 * s, wy + 1.5, "#946a4c", 1.6);
+  for (const dx of [-21, 19]) farBeam(bx + dx, by - h - 15, 2.4, 9);   // the far rail and the two side rails (the near one is drawn over the crew's feet)
+  rail(bx - 22, by - h - 15, bx + 22, by - h - 15);
+  for (const dx of [-19.8, 20.2]) rail(fx + dx, fy - h - 15, bx + dx, by - h - 15);
+  // Seed Drift: spare bundles stacked ready on the deck's end by the ladder, one for each rank
+  for (const [dx, dy] of [[24, -8], [25.5, -11.5], [24.5, -14.5]].slice(0, skillRank(t, "seeddrift"))) fascine(r, X(dx), deck + dy, 11, 3);
+  // Deep Roots: long pegs to pin the thorn down, leaning ready against the outrigger, one for each rank
+  for (let i = 0, n = skillRank(t, "deeproots"); i < n; i++) stake(X(-36 - i * 3.2), fy + 11.5, X(-32 - i * 1.6), fy - 6 + i * 1.5, 2.6);
+}
+function wheelStones(cx, ground, far) {   // a stone wedged in on each side of a wheel, so the cart cannot roll
+  for (const sd of [-1, 1]) poly(ctx, [[cx + sd * 10.8, ground], [cx + sd * 4.4, ground], [cx + sd * 5.2, ground - 3.2], [cx + sd * 7.6, ground - 4.4], [cx + sd * 9.8, ground - 2.6]], far ? "#857f75" : "#b3aea2", STONE_EDGE, 0.7);
+}
+
+// The cart, the post and the pole, up to the deck the crew stands on. Returns the pole's state for the crew's part (below).
+function drawThornCart(t, x, y, fx, fy, bx, by, h, D, s) {
+  const c = cartState(t), seed = Math.floor(x * 3 + y * 7), tau = THORN_SPRING - c.sprung, DX = D * SLANT;
+  const bend = c.sprung > 0 ? Math.exp(-7 * tau) * Math.cos(16 * tau) : c.wind, P = THORN_POLE;   // 1 hauled right back, 0 at rest; let go, it whips past rest and settles
+  const px = (v) => (s > 0 ? bx + v : bx - DX - v), XW = (dx, w) => (s > 0 ? fx + dx : fx - dx - w);
+  const curve = [px(P[0]), by + P[1], px(P[2]), by + P[3], px(P[4] - 4 * bend), by + P[5] + 5 * bend, px(P[6] - 9 * bend), by + P[7] + 16 * bend];
+  c.tip = [px(P[6]) - x, by + P[7] - y];                            // where a bundle leaves it
+  // The cart's bed runs on past its end as an outrigger, over the cart's wheels at that end and propped at its outer end; the pole's foot is stepped into it, between two cleats, and lashed
+  farBeam(s > 0 ? bx - 43 : bx + 40.4, by - 4, 2.6, 14); beam(XW(-43, 2.6), fy - 4, 2.6, 16);
+  cartWheel(bx - s * 31, by + 1, 8, true); wheelStones(bx - s * 31, by + 10, true);
+  topFace(XW(-44, 22), fy - 7, 22, "#a98a69", WOOD_EDGE, D);
+  rect(ctx, curve[0] - 5.5, curve[1] - 6, 11, 4, "#76553d", WOOD_EDGE, 0.7);
+  springPole(seed + 11, curve);
+  if (s < 0) sideFace(fx + 44, fy - 7, 3.5, "#7a543b", WOOD_EDGE, D);
+  beam(XW(-44, 22), fy - 7, 22, 3.5);
+  rect(ctx, curve[0] - 6.5, curve[1] - 2.5, 11, 4.5, "#946a4c", WOOD_EDGE, 0.7);
+  for (const k of [-1, 0, 1]) line(ctx, curve[0] - 4.5, curve[1] - 8 + k * 1.3, curve[0] + 3.5, curve[1] - 9 + k * 1.3, ROPE, 0.8);
+  thornPicture(c, skillRank(t, "deeproots") * 4 + skillRank(t, "seeddrift"), x - 52, y - 88, 106, 112, () => thornCartParts(t, x, y, fx, fy, bx, by, h, D, s));
+  const [hx, hy] = along(curve, 0.86), wx = fx - s * 23, wy = fy - h - 19, sag = c.sprung > 0 ? 7 : 0;   // the hauling rope, from the pole down to the windlass: slack when the pole has been let go
+  for (const [color, w] of [[ROPE_EDGE, 1.3], [ROPE, 0.6]]) { ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo((hx + wx) / 2 + s * sag, (hy + wy) / 2 + sag, wx, wy); ctx.stroke(); }
+  if (!c.sprung) fascine(rng(seed + 31), curve[6] - s, curve[7] - 4.5, 19, 5.6);   // a bundle of thorn rides on its tip until it is thrown
+  lantern(fx + s * 28, fy - 24, x, 23, true);
+  return c;
+}
+
+// The third of the crew at the windlass, in front of the two archers; then the near rail, and the tools hung on it.
+function drawThornCrew(t, x, y, fx, fy, h, c, looks, dresses, s) {
+  const turn = c.wind * 12, hair = chosen(CREW_HAIR, looks.archers[2].hair), style = chosen(HAIR_STYLES, looks.archers[2].style), dress = dresses[2];
+  const XW = (dx, w) => (s > 0 ? fx + dx : fx - dx - w);
+  ctx.save(); ctx.translate(x - s * 11, y - h - 6); ctx.scale(-s * CREW_SCALE, CREW_SCALE);   // she faces the windlass, both hands on its crank
+  line(ctx, -2, 0, -2, -5, "#5d4037", 2); line(ctx, 2, 0, 2, -5, "#5d4037", 2);
+  poly(ctx, [[-4.5, -5], [4.5, -5], [3, -12], [-3, -12]], dress, DRESS_EDGE.get(dress), 0.8); rect(ctx, -3, -15, 6, 3.5, dress); rect(ctx, -3.5, -12, 7, 1.5, "#4e342e");
+  circle(ctx, -0.5, -19, 4.4, hair); style(hair, 0); circle(ctx, 0, -18.5, 3.8, "#ffcc80");
+  ctx.fillStyle = hair; ctx.beginPath(); ctx.arc(0, -18.5, 3.9, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
+  const hx = 8.5 + Math.cos(turn) * 2.6, hy = -9.5 + Math.sin(turn) * 2.6;
+  line(ctx, 1, -13.5, hx, hy, "#ffcc80", 2); line(ctx, -1, -12.5, hx, hy + 0.6, "#ffcc80", 1.8);
+  ctx.restore();
+  const wx = fx - s * 23, wy = fy - h - 10;                          // the windlass: a drum between two cheeks, the rope wound on it, a crank
+  for (const dx of [-4, 4]) rect(ctx, wx + dx - 1.2, wy - 10, 2.4, 11, "#8a6247", WOOD_EDGE, 0.6);
+  rect(ctx, wx - 3.4, wy - 9.4, 6.8, 5, "#a37858", WOOD_EDGE, 0.6); for (const k of [-1.8, 0, 1.8]) line(ctx, wx + k, wy - 9.4, wx + k, wy - 4.4, ROPE, 1);
+  line(ctx, wx + s * 4.2, wy - 7, wx + s * (4.2 - Math.cos(turn) * 3), wy - 7 + Math.sin(turn) * 3, WOOD_EDGE, 1.7);
+  for (const dx of [-3, 19]) beam(XW(dx, 2.4), fy - h - 15, 2.4, 9);   // the near rail stops short of the windlass
+  rail(XW(-4, 26), fy - h - 15, XW(-4, 26) + 26, fy - h - 15);
+  for (let i = 0, n = skillRank(t, "barbedgrowth"); i < n; i++) {    // Barbed Growth: billhooks for cutting heavier thorn, hung on the rail, one for each rank
+    const px = fx + s * (3.5 + i * 6.5), py = fy - h - 14.5;
+    line(ctx, px, py, px, py + 5.5, WOOD_EDGE, 1.7); line(ctx, px, py, px, py + 5.5, "#a37858", 0.8);
+    ctx.strokeStyle = "#4c544f"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px, py + 5); ctx.quadraticCurveTo(px + 0.4, py + 9.4, px + 3.2, py + 7.6); ctx.stroke();
+    ctx.strokeStyle = "#c3cacb"; ctx.lineWidth = 0.8; ctx.stroke();
+  }
+}
+
+// A bundle the pole has just thrown, on its way to the road.
+function drawThrownThorn(tower) {
+  const c = carts.get(tower), u = c?.to ? (state.time - c.thrown) / THORN_FLIGHT : 1;
+  if (u < 0.05 || u >= 1) return;                                    // it leaves the cup as the pole whips through
+  const k = ARCHER_ART_SCALE * depthScale(tower.y), x0 = tower.x + c.tip[0] * k, y0 = tower.y + c.tip[1] * k;
+  ctx.save(); ctx.translate(x0 + (c.to.x - x0) * u, y0 + (c.to.y - y0) * u - 136 * u * (1 - u)); ctx.rotate(u * 9); ctx.scale(k, k);
+  fascine(rng(tower.spot + 31), 0, 0, 19, 5.6);
+  ctx.restore();
 }
 
 function drawMoonShrine(t, x, y) {
@@ -304,8 +510,9 @@ export function drawArcherTower(t, x, y, lv) {
   const h = archerHeight(lv), g = lv > 1 && !t.specialization ? 3 : 0, looks = t.looks ?? GHOST_LOOKS;   // g: how much farther out the rails and inner posts of tiers 2 and 3 stand than tier 1's (its height is already as much greater)
   const fx = x - DX / 2, fy = y + D / 2, bx = x + DX / 2, by = y - D / 2;
   if (t.specialization === "falcon") { drawRoost(t, x, y); return; }   // a tree of its own, with its own crew of one
-  if (t.specialization) drawArcherSpecialization(t, x, y);
-  else {
+  const cart = t.specialization === "thorn" ? drawThornCart(t, x, y, fx, fy, bx, by, h, D, clearSide(t)) : null;   // a cart and a post of its own, with a crew of three
+  if (t.specialization === "moon") drawArcherSpecialization(t, x, y);
+  else if (!t.specialization) {
     // Seen a little from above and from the right, like the castles: the tower is D deep, standing evenly about its spot, so its
     // front frame sits down and to the left (fx, fy) and its back frame up and to the right (bx, by). The crew stands on the middle of the deck.
     if (lv === 1) {
@@ -388,11 +595,12 @@ export function drawArcherTower(t, x, y, lv) {
   }
   const dir = Math.cos(t.angle) >= 0 ? 1 : -1, idle = state.time - (t.lastShot ?? -99) > 2.5;
   const dresses = chosen(CREW_DRESSES, looks.dress);
-  const slots = archerSlots(lv, !t.specialization);
+  const slots = crewSlots(t, lv);
   for (let i = slots.length - 1; i >= 0; i--) {                   // back to front: the third archer stands behind the first two
     const s = slots[i], who = looks.archers[i];
     drawArcherGirl(x + s.dx, y - h - 6 + s.dy, dir, t.shooter === i ? t.anim : 0, chosen(CREW_HAIR, who.hair), chosen(HAIR_STYLES, who.style), dresses[i], t.angle, lv === 3, idle, i * 2.1 + x * 0.01);
   }
+  if (cart) drawThornCrew(t, x, y, fx, fy, h, cart, looks, dresses, clearSide(t));
   if (!t.specialization) {                                         // the near rail, in front of the crew's feet
     for (const dx of [-20 - g, 18 + g]) beam(fx + dx, fy - h - 15, 2.4, 9);
     rail(fx - 21 - g, fy - h - 15, fx + 21 + g, fy - h - 15);
@@ -627,24 +835,45 @@ function hipRoof(x, y, halfWidth, height, [tiles, courses, edge], depth = AD) {
   ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.stroke(front);
 }
 
+// The Thornweavers' traps: each is one bundle of cut thorn thrown onto the road, which bursts its ropes where it lands and
+// spreads into a mat of thorny stems over the trap's whole ground. Nothing is scaled: the stems slide out from the bundle to
+// where they will lie. Once the trap is laid it is drawn from a picture (see thornPicture).
+const TRAP_LANDS = THORN_FLIGHT / 1.5;   // how far through a trap's laying its bundle lands (the pole throws it as the laying begins)
+const trapPictures = new WeakMap();
 export function drawBramblePatches(tower) {
   if (tower.specialization !== "thorn") return;
-  const spec = specializationDef(tower), barbs = skillRank(tower, "barbedgrowth");
-  ctx.save();
-  for (const patch of tower.patches || []) {
-    const growth = Math.min(1, patch.age / spec.growth), radius = patch.radius * (0.2 + growth * 0.8);
-    reachOval(ctx, patch.x, patch.y, radius, "rgba(78,114,47,0.14)", state.selected === tower.spot ? "rgba(178,209,119,0.65)" : null, 1);
-    for (let i = 0; i < 12; i++) {
-      const angle = i * 2.4 + tower.spot, reach = radius * (0.35 + i % 4 * 0.18);
-      const dx = Math.cos(angle), dy = Math.sin(angle), x = patch.x + dx * reach * REACH_WIDE, y = patch.y + dy * reach * REACH_WIDE * SPOT_SQUASH;
-      ctx.strokeStyle = i % 2 ? "#5f7a3d" : "#748b49"; ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.moveTo(patch.x + dx * 4, patch.y + dy * 4);
-      ctx.quadraticCurveTo(x - dy * 7, y + dx * 7 - 4 * growth, x, y); ctx.stroke();
-      poly(ctx, [[x, y], [x - dx * 5 - dy * 4, y - dy * 5 + dx * 4], [x + dx * 3, y + dy * 3]], barbs ? "#a59a68" : "#92ad5c", "#4d6634", 0.5);
-      if (barbs && i % 2 === 0) line(ctx, x - dx * 3, y - dy * 3, x - dy * (3 + barbs), y + dx * (3 + barbs), "#cbbd89", 1);
-    }
+  const spec = specializationDef(tower), barbs = skillRank(tower, "barbedgrowth"), K = ARCHER_ART_SCALE;
+  for (const [index, patch] of (tower.patches || []).entries()) {
+    const growth = Math.min(1, patch.age / spec.growth), R = patch.radius * REACH_WIDE, RY = R * SPOT_SQUASH, seed = tower.spot * 31 + index * 7 + 3;
+    if (growth < TRAP_LANDS) continue;                               // its bundle is still in the air
+    const draw = () => {
+      const r = rng(seed), n = Math.round(70 * (patch.radius / 40) ** 2), out = 1 - (1 - Math.max(0, (growth - TRAP_LANDS - 0.04) / (0.96 - TRAP_LANDS))) ** 3;   // out: how far the stems have spread, quickly at first
+      if (out < 0.6) { ctx.save(); ctx.globalAlpha *= 1 - out / 0.6; ctx.translate(patch.x, patch.y); ctx.scale(K, K); fascine(rng(seed + 31), 0, 0, 19, 5.6); ctx.restore(); }   // the bundle as it landed, coming apart
+      ctx.lineCap = "round";
+      for (let i = 0; i < n; i++) {
+        const a = i * 2.4 + seed, d = Math.sqrt((i + 0.5) / n) * 0.93, turn = r() * 3.14 * out + (r() - 0.5) * 0.3, half = (3.5 + r() * 4.5) * K, bow = (r() - 0.5) * 3 * K;
+        const px = patch.x + ((r() - 0.5) * 15 * K) * (1 - out) + Math.cos(a) * d * R * out, py = patch.y + ((r() - 0.5) * 7 * K) * (1 - out) + Math.sin(a) * d * RY * out;
+        const dx = Math.cos(turn) * half, dy = Math.sin(turn) * half * 0.55;
+        ctx.strokeStyle = ["#8d7a55", "#6b5a3c", "#7a8a4a", "#5f7a3d", "#a39468", "#566b36"][Math.floor(r() * 6)]; ctx.lineWidth = 0.8 + r() * 0.5;
+        ctx.beginPath(); ctx.moveTo(px - dx, py - dy); ctx.quadraticCurveTo(px, py - Math.abs(bow) - 1, px + dx, py + dy); ctx.stroke();
+        spike(px - dx * 0.4, py - dy * 0.4 - 0.6, -1.57 + (r() - 0.5) * 1.4, 2.2 * K + 0.6); spike(px + dx * 0.5, py + dy * 0.5 - 0.6, -1.57 + (r() - 0.5) * 1.4, 2 * K + 0.4);
+        if (r() < 0.14) leaf(px + dx * 0.2, py + dy * 0.2 - 0.5, r() * 6.28, 3, Math.floor(r() * 3));
+      }
+      if (out > 0.3) for (const sd of [-1, 1]) {                     // its two ropes, burst, lying where it landed
+        ctx.strokeStyle = ROPE_EDGE; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(patch.x + sd * 3, patch.y - 2); ctx.quadraticCurveTo(patch.x + sd * 7, patch.y + 2.5, patch.x + sd * 4, patch.y + 4); ctx.stroke();
+        ctx.strokeStyle = ROPE; ctx.lineWidth = 0.7; ctx.stroke();
+      }
+      ctx.lineCap = "butt";
+      for (let i = 0; i < barbs * 2 && growth >= 1; i++) {           // Barbed Growth: sharpened stakes set among the stems, two for each rank
+        const a = i * 2.4 + seed + 1.2, d = 0.3 + (i % 3) * 0.2, px = patch.x + Math.cos(a) * d * R, py = patch.y + Math.sin(a) * d * RY;
+        stake(px, py + 1, px + (i % 2 ? 1.5 : -1.5), py - 7, 2);
+      }
+    };
+    if (growth < 1) { draw(); continue; }
+    let c = trapPictures.get(patch);
+    if (!c) trapPictures.set(patch, c = { key: "", seen: "" });
+    thornPicture(c, barbs * 100 + patch.radius, patch.x - R - 14, patch.y - RY - 14, R * 2 + 28, RY * 2 + 26, draw);
   }
-  ctx.restore();
 }
 
 // A falcon at rest stands upright on the tip of its limb, feet at (x, y) and as large as its tree is drawn, looking out from the tree; now and then it turns its head.
@@ -674,6 +903,7 @@ function drawPerchedFalcon(x, y, dir, phase, depth) {             // phase runs 
 }
 
 export function drawArcherAir(tower) {
+  if (tower.specialization === "thorn") drawThrownThorn(tower);
   if (!tower.falcons?.length && !tower.moonMarks?.size) return;
   ctx.save();
   for (const [index, bird] of (tower.falcons || []).entries()) {

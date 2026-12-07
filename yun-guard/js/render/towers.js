@@ -7,7 +7,7 @@ import { addLight } from "./lights.js";
 import { masonry, timber, tiledRoof, lantern, insetWindow } from "./tower-materials.js";
 import { footingUnder, footingOver } from "./background.js";
 import { drawSummoningHall, BARRACKS_ART_SCALE, BARRACKS_MATERIAL_STYLE } from "./barracks.js";
-import { archerHeight, mageHeight, teslaHeight, ballistaHeight, visLevel, towerSize, ARCHER_ART_SCALE, ROOST_ART_SCALE } from "../towers.js";
+import { archerHeight, mageHeight, teslaHeight, ballistaHeight, visLevel, towerSize, clearSide, ARCHER_ART_SCALE, ROOST_ART_SCALE } from "../towers.js";
 
 // Simple structural shapes gain material shading, equipment and detail at each tier.
 // (x, y) is the centre of its build spot, t.angle points at the last target,
@@ -17,11 +17,12 @@ const TOWER_FOOT = { archer: [16, 9], mage: [13, 10], cannon: [17, 12], tesla: [
 // Only the redesigned towers follow this yet (see "Tower foot growth" in AGENTS.md); the rest draw the full growth.
 const FOOT_GROWTH = [0.12, 0.5, 1], GROWS_WITH_TIER = new Set(["archer"]);
 const footGrowth = (t, lv) => (GROWS_WITH_TIER.has(t.type) && !t.specialization ? FOOT_GROWTH[Math.min(lv, 3) - 1] : 1);
-const ARCHER_BASE_FOOT = [17, 12], ARCHER_MID_FOOT = [20, 14], ARCHER_TOP_FOOT = [24, 16];   // the base archer tower stands deeper than the trees and shrines it grows into; tier 3's stone base is broader and deeper still
+const ARCHER_BASE_FOOT = [17, 12], ARCHER_MID_FOOT = [20, 14], ARCHER_TOP_FOOT = [24, 16], THORN_FOOT = [28, 14], THORN_FOOT_OFF = 7;   // the Thornweavers' cart with its outrigger: broader than tier 3, and standing off-centre toward its pole (by THORN_FOOT_OFF)   // the base archer tower stands deeper than the trees and shrines it grows into; tier 3's stone base is broader and deeper still
 export function drawTower(t) {
-  const { x, y } = t, [footHalf, footDrop] = t.def === TOWERS.archer && !t.specialization ? (visLevel(t) >= 3 ? ARCHER_TOP_FOOT : visLevel(t) === 2 ? ARCHER_MID_FOOT : ARCHER_BASE_FOOT) : TOWER_FOOT[t.type];
-  const lean = t.def === TOWERS.archer ? ladderEnd(t, visLevel(t)) : 0;   // the worn earth reaches a little further out on the side the ladder stands, under its foot
-  footingUnder(ctx, x, y + footDrop, footHalf, 0, lean ? [lean * (footHalf - 0.5), 0, 13, 6, 7] : null, undefined, footGrowth(t, visLevel(t)));
+  const { x, y } = t, [footHalf, footDrop] = t.def === TOWERS.archer && !t.specialization ? (visLevel(t) >= 3 ? ARCHER_TOP_FOOT : visLevel(t) === 2 ? ARCHER_MID_FOOT : ARCHER_BASE_FOOT) : t.specialization === "thorn" ? THORN_FOOT : TOWER_FOOT[t.type];   // the Thornweavers' cart and post stand as broad as tier 3
+  const lean = t.specialization === "thorn" ? clearSide(t) : t.def === TOWERS.archer ? ladderEnd(t, visLevel(t)) : 0;   // (their ladder hangs off whichever side is clear, too)   // the worn earth reaches a little further out on the side the ladder stands, under its foot
+  const thorn = t.specialization === "thorn", footX = thorn ? x - lean * THORN_FOOT_OFF : x;   // the middle of what stands on the ground
+  footingUnder(ctx, footX, y + footDrop, footHalf, 0, lean ? [lean * (thorn ? 33 : footHalf - 0.5), 0, 13, 6, 7] : null, undefined, footGrowth(t, visLevel(t)));
   const art = t.def === TOWERS.archer ? (t.specialization === "falcon" ? ROOST_ART_SCALE : ARCHER_ART_SCALE) : t.def === TOWERS.barracks ? BARRACKS_ART_SCALE : 1;
   ctx.save();
   ctx.translate(x, y); ctx.scale(art, art); ctx.translate(-x, -y);
@@ -48,7 +49,7 @@ export function drawTower(t) {
   else drawCannon(t, x, y, lv);
   if (t.ability) drawAbility(t, x, y);
   ctx.restore();
-  footingOver(ctx, x, y + footDrop, footHalf, 0, 0, footGrowth(t, lv));
+  footingOver(ctx, footX, y + footDrop, footHalf, 0, 0, footGrowth(t, lv));
   if (built < 1) drawScaffold(t, x, y, false, rise, strip, strip ? -1 : built / 0.7);   // its front frame, over the building; the hammer is put down when the taking apart begins
 }
 

@@ -1,6 +1,6 @@
-import { TOWERS, MAX_LEVEL, UPGRADE_COST_FACTOR, ABILITIES, ABILITY_COST_FACTOR, W, H } from "./config.js";
+import { ROAD_EDGE, TOWERS, MAX_LEVEL, UPGRADE_COST_FACTOR, ABILITIES, ABILITY_COST_FACTOR, W, H } from "./config.js";
 import { closestPointOnPath, groundDist, clamp } from "./util.js";
-import { map } from "./map.js";
+import { map, roadDistance } from "./map.js";
 import { depthScale } from "./render/scenery.js";
 import { SPECIALIZATIONS } from "./specializations.js";
 
@@ -73,7 +73,7 @@ export const ballistaHeight = (lv) => 30 + Math.min(lv, 3) * 6;
 // One entry per look: levels 1 to 3, then any specialization or ability that changes the building. Keep these in step with the artwork;
 // a new tower type needs its own row. The builders' scaffold is fitted to them.
 const TOWER_SIZES = {
-  archer:   { 1: [19, 57], 2: [27, 61], 3: [31, 104], falcon: [29, 95], thorn: [29, 89], moon: [30, 91] },
+  archer:   { 1: [19, 57], 2: [27, 61], 3: [31, 104], falcon: [29, 95], thorn: [38, 93], moon: [30, 91] },
   mage:     { 1: [17, 79], 2: [17, 86], 3: [22, 95], storm: [22, 99] },
   cannon:   { 1: [28, 31], 2: [28, 37], 3: [31, 44] },
   tesla:    { 1: [17, 61], 2: [17, 73], 3: [22, 81], overcharge: [22, 95] },
@@ -93,6 +93,22 @@ export const archerSlots = (lv, base = false) =>   // base: the plain tier 3 tow
   : base ? [{ dx: -11, dy: 0.5 }, { dx: 11, dy: 0.5 }, { dx: 2, dy: -3.5 }]
   : [{ dx: -11, dy: 0 }, { dx: 11, dy: 0 }, { dx: 0, dy: -7 }];
 
+// The Thornweavers' deck carries two archers; the third of the crew works the windlass beside them.
+const THORN_SLOTS = { 1: [{ dx: 3, dy: 0 }, { dx: 17, dy: 0 }], [-1]: [{ dx: -3, dy: 0 }, { dx: -17, dy: 0 }] };
+export const crewSlots = (t, lv = t.level) => (t.specialization === "thorn" ? THORN_SLOTS[clearSide(t)] : archerSlots(lv, !t.specialization));
+
+// Which side of an archer tower its ladder hangs off: 1 the right, unless the ladder's foot would land on a road there and the left
+// is clearer: then -1. The Thornweavers' whole cart is built the other way round to suit (ladder on the left, pole on the right). Worked out once per tower.
+const clearSides = new WeakMap();
+export function clearSide(t) {
+  let side = clearSides.get(t);
+  if (!side) {
+    const foot = (s) => (map.paths?.length ? roadDistance({ x: t.x + s * 30 * depthScale(t.y), y: t.y + 3 }) : Infinity);
+    clearSides.set(t, side = foot(1) < ROAD_EDGE + 6 && foot(-1) > foot(1) ? -1 : 1);
+  }
+  return side;
+}
+
 // The way the archers on the deck look and aim: from the deck toward the target, not from the tower's foot.
 export const crewAim = (t, target) => Math.atan2(target.y - (t.y - (falconer(t) ? (FALCONER_DECK + 14) * ROOST_ART_SCALE : (archerHeight(t.level) + 20) * ARCHER_ART_SCALE)), target.x - t.x);
 
@@ -100,7 +116,7 @@ export const crewAim = (t, target) => Math.atan2(target.y - (t.y - (falconer(t) 
 export function shotOrigin(t) {
   if (falconer(t)) return { x: t.x, y: t.y - (FALCONER_DECK + 14) * ROOST_ART_SCALE };   // every arrow is the falconer's
   if (t.def === TOWERS.archer) {
-    const slots = archerSlots(t.level, !t.specialization), s = slots[t.shooter % slots.length];
+    const slots = crewSlots(t), s = slots[t.shooter % slots.length];
     return { x: t.x + s.dx * ARCHER_ART_SCALE, y: t.y + (-archerHeight(t.level) - 20 + s.dy) * ARCHER_ART_SCALE };
   }
   if (t.def === TOWERS.mage) return { x: t.x + 10, y: t.y - mageHeight(t.level) - 34 };

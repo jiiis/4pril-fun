@@ -1,6 +1,6 @@
 import { state } from "./state.js";
 import { map } from "./map.js";
-import { specializationDef, skillRank, foundationDamage, foundationRate, foundationRange, shotOrigin, archerSlots, falconPerch, moonbowOrigin, crewAim } from "./towers.js";
+import { specializationDef, skillRank, foundationDamage, foundationRate, foundationRange, shotOrigin, crewSlots, falconPerch, moonbowOrigin, crewAim } from "./towers.js";
 import { closestPointOnPath, pointsAlongPath, dist, groundDist, clamp } from "./util.js";
 import { hurt, addBurst } from "./combat.js";
 import { sfx } from "./audio.js";
@@ -31,7 +31,7 @@ function updateFoundationArrows(tower, dt) {
   if (!target) return;
   tower.angle = crewAim(tower, target);                    // the crew keeps its eyes on the target between shots
   if (tower.foundationCd > 0) return;
-  tower.shooter = (tower.shooter + 1) % archerSlots(3).length;
+  tower.shooter = (tower.shooter + 1) % crewSlots(tower).length;
   const origin = shotOrigin(tower);
   state.shots.push({ ...origin, z: 0, total: dist(origin, target), target, tx: target.x, ty: target.y,
     dmg: foundationDamage(tower), def: tower.def, trail: [], fire: true });
@@ -121,7 +121,7 @@ function updateBrambles(tower, spec, dt) {
       enemy.thornRootCd = spec.rootCooldown;
     }
   }
-  if (targets.length) { tower.anim = 0.4; tower.lastShot = state.time; }
+  if (targets.length) { tower.anim = 0.4; tower.lastShot = state.time; tower.brambleHit = state.time; }   // brambleHit: the crew keeps throwing fresh thorn while the patches are at work
 }
 
 function fireMoonbow(tower, spec) {
