@@ -1110,11 +1110,17 @@ export function drawCastleAt(c, k, damage = true) {
   const palace = (CASTLE_STYLES[k.style] || CASTLE_STYLES[0]).palace;
   footingUnder(c, 0, drop, half, bow, palace ? [16.4, 25, 15] : null);                        // the palace's fountain stands on worn earth too, run into the palace's own
   if (palace) ellipse(c, 0, 20.4, 16.5, 10, "rgba(20,14,8,0.4)");                             // the dark line where its basin touches
-  const r = rng(Math.floor(k.x * 13 + k.y * 7));
+  const r = rng(Math.floor(k.x * 13 + k.y * 7)), fr = rng(Math.floor(k.x * 13 + k.y * 7) + 11);
+  if (palace) for (const side of [-1, 1]) for (let n = 0; n < 1 + fr() * 2; n++) drawTuft(c, side * (14 + fr() * 6), 19 - fr() * 5, 0.6 + fr() * 0.4, Math.floor(fr() * TUFT_KINDS), fr);   // grass up each side of the basin, tucked behind it
   drawCastle(c, 0, 0, k.style, r);
   const regions = castleRegions(k);
   wearOut(c, r, regions);                                                              // lightly weathered to begin with ...
   footingOver(c, 0, drop, half, bow, door);
+  if (palace) {                                                                        // round the fountain: grass against the basin's foot, the odd tuft and small stones out on its earth
+    for (let n = 0; n < 3 + fr() * 2; n++) { const a = 0.35 + fr() * (Math.PI - 0.7); drawTuft(c, Math.cos(a) * 16, 21.4 + Math.sin(a) * 9.6 + fr() * 1.2, 0.55 + fr() * 0.35, fr() < 0.6 ? (fr() < 0.5 ? 0 : 2) : Math.floor(fr() * TUFT_KINDS), fr); }
+    for (let n = 0; n < 2 + fr() * 2; n++) { const a = fr() * Math.PI * 2, d = 0.72 + fr() * 0.22; if (Math.sin(a) > -0.3) drawTuft(c, Math.cos(a) * 25 * d, 21.4 + Math.sin(a) * 15 * d, 0.5 + fr() * 0.4, Math.floor(fr() * TUFT_KINDS), fr); }
+    for (let n = 0; n < 5; n++) { const a = fr() * Math.PI, d = 0.7 + fr() * 0.25; ellipse(c, Math.cos(a) * 25 * d, 21.4 + Math.sin(a) * 15 * d, 0.7 + fr() * 1.2, 0.5 + fr() * 0.6, pick(["#8d8a82", "#b5b0a6", "#6f6b64"], fr)); }
+  }
   c.restore();
   if (damage) drawCastleDamage(c, k);
 }
