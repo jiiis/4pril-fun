@@ -470,6 +470,11 @@ function makePonds(rand) {
         if (p.birds.length === room) p.birds.pop();                 // it takes a duck's place when the pond is full
         p.birds.push({ kind: "swan", a0: swan() * Math.PI * 2, r: 0.2 + swan() * 0.35, speed: (0.03 + swan() * 0.03) * (swan() < 0.5 ? 1 : -1), black: swan() < 0.3 });
       }
+      // A large pond is rarely left with a lone bird: more ducks often join until it is full, and on the largest a swan may have a mate of its own colour,
+      // one more than the pond's room. These too are rolled from the pond's place, after everything above, so nothing else on the map moves.
+      while (room >= 2 && p.birds.length < room && swan() < 0.6) p.birds.unshift({ kind: "duck", a0: swan() * Math.PI * 2, r: 0.25 + swan() * 0.4, speed: (0.05 + swan() * 0.06) * (swan() < 0.5 ? 1 : -1) });
+      const first = p.birds.find((b) => b.kind === "swan");
+      if (first && p.rx >= 120 && swan() < 0.5) p.birds.push({ kind: "swan", a0: first.a0 + 0.5 + swan() * 0.6, r: Math.min(0.6, first.r + 0.08 + swan() * 0.1), speed: first.speed * (0.9 + swan() * 0.2), black: first.black });
     }
     map.ponds.push(p);
   }
