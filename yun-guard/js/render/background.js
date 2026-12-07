@@ -518,9 +518,10 @@ function drawPond(c, p) {
   const rand = rng(p.seed);
   blob(c, pondOutline(p, 1, 7), "rgba(60,90,35,0.55)");                // damp bank
   blob(c, pondOutline(p, 1, 2), "rgba(92,74,51,0.75)");                 // mud edge, thin and soft
-  blob(c, pondOutline(p, 1, 0), "#2f6a93");                             // deep water
+  const tint = rng(p.seed + 91), hue = 205 - 15 * tint() + 7 * tint(), sat = 52 + (tint() - 0.5) * 14, lit = 37 + (tint() - 0.5) * 5 - Math.max(0, 205 - hue) * 0.3;   // (a greener water is darkened a little: teal looks brighter than blue at the same lightness)   // each pond's water is its own shade, from a greener teal to a deeper blue (rolled apart from the rest, so nothing else about the pond changes)
+  blob(c, pondOutline(p, 1, 0), `hsl(${hue},${sat}%,${lit}%)`);         // deep water
   const g = c.createRadialGradient(p.x - p.rx * 0.2, p.y - p.ry * 0.3, 1, p.x, p.y, p.rx);
-  g.addColorStop(0, "rgba(140,200,235,0.6)"); g.addColorStop(0.6, "rgba(74,147,196,0.5)"); g.addColorStop(1, "rgba(47,106,147,0)");
+  g.addColorStop(0, `hsla(${hue - 3},${sat + 18}%,${lit + 33}%,0.6)`); g.addColorStop(0.6, `hsla(${hue - 1},${sat - 1}%,${lit + 15}%,0.5)`); g.addColorStop(1, `hsla(${hue},${sat}%,${lit}%,0)`);
   blob(c, pondOutline(p, 0.85, 0), g);                                  // sunlit shallows
   pondPads(p, rand).forEach(({ x: lx, y: ly, r: lr }, i) => {           // lily pads, one with a flower
     ellipse(c, lx, ly, lr, lr * 0.62, "#5faa4a", "rgba(50,110,40,0.5)", 0.7);                         // foreshortened like everything on the ground
