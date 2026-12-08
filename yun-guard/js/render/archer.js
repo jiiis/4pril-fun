@@ -547,7 +547,7 @@ function drawMoonTower(t, x, y, looks) {
   sideFace(low + lowWide, deck, 6, "#7a543b", WOOD_EDGE, D); topFace(low, deck, lowWide, "#b98f6c", WOOD_EDGE, D); wornBoards(low, deck, lowWide, D, seed + 3);
   beam(low, deck, lowWide, 6);
   // The ladder off the deck's end, as tier 3's, on the side away from the road
-  const a0 = fx + e * (reach - (e > 0 ? 1 : 0)), b0 = fx + e * (reach + 9.5), u0 = 0.12, u1 = 0.88, at = (xx, u, drop = 0, v = 0.5 + (u - 0.5) * lu / 0.4) => [xx + DX * v, deck - D * v + drop];
+  const a0 = fx + e * reach, b0 = fx + e * (reach + 9.5), u0 = 0.12, u1 = 0.88, at = (xx, u, drop = 0, v = 0.5 + (u - 0.5) * lu / 0.4) => [xx + DX * v, deck - D * v + drop];
   let rungs = moonLadders.get(t);
   if (!rungs || rungs.fx !== fx || rungs.fy !== fy) moonLadders.set(t, rungs = { fx, fy, ...roughLadder(wear(fx + 3, fy), fx + e * (reach + 8) + DX / 2, fy - h - 8.5 - D / 2, fy + 7, DX * lu, fy - h - 1.5 - D / 2, 6, D * lu) });
   const board = () => {
@@ -736,7 +736,7 @@ export function drawArcherTower(t, x, y, lv) {
     ctx.strokeStyle = "#7d5a3f"; ctx.lineWidth = 0.8; ctx.stroke(seams); ctx.strokeStyle = "rgba(84,56,34,0.7)"; ctx.lineWidth = 0.6; ctx.stroke(marks);
     beam(fx - reach, deck, reach * 2, 6);
     if (lv > 1) {                                                    // the ladder stands off one end of the deck, seen from its side (its far pole higher, its rungs running back), with a rough board across the gap
-      const e = rungs.end, a = fx + e * (reach - (e > 0 ? 1 : 0)), b = fx + e * (reach + 9.5), u0 = 0.12, u1 = 0.88, at = (xx, u, drop = 0, v = 0.5 + (u - 0.5) * lu / 0.4) => [xx + DX * v, deck - D * v + drop];
+      const e = rungs.end, a = fx + e * reach, b = fx + e * (reach + 9.5), u0 = 0.12, u1 = 0.88, at = (xx, u, drop = 0, v = 0.5 + (u - 0.5) * lu / 0.4) => [xx + DX * v, deck - D * v + drop];
       const board = () => {
       if (e < 0) { ctx.save(); ctx.beginPath(); ctx.moveTo(fx - reach - 50 * SLANT, deck + 50); ctx.lineTo(fx - reach + 50 * SLANT, deck - 50); ctx.lineTo(fx - reach - 200, deck - 50); ctx.lineTo(fx - reach - 200, deck + 50); ctx.clip(); }   // on the left its front edge stands off the deck's end, behind the deck's near corner
       poly(ctx, [at(fx + e * reach, u0), at(b, u0 + 0.03), at(b, u0 + 0.03, 1.6), at(fx + e * reach, u0, 1.6)], "#7a543b", WOOD_EDGE, 0.7);
