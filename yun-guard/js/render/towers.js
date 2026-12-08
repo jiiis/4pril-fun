@@ -17,13 +17,15 @@ const TOWER_FOOT = { archer: [16, 9], mage: [13, 10], cannon: [17, 12], tesla: [
 // Only the redesigned towers follow this yet (see "Tower foot growth" in AGENTS.md); the rest draw the full growth.
 const FOOT_GROWTH = [0.12, 0.5, 1], GROWS_WITH_TIER = new Set(["archer"]);
 const footGrowth = (t, lv) => (GROWS_WITH_TIER.has(t.type) && !t.specialization ? FOOT_GROWTH[Math.min(lv, 3) - 1] : 1);
-const ARCHER_BASE_FOOT = [17, 12], ARCHER_MID_FOOT = [20, 14], ARCHER_TOP_FOOT = [24, 16], MOON_FOOT = [25, 18.5], MOON_FOOT_BACK = 3, THORN_FOOT = [28, 14], THORN_FOOT_OFF = 7, THORN_FOOT_BACK = 4;   // the Thornweavers' cart with its outrigger: broader than tier 3, and standing off-centre toward its pole (by THORN_FOOT_OFF)   // the base archer tower stands deeper than the trees and shrines it grows into; tier 3's stone base is broader and deeper still
+// The archer towers' feet also give where the middle of what stands on the ground lies below the build spot, and how much deeper than a plain patch their earth is:
+// the patch is centred under the building and only grows to cover a deeper base (the Moonbow's), never shifts
+const ARCHER_BASE_FOOT = [17, 12, 5, 1], ARCHER_MID_FOOT = [20, 14, 9, 1.5], ARCHER_TOP_FOOT = [24, 16, 9, 2.5], MOON_FOOT = [27, 18.5, 9, 4.5], THORN_FOOT = [28, 14], THORN_FOOT_OFF = 7, THORN_FOOT_BACK = 4;   // the Thornweavers' cart with its outrigger: broader than tier 3, and standing off-centre toward its pole (by THORN_FOOT_OFF)   // the base archer tower stands deeper than the trees and shrines it grows into; tier 3's stone base is broader and deeper still
 export function drawTower(t) {
-  const { x, y } = t, [footHalf, footDrop] = t.specialization === "moon" ? MOON_FOOT : t.def === TOWERS.archer && !t.specialization ? (visLevel(t) >= 3 ? ARCHER_TOP_FOOT : visLevel(t) === 2 ? ARCHER_MID_FOOT : ARCHER_BASE_FOOT) : t.specialization === "thorn" ? THORN_FOOT : TOWER_FOOT[t.type];   // the Thornweavers' cart and post stand as broad as tier 3
+  const { x, y } = t, [footHalf, footDrop, footMid, footDeep] = t.specialization === "moon" ? MOON_FOOT : t.def === TOWERS.archer && !t.specialization ? (visLevel(t) >= 3 ? ARCHER_TOP_FOOT : visLevel(t) === 2 ? ARCHER_MID_FOOT : ARCHER_BASE_FOOT) : t.specialization === "thorn" ? THORN_FOOT : TOWER_FOOT[t.type];   // the Thornweavers' cart and post stand as broad as tier 3
   const lean = t.specialization === "thorn" ? clearSide(t) : t.def === TOWERS.archer ? ladderEnd(t, visLevel(t)) : 0;   // (their ladder hangs off whichever side is clear, too)   // the worn earth reaches a little further out on the side the ladder stands, under its foot
   const thorn = t.specialization === "thorn", footX = thorn ? x - lean * THORN_FOOT_OFF : x;   // the middle of what stands on the ground
-  const back = thorn ? THORN_FOOT_BACK : t.specialization === "moon" ? MOON_FOOT_BACK : 0;   // the Moonbow is deep too: its earth reaches as far back as its base
-  footingUnder(ctx, footX, y + footDrop - back, footHalf, back, lean ? [lean * (thorn ? 33 : footHalf - 0.5), 0, 13, 6, 7] : null, undefined, footGrowth(t, visLevel(t)));   // (the cart is deep: its earth reaches as far back as its far wheels and posts, its front edge where it was)
+  const back = thorn ? THORN_FOOT_BACK : 0;
+  footingUnder(ctx, footX, y + (footMid ?? footDrop - back), footHalf, footDeep ?? back, lean ? [lean * (thorn ? 33 : footHalf - 0.5), 0, 13, 6, 7] : null, undefined, footGrowth(t, visLevel(t)));   // (the cart is deep: its earth reaches as far back as its far wheels and posts, its front edge where it was)
   const art = t.def === TOWERS.archer ? (t.specialization === "falcon" ? ROOST_ART_SCALE : ARCHER_ART_SCALE) : t.def === TOWERS.barracks ? BARRACKS_ART_SCALE : 1;
   ctx.save();
   ctx.translate(x, y); ctx.scale(art, art); ctx.translate(-x, -y);
