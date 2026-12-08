@@ -520,11 +520,11 @@ function crewGirl(px, py, dir, who, dress, hx, hy, bob = 0) {
   ctx.restore();
 }
 function drawMoonTower(t, x, y, looks) {
-  const D = 10, DX = D * SLANT, h = MOON_DECK, reach = 29, fx = x - DX / 2, fy = y + D / 2, bx = x + DX / 2, by = y - D / 2, seed = Math.floor(x * 3 + y * 7);
+  const D = AD + 2 + MOON_DEEPER, DX = D * SLANT, lu = ladderSpan(D), h = MOON_DECK, reach = 29, fx = x - DX / 2, fy = y + D / 2, bx = x + DX / 2, by = y - D / 2, seed = Math.floor(x * 3 + y * 7);
   const dresses = chosen(CREW_DRESSES, looks.dress), thread = skillRank(t, "temperedheads");
   const e = clearSide(t), sticks = (from = 0, to = 2) => {           // the two sticks that steady the main ladder's foot, as tier 3's: on the left the far one is drawn before the base, the near one after the ladder, across its far pole
-    for (const [u, tip] of [[0.9, 0.4], [0.1, -0.3]].slice(from, to)) {
-      const xa = e > 0 ? fx + 25 + DX * u : fx - 25 - 3 * SLANT + (u > 0.5 ? 4 + DX * u : 0), xb = fx + e * (reach + 8.5) + DX * u, yy = fy - 2 - D * u;
+    for (const [u, tip] of [[0.5 + lu, 0], [0.5 - lu, 0]].slice(from, to)) {
+      const xa = e > 0 ? fx + 25 + DX * u : fx - 25 - 3 * SLANT + 4 + DX * u, xb = fx + e * (reach + 8.5) + DX * u, yy = fy - 2 - D * u;
       line(ctx, xa, yy, xb, yy + tip, WOOD_EDGE, 1.9); line(ctx, xa, yy, xb, yy + tip, "#8b6b4a", 1.1);
     }
   };
@@ -546,9 +546,9 @@ function drawMoonTower(t, x, y, looks) {
   sideFace(low + lowWide, deck, 6, "#7a543b", WOOD_EDGE, D); topFace(low, deck, lowWide, "#b98f6c", WOOD_EDGE, D); wornBoards(low, deck, lowWide, D, seed + 3);
   beam(low, deck, lowWide, 6);
   // The ladder off the deck's end, as tier 3's, on the side away from the road
-  const a0 = fx + e * (reach - 1), b0 = fx + e * (reach + 9.5), u0 = 0.12, u1 = 0.88, at = (xx, u, drop = 0) => [xx + DX * u, deck - D * u + drop];
+  const a0 = fx + e * (reach - 1), b0 = fx + e * (reach + 9.5), u0 = 0.12, u1 = 0.88, at = (xx, u, drop = 0, v = 0.5 + (u - 0.5) * lu / 0.4) => [xx + DX * v, deck - D * v + drop];
   let rungs = moonLadders.get(t);
-  if (!rungs || rungs.fx !== fx || rungs.fy !== fy) moonLadders.set(t, rungs = { fx, fy, ...roughLadder(wear(fx + 3, fy), fx + e * (reach + 8) + DX / 2, fy - h - 8.5 - D / 2, fy + 7, DX * 0.4, fy - h - 1.5 - D / 2, 6, D * 0.4) });
+  if (!rungs || rungs.fx !== fx || rungs.fy !== fy) moonLadders.set(t, rungs = { fx, fy, ...roughLadder(wear(fx + 3, fy), fx + e * (reach + 8) + DX / 2, fy - h - 8.5 - D / 2, fy + 7, DX * lu, fy - h - 1.5 - D / 2, 6, D * lu) });
   const board = () => {
   poly(ctx, [at(a0, u0), at(b0, u0 + 0.03), at(b0, u0 + 0.03, 1.6), at(a0, u0, 1.6)], "#7a543b", WOOD_EDGE, 0.7);
   if (e > 0) poly(ctx, [at(b0, u0 + 0.03), at(b0 - 0.5, u1), at(b0 - 0.5, u1, 1.6), at(b0, u0 + 0.03, 1.6)], "#64452f", WOOD_EDGE, 0.7);
@@ -558,8 +558,8 @@ function drawMoonTower(t, x, y, looks) {
   board();
   if (e > 0) sticks();
   drawLadder(rungs);
-  if (e < 0) sticks(1);
-  boardOverLadder(board, fx + e * (reach + 8) + DX * 0.1);
+  if (e < 0) { ctx.save(); ctx.beginPath(); ctx.rect(-1e5, -1e5, 1e5 + fx - 25 - 3 * SLANT - 0.4, 2e5); ctx.clip(); sticks(1); ctx.restore(); }   // the near one crosses in front of the far pole, and runs in behind the base's front face
+  boardOverLadder(board, fx + e * (reach + 8) + DX * (0.5 - lu));
   const fp = (e > 0 ? low + 3 : low + lowWide - 3) + DX * 0.86, fpy = deck - D * 0.86;   // a pale pennant on a pole standing just inside the deck's far corner, at the built-out end
   farBeam(fp - 1.2, by - h - 80, 2.4, fpy - (by - h - 80)); pennant(fp, by - h - 80, 12, [BOW, null, BOW_EDGE], x);
   // The engine (no rail stands on this deck: nothing may foul the bow as it swings)
@@ -620,16 +620,19 @@ function drawMoonTower(t, x, y, looks) {
   beam(x - 2.6, m2, 5.2, up - 1);                                  // the king post
   rect(ctx, x - 3.1, dm - 10.4, 6.2, 1.2, IRON, IRON_EDGE, 0.5); rect(ctx, x - 3.1, dm - 6.6, 6.2, 1.2, IRON, IRON_EDGE, 0.5);   // banded with iron above and below the bars
   for (let k = 0; k < 4; k++) if (toward(k)) arm(k);
-  for (const px of posts) post(px, 0.06, false);
-  knee(0.06, false);
-  girl(2, x + e * 8.5, dm + 1, -e, ends.reduce((best, q) => (e * q[0] + q[1] * 2 > e * best[0] + best[1] * 2 ? q : best)), walk);   // she works the bars from in front of the king post
-  sideFace(right, d2, 4, "#7a543b", WOOD_EDGE, D); topFace(left, d2, wide, "#b98f6c", WOOD_EDGE, D); wornBoards(left, d2, wide, D, seed + 9); beam(left, d2, wide, 4);
   // A second, shorter ladder of the same make climbs from the lower deck to the upper, standing off the upper deck's other end and lying along it:
   // its two poles stand one behind the other, as far apart as the main ladder's, their feet on the built-out end of the lower deck
-  const le = e > 0 ? left : right;
-  if (!rungs.upper) rungs.upper = roughLadder(() => 0.5, le - e * 4.5 + DX / 2, d2 - 4 - D / 2, deck - D / 2, DX * 0.4, d2 + 3 - D / 2, 6, D * 0.4);
-  for (const u of [0.9, 0.1]) { const yy = d2 + 1.2 - D * u; line(ctx, le + DX * u + e, yy, le - e * 4.5 + DX * u, yy, WOOD_EDGE, 1.7); line(ctx, le + DX * u + e, yy, le - e * 4.5 + DX * u, yy, "#8b6b4a", 0.9); }   // two thin sticks tie it to the deck, one to each pole
+  const le = e > 0 ? left : right, upperLadder = () => {
+  if (!rungs.upper) rungs.upper = roughLadder(() => 0.5, le - e * 4.5 + DX / 2, d2 - 4 - D / 2, deck - D / 2, DX * lu, d2 + 3 - D / 2, 6, D * lu);
+  for (const u of [0.5 + lu, 0.5 - lu]) { const yy = d2 + 1.2 - D * u; line(ctx, le + DX * u + e, yy, le - e * 4.5 + DX * u, yy, WOOD_EDGE, 1.7); line(ctx, le + DX * u + e, yy, le - e * 4.5 + DX * u, yy, "#8b6b4a", 0.9); }   // two thin sticks tie it to the deck, one to each pole
   drawLadder(rungs.upper);
+  };
+  if (e > 0) upperLadder();                                        // off the left-hand end it stands behind the deck's near corner and the near post: drawn before them
+  for (const px of posts) post(px, 0.06, false);
+  knee(0.06, false);
+  girl(2, x + e * 8.5, dm + 4, -e, ends.reduce((best, q) => (e * q[0] + q[1] * 2 > e * best[0] + best[1] * 2 ? q : best)), walk);   // she works the bars from in front of the king post
+  sideFace(right, d2, 4, "#7a543b", WOOD_EDGE, D); topFace(left, d2, wide, "#b98f6c", WOOD_EDGE, D); wornBoards(left, d2, wide, D, seed + 9); beam(left, d2, wide, 4);
+  if (e < 0) upperLadder();
   ellipse(ctx, x, wy + 2, wr, wr * tilt, "#7a543b", WOOD_EDGE, 0.85); rect(ctx, x - wr, wy, wr * 2, 2, "#7a543b");   // the wheel
   line(ctx, x - wr, wy, x - wr, wy + 2, WOOD_EDGE, 0.85); line(ctx, x + wr, wy, x + wr, wy + 2, WOOD_EDGE, 0.85);
   ellipse(ctx, x, wy, wr, wr * tilt, "#c29c78", WOOD_EDGE, 0.85); ellipse(ctx, x, wy, wr - 2.4, (wr - 2.4) * tilt, null, "#7d5a3f", 0.7);
@@ -654,7 +657,7 @@ function drawMoonTower(t, x, y, looks) {
 //  ARCHER TOWER
 // =====================================================================
 export function drawArcherTower(t, x, y, lv) {
-  const D = AD + Math.min(lv, 3) - 1, DX = D * SLANT, reach = 20 + Math.min(lv, 3) * 3;   // each tier is broader than the last (reach: half its deck), and as much deeper: the deck is square
+  const D = AD + Math.min(lv, 3) - 1, DX = D * SLANT, lu = ladderSpan(D), reach = 20 + Math.min(lv, 3) * 3;   // each tier is broader than the last (reach: half its deck), and as much deeper: the deck is square
   const h = archerHeight(lv), g = lv > 1 && !t.specialization ? 3 : 0, looks = t.looks ?? GHOST_LOOKS;   // g: how much farther out the rails and inner posts of tiers 2 and 3 stand than tier 1's (its height is already as much greater)
   const fx = x - DX / 2, fy = y + D / 2, bx = x + DX / 2, by = y - D / 2;
   if (t.specialization === "falcon") { drawRoost(t, x, y); return; }   // a tree of its own, with its own crew of one
@@ -678,8 +681,8 @@ export function drawArcherTower(t, x, y, lv) {
       // Two sticks side by side run from the stone base out to the ladder's foot, one to each pole (the far one first), to steady it. On the right they leave the
       // base's end face, which shows. On the left they leave its other end, which does not: they are drawn first, so the base stands in front of where they join it
       const side = ladderEnd(t, lv) || 1; sticks = (from = 0, to = 2) => {
-        for (const [u, tip] of [[0.9, 0.4], [0.1, -0.3]].slice(from, to)) {
-          const x0 = side > 0 ? fx + (lv === 3 ? 25 : 21) + DX * u : fx - (lv === 3 ? 25 + 3 * SLANT : 21 + 2 * SLANT) + (u > 0.5 ? 4 + DX * u : 0), x1 = fx + side * (reach + 8.5) + DX * u, yy = fy - 2 - D * u;
+        for (const [u, tip] of [[0.5 + lu, 0], [0.5 - lu, 0]].slice(from, to)) {
+          const x0 = side > 0 ? fx + (lv === 3 ? 25 : 21) + DX * u : fx - (lv === 3 ? 25 + 3 * SLANT : 21 + 2 * SLANT) + 4 + DX * u, x1 = fx + side * (reach + 8.5) + DX * u, yy = fy - 2 - D * u;
           line(ctx, x0, yy, x1, yy + tip, WOOD_EDGE, 1.9); line(ctx, x0, yy, x1, yy + tip, "#8b6b4a", 1.1);
         }
       };
@@ -707,7 +710,7 @@ export function drawArcherTower(t, x, y, lv) {
       const top = fy - h + 2, bottom = fy + 9, side = [fy - h - 8.5 - D / 2, fy + 7];   // side: the middle of that ladder, from the deck's end to the ground beside the base
       // The ladder stands off the deck's right-hand end, unless its foot would land on a road there and the left is clearer: then it stands off the left-hand end
       const end = ladderEnd(t, lv) || 1;
-      rungs = { lv, fx, fy, end, ...(lv > 1 ? roughLadder(wear(fx + 3, fy), fx + end * (reach + 8) + DX / 2, side[0], side[1], DX * 0.4, side[0] + 7, 6, D * 0.4)
+      rungs = { lv, fx, fy, end, ...(lv > 1 ? roughLadder(wear(fx + 3, fy), fx + end * (reach + 8) + DX / 2, side[0], side[1], DX * lu, side[0] + 7, 6, D * lu)
         : roughLadder(wear(fx + 3, fy), fx, top, bottom, 3.5, bottom - 4 - 6 * Math.floor((bottom - 6 - top) / 6), 6)) };
       towerLadders.set(t, rungs);
     }
@@ -728,7 +731,7 @@ export function drawArcherTower(t, x, y, lv) {
     ctx.strokeStyle = "#7d5a3f"; ctx.lineWidth = 0.8; ctx.stroke(seams); ctx.strokeStyle = "rgba(84,56,34,0.7)"; ctx.lineWidth = 0.6; ctx.stroke(marks);
     beam(fx - reach, deck, reach * 2, 6);
     if (lv > 1) {                                                    // the ladder stands off one end of the deck, seen from its side (its far pole higher, its rungs running back), with a rough board across the gap
-      const e = rungs.end, a = fx + e * (reach - 1), b = fx + e * (reach + 9.5), u0 = 0.12, u1 = 0.88, at = (xx, u, drop = 0) => [xx + DX * u, deck - D * u + drop];
+      const e = rungs.end, a = fx + e * (reach - 1), b = fx + e * (reach + 9.5), u0 = 0.12, u1 = 0.88, at = (xx, u, drop = 0, v = 0.5 + (u - 0.5) * lu / 0.4) => [xx + DX * v, deck - D * v + drop];
       const board = () => {
       poly(ctx, [at(a, u0), at(b, u0 + 0.03), at(b, u0 + 0.03, 1.6), at(a, u0, 1.6)], "#7a543b", WOOD_EDGE, 0.7);                 // its front edge
       if (e > 0) poly(ctx, [at(b, u0 + 0.03), at(b - 0.5, u1), at(b - 0.5, u1, 1.6), at(b, u0 + 0.03, 1.6)], "#64452f", WOOD_EDGE, 0.7);     // its end (hidden on the left)
@@ -740,8 +743,8 @@ export function drawArcherTower(t, x, y, lv) {
       board();
       if (e > 0) sticks();
       drawLadder(rungs);
-      if (e < 0) sticks(1);
-      boardOverLadder(board, fx + e * (reach + 8) + DX * 0.1);
+      if (e < 0) { ctx.save(); ctx.beginPath(); ctx.rect(-1e5, -1e5, 1e5 + fx - (lv === 3 ? 25 + 3 * SLANT : 21 + 2 * SLANT) - 0.4, 2e5); ctx.clip(); sticks(1); ctx.restore(); }   // the near one crosses in front of the far pole, and runs in behind the base's front face
+      boardOverLadder(board, fx + e * (reach + 8) + DX * (0.5 - lu));
     }
     for (const dx of [-20 - g, 18 + g]) farBeam(bx + dx, by - h - 15, 2.4, 9);   // the far rail and the two side rails (the near one is drawn over the crew's feet, below)
     rail(bx - 21 - g, by - h - 15, bx + 21 + g, by - h - 15);
@@ -946,6 +949,8 @@ function beam(x, y, w, h) {
 function brace(x1, y1, x2, y2, far = false) { line(ctx, x1, y1, x2, y2, far ? "#4b3525" : WOOD_EDGE, 3.3); line(ctx, x1, y1, x2, y2, far ? "#76553d" : "#946a4c", 1.8); }
 // The base tower's depth: how far its back stands behind its front (up AD, right AX), and the pieces that show it.
 const AD = 8, AX = AD * SLANT;
+const MOON_DEEPER = 6;                          // the Moonbow stands this much deeper than tier 3: its decks are twice as deep as the ladder is wide
+const ladderSpan = (D) => Math.min(0.4, 4 / D); // how far either side of a deck's middle (as a share of its depth D) a ladder's two poles stand: the ladder is no wider on a deeper deck
 const topFace = (x0, y0, w, fill, edge, d = AD) => poly(ctx, [[x0, y0], [x0 + w, y0], [x0 + w + d * SLANT, y0 - d], [x0 + d * SLANT, y0 - d]], fill, edge, 0.85);
 const sideFace = (xr, y0, h, fill, edge, d = AD) => poly(ctx, [[xr, y0], [xr + d * SLANT, y0 - d], [xr + d * SLANT, y0 - d + h], [xr, y0 + h]], fill, edge, 0.85);
 const farBeam = (x, y, w, h) => { beam(x, y, w, h); rect(ctx, x, y, w, h, "rgba(46,30,16,0.24)"); };   // a timber of the back frame, in shade

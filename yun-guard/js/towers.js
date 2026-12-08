@@ -97,7 +97,7 @@ export const ballistaHeight = (lv) => 30 + Math.min(lv, 3) * 6;
 // One entry per look: levels 1 to 3, then any specialization or ability that changes the building. Keep these in step with the artwork;
 // a new tower type needs its own row. The builders' scaffold is fitted to them.
 const TOWER_SIZES = {
-  archer:   { 1: [19, 57], 2: [27, 61], 3: [31, 104], falcon: [29, 95], thorn: [38, 94], moon: [36, 110] },
+  archer:   { 1: [19, 57], 2: [27, 61], 3: [33, 104], falcon: [29, 95], thorn: [38, 94], moon: [37, 113] },
   mage:     { 1: [17, 79], 2: [17, 86], 3: [22, 95], storm: [22, 99] },
   cannon:   { 1: [28, 31], 2: [28, 37], 3: [31, 44] },
   tesla:    { 1: [17, 61], 2: [17, 73], 3: [22, 81], overcharge: [22, 95] },
