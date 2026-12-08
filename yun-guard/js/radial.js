@@ -17,7 +17,7 @@ function choices(tower, page) {
     return Object.entries(specs || ABILITIES[tower.type]).map(([key, def]) => ({
       id: `path:${key}`, label: def.name, emblem: def.icon, description: def.desc,
       action: specs ? "specialize" : "ability", data: specs ? `data-specialization="${key}"` : `data-ability="${key}"`,
-      cost: def.cost ?? abilityCost(tower), skills: def.skills, preview: true,
+      cost: def.cost ?? abilityCost(tower), skills: def.skills, noCrew: def.noCrew, preview: true,
     }));
   }
   const spec = specializationDef(tower);
@@ -59,7 +59,7 @@ function towerSummary(tower) {
   const stats = tower.def.soldiers ? [["Damage", soldierDamage(tower)], ["Health", soldierHp(tower)], ["Units", soldierCount(tower)]]
     : [["Damage", towerDamage(tower)], ["Range", towerRange(tower)], ["Rate", `${towerRate(tower).toFixed(2)}/s`]];
   const armor = spec?.skills.chitin?.armor[skillRank(tower, "chitin")] ?? spec?.armor ?? 0;
-  const crew = tower.type === "archer" && spec ? `<p><strong>Veteran fire arrows</strong></p><div class="radial-stats"><span><small>Damage</small><b>${foundationDamage(tower)}</b></span><span><small>Range</small><b>${foundationRange(tower)}</b></span><span><small>Rate</small><b>${foundationRate(tower).toFixed(2)}/s</b></span></div>` : "";
+  const crew = tower.type === "archer" && spec && !spec.noCrew ? `<p><strong>Veteran fire arrows</strong></p><div class="radial-stats"><span><small>Damage</small><b>${foundationDamage(tower)}</b></span><span><small>Range</small><b>${foundationRange(tower)}</b></span><span><small>Rate</small><b>${foundationRate(tower).toFixed(2)}/s</b></span></div>` : "";
   return `<div class="radial-stats">${stats.map(([label, value]) => `<span><small>${label}</small><b>${value}</b></span>`).join("")}</div>
     ${crew}${attackProfile(type, escape(spec?.desc || tower.def.desc))}<div class="radial-facts">
     ${tower.def.soldiers ? `<span>${icon("shield")} ${tower.specialization === "brood" ? "Adult" : "Unit"} armor: ${Math.round(armor * 100)}%</span>` : ""}</div>
@@ -72,7 +72,7 @@ function previewCard(tower, selected) {
   const subtitle = detail ? tower ? "Tower details" : "Build details" : selected.rank != null ? `Skill · rank ${selected.rank}/${selected.ranks}` : "Specialization";
   const content = detail ? towerSummary(tower) : selected.rank != null
     ? `<div class="radial-training" aria-label="${selected.rank} of ${selected.ranks} ranks">${Array.from({ length: selected.ranks }, (_, i) => `<i class="${i < selected.rank ? "trained" : ""}"></i>`).join("")}</div><p><small>Current</small>${escape(selected.current)}</p>${selected.cost !== null ? `<p><small>Next rank</small>${escape(selected.description)}</p>` : ""}`
-    : `<p>${escape(selected.description)}</p>${selected.skills ? `<div class="radial-skill-names">${Object.values(selected.skills).map((skill) => `<span>${escape(skill.name)}</span>`).join("")}</div><p class="radial-card-note">${tower.def.soldiers ? "Strengthens your defense with specialist units. Skills are bought separately." : "Keeps veteran fire arrows and adds a specialist attack. Skills are bought separately."}</p>` : ""}`;
+    : `<p>${escape(selected.description)}</p>${selected.skills ? `<div class="radial-skill-names">${Object.values(selected.skills).map((skill) => `<span>${escape(skill.name)}</span>`).join("")}</div><p class="radial-card-note">${tower.def.soldiers ? "Strengthens your defense with specialist units. Skills are bought separately." : selected.noCrew ? "Replaces the veteran fire arrows with one specialist attack. Skills are bought separately." : "Keeps veteran fire arrows and adds a specialist attack. Skills are bought separately."}</p>` : ""}`;
   const maxed = !detail && selected.rank != null && selected.cost === null;
   const button = detail ? "" : `<footer><button class="radial-purchase" data-action="${selected.action}" ${selected.data} ${maxed ? "disabled" : `data-cost="${selected.cost}" ${state.gold < selected.cost ? "disabled" : ""}`}>
     <span>${maxed ? "Fully trained" : selected.rank != null ? selected.rank ? "Upgrade skill" : "Learn skill" : "Choose path"}</span>${maxed ? icon("check") : gold(selected.cost)}</button></footer>`;

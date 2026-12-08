@@ -1,7 +1,8 @@
 import { state } from "./state.js";
 import { map } from "./map.js";
-import { specializationDef, skillRank, foundationDamage, foundationRate, foundationRange, shotOrigin, crewSlots, falconPerch, moonbowOrigin, crewAim } from "./towers.js";
+import { specializationDef, skillRank, foundationDamage, foundationRate, foundationRange, shotOrigin, crewSlots, falconPerch, moonbowOrigin, moonAim, moonAimAt, crewAim } from "./towers.js";
 import { closestPointOnPath, pointsAlongPath, dist, groundDist, clamp } from "./util.js";
+import { SPOT_SQUASH } from "./config.js";
 import { hurt, addBurst } from "./combat.js";
 import { sfx } from "./audio.js";
 
@@ -124,84 +125,84 @@ function updateBrambles(tower, spec, dt) {
   if (targets.length) { tower.anim = 0.4; tower.lastShot = state.time; tower.brambleHit = state.time; }   // brambleHit: the crew keeps throwing fresh thorn while the patches are at work
 }
 
-function fireMoonbow(tower, spec) {
+// The great bow is turned and tipped toward the most powerful enemy in range the whole time, quicker the farther off its aim is. Returns that enemy once the bow bears on it.
+const turned = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
+function aimMoonbow(tower, spec, dt) {
   let first = null;
-  for (const enemy of state.enemies) if (alive(enemy) && groundDist(tower, enemy) <= spec.range && (!first || enemy.travelled > first.travelled)) first = enemy;
-  if (!first) return;
-  const targets = [first], cap = spec.skills.lunarmarks.targets[skillRank(tower, "lunarmarks")];
-  while (targets.length < cap) {
-    let next = null, nearest = Infinity;
-    for (const enemy of state.enemies) {
-      if (!alive(enemy) || targets.includes(enemy) || groundDist(tower, enemy) > spec.range) continue;
-      const distance = groundDist(targets[targets.length - 1], enemy);
-      if (distance >= spec.minJump && distance <= spec.jumpRange && distance < nearest) { next = enemy; nearest = distance; }
-    }
-    if (!next) break;
-    targets.push(next);
+  for (const enemy of state.enemies) {                               // the most powerful enemy in range (the most health when whole); among equals, the one furthest along the road
+    if (alive(enemy) && groundDist(tower, enemy) <= spec.range && (!first || enemy.maxHp > first.maxHp || enemy.maxHp === first.maxHp && enemy.travelled > first.travelled)) first = enemy;
   }
-  const marks = new Map(targets.map(enemy => [enemy, spec.markTime]));
+  moonAim(tower); tower.moonTurning = false;
+  if (!first) { tower.moonSpin = (tower.moonSpin || 0) * Math.max(0, 1 - 8 * dt); tower.moonTip = (tower.moonTip || 0) * Math.max(0, 1 - 8 * dt); return null; }
+  // The turntable and the stock are heavy: they gather way and are checked again (a speed each, pulled toward what the error asks for), so the bow neither starts nor stops dead and never overshoots
+  const want = moonAimAt(tower, first), dp = turned(tower.moonPhi, want.phi), de = want.eps - tower.moonEps;
+  const ease = (speed, d, top) => { const ask = Math.sign(d) * Math.min(top, 6 * Math.abs(d)); return speed + (ask - speed) * Math.min(1, 10 * dt); };
+  tower.moonSpin = ease(tower.moonSpin || 0, dp, 3.2); tower.moonTip = ease(tower.moonTip || 0, de, 1.6);
+  const move = (speed, d) => (Math.abs(speed * dt) > Math.abs(d) ? d : speed * dt);
+  tower.moonPhi += move(tower.moonSpin, dp); tower.moonEps += move(tower.moonTip, de);
+  tower.moonTurning = Math.abs(tower.moonSpin) > 0.25;
+  return Math.abs(dp) < 0.04 && Math.abs(de) < 0.04 ? first : null;
+}
+
+// One heavy bolt, the one that lay on the stock: it leaves the bow along its aim and flies dead straight at its target, then on along the ground past it.
+function fireMoonbow(tower, spec, first) {
   const origin = moonbowOrigin(tower);
-  const shot = { kind: "moon", ...origin, z: 0, tx: first.x, ty: first.y, total: dist(origin, first), target: first, dmg: spec.damage, def: tower.def, trail: [], tower,
-    struck: new Set(), marks, life: spec.markTime, retention: spec.skills.silverthread.retention[skillRank(tower, "silverthread")] };
-  tower.moonShots.push(shot); tower.moonFired = state.time;
-  state.shots.push(shot);
+  const shot = { kind: "moon", tower, def: tower.def, x: tower.x, y: tower.y, z: tower.y - origin.y, z0: tower.y - origin.y, sx: origin.x - tower.x, target: first, tx: first.x, ty: first.y,
+    total: Math.max(1, dist(tower, first)), dmg: spec.damage, left: spec.skills.heavybolts.pierce[skillRank(tower, "heavybolts")], retention: spec.skills.temperedheads.retention[skillRank(tower, "temperedheads")],
+    struck: new Set(), dir: null, angle: Math.atan2(first.y - 6 - origin.y, first.x - origin.x), stuck: 0 };
+  state.shots.push(shot); tower.moonFired = state.time;
   tower.anim = 0.4; tower.lastShot = state.time; tower.cd = 1 / spec.rate;
-  sfx("arrow", 0.06);
+  sfx("arrow", 0.1);
 }
 
 export function updateArcher(tower, dt) {
-  updateFoundationArrows(tower, dt);
   const spec = specializationDef(tower);
+  if (!spec?.noCrew) updateFoundationArrows(tower, dt);        // the Moonbow's crew has laid its bows by
   if (tower.specialization === "falcon") updateFalcons(tower, spec, dt);
   else if (tower.specialization === "thorn") updateBrambles(tower, spec, dt);
   else if (tower.specialization === "moon") {
-    tower.moonShots = (tower.moonShots || []).filter(shot => !shot.done);
     tower.cd -= dt;
-    // Longer chains never postpone the next paid-for attack. Lifetime bounds this to three arrows.
-    if (tower.cd <= 0 && tower.moonShots.length < Math.ceil(spec.markTime * spec.rate)) fireMoonbow(tower, spec);
-    tower.moonMarks = new Map();
-    for (const shot of tower.moonShots) for (const [enemy, life] of shot.marks) {
-      if (!alive(enemy) || life <= dt || groundDist(tower, enemy) > spec.range + spec.leash) shot.marks.delete(enemy);
-      else { shot.marks.set(enemy, life - dt); tower.moonMarks.set(enemy, life - dt); }
-    }
+    const bears = aimMoonbow(tower, spec, dt);
+    if (bears && tower.cd <= 0) fireMoonbow(tower, spec, bears);
   }
 }
 
-function nextMoonTarget(shot, spec, origin) {
-  let next = null, nearest = Infinity;
-  for (const enemy of shot.marks.keys()) {
-    if (!alive(enemy) || shot.struck.has(enemy)) continue;
-    const distance = groundDist(origin, enemy);
-    if (distance >= spec.minJump && distance <= spec.jumpRange && distance < nearest) { next = enemy; nearest = distance; }
-  }
-  if (!next) { shot.done = true; return; }
-  shot.target = next; shot.total = dist(shot, next);
+function strikeMoon(shot, spec, enemy) {
+  hurt(enemy, shot.dmg, spec.type);
+  shot.struck.add(enemy); shot.dmg *= shot.retention; shot.left--;
+  addBurst(enemy.x, enemy.y - enemy.def.size * 0.3, 10, "rgba(255,236,179,0.9)");
+  sfx("arrowHit", 0.08);
 }
-
-// Each bounded projectile owns its marks, so a later launch cannot overwrite its route.
+// The bolt's place is the ground under it (x, y) and its height over that (z). It comes down a straight line from the bow to its target, following it if it moves,
+// so it never misses; from there it skims on straight over the ground, striking whatever stands in its line, until it has struck all it can or has flown out of range. Then it sticks in the ground a moment.
 export function updateMoonShot(shot, dt) {
   const spec = specializationDef(shot.tower);
-  shot.life -= dt;
-  if (shot.life <= 0 || !state.towers.includes(shot.tower)) { shot.done = true; return; }
-  if (!alive(shot.target) || !shot.marks.has(shot.target)) {
-    nextMoonTarget(shot, spec, shot);
-    if (shot.done) return;
-  }
-  shot.tx = shot.target.x; shot.ty = shot.target.y;
-  const distance = dist(shot, shot.target), step = 420 * dt;
-  if (distance <= step) {
-    shot.x = shot.tx; shot.y = shot.ty; shot.z = 0;
-    hurt(shot.target, shot.dmg, spec.type);
-    shot.struck.add(shot.target);
-    addBurst(shot.x, shot.y - 6, 8, "rgba(184,212,255,0.8)");
-    sfx("arrowHit", 0.06);
-    shot.dmg *= shot.retention;
-    nextMoonTarget(shot, spec, shot.target);
+  if (shot.stuck) { shot.stuck -= dt; if (shot.stuck <= 0) shot.done = true; return; }
+  const fromX = shot.x, fromY = shot.y, step = spec.boltSpeed * dt;
+  if (!shot.dir) {
+    if (alive(shot.target)) { shot.tx = shot.target.x; shot.ty = shot.target.y; }
+    const far = Math.hypot(shot.tx - shot.x, shot.ty - shot.y);
+    if (far <= step) {
+      const dx = shot.tx - shot.tower.x, dy = shot.ty - shot.tower.y, n = Math.hypot(dx, dy) || 1;
+      shot.x = shot.tx; shot.y = shot.ty; shot.z = 6; shot.dir = [dx / n, dy / n];
+      if (alive(shot.target)) strikeMoon(shot, spec, shot.target);
+    } else {
+      shot.x += (shot.tx - shot.x) / far * step; shot.y += (shot.ty - shot.y) / far * step;
+      shot.z = 6 + (shot.z0 - 6) * Math.min(1, (far - step) / shot.total);
+    }
   } else {
-    shot.x += (shot.tx - shot.x) / distance * step; shot.y += (shot.ty - shot.y) / distance * step;
-    const progress = clamp(1 - distance / shot.total, 0, 1);
-    shot.z = 4 * 14 * progress * (1 - progress);
-    shot.trail.push({ x: shot.x, y: shot.y - shot.z });
-    if (shot.trail.length > 6) shot.trail.shift();
+    shot.x += shot.dir[0] * step; shot.y += shot.dir[1] * step; shot.z = Math.max(2, shot.z - 10 * dt);
+    const ax = shot.x - fromX, ay = (shot.y - fromY) / SPOT_SQUASH, len = Math.hypot(ax, ay) || 1;
+    const hits = [];
+    for (const enemy of state.enemies) {
+      if (!alive(enemy) || shot.struck.has(enemy)) continue;
+      const ex = enemy.x - fromX, ey = (enemy.y - fromY) / SPOT_SQUASH, along = (ex * ax + ey * ay) / len, across = Math.abs(ex * ay - ey * ax) / len;
+      if (along >= -4 && along <= len + 4 && across <= spec.pierceWidth + enemy.def.size * 0.35) hits.push([along, enemy]);
+    }
+    hits.sort((a, b) => a[0] - b[0]);
+    for (const [, enemy] of hits) if (shot.left > 0) strikeMoon(shot, spec, enemy);
   }
+  shot.angle = Math.atan2(shot.y - shot.z - (fromY - (shot.zWas ?? shot.z0)), shot.x + shot.sx * shot.z / shot.z0 - (fromX + shot.sx * (shot.zWas ?? shot.z0) / shot.z0)) || shot.angle;
+  shot.zWas = shot.z;
+  if (shot.left <= 0 || groundDist(shot.tower, shot) > spec.range + 50 || !state.towers.includes(shot.tower)) shot.stuck = 0.35;
 }

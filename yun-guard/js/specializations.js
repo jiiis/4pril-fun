@@ -23,12 +23,12 @@ export const SPECIALIZATIONS = {
       },
     },
     moon: {
-      name: "Moonbow", icon: "moon", cost: 220, type: "arrow",
-      desc: "Veteran fire archers support silver arrows ricocheting between marked enemies 24–110 apart. Strong against loose groups; isolated, tightly packed, or armored enemies limit ricochets.",
-      range: 215, damage: 62, rate: 0.65, jumpRange: 110, minJump: 24, markTime: 4, leash: 80,
+      name: "Moonbow", icon: "moon", cost: 220, type: "arrow", noCrew: true,
+      desc: "The crew lays its bows by to work one great bow, a springald. A single heavy bolt flies straight through the strongest enemy in range and on, striking up to 2 enemies in line. Very long range, very slow; plating resists it.",
+      range: 260, damage: 300, rate: 0.3, pierceWidth: 8, boltSpeed: 900,
       skills: {
-        lunarmarks: { name: "Lunar Marks", icon: "moon", costs: [130, 190, 270], descriptions: ["Mark up to 3 enemies per arrow, including its first target.", "Mark up to 4 enemies per arrow, including its first target.", "Mark up to 5 enemies per arrow, including its first target."], targets: [2, 3, 4, 5] },
-        silverthread: { name: "Silver Thread", icon: "chevrons", costs: [140, 210, 300], descriptions: ["Each ricochet retains 65% of the previous hit's damage.", "Each ricochet retains 75% of the previous hit's damage.", "Each ricochet retains 85% of the previous hit's damage."], retention: [0.55, 0.65, 0.75, 0.85] },
+        heavybolts: { name: "Heavy Bolts", icon: "chevrons", costs: [130, 190, 270], descriptions: ["Each bolt strikes up to 3 enemies in line.", "Each bolt strikes up to 4 enemies in line.", "Each bolt strikes up to 5 enemies in line."], pierce: [2, 3, 4, 5] },
+        temperedheads: { name: "Tempered Heads", icon: "moon", costs: [140, 210, 300], descriptions: ["Each enemy after the first takes 65% of the previous hit's damage.", "Each enemy after the first takes 75% of the previous hit's damage.", "Each enemy after the first takes 85% of the previous hit's damage."], retention: [0.55, 0.65, 0.75, 0.85] },
       },
     },
   },

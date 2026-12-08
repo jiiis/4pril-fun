@@ -57,7 +57,7 @@ export function towerInspector(tower, tab) {
   let overview = (tower.type === "archer" && spec ? heading("Specialist attack") : "") + `<div class="stats">` + (def.soldiers
     ? stat("Damage", soldierDamage(tower)) + stat("Health", soldierHp(tower)) + stat(unitLabel, soldierCount(tower))
     : stat("Damage", towerDamage(tower)) + stat("Range", towerRange(tower)) + stat("Rate", `${towerRate(tower).toFixed(2)}/s`)) + `</div>`;
-  if (tower.type === "archer" && spec) overview += heading("Veteran fire arrows") + `<div class="stats">${stat("Damage", foundationDamage(tower))}${stat("Range", foundationRange(tower))}${stat("Rate", `${foundationRate(tower).toFixed(2)}/s`)}</div>`;
+  if (tower.type === "archer" && spec && !spec.noCrew) overview += heading("Veteran fire arrows") + `<div class="stats">${stat("Damage", foundationDamage(tower))}${stat("Range", foundationRange(tower))}${stat("Rate", `${foundationRate(tower).toFixed(2)}/s`)}</div>`;
   overview += attackProfile(spec?.type || def.type, spec?.desc || def.desc);
   if (def.soldiers) overview += unitArmor(tower, spec);
   const tabs = `<div class="inspector-tabs" role="tablist" aria-label="Tower details">${["overview", "upgrades"].map((key) => `<button role="tab" id="inspector-tab-${key}" aria-controls="inspector-panel-${key}" aria-selected="${tab === key}" data-action="tab" data-tab="${key}">${key === "overview" ? "Overview" : "Upgrades"}</button>`).join("")}</div>`;

@@ -1,4 +1,4 @@
-import { TOWERS, MAX_LEVEL, UPGRADE_COST_FACTOR, ABILITIES, ABILITY_COST_FACTOR, W, H } from "./config.js";
+import { TOWERS, MAX_LEVEL, UPGRADE_COST_FACTOR, ABILITIES, ABILITY_COST_FACTOR, W, H, SPOT_SQUASH } from "./config.js";
 import { closestPointOnPath, groundDist, clamp } from "./util.js";
 import { map, roadDistance } from "./map.js";
 import { depthScale } from "./render/scenery.js";
@@ -62,7 +62,30 @@ export const roostSide = (t) => ((Math.floor((t.looks?.roof ?? 0) * 1e6) + (t.sp
 export const falconPerch = (t, index) => { const k = ROOST_ART_SCALE * depthScale(t.y); return { x: t.x + FALCON_PERCHES[index][0] * roostSide(t) * k, y: t.y + FALCON_PERCHES[index][1] * k }; };
 export const FALCONER_DECK = 49;                                       // how high the roost's lone falconer stands, on the plank in the tree's fork
 const falconer = (t) => t.specialization === "falcon";
-export const moonbowOrigin = (t) => ({ x: t.x + 35 * ARCHER_ART_SCALE, y: t.y - 68 * ARCHER_ART_SCALE });
+// The Moonbow: its lower deck stands MOON_DECK above the build spot (as high as tier 3's), its upper deck MOON_UPPER above that, and the pin its great bow
+// tips on MOON_PIN above the upper deck. MOON_SIZE: how large the bow, its stock and its bolt are drawn.
+// Its aim is two angles: phi, the way it is turned on the ground (0 to the right, a quarter turn toward the viewer), and eps, how far its nose is tipped down.
+export const MOON_DECK = 52, MOON_UPPER = 30, MOON_PIN = 10, MOON_SIZE = 0.65;
+const moonPin = (t) => (MOON_DECK + 6 + MOON_UPPER + 2.5 + MOON_PIN) * ARCHER_ART_SCALE * depthScale(t.y);   // how high the pin stands over the build spot, on screen
+export function moonAim(t) {
+  t.moonPhi ??= clearSide(t) < 0 ? 0 : Math.PI; t.moonEps ??= 0.35;   // a new one looks out toward the road
+  return { phi: t.moonPhi, eps: t.moonEps };
+}
+// The aim that points it straight at a target on the ground
+export function moonAimAt(t, target) {
+  const gx = target.x - t.x, gz = (target.y - 6 - t.y) / SPOT_SQUASH;
+  return { phi: Math.atan2(gz, gx), eps: Math.atan2(moonPin(t), Math.hypot(gx, gz)) };
+}
+// How the engine's own directions lie on the screen for an aim: A along its stock toward its nose, U up across it (the bow stands in the plane of the two).
+// U leans a little as the stock swings toward or away from the viewer, so the bow never closes to a line.
+export function moonAxes(phi, eps) {
+  const c = Math.cos(eps), s = Math.sin(eps), cp = Math.cos(phi), sp = Math.sin(phi);
+  return [[c * cp, c * sp * SPOT_SQUASH + s], [s * cp + 0.3 * sp, s * sp * SPOT_SQUASH - c]];
+}
+export function moonbowOrigin(t) {                                      // the head of the bolt lying on its stock
+  const { phi, eps } = moonAim(t), [A, U] = moonAxes(phi, eps), k = ARCHER_ART_SCALE * depthScale(t.y);
+  return { x: t.x + (33 * A[0] + 3.2 * U[0]) * k * MOON_SIZE, y: t.y - moonPin(t) + (33 * A[1] + 3.2 * U[1]) * k * MOON_SIZE };
+}
 
 // How tall the ranged towers are (used for drawing and for where shots start).
 export const archerHeight = (lv) => 34 + Math.min(lv, 3) * 6;
@@ -74,7 +97,7 @@ export const ballistaHeight = (lv) => 30 + Math.min(lv, 3) * 6;
 // One entry per look: levels 1 to 3, then any specialization or ability that changes the building. Keep these in step with the artwork;
 // a new tower type needs its own row. The builders' scaffold is fitted to them.
 const TOWER_SIZES = {
-  archer:   { 1: [19, 57], 2: [27, 61], 3: [31, 104], falcon: [29, 95], thorn: [38, 94], moon: [30, 91] },
+  archer:   { 1: [19, 57], 2: [27, 61], 3: [31, 104], falcon: [29, 95], thorn: [38, 94], moon: [36, 110] },
   mage:     { 1: [17, 79], 2: [17, 86], 3: [22, 95], storm: [22, 99] },
   cannon:   { 1: [28, 31], 2: [28, 37], 3: [31, 44] },
   tesla:    { 1: [17, 61], 2: [17, 73], 3: [22, 81], overcharge: [22, 95] },
@@ -118,6 +141,7 @@ export const crewAim = (t, target) => Math.atan2(target.y - (t.y - (falconer(t) 
 // Where a shot leaves the tower: the active archer's bow, the wizard's staff, or the cannon barrel.
 export function shotOrigin(t) {
   if (falconer(t)) return { x: t.x, y: t.y - (FALCONER_DECK + 14) * ROOST_ART_SCALE };   // every arrow is the falconer's
+  if (t.specialization === "moon") return moonbowOrigin(t);            // its crew has laid its bows by: everything it looses leaves the great bow
   if (t.def === TOWERS.archer) {
     const slots = crewSlots(t), s = slots[t.shooter % slots.length];
     return { x: t.x + s.dx * ARCHER_ART_SCALE, y: t.y + (-archerHeight(t.level) - 20 + s.dy) * ARCHER_ART_SCALE };

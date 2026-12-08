@@ -4,36 +4,8 @@ import { SPOT_SQUASH, REACH_WIDE, SLANT } from "../config.js";
 import { rng } from "../util.js";
 import { addLight } from "./lights.js";
 import { depthScale } from "./scenery.js";
-import { masonry as stonework, timber as woodwork, tiledRoof as roofTiles, lantern, insetWindow } from "./tower-materials.js";
-import { specializationDef, skillRank, archerHeight, crewSlots, clearSide, ARCHER_ART_SCALE, ROOST_ART_SCALE, falconPerch, roostSide, FALCONER_DECK } from "../towers.js";
-
-const FLAT = { flat: true };
-const MOSS = { flat: true, tone: "moss" };
-const masonry = (x, y, w, h, jade) => stonework(x, y, w, h, jade, jade ? MOSS : FLAT);
-const timber = (x, y, w, h) => woodwork(x, y, w, h, FLAT);
-const tiledRoof = (x, y, w, h, color) => roofTiles(x, y, w, h, color, FLAT);
-
-function crescent(x, y, radius, color) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.arc(x, y, radius, Math.PI * 0.25, Math.PI * 1.75);
-  ctx.quadraticCurveTo(x - radius * 0.2, y, x + radius * Math.SQRT1_2, y + radius * Math.SQRT1_2);
-  ctx.fill();
-}
-
-function drawArcherSpecialization(t, x, y) {
-  ctx.save();
-  // The Moonbow keeps the veteran archers' deck and firing positions.
-  masonry(x - 20, y - 15, 40, 27);
-  for (const dx of [-16, 11]) timber(x + dx, y - 57, 5, 44);
-  masonry(x - 12, y - 32, 24, 18);
-  insetWindow(x - 3, y - 26, 6, 9);
-  timber(x - 24, y - 58, 48, 6);
-  for (const dx of [-22, 20]) timber(x + dx, y - 69, 2, 11);
-  line(ctx, x - 22, y - 69, x + 22, y - 69, "#c5ab7c", 1.1);
-  drawMoonShrine(t, x, y);
-  ctx.restore();
-}
+import { lantern } from "./tower-materials.js";
+import { specializationDef, skillRank, archerHeight, crewSlots, clearSide, ARCHER_ART_SCALE, ROOST_ART_SCALE, falconPerch, roostSide, FALCONER_DECK, MOON_DECK, MOON_UPPER, MOON_PIN, MOON_SIZE, moonAim, moonAxes } from "../towers.js";
 
 // The Falcon Roost: a dead tree, bare and weathered, whose trunk forks into three limbs: a tall one, a middle one and a low
 // one (always those three, ending where the falcons perch; how they bend on the way there is each tree's own). A lone falconer stands in a round crow's nest about the fork, and the falcons rest on the tips of the limbs, one each (see
@@ -68,12 +40,14 @@ function roughLadder(r, x, top, bottom, half, first, step, rise = 0) {   // rise
   for (const s of [-1, 1]) for (let i = 0; i <= n; i++) { const px = x + s * half + (i && i < n ? (r() - 0.5) * 0.9 : 0), py = top + (bottom - top) * i / n - s * rise; if (i) ladder.lineTo(px, py); else ladder.moveTo(px, py); }
   for (let yy = first; yy < bottom - 2; yy += step) {
     const a = (r() - 0.5) * 1.3, b = (r() - 0.5) * 1.3;
-    if (r() < 0.14) { ladder.moveTo(x - half, yy + a + rise); ladder.lineTo(x - half + (2 + r()) * (rise ? 0.5 : 1), yy + a + rise * 0.4 + 1.3); }
-    else { ladder.moveTo(x - half - 0.4, yy + a + rise); ladder.lineTo(x + half + 0.4, yy + b - rise); if (!rise && r() < 0.5) { const nx = x - half + 1 + r() * (half * 2 - 3); nicks.moveTo(nx, yy + (a + b) / 2); nicks.lineTo(nx + 1.2, yy + (a + b) / 2); } }
+    { ladder.moveTo(x - half - 0.4, yy + a + rise); ladder.lineTo(x + half + 0.4, yy + b - rise); if (!rise && r() < 0.5) { const nx = x - half + 1 + r() * (half * 2 - 3); nicks.moveTo(nx, yy + (a + b) / 2); nicks.lineTo(nx + 1.2, yy + (a + b) / 2); } }
   }
   for (let i = 0; i < n; i++) { const s = i % 2 ? -1 : 1, nx = x + s * half, ny = top + 3 + r() * (bottom - top - 9) - s * rise; nicks.moveTo(nx, ny); nicks.lineTo(nx, ny + 1.5 + r() * 2); }
   return { ladder, nicks };
 }
+// A ladder seen from its side stands off a deck's end with a board bridging the gap. Its near pole (the left-hand one) stands in front of the board and its far
+// pole behind it: so the board is drawn, then the ladder, then the board once more over everything to the right of the near pole.
+function boardOverLadder(board, nearX) { ctx.save(); ctx.beginPath(); ctx.rect(nearX + 1.5, -1e5, 2e5, 2e5); ctx.clip(); board(); ctx.restore(); }
 function drawLadder({ ladder, nicks }) {
   ctx.save(); ctx.lineCap = ctx.lineJoin = "round";
   ctx.strokeStyle = WOOD_EDGE; ctx.lineWidth = 1.9; ctx.stroke(ladder);
@@ -83,7 +57,7 @@ function drawLadder({ ladder, nicks }) {
 }
 // Which end of the deck the base tower's ladder stands off: 1 the right, -1 the left, 0 where there is none there (tier 1, the specializations).
 // The left whenever the road lies nearer the tower's right-hand side than its left (see clearSide).
-export const ladderEnd = (t, lv) => (lv < 2 || t.specialization ? 0 : clearSide(t));
+export const ladderEnd = (t, lv) => (lv < 2 || (t.specialization && t.specialization !== "moon") ? 0 : clearSide(t));
 const towerLadders = new WeakMap();                                   // the base tower's ladder, worked out once per tower and tier
 const roosts = new WeakMap();                                         // worked out once per tower
 function roostTree(t) {
@@ -404,12 +378,16 @@ function thornCartParts(t, x, y, fx, fy, bx, by, h, D, s) {   // s: 1 as describ
   ctx.stroke(); beam(fx - reach, deck, reach * 2, 6);
   // The ladder hangs off the deck's end as tier 3's does (the end away from the pole), but toward the back, a rough board bridging the gap
   const u0 = 0.5, u1 = 0.98, uc = (u0 + u1) / 2, at = (xx, u, drop = 0) => [xx + DX * u, deck - D * u + drop], a0 = X(reach - 1), b0 = X(reach + 9.5);
+  const board = () => {
   poly(ctx, [at(a0, u0), at(b0, u0 + 0.03), at(b0, u0 + 0.03, 1.6), at(a0, u0, 1.6)], "#7a543b", WOOD_EDGE, 0.7);
   if (s > 0) poly(ctx, [at(b0, u0 + 0.03), at(b0 - 0.5, u1), at(b0 - 0.5, u1, 1.6), at(b0, u0 + 0.03, 1.6)], "#64452f", WOOD_EDGE, 0.7);   // its end (hidden on the left)
   poly(ctx, [at(a0, u0), at(b0, u0 + 0.03), at(b0 - 0.5 * s, u1), at(a0, u1 - 0.04)], "#b08a68", WOOD_EDGE, 0.7);
   line(ctx, ...at(a0, uc), ...at(b0 - 0.2 * s, uc - 0.02), "#7d5a3f", 0.6);
+  };
+  board();
   if (s > 0) sticks();
   drawLadder(roughLadder(rng(seed + 23), X(reach + 8) + DX * uc, fy - h - 8.5 - D * uc, fy + 7 + D / 2 - D * uc, DX * (u1 - u0) / 2, fy - h - 1.5 - D * uc, 6, D * (u1 - u0) / 2));
+  boardOverLadder(board, X(reach + 8) + DX * u0);
   // The roller's wheel stands close against the cart's end face and parallel to it, nearer the front than the ladder; a crank handle on its rim
   const wx = (s > 0 ? fx + 33.5 : fx - 31) + DX * 0.18, wy = yy - D * 0.18 + 1, ax = s > 0 ? fx + 25 : fx - 26.5;   // its wooden axle runs out past the post to carry it
   line(ctx, ax, yy, wx, wy, WOOD_EDGE, 3.2); line(ctx, ax, yy, wx, wy, "#946a4c", 1.8); line(ctx, ax, yy - 0.5, wx, wy - 0.5, "#b08a68", 0.6);
@@ -522,35 +500,154 @@ function drawThrownThorn(tower) {
   ctx.restore();
 }
 
-function drawMoonShrine(t, x, y) {
-  const marks = skillRank(t, "lunarmarks"), thread = skillRank(t, "silverthread");
-  for (const side of [-1, 1]) {
-    const xx = x + side * 25;
-    masonry(xx - 3, y - 91, 6, 38);
-    line(ctx, xx - 1, y - 89, xx - 1, y - 57, "#dce0cd", 0.7);
-  }
-  tiledRoof(x, y - 95, 32, 19);
-  timber(x - 26, y - 93, 52, 3);
-  // The crescent is an actual silver bow mounted above the crew; its string recoils on a ricochet launch.
-  const recoil = Math.max(0, 0.18 - (state.time - (t.moonFired ?? -99))) / 0.18;
-  ctx.save(); ctx.translate(34, 9);
-  line(ctx, x - 10, y - 69, x - 22, y - 64, "#8b9d97", 2);
-  ctx.strokeStyle = "#bdcfd4"; ctx.lineWidth = 3.2;
-  ctx.beginPath(); ctx.arc(x, y - 77, 13, -Math.PI * 0.8, Math.PI * 0.8); ctx.stroke();
-  ctx.strokeStyle = "#d7e6dc"; ctx.lineWidth = 0.65;
-  ctx.beginPath(); ctx.moveTo(x - 10.5, y - 84.5); ctx.lineTo(x - 10.5 - recoil * 3, y - 77); ctx.lineTo(x - 10.5, y - 69.5); ctx.stroke();
-  for (let i = 0; i <= marks; i++) {
-    const xx = x - 12 + i * 8;
-    poly(ctx, [[xx, y - 90], [xx + 1.6, y - 87], [xx, y - 84], [xx - 1.6, y - 87]], "#cedfdf");
-  }
-  circle(ctx, x + 1, y - 77, 2.1, "#e4efed");
-  addLight(ctx, x + 1, y - 77, 23, "arc");
+// The Moonbow: the veterans' tower with its roof taken off and a second deck built over the first. On the upper deck a great wheel lies flat, and on it a
+// pale bow stands upright on a stock, a springald. The stock hangs on a pin between the two cheeks of a yoke, so its tail can be raised or lowered. The wheel
+// is turned from the lower deck, by the four bars of the king post that carries it. The engine is drawn from where its aim really lies (see moonAim and
+// moonAxes), so the stock always points straight at what it is aimed at. No rail stands on either deck.
+const BOW = "#e4dfd0", BOW_EDGE = "#8f8a78", IRON = "#9aa2a3", IRON_EDGE = "#565d5e";
+const moonLadders = new WeakMap();
+// One of the crew without her bow, her feet at (px, py), both hands held out to (hx, hy) (measured from her feet, in her own size, the way she faces)
+function crewGirl(px, py, dir, who, dress, hx, hy, bob = 0) {
+  const hair = chosen(CREW_HAIR, who.hair), style = chosen(HAIR_STYLES, who.style), reach = Math.hypot(hx, hy + 13), k = reach > 10.5 ? 10.5 / reach : 1;
+  hx *= k; hy = -13 + (hy + 13) * k;                                 // no farther than her arms reach
+  ctx.save(); ctx.translate(px, py - bob); ctx.scale(dir * CREW_SCALE, CREW_SCALE);
+  line(ctx, -2, 0, -2, -5 + bob, "#5d4037", 2); line(ctx, 2, 0, 2, -5 + bob, "#5d4037", 2);
+  poly(ctx, [[-4.5, -5], [4.5, -5], [3, -12], [-3, -12]], dress, DRESS_EDGE.get(dress), 0.8); rect(ctx, -3, -15, 6, 3.5, dress); rect(ctx, -3.5, -12, 7, 1.5, "#4e342e");
+  rect(ctx, -5.5, -16, 2.5, 7, "#6d4c41"); line(ctx, -4.5, -16, -4.5, -19, "#eeeeee", 1);   // her quiver
+  circle(ctx, -0.5, -19, 4.4, hair); style(hair, Math.sin((state.time + px * 0.1) * 2.6) * 0.6); circle(ctx, 0, -18.5, 3.8, "#ffcc80");
+  ctx.fillStyle = hair; ctx.beginPath(); ctx.arc(0, -18.5, 3.9, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
+  line(ctx, 1, -13.5, hx, hy, "#ffcc80", 2); line(ctx, -1, -12.5, hx, hy + 0.6, "#ffcc80", 1.8);
   ctx.restore();
-  for (let i = 0; i < thread; i++) {
-    const yy = y - 43 + i * 6;
-    line(ctx, x - 12, yy, x + 12, yy, "#b4c4b9", 0.8);
-    circle(ctx, x - 12, yy, 1.2, "#d5cfab"); circle(ctx, x + 12, yy, 1.2, "#d5cfab");
-  }
+}
+function drawMoonTower(t, x, y, looks) {
+  const D = 10, DX = D * SLANT, h = MOON_DECK, reach = 29, fx = x - DX / 2, fy = y + D / 2, bx = x + DX / 2, by = y - D / 2, seed = Math.floor(x * 3 + y * 7);
+  const dresses = chosen(CREW_DRESSES, looks.dress), thread = skillRank(t, "temperedheads");
+  const e = clearSide(t), sticks = (from = 0, to = 2) => {           // the two sticks that steady the main ladder's foot, as tier 3's: on the left the far one is drawn before the base, the near one after the ladder, across its far pole
+    for (const [u, tip] of [[0.9, 0.4], [0.1, -0.3]].slice(from, to)) {
+      const xa = e > 0 ? fx + 25 + DX * u : fx - 25 - 3 * SLANT + (u > 0.5 ? 4 + DX * u : 0), xb = fx + e * (reach + 8.5) + DX * u, yy = fy - 2 - D * u;
+      line(ctx, xa, yy, xb, yy + tip, WOOD_EDGE, 1.9); line(ctx, xa, yy, xb, yy + tip, "#8b6b4a", 1.1);
+    }
+  };
+  if (e < 0) sticks(0, 1);
+  // Tier 3's stone base and core, exactly; six posts carry the deck, a pair of them rising out of the core's top
+  block(fx - 25 - 3 * SLANT, fy - 13, 50, 27, true, D + 6);
+  farBeam(bx - 22, by - h + 12, 44, 3.5);                            // the back rail runs behind the back posts
+  for (const dx of [-16, 11]) farBeam(bx + dx, by - h, 5, h - 16);
+  for (const dx of [-21.5, 17.5]) farBeam(bx + dx, by - h, 4, h - 16);
+  block(fx - 16, fy - 34, 32, 18, false, D);
+  rect(ctx, fx - 3, fy - 26, 6, 10, "#27332f", STONE_EDGE, 0.9); rect(ctx, fx - 2.5, fy - 25.5, 1.2, 9, "#8e897e"); rect(ctx, fx - 2.5, fy - 17.6, 5, 1.1, "#d0cbbf");
+  for (const dx of [-16, 11]) beam(fx + dx, fy - h, 5, h - 34);
+  for (const dx of [-21.5, 17.5]) beam(fx + dx, fy - h, 4, h - 16);
+  // The lower deck is tier 3's, built out a little at the end away from the main ladder, where the upper ladder stands and the pennant flies
+  const out = 6, low = fx - reach - (e > 0 ? out : 0), lowWide = reach * 2 + out;
+  for (const sd of [-1, 1]) brace(fx + sd * 20, fy - h + 12, fx + sd * 27, fy - h + 1);   // the knee braces are tier 3's at both ends: the built-out end stands on past its brace
+  beam(fx - 22, fy - h + 12, 44, 3.5);
+  const deck = fy - h - 6, dm = y - h - 6;
+  sideFace(low + lowWide, deck, 6, "#7a543b", WOOD_EDGE, D); topFace(low, deck, lowWide, "#b98f6c", WOOD_EDGE, D); wornBoards(low, deck, lowWide, D, seed + 3);
+  beam(low, deck, lowWide, 6);
+  // The ladder off the deck's end, as tier 3's, on the side away from the road
+  const a0 = fx + e * (reach - 1), b0 = fx + e * (reach + 9.5), u0 = 0.12, u1 = 0.88, at = (xx, u, drop = 0) => [xx + DX * u, deck - D * u + drop];
+  let rungs = moonLadders.get(t);
+  if (!rungs || rungs.fx !== fx || rungs.fy !== fy) moonLadders.set(t, rungs = { fx, fy, ...roughLadder(wear(fx + 3, fy), fx + e * (reach + 8) + DX / 2, fy - h - 8.5 - D / 2, fy + 7, DX * 0.4, fy - h - 1.5 - D / 2, 6, D * 0.4) });
+  const board = () => {
+  poly(ctx, [at(a0, u0), at(b0, u0 + 0.03), at(b0, u0 + 0.03, 1.6), at(a0, u0, 1.6)], "#7a543b", WOOD_EDGE, 0.7);
+  if (e > 0) poly(ctx, [at(b0, u0 + 0.03), at(b0 - 0.5, u1), at(b0 - 0.5, u1, 1.6), at(b0, u0 + 0.03, 1.6)], "#64452f", WOOD_EDGE, 0.7);
+  poly(ctx, [at(a0, u0), at(b0, u0 + 0.03), at(b0 - 0.5 * e, u1), at(a0, u1 - 0.04)], "#b08a68", WOOD_EDGE, 0.7);
+  line(ctx, ...at(a0, 0.5), ...at(b0 - 0.2 * e, 0.47), "#7d5a3f", 0.6);
+  };
+  board();
+  if (e > 0) sticks();
+  drawLadder(rungs);
+  if (e < 0) sticks(1);
+  boardOverLadder(board, fx + e * (reach + 8) + DX * 0.1);
+  const fp = (e > 0 ? low + 3 : low + lowWide - 3) + DX * 0.86, fpy = deck - D * 0.86;   // a pale pennant on a pole standing just inside the deck's far corner, at the built-out end
+  farBeam(fp - 1.2, by - h - 80, 2.4, fpy - (by - h - 80)); pennant(fp, by - h - 80, 12, [BOW, null, BOW_EDGE], x);
+  // The engine (no rail stands on this deck: nothing may foul the bow as it swings)
+  const aim = moonAim(t), phi = aim.phi, since = state.time - (t.moonFired ?? -99), kick = since < 0.6 ? 0.05 * Math.exp(-7 * since) * Math.cos(26 * since) : 0;   // loosed, the stock jumps on its pin and settles
+  const [A, U] = moonAxes(phi, aim.eps - kick), cp = Math.cos(phi), sp = Math.sin(phi), walk = t.moonTurning ? Math.abs(Math.sin(state.time * 12)) * 0.7 : 0;
+  const girl = (i, gx, gy, dir, hand, bob = 0) => crewGirl(gx, gy, dir, looks.archers[i], dresses[i], (hand[0] - gx) * dir / CREW_SCALE, (hand[1] - gy) / CREW_SCALE, bob);
+  // The bow, its stock and its yoke, standing on (x, foot) with its pin pinUp above that. Returns where the tiller's grip and a hold on the stock are
+  const engine = (foot, pinUp, part) => {
+    const T0 = [x, foot - pinUp], P = (p, q) => [T0[0] + (p * A[0] + q * U[0]) * MOON_SIZE, T0[1] + (p * A[1] + q * U[1]) * MOON_SIZE], Hp = P(-16, -9);
+    const sx = -sp, sy = cp * 0.3, front = sy >= 0 ? 1 : -1;
+    const cheek = (sd) => { const cx = x + sd * sx * 3.2, c0 = foot + sd * sy * 3.2; line(ctx, cx, c0, cx, T0[1] + sd * sy * 3.2 - 2.5, WOOD_EDGE, 3.6); line(ctx, cx, c0 - 0.4, cx, T0[1] + sd * sy * 3.2 - 2.1, "#a37858", 2.2); };
+    if (part === "grips") return [Hp, P(-4, -2)];
+    cheek(-front);
+    const quad = [];                                                 // an iron quadrant on the yoke, behind the pin: the stock is pinned to it at the height it is aimed
+    for (let a = 0.15; a <= 1.36; a += 0.2) quad.push([T0[0] - Math.cos(a) * cp * 7.5, T0[1] - Math.cos(a) * sp * SPOT_SQUASH * 7.5 + Math.sin(a) * 7.5]);
+    for (const [c, w] of [[IRON_EDGE, 2.2], [IRON, 1]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); quad.forEach(([qx, qy], i) => (i ? ctx.lineTo(qx, qy) : ctx.moveTo(qx, qy))); ctx.stroke(); }
+    for (const p of [-10, -22]) { line(ctx, ...P(p, -2), ...Hp, WOOD_EDGE, 2.4); line(ctx, ...P(p, -2), ...Hp, "#946a4c", 1.2); }   // the tiller under its tail
+    circle(ctx, Hp[0], Hp[1], 1.5, "#946a4c", WOOD_EDGE, 0.6);
+    poly(ctx, [P(-24, -2), P(24, -2), P(24, 2), P(-24, 2)], "#a37858"); poly(ctx, [P(-24, -2), P(24, -2), P(24, -0.4), P(-24, -0.4)], "#875f44"); poly(ctx, [P(-24, -2), P(24, -2), P(24, 2), P(-24, 2)], null, WOOD_EDGE, 0.85);
+    const pull = since < 0.1 ? 0 : Math.min(1, (since - 0.1) / 0.85);   // loosed, the string flies forward and the limbs straighten; then it is wound back
+    poly(ctx, [P(-29.5, -3.6), P(-24, -3.6), P(-24, 3.6), P(-29.5, 3.6)], "#8a6247", WOOD_EDGE, 0.8);
+    const W0 = P(-26.8, 0), turn = pull < 1 ? state.time * 10 : 0.6;
+    line(ctx, W0[0], W0[1], W0[0] + Math.cos(turn) * 4, W0[1] + Math.sin(turn) * 4, WOOD_EDGE, 1.8);
+    const sweep = 0.9 + 0.12 * pull, R = 25 * 1.02 / sweep, cx = 24 - R, outer = [], inner = [];   // the bow: pale, thick at its grip and fine at its tips
+    for (let i = 0; i <= 14; i++) { const a = -sweep + i * sweep / 7, w = 2.1 * (1 - 0.6 * Math.abs(a) / sweep); outer.push(P(cx + (R + w) * Math.cos(a), (R + w) * Math.sin(a))); inner.push(P(cx + (R - w) * Math.cos(a), (R - w) * Math.sin(a))); }
+    poly(ctx, outer.concat(inner.reverse()), BOW, BOW_EDGE, 0.85);
+    for (let i = 0; i < thread; i++) for (const sd of [-1, 1]) { const a = sd * (0.3 + i * 0.2); line(ctx, ...P(cx + (R + 2) * Math.cos(a), (R + 2) * Math.sin(a)), ...P(cx + (R - 2) * Math.cos(a), (R - 2) * Math.sin(a)), "#b4c4c9", 1.3); }   // Tempered Heads: its limbs bound with wire, a binding on each for every rank
+    poly(ctx, [P(22, -3.4), P(26.4, -3.4), P(26.4, 3.4), P(22, 3.4)], "#6d4c41", "#3e2a22", 0.6);
+    const tipP = cx + R * Math.cos(sweep), tipQ = R * Math.sin(sweep), nock = tipP + (-16 - tipP) * pull;
+    cheek(front);
+    circle(ctx, x + front * sx * 3.2, T0[1] + front * sy * 3.2, 1.2, IRON, IRON_EDGE, 0.5);   // the pin
+    // The string, and the bolt on it, pass outside the yoke on the near side, so they are drawn over it
+    ctx.strokeStyle = "#f4f1e6"; ctx.lineWidth = 0.8; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(...P(tipP, tipQ)); ctx.lineTo(...P(nock, 2.6)); ctx.lineTo(...P(tipP, -tipQ)); ctx.stroke();
+    if (pull >= 1) {                                                 // a bolt lies on the stock once the string is back: the one it will loose
+      line(ctx, ...P(-16, 3.2), ...P(27, 3.2), WOOD_EDGE, 2.2); line(ctx, ...P(-16, 3.2), ...P(27, 3.2), "#c9a57c", 1.1);
+      poly(ctx, [P(27, 5.2), P(33.5, 3.2), P(27, 1.2)], "#d9dee0", "#6f7678", 0.5); poly(ctx, [P(-16, 3.2), P(-11.5, 5.8), P(-9, 3.2)], "#eeeadb", BOW_EDGE, 0.4);
+    }
+  };
+  // Two decks. On the lower stands a king post with four bars through it: one of the crew walks it round. The post runs up through the upper deck, which is
+  // built out past the lower one at the ladder's end, and carries a great wheel lying on it. The yoke stands on the wheel, and so does the one at the tiller,
+  // carried round with the bow. The third stands on the deck clear of the wheel, by the bolts, and lays a fresh one on the stock when the string is back.
+  const way = A[0] >= 0 ? 1 : -1, up = MOON_UPPER, d2 = deck - up, m2 = dm - up, wr = 16, tilt = 0.3, wy = m2 - 2.5;
+  // The upper deck. Four posts carry it, standing square about the wheel's middle and a little in from the deck's own edges; past them the deck is built out at the
+  // main ladder's end, to give the loader room clear of the wheel, so the two posts at that end stand well in from its corners
+  const half = 21.5, more = 13, left = fx - half - (e < 0 ? more : 0), wide = half * 2 + more, right = left + wide;
+  const posts = [fx - 19 - 1.5, fx + 19 - 1.5], post = (px, u, far) => (far ? farBeam : beam)(px + DX * u, d2 + 4 - D * u, 3, up - 4);
+  for (const px of posts) post(px, 0.94, true);
+  const knee = (u, far) => brace(fx + e * 19.5 + DX * u, d2 + 16 - D * u, fx + e * 26.5 + DX * u, d2 + 5 - D * u, far);   // a knee brace under the built-out end from each post there, at the lower deck's angle: the deck stands on a little past them
+  knee(0.94, true);
+  // The bars pass through the king post: the arms that point away from us are drawn before it, the ones that point toward us after it, coming out of its face
+  const ends = [], arm = (k) => {
+    const a = phi + Math.PI / 4 + k * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a) * 0.3, ex = x + ca * 15, ey = dm - 8 + sa * 15;
+    const r0 = 2.6 / Math.max(Math.abs(ca), Math.abs(Math.sin(a))), sx0 = x + ca * r0, sy0 = dm - 8 + sa * r0;   // where it comes out of the square post
+    line(ctx, sx0, sy0, ex, ey, WOOD_EDGE, 2.6); line(ctx, sx0, sy0 - 0.3, ex, ey - 0.3, "#b08a68", 1.3);
+    ends[k] = [ex, ey];
+  }, toward = (k) => Math.sin(phi + Math.PI / 4 + k * Math.PI / 2) > 0;
+  for (let k = 0; k < 4; k++) if (!toward(k)) arm(k);
+  beam(x - 2.6, m2, 5.2, up - 1);                                  // the king post
+  rect(ctx, x - 3.1, dm - 10.4, 6.2, 1.2, IRON, IRON_EDGE, 0.5); rect(ctx, x - 3.1, dm - 6.6, 6.2, 1.2, IRON, IRON_EDGE, 0.5);   // banded with iron above and below the bars
+  for (let k = 0; k < 4; k++) if (toward(k)) arm(k);
+  for (const px of posts) post(px, 0.06, false);
+  knee(0.06, false);
+  girl(2, x + e * 8.5, dm + 1, -e, ends.reduce((best, q) => (e * q[0] + q[1] * 2 > e * best[0] + best[1] * 2 ? q : best)), walk);   // she works the bars from in front of the king post
+  sideFace(right, d2, 4, "#7a543b", WOOD_EDGE, D); topFace(left, d2, wide, "#b98f6c", WOOD_EDGE, D); wornBoards(left, d2, wide, D, seed + 9); beam(left, d2, wide, 4);
+  // A second, shorter ladder of the same make climbs from the lower deck to the upper, standing off the upper deck's other end and lying along it:
+  // its two poles stand one behind the other, as far apart as the main ladder's, their feet on the built-out end of the lower deck
+  const le = e > 0 ? left : right;
+  if (!rungs.upper) rungs.upper = roughLadder(() => 0.5, le - e * 4.5 + DX / 2, d2 - 4 - D / 2, deck - D / 2, DX * 0.4, d2 + 3 - D / 2, 6, D * 0.4);
+  for (const u of [0.9, 0.1]) { const yy = d2 + 1.2 - D * u; line(ctx, le + DX * u + e, yy, le - e * 4.5 + DX * u, yy, WOOD_EDGE, 1.7); line(ctx, le + DX * u + e, yy, le - e * 4.5 + DX * u, yy, "#8b6b4a", 0.9); }   // two thin sticks tie it to the deck, one to each pole
+  drawLadder(rungs.upper);
+  ellipse(ctx, x, wy + 2, wr, wr * tilt, "#7a543b", WOOD_EDGE, 0.85); rect(ctx, x - wr, wy, wr * 2, 2, "#7a543b");   // the wheel
+  line(ctx, x - wr, wy, x - wr, wy + 2, WOOD_EDGE, 0.85); line(ctx, x + wr, wy, x + wr, wy + 2, WOOD_EDGE, 0.85);
+  ellipse(ctx, x, wy, wr, wr * tilt, "#c29c78", WOOD_EDGE, 0.85); ellipse(ctx, x, wy, wr - 2.4, (wr - 2.4) * tilt, null, "#7d5a3f", 0.7);
+  for (let k = 0; k < 8; k++) { const a = phi + k * Math.PI / 4, ca = Math.cos(a), sa = Math.sin(a) * tilt; line(ctx, x + ca * 2.5, wy + sa * 2.5, x + ca * (wr - 2.4), wy + sa * (wr - 2.4), "#7d5a3f", k % 2 ? 0.7 : 1.3); }
+  const lx = x + e * 24, ly = m2 - 0.5, loading = since > 0.1 && since < 0.95, spare = since > 0.1 && since < 1.75 ? 2 : 3;   // the loader, and the spare bolts standing against the deck's far edge: three, or two from when she takes one until 0.8s after it is laid on the stock
+  const bolt = (x0, y0, x1, y1) => { const n = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / n, uy = (y1 - y0) / n; line(ctx, x0, y0, x1, y1, WOOD_EDGE, 2); line(ctx, x0, y0, x1, y1, "#c9a57c", 1); poly(ctx, [[x1 - uy * 1.6, y1 + ux * 1.6], [x1 + ux * 4.4, y1 + uy * 4.4], [x1 + uy * 1.6, y1 - ux * 1.6]], "#d9dee0", "#6f7678", 0.5); };
+  const rk = (dx) => fx + e * dx + DX * 0.82, rky = d2 - D * 0.82;        // they stand in a small rack: two stubs and a bar to lean on, and a turn of rope to keep them there
+  for (const dx of [24, 32.2]) beam(rk(dx) - 1, rky - 11, 2, 11);
+  line(ctx, rk(24), rky - 10, rk(32.2), rky - 10, WOOD_EDGE, 2.2); line(ctx, rk(24), rky - 10.2, rk(32.2), rky - 10.2, "#b08a68", 1.1);
+  for (let i = 0; i < spare; i++) { const rx = rk(26 + i * 2.1); bolt(rx, rky, rx + 0.4 * e, rky - 25); }
+  line(ctx, rk(24.6), rky - 8.4, rk(31.6), rky - 8.4, ROPE_EDGE, 1.3); line(ctx, rk(24.6), rky - 8.4, rk(31.6), rky - 8.4, ROPE, 0.6);
+  const [Hp] = engine(wy, MOON_PIN, "grips"), rx = x - cp * 9.5, ry = wy - sp * 9.5 * tilt;   // the one at the tiller stands on the wheel behind the bow's tail, wherever that swings
+  if (ry <= wy) girl(0, rx, ry, way, Hp);
+  engine(wy, MOON_PIN);
+  if (ry > wy) girl(0, rx, ry, way, Hp);
+  girl(1, lx, ly, -e, loading ? [lx - e * 6, ly - 13] : [lx - e * 5, ly - 7]);
+  if (loading) bolt(lx - e * 4.5, ly - 2, lx - e * 9, ly - 28);       // the next bolt, in her hands while the string is wound back
+  fineLantern(fx + 17, fy - h + 12.6, x, 4, 0.85);   // its chain is made fast to the underside of the lower deck
 }
 
 // =====================================================================
@@ -561,11 +658,12 @@ export function drawArcherTower(t, x, y, lv) {
   const h = archerHeight(lv), g = lv > 1 && !t.specialization ? 3 : 0, looks = t.looks ?? GHOST_LOOKS;   // g: how much farther out the rails and inner posts of tiers 2 and 3 stand than tier 1's (its height is already as much greater)
   const fx = x - DX / 2, fy = y + D / 2, bx = x + DX / 2, by = y - D / 2;
   if (t.specialization === "falcon") { drawRoost(t, x, y); return; }   // a tree of its own, with its own crew of one
+  if (t.specialization === "moon") { drawMoonTower(t, x, y, looks); return; }   // a taller tower of its own, its crew at the great bow
+  let sticks = () => {};                                             // tiers 2 and 3: the sticks that steady the ladder's foot (set below)
   const rock = t.specialization === "thorn" ? thornRock(t) : 0;       // the Thornweavers' cart rocks on its wheels as its pole is let go: everything on it with it
   if (rock) { rocking = ctx.getTransform(); ctx.save(); ctx.translate(x, y + 14); ctx.rotate(rock); ctx.translate(-x, -y - 14); }
   const cart = t.specialization === "thorn" ? drawThornCart(t, x, y, fx, fy, bx, by, h, D, clearSide(t)) : null;   // a cart and a post of its own, with a crew of three
-  if (t.specialization === "moon") drawArcherSpecialization(t, x, y);
-  else if (!t.specialization) {
+  if (!t.specialization) {
     // Seen a little from above and from the right, like the castles: the tower is D deep, standing evenly about its spot, so its
     // front frame sits down and to the left (fx, fy) and its back frame up and to the right (bx, by). The crew stands on the middle of the deck.
     if (lv === 1) {
@@ -577,8 +675,18 @@ export function drawArcherTower(t, x, y, lv) {
       for (const dx of [-17, 13]) beam(fx + dx, fy - h, 4, h + 5);
       brace(fx - 14, fy - h + 6, fx + 14, fy + 2); brace(fx + 14, fy - h + 6, fx - 14, fy + 2);
     } else {
+      // Two sticks side by side run from the stone base out to the ladder's foot, one to each pole (the far one first), to steady it. On the right they leave the
+      // base's end face, which shows. On the left they leave its other end, which does not: they are drawn first, so the base stands in front of where they join it
+      const side = ladderEnd(t, lv) || 1; sticks = (from = 0, to = 2) => {
+        for (const [u, tip] of [[0.9, 0.4], [0.1, -0.3]].slice(from, to)) {
+          const x0 = side > 0 ? fx + (lv === 3 ? 25 : 21) + DX * u : fx - (lv === 3 ? 25 + 3 * SLANT : 21 + 2 * SLANT) + (u > 0.5 ? 4 + DX * u : 0), x1 = fx + side * (reach + 8.5) + DX * u, yy = fy - 2 - D * u;
+          line(ctx, x0, yy, x1, yy + tip, WOOD_EDGE, 1.9); line(ctx, x0, yy, x1, yy + tip, "#8b6b4a", 1.1);
+        }
+      };
+      if (side < 0) sticks(0, 1);                                    // (the near one waits for the ladder: it crosses in front of the far pole to reach the near one)
       if (lv === 3) block(fx - 25 - 3 * SLANT, fy - 13, 50, 27, true, D + 6);   // tier 3's base is broader and deeper than the frame all round, so no post stands on its edge
       else block(fx - 21 - 2 * SLANT, fy - 14, 42, 27, true, D + 4);   // tier 2's too, by less
+      if (lv === 3) farBeam(bx - 22, by - h + 12, 44, 3.5);         // a rail tying the four back posts together, as the front ones are: it runs behind them
       for (const dx of [-13 - g, 8 + g]) farBeam(bx + dx, by - h, 5, h - 16);
       if (lv === 3) {                                                // six posts carry the deck: the stone core with its window (reveal and sill), a pair rising out of its top, and an outer pair from the base
         for (const dx of [-21.5, 17.5]) farBeam(bx + dx, by - h, 4, h - 16);
@@ -621,18 +729,19 @@ export function drawArcherTower(t, x, y, lv) {
     beam(fx - reach, deck, reach * 2, 6);
     if (lv > 1) {                                                    // the ladder stands off one end of the deck, seen from its side (its far pole higher, its rungs running back), with a rough board across the gap
       const e = rungs.end, a = fx + e * (reach - 1), b = fx + e * (reach + 9.5), u0 = 0.12, u1 = 0.88, at = (xx, u, drop = 0) => [xx + DX * u, deck - D * u + drop];
+      const board = () => {
       poly(ctx, [at(a, u0), at(b, u0 + 0.03), at(b, u0 + 0.03, 1.6), at(a, u0, 1.6)], "#7a543b", WOOD_EDGE, 0.7);                 // its front edge
       if (e > 0) poly(ctx, [at(b, u0 + 0.03), at(b - 0.5, u1), at(b - 0.5, u1, 1.6), at(b, u0 + 0.03, 1.6)], "#64452f", WOOD_EDGE, 0.7);     // its end (hidden on the left)
       poly(ctx, [at(a, u0), at(b, u0 + 0.03), at(b - 0.5 * e, u1), at(a, u1 - 0.04)], "#b08a68", WOOD_EDGE, 0.7);                 // its top: two planks, not quite square, split and nailed
       line(ctx, ...at(a, 0.5), ...at(b - 0.2 * e, 0.47), "#7d5a3f", 0.6);
       line(ctx, ...at(a + 2 * e, 0.3), ...at(a + 5.5 * e, 0.31), "rgba(84,56,34,0.7)", 0.5); line(ctx, ...at(a + 3.5 * e, 0.7), ...at(a + 7 * e, 0.69), "rgba(84,56,34,0.7)", 0.5);
       for (const [xx, u] of [[a + 1.2 * e, 0.28], [a + 1.2 * e, 0.72], [b - 1.6 * e, 0.28], [b - 1.6 * e, 0.72]]) rect(ctx, at(xx, u)[0] - 0.3, at(xx, u)[1] - 0.3, 0.6, 0.6, "#5e432e");
-      for (const [u, tip] of [[0.9, 0.4], [0.1, -0.3]]) {              // two sticks side by side from the stone base out to the ladder's foot, one to each pole (the far one first), to steady it
-        const x0 = e > 0 ? fx + (lv === 3 ? 25 : 21) + DX * u : fx - (lv === 3 ? 25 + 3 * SLANT : 21 + 2 * SLANT);   // on the left they come out from behind the base's front edge
-        const x1 = fx + e * (reach + 8.5) + DX * u, yy = fy - 2 - D * u;
-        line(ctx, x0, yy, x1, yy + tip, WOOD_EDGE, 1.9); line(ctx, x0, yy, x1, yy + tip, "#8b6b4a", 1.1);
-      }
+      };
+      board();
+      if (e > 0) sticks();
       drawLadder(rungs);
+      if (e < 0) sticks(1);
+      boardOverLadder(board, fx + e * (reach + 8) + DX * 0.1);
     }
     for (const dx of [-20 - g, 18 + g]) farBeam(bx + dx, by - h - 15, 2.4, 9);   // the far rail and the two side rails (the near one is drawn over the crew's feet, below)
     rail(bx - 21 - g, by - h - 15, bx + 21 + g, by - h - 15);
@@ -644,7 +753,7 @@ export function drawArcherTower(t, x, y, lv) {
       pennant(x, y - h - 78, 15, chosen(ROOFS, looks.roof), x);       // a flag on the roof's tip, the size of tier 2's
     }
     if (lv === 2) pennant(bx - 20 - g, by - h - 31, 16, chosen(ROOFS, looks.roof), x);   // the pennant flies the colour the roof will have
-    if (lv === 3) fineLantern(fx + 19 + g, fy - h + 1, x); else lantern(fx + 19 + g, fy - h - 2, x, 22, true);
+    if (lv === 3) fineLantern(fx + 17, fy - h + 12.6, x, 4, 0.85);   // its chain is made fast to the underside of the deck else lantern(fx + 19 + g, fy - h - 2, x, 22, true);
   }
   const dir = cart && t.angle === -Math.PI / 2 ? -clearSide(t) : Math.cos(t.angle) >= 0 ? 1 : -1, idle = state.time - (t.lastShot ?? -99) > 2.5;
   const dresses = chosen(CREW_DRESSES, looks.dress);
@@ -739,13 +848,14 @@ function drawArcherGirl(px, py, dir, anim, hair, style, dress, angle, fire = fal
 }
 
 // Tier 3's lantern: larger and finer than the plain one, on a chain, with a brass cap and finial, a tapered glass between brass bars and a red tassel. It glows further.
-function fineLantern(x, y, seed) {
+function fineLantern(x, y, seed, links = 3, size = 1) {   // links: how long its chain is; size: how large it is drawn
+  ctx.save(); ctx.translate(x, y); ctx.scale(size, size); ctx.translate(-x, -y);
   const flicker = Math.sin(state.time * 8 + seed) * 0.15 + Math.sin(state.time * 13 + seed) * 0.07, BRASS = "#a8843a", BRASS_EDGE = "#5f4719";
   const reach = 17 + flicker * 6, halo = ctx.createRadialGradient(x, y, 0.5, x, y, reach);
   halo.addColorStop(0, "rgba(255,226,146,0.95)"); halo.addColorStop(0.4, "rgba(255,206,112,0.46)"); halo.addColorStop(1, "rgba(255,190,90,0)");
   ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(x, y, reach, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = "#4c544f"; ctx.lineWidth = 0.6; ctx.beginPath();                                   // the chain
-  for (const yy of [-12.4, -10.9, -9.4]) { ctx.moveTo(x + 0.6, y + yy); ctx.ellipse(x, y + yy, 0.6, 0.9, 0, 0, Math.PI * 2); }
+  for (let i = 0, yy = -9.4; i < links; i++, yy -= 1.5) { ctx.moveTo(x + 0.6, y + yy); ctx.ellipse(x, y + yy, 0.6, 0.9, 0, 0, Math.PI * 2); }
   ctx.stroke();
   poly(ctx, [[x - 5.4, y - 5], [x - 3.2, y - 6.3], [x - 1, y - 8.2], [x + 1, y - 8.2], [x + 3.2, y - 6.3], [x + 5.4, y - 5]], BRASS, BRASS_EDGE, 0.6);   // the cap, swept out at its eaves
   line(ctx, x - 3.6, y - 6, x + 3.6, y - 6, "#d8b866", 0.5);
@@ -758,7 +868,8 @@ function fineLantern(x, y, seed) {
   poly(ctx, [[x - 1.6, y + 6.6], [x + 1.6, y + 6.6], [x, y + 8.6]], BRASS, BRASS_EDGE, 0.5);
   const stir = Math.sin(state.time * 2.1 + seed) * 0.6;
   line(ctx, x, y + 8.6, x + stir, y + 12, "#b5483a", 1.1); circle(ctx, x, y + 8.9, 0.7, "#d8b866");
-  addLight(ctx, x, y, 31 + flicker, "lantern");
+  ctx.restore();
+  addLight(ctx, x, y, (31 + flicker) * size, "lantern");
 }
 function pennant(x, y, length, [color, , edge], seed) {
   rect(ctx, x - 1, y, 2, length, WOOD_EDGE);
@@ -958,7 +1069,7 @@ function drawPerchedFalcon(x, y, dir, phase, depth) {             // phase runs 
 
 export function drawArcherAir(tower) {
   if (tower.specialization === "thorn") drawThrownThorn(tower);
-  if (!tower.falcons?.length && !tower.moonMarks?.size) return;
+  if (!tower.falcons?.length) return;
   ctx.save();
   for (const [index, bird] of (tower.falcons || []).entries()) {
     const flying = bird.target || bird.returning;
@@ -975,25 +1086,19 @@ export function drawArcherAir(tower) {
     poly(ctx, [[6, -1], [9, 0], [6, 1]], "#bd914d");
     ctx.restore();
   }
-  for (const [enemy, life] of tower.moonMarks || []) {
-    if (enemy.dead || enemy.reached) continue;
-    ctx.globalAlpha = Math.min(1, life);
-    crescent(enemy.x, enemy.y - enemy.def.size - (enemy.def.flying ? 18 : 0) - 8, 5, "#d3e4ff");
-  }
   ctx.restore();
 }
 
+// The bolt in flight: the very one that lay on the stock, as long and as heavy, its shadow on the ground under it; struck home, it stands in the ground a moment and fades.
 export function drawMoonShot(shot) {
+  const k = ARCHER_ART_SCALE * depthScale(shot.tower.y), x = shot.x + shot.sx * shot.z / shot.z0, y = shot.y - shot.z, dx = Math.cos(shot.angle), dy = Math.sin(shot.angle);
+  const at = (p, q) => [x + (dx * p - dy * q) * k * MOON_SIZE, y + (dy * p + dx * q) * k * MOON_SIZE];
   ctx.save();
-  shot.trail.forEach((point, index) => {
-    ctx.globalAlpha = (index + 1) / shot.trail.length * 0.45;
-    circle(ctx, point.x, point.y, 1.4, "#b9d4ff");
-  });
-  ctx.globalAlpha = 1;
-  const angle = Math.atan2(shot.ty - shot.y, shot.tx - shot.x), dx = Math.cos(angle), dy = Math.sin(angle), y = shot.y - shot.z;
-  line(ctx, shot.x - dx * 9, y - dy * 9, shot.x + dx * 6, y + dy * 6, "#cbdcf2", 1.5);
-  poly(ctx, [[shot.x + dx * 10, y + dy * 10], [shot.x + dx * 4 - dy * 2.5, y + dy * 4 + dx * 2.5], [shot.x + dx * 4 + dy * 2.5, y + dy * 4 - dx * 2.5]], "#f3f7ff");
-  line(ctx, shot.x - dx * 8, y - dy * 8, shot.x - dx * 12 - dy * 3, y - dy * 12 + dx * 3, "#7ca4d5", 1.5);
+  if (shot.stuck) ctx.globalAlpha = Math.min(1, shot.stuck / 0.2);
+  else { ellipse(ctx, shot.x, shot.y, 9 * k, 1.6 * k, "rgba(30,40,20,0.22)"); line(ctx, ...at(-58, 0), ...at(-22, 0), "rgba(255,255,255,0.28)", 1.2 * k); }
+  line(ctx, ...at(-22, 0), ...at(15, 0), WOOD_EDGE, 2.2 * k); line(ctx, ...at(-22, 0), ...at(15, 0), "#c9a57c", 1.1 * k);
+  poly(ctx, [at(15, 2), at(21.5, 0), at(15, -2)], "#d9dee0", "#6f7678", 0.5);
+  poly(ctx, [at(-22, 0), at(-17.5, 2.6), at(-15, 0)], "#eeeadb", BOW_EDGE, 0.4); poly(ctx, [at(-22, 0), at(-17.5, -2.6), at(-15, 0)], "#eeeadb", BOW_EDGE, 0.4);
   ctx.restore();
 }
 
