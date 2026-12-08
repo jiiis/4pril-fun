@@ -512,11 +512,12 @@ function crewGirl(px, py, dir, who, dress, hx, hy, bob = 0) {
   hx *= k; hy = -13 + (hy + 13) * k;                                 // no farther than her arms reach
   ctx.save(); ctx.translate(px, py - bob); ctx.scale(dir * CREW_SCALE, CREW_SCALE);
   line(ctx, -2, 0, -2, -5 + bob, "#5d4037", 2); line(ctx, 2, 0, 2, -5 + bob, "#5d4037", 2);
+  line(ctx, -1, -12.5, hx, hy + 0.6, "#ffcc80", 1.8);                // her far arm, behind her
   poly(ctx, [[-4.5, -5], [4.5, -5], [3, -12], [-3, -12]], dress, DRESS_EDGE.get(dress), 0.8); rect(ctx, -3, -15, 6, 3.5, dress); rect(ctx, -3.5, -12, 7, 1.5, "#4e342e");
   rect(ctx, -5.5, -16, 2.5, 7, "#6d4c41"); line(ctx, -4.5, -16, -4.5, -19, "#eeeeee", 1);   // her quiver
   circle(ctx, -0.5, -19, 4.4, hair); style(hair, Math.sin((state.time + px * 0.1) * 2.6) * 0.6); circle(ctx, 0, -18.5, 3.8, "#ffcc80");
   ctx.fillStyle = hair; ctx.beginPath(); ctx.arc(0, -18.5, 3.9, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
-  line(ctx, 1, -13.5, hx, hy, "#ffcc80", 2); line(ctx, -1, -12.5, hx, hy + 0.6, "#ffcc80", 1.8);
+  line(ctx, 1, -13.5, hx, hy, "#ffcc80", 2);
   ctx.restore();
 }
 function drawMoonTower(t, x, y, looks) {
@@ -550,7 +551,9 @@ function drawMoonTower(t, x, y, looks) {
   let rungs = moonLadders.get(t);
   if (!rungs || rungs.fx !== fx || rungs.fy !== fy) moonLadders.set(t, rungs = { fx, fy, ...roughLadder(wear(fx + 3, fy), fx + e * (reach + 8) + DX / 2, fy - h - 8.5 - D / 2, fy + 7, DX * lu, fy - h - 1.5 - D / 2, 6, D * lu) });
   const board = () => {
-  poly(ctx, [at(a0, u0), at(b0, u0 + 0.03), at(b0, u0 + 0.03, 1.6), at(a0, u0, 1.6)], "#7a543b", WOOD_EDGE, 0.7);
+  if (e < 0) { ctx.save(); ctx.beginPath(); ctx.moveTo(fx - reach - 50 * SLANT, deck + 50); ctx.lineTo(fx - reach + 50 * SLANT, deck - 50); ctx.lineTo(fx - reach - 200, deck - 50); ctx.lineTo(fx - reach - 200, deck + 50); ctx.clip(); }   // on the left its front edge stands off the deck's end, behind the deck's near corner
+  poly(ctx, [at(a0 + e, u0), at(b0, u0 + 0.03), at(b0, u0 + 0.03, 1.6), at(a0 + e, u0, 1.6)], "#7a543b", WOOD_EDGE, 0.7);
+  if (e < 0) ctx.restore();   // (its front edge shows only past the deck's end)
   if (e > 0) poly(ctx, [at(b0, u0 + 0.03), at(b0 - 0.5, u1), at(b0 - 0.5, u1, 1.6), at(b0, u0 + 0.03, 1.6)], "#64452f", WOOD_EDGE, 0.7);
   poly(ctx, [at(a0, u0), at(b0, u0 + 0.03), at(b0 - 0.5 * e, u1), at(a0, u1 - 0.04)], "#b08a68", WOOD_EDGE, 0.7);
   line(ctx, ...at(a0, 0.5), ...at(b0 - 0.2 * e, 0.47), "#7d5a3f", 0.6);
@@ -610,11 +613,11 @@ function drawMoonTower(t, x, y, looks) {
   const knee = (u, far) => brace(fx + e * 19.5 + DX * u, d2 + 16 - D * u, fx + e * 26.5 + DX * u, d2 + 5 - D * u, far);   // a knee brace under the built-out end from each post there, at the lower deck's angle: the deck stands on a little past them
   knee(0.94, true);
   // The bars pass through the king post: the arms that point away from us are drawn before it, the ones that point toward us after it, coming out of its face
-  const ends = [], arm = (k) => {
-    const a = phi + Math.PI / 4 + k * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a) * 0.3, ex = x + ca * 15, ey = dm - 8 + sa * 15;
-    const r0 = 2.6 / Math.max(Math.abs(ca), Math.abs(Math.sin(a))), sx0 = x + ca * r0, sy0 = dm - 8 + sa * r0;   // where it comes out of the square post
+  const ends = [], arm = (k, from = 0, to = 15) => {
+    const a = phi + Math.PI / 4 + k * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a) * 0.3, ex = x + ca * to, ey = dm - 8 + sa * to;
+    const r0 = Math.max(from, 2.6 / Math.max(Math.abs(ca), Math.abs(Math.sin(a)))), sx0 = x + ca * r0, sy0 = dm - 8 + sa * r0;   // where it comes out of the square post
     line(ctx, sx0, sy0, ex, ey, WOOD_EDGE, 2.6); line(ctx, sx0, sy0 - 0.3, ex, ey - 0.3, "#b08a68", 1.3);
-    ends[k] = [ex, ey];
+    if (!from) ends[k] = [ex, ey];
   }, toward = (k) => Math.sin(phi + Math.PI / 4 + k * Math.PI / 2) > 0;
   for (let k = 0; k < 4; k++) if (!toward(k)) arm(k);
   beam(x - 2.6, m2, 5.2, up - 1);                                  // the king post
@@ -624,13 +627,15 @@ function drawMoonTower(t, x, y, looks) {
   // its two poles stand one behind the other, as far apart as the main ladder's, their feet on the built-out end of the lower deck
   const le = e > 0 ? left : right, upperLadder = () => {
   if (!rungs.upper) rungs.upper = roughLadder(() => 0.5, le - e * 4.5 + DX / 2, d2 - 4 - D / 2, deck - D / 2, DX * lu, d2 + 3 - D / 2, 6, D * lu);
-  for (const u of [0.5 + lu, 0.5 - lu]) { const yy = d2 + 1.2 - D * u; line(ctx, le + DX * u + e, yy, le - e * 4.5 + DX * u, yy, WOOD_EDGE, 1.7); line(ctx, le + DX * u + e, yy, le - e * 4.5 + DX * u, yy, "#8b6b4a", 0.9); }   // two thin sticks tie it to the deck, one to each pole
+  for (const u of [0.5 + lu, 0.5 - lu]) { const yy = d2 + 2 - D * u, x0 = le + DX * u + (e > 0 ? 1 : 0); line(ctx, x0, yy, le - e * 4.5 + DX * u, yy, WOOD_EDGE, 1.7); line(ctx, x0, yy, le - e * 4.5 + DX * u, yy, "#8b6b4a", 0.9); }   // (they leave the middle of the deck's end face, as far apart as the poles)   // two thin sticks tie it to the deck, one to each pole
   drawLadder(rungs.upper);
   };
   if (e > 0) upperLadder();                                        // off the left-hand end it stands behind the deck's near corner and the near post: drawn before them
   for (const px of posts) post(px, 0.06, false);
   knee(0.06, false);
-  girl(2, x + e * 8.5, dm + 4, -e, ends.reduce((best, q) => (e * q[0] + q[1] * 2 > e * best[0] + best[1] * 2 ? q : best)), walk);   // she works the bars from in front of the king post
+  const held = ends.reduce((b, q, k) => (e * q[0] + q[1] * 2 > e * ends[b][0] + ends[b][1] * 2 ? k : b), 0);
+  girl(2, x + e * 8.5, dm + 4, -e, ends[held], walk);                // she works the bars from in front of the king post
+  if (toward(held)) arm(held, 0.01);                                 // the bar she holds comes out toward us past her: it passes in front of her
   sideFace(right, d2, 4, "#7a543b", WOOD_EDGE, D); topFace(left, d2, wide, "#b98f6c", WOOD_EDGE, D); wornBoards(left, d2, wide, D, seed + 9); beam(left, d2, wide, 4);
   if (e < 0) upperLadder();
   ellipse(ctx, x, wy + 2, wr, wr * tilt, "#7a543b", WOOD_EDGE, 0.85); rect(ctx, x - wr, wy, wr * 2, 2, "#7a543b");   // the wheel
@@ -733,7 +738,9 @@ export function drawArcherTower(t, x, y, lv) {
     if (lv > 1) {                                                    // the ladder stands off one end of the deck, seen from its side (its far pole higher, its rungs running back), with a rough board across the gap
       const e = rungs.end, a = fx + e * (reach - 1), b = fx + e * (reach + 9.5), u0 = 0.12, u1 = 0.88, at = (xx, u, drop = 0, v = 0.5 + (u - 0.5) * lu / 0.4) => [xx + DX * v, deck - D * v + drop];
       const board = () => {
-      poly(ctx, [at(a, u0), at(b, u0 + 0.03), at(b, u0 + 0.03, 1.6), at(a, u0, 1.6)], "#7a543b", WOOD_EDGE, 0.7);                 // its front edge
+      if (e < 0) { ctx.save(); ctx.beginPath(); ctx.moveTo(fx - reach - 50 * SLANT, deck + 50); ctx.lineTo(fx - reach + 50 * SLANT, deck - 50); ctx.lineTo(fx - reach - 200, deck - 50); ctx.lineTo(fx - reach - 200, deck + 50); ctx.clip(); }   // on the left its front edge stands off the deck's end, behind the deck's near corner
+      poly(ctx, [at(a + e, u0), at(b, u0 + 0.03), at(b, u0 + 0.03, 1.6), at(a + e, u0, 1.6)], "#7a543b", WOOD_EDGE, 0.7);
+      if (e < 0) ctx.restore();                 // its front edge
       if (e > 0) poly(ctx, [at(b, u0 + 0.03), at(b - 0.5, u1), at(b - 0.5, u1, 1.6), at(b, u0 + 0.03, 1.6)], "#64452f", WOOD_EDGE, 0.7);     // its end (hidden on the left)
       poly(ctx, [at(a, u0), at(b, u0 + 0.03), at(b - 0.5 * e, u1), at(a, u1 - 0.04)], "#b08a68", WOOD_EDGE, 0.7);                 // its top: two planks, not quite square, split and nailed
       line(ctx, ...at(a, 0.5), ...at(b - 0.2 * e, 0.47), "#7d5a3f", 0.6);
@@ -756,7 +763,8 @@ export function drawArcherTower(t, x, y, lv) {
       pennant(x, y - h - 78, 15, chosen(ROOFS, looks.roof), x);       // a flag on the roof's tip, the size of tier 2's
     }
     if (lv === 2) pennant(bx - 20 - g, by - h - 31, 16, chosen(ROOFS, looks.roof), x);   // the pennant flies the colour the roof will have
-    if (lv === 3) fineLantern(fx + 17, fy - h + 12.6, x, 4, 0.85);   // its chain is made fast to the underside of the deck else lantern(fx + 19 + g, fy - h - 2, x, 22, true);
+    if (lv === 3) fineLantern(fx + 17, fy - h + 12.6, x, 4, 0.85);   // its chain is made fast to the underside of the deck
+    else lantern(fx + 19 + g, fy - h - 2, x, 22, true);
   }
   const dir = cart && t.angle === -Math.PI / 2 ? -clearSide(t) : Math.cos(t.angle) >= 0 ? 1 : -1, idle = state.time - (t.lastShot ?? -99) > 2.5;
   const dresses = chosen(CREW_DRESSES, looks.dress);
