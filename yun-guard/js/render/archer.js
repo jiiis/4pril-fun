@@ -188,7 +188,7 @@ function drawRoost(t, x, y) {
   for (const [x1, y1, x2, y2, color, width] of limb.marks) line(ctx, x1, y1, x2, y2, color, width);
   ctx.strokeStyle = tree.tones.fissure; ctx.lineWidth = 0.7; ctx.stroke(limb.creases);
   const looks = t.looks ?? GHOST_LOOKS, who = looks.archers[0];
-  drawArcherGirl(x, y - FALCONER_DECK, Math.cos(t.angle) >= 0 ? 1 : -1, t.anim, chosen(CREW_HAIR, who.hair), chosen(HAIR_STYLES, who.style), chosen(CREW_DRESSES, looks.dress)[0], t.angle, true, state.time - (t.lastShot ?? -99) > 2.5, x * 0.01, true);
+  drawArcherGirl(x, y - FALCONER_DECK, Math.cos(t.angle) >= 0 ? 1 : -1, t.anim, chosen(CREW_HAIR, who.hair), chosen(HAIR_STYLES, who.style), chosen(CREW_DRESSES, looks.roof)[0], t.angle, true, state.time - (t.lastShot ?? -99) > 2.5, x * 0.01, true);
   for (let i = 0; i < 3 && flight === 3; i++) poly(ctx, [[tree.lantern[0] - 7 + i * 2.5, tree.lantern[1] - 7], [tree.lantern[0] - 5.5 + i * 2.5, tree.lantern[1] - 2], [tree.lantern[0] - 8 + i * 2.5, tree.lantern[1] - 3]], "#e4d6b2", "#75583a", 0.5);   // Hunting Flight at full strength: three feathers tied by the lantern
   rope(0, Math.PI); for (const u of [0, 0.25, 0.5, 0.75, 1]) post(u * Math.PI);                       // the near half of the rail, in front of her
   lantern(tree.lantern[0], tree.lantern[1], x, 23, true);                                            // hung from a twig of the middle limb
@@ -522,7 +522,7 @@ function crewGirl(px, py, dir, who, dress, hx, hy, bob = 0) {
 }
 function drawMoonTower(t, x, y, looks) {
   const D = AD + 2 + MOON_DEEPER, DX = D * SLANT, lu = ladderSpan(D), h = MOON_DECK, reach = 29, fx = x - DX / 2, fy = y + D / 2, bx = x + DX / 2, by = y - D / 2, seed = Math.floor(x * 3 + y * 7);
-  const dresses = chosen(CREW_DRESSES, looks.dress), thread = skillRank(t, "temperedheads");
+  const dresses = chosen(CREW_DRESSES, looks.roof), thread = skillRank(t, "temperedheads");
   const e = clearSide(t), sticks = (from = 0, to = 2) => {           // the two sticks that steady the main ladder's foot, as tier 3's: on the left the far one is drawn before the base, the near one after the ladder, across its far pole
     for (const [u, tip] of [[0.5 + lu, 0], [0.5 - lu, 0]].slice(from, to)) {
       const xa = e > 0 ? fx + 25 + DX * u : fx - 25 - 3 * SLANT + 4 + DX * u, xb = fx + e * (reach + 8.5) + DX * u, yy = fy - 2 - D * u;
@@ -764,7 +764,7 @@ export function drawArcherTower(t, x, y, lv) {
     else lantern(fx + 19 + g, fy - h - 2, x, 22, true);
   }
   const dir = cart && t.angle === -Math.PI / 2 ? -clearSide(t) : Math.cos(t.angle) >= 0 ? 1 : -1, idle = state.time - (t.lastShot ?? -99) > 2.5;
-  const dresses = chosen(CREW_DRESSES, looks.dress);
+  const dresses = chosen(CREW_DRESSES, looks.roof);
   const slots = crewSlots(t, lv);
   for (let i = slots.length - 1; i >= 0; i--) {                   // back to front: the third archer stands behind the first two
     const s = slots[i], who = looks.archers[i];
@@ -781,7 +781,7 @@ export function drawArcherTower(t, x, y, lv) {
 // A tower's looks are picked by chance when it is built (see createTower) and never change: its roof has one colour,
 // its crew wears another in three close shades, and each archer has her own hair colour and style.
 const chosen = (list, chance) => list[Math.floor(chance * list.length)];
-const GHOST_LOOKS = { roof: 0, dress: 0, archers: [0, 1, 2].map(() => ({ hair: 0, style: 0 })) };   // the build-menu ghost has no looks yet
+const GHOST_LOOKS = { roof: 0, archers: [0, 1, 2].map(() => ({ hair: 0, style: 0 })) };   // the build-menu ghost has no looks yet
 const ROOFS = [   // each: the tiles, the lines between their courses, the outline
   ["#c9503a", "#a83f2d", "#8f3626"],   // terracotta
   ["#5f7f9c", "#4d6a85", "#3f566d"],   // slate blue
@@ -789,6 +789,7 @@ const ROOFS = [   // each: the tiles, the lines between their courses, the outli
   ["#d2a84a", "#b58c36", "#8f6d28"],   // straw
   ["#6b6f78", "#575b63", "#44474e"],   // charcoal
   ["#3f8f87", "#327770", "#285e59"],   // teal
+  ["#e6dcc3", "#cdbf9d", "#9c8c68"],   // ivory: pale limestone tiles, their joints weathered tan
 ];
 const CREW_HAIR = ["#5d4037", "#3e2723", "#2b2422", "#7b4a2a", "#a5502c", "#d98a3d", "#f0b84a", "#e6d9b8"];   // brown, dark brown, black, chestnut, auburn, ginger, blonde, platinum
 // Each style draws the hair behind the head (she faces right; sway is the wind): the cap over the top of the head is shared.
@@ -799,12 +800,15 @@ const HAIR_STYLES = [
   (hair, sway) => { circle(ctx, -4.7, -16.6, 1.6, hair); circle(ctx, -5 + sway * 0.5, -14.2, 1.4, hair); circle(ctx, -5.2 + sway, -12, 1.2, hair); },   // braid
   (hair) => ellipse(ctx, -2.4, -17.2, 3, 4, hair),                                                                                                // bob
 ];
+// The crew dress in their tower's own colour: one set of dresses for each roof, in the same order (a tower's roof roll picks both), and so does its pennant.
+// Each set is the roof's tile colour and a slightly lighter and a slightly darker shade of it, one for each archer.
 const CREW_DRESSES = [
-  ["#2e7d32", "#388e3c", "#1b5e20"],   // forest green
-  ["#b03a3a", "#bd4646", "#9b3131"],   // soft crimson
-  ["#3f6fa8", "#4a7cb6", "#345f93"],   // denim
-  ["#00796b", "#00897b", "#00695c"],   // teal
-  ["#e08a1e", "#ef9a2b", "#c97612"],   // amber
+  ["#c9503a", "#d35d47", "#b24531"],   // terracotta
+  ["#5f7f9c", "#6b8aa6", "#537089"],   // slate blue
+  ["#4f7a52", "#5a865d", "#446b47"],   // pine green
+  ["#d2a84a", "#dbb35a", "#bd963e"],   // straw
+  ["#6b6f78", "#777b84", "#5e6269"],   // charcoal
+  ["#3f8f87", "#4a9a92", "#367d76"],   // teal
   ["#e6dcc3", "#f1e9d2", "#d6caa9"],   // ivory
 ];
 // Every dress is outlined in a darker shade of its own colour, as the tower's materials are.
