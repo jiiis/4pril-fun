@@ -87,6 +87,8 @@ export function slayCritter(c) {
 
 // Animals keep off the road, with a margin between their range and the road's bank
 const offRoad = (p) => roadDistance(p) > ROAD_EDGE + 12;
+// Is the way from a to q dry? Land animals keep out of rivers and ponds: neither the place they make for nor any step of the way there may be on water (or its very edge)
+const dryWay = (a, q) => { const n = Math.max(1, Math.ceil(dist(a, q) / 8)); for (let i = 1; i <= n; i++) if (onWater({ x: a.x + (q.x - a.x) * i / n, y: a.y + (q.y - a.y) * i / n }, 5)) return false; return true; };
 
 // ---------- Butterflies ----------
 // A few butterflies live among the flowers: each flits to a flower, settles on it with its wings slowly opening and
@@ -203,12 +205,12 @@ export function updateCritters(dt) {
     c.hunted = !!hunter;
     // Being chased by a legend: run away (legends are faster, but it's a chase)
     if (hunter && dist(c, hunter) < 90) {
-      // Run away, but never onto the road: try straight away first, then angles off to either side
+      // Run away, but never onto the road or into water: try straight away first, then angles off to either side
       const dx = c.x - hunter.x, dy = c.y - hunter.y, d = Math.hypot(dx, dy) || 1, a0 = Math.atan2(dy, dx);
       let flee = null;
       for (const da of [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]) {
         const q = { x: Math.max(16, Math.min(W - 16, c.x + Math.cos(a0 + da) * 40)), y: Math.max(20, Math.min(H - 20, c.y + Math.sin(a0 + da) * 40)) };
-        if (offRoad(q) && offRoad({ x: (c.x + q.x) / 2, y: (c.y + q.y) / 2 })) { flee = q; break; }
+        if (offRoad(q) && offRoad({ x: (c.x + q.x) / 2, y: (c.y + q.y) / 2 }) && dryWay(c, q)) { flee = q; break; }
       }
       if (flee) { c.target = flee; c.dir = flee.x >= c.x ? 1 : -1; c.fleeing = true; }
     }
@@ -223,11 +225,11 @@ export function updateCritters(dt) {
       c.idle -= dt;
       c.phase += dt * 2;                       // slow grazing nod
       if (c.idle <= 0) {
-        // Somewhere near home that keeps a clear margin from any road (and so does the way there)
+        // Somewhere near home that keeps a clear margin from any road (and so does the way there), and is reached without wetting a foot
         for (let tries = 0; tries < 8; tries++) {
           const a = Math.random() * Math.PI * 2, r = b.wander * (0.4 + Math.random() * 0.6);
           const q = { x: c.home.x + Math.cos(a) * r, y: c.home.y + Math.sin(a) * r };
-          if (!offRoad(q) || !offRoad({ x: (c.x + q.x) / 2, y: (c.y + q.y) / 2 })) continue;
+          if (!offRoad(q) || !offRoad({ x: (c.x + q.x) / 2, y: (c.y + q.y) / 2 }) || !dryWay(c, q)) continue;
           c.target = q; c.dir = q.x >= c.x ? 1 : -1; break;
         }
         if (!c.target) c.idle = 0.5 + Math.random();                     // nowhere good to go just now: graze a little longer
