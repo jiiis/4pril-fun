@@ -541,7 +541,7 @@ function drawMoonTower(t, x, y, looks) {
   for (const dx of [-21.5, 17.5]) beam(fx + dx, fy - h, 4, h - 16);
   // The lower deck is tier 3's, built out a little at both ends, so it stands centred over the stone base: at the end away from the main ladder the upper ladder stands
   // and the pennant flies, and at the ladder's end the upper deck's posts stand on its corners (so the main ladder stands close against it)
-  const out = 6, end = reach + out, low = fx - end, lowWide = end * 2;
+  const out = 3, end = reach + out, low = fx - end, lowWide = end * 2;
   for (const sd of [-1, 1]) brace(fx + sd * 20, fy - h + 12, fx + sd * 27, fy - h + 1);   // the knee braces are tier 3's at both ends, at one angle: each built-out end stands on past its brace
   beam(fx - 22, fy - h + 12, 44, 3.5);
   const deck = fy - h - 6, dm = y - h - 6;
@@ -562,8 +562,8 @@ function drawMoonTower(t, x, y, looks) {
   sideFace(low + lowWide, deck, 6, "#7a543b", WOOD_EDGE, D); topFace(low, deck, lowWide, "#b98f6c", WOOD_EDGE, D); wornBoards(low, deck, lowWide, D, seed + 3);
   beam(low, deck, lowWide, 6);
   if (e > 0) ladder();
-  const fp = (e > 0 ? low + 3 : low + lowWide - 3) + DX * 0.94, fpy = deck - D * 0.94;   // a pale pennant on a pole standing just inside the deck's far corner, at the built-out end, in line with the upper deck's far posts
-  farBeam(fp - 1.2, by - h - 80, 2.4, fpy - (by - h - 80)); pennant(fp, by - h - 80, 12, [BOW, null, BOW_EDGE], x);
+  const fp = (e > 0 ? low + 3 : low + lowWide - 3) + DX * FLAG_BACK, fpy = deck - D * FLAG_BACK;   // a pennant on a pole standing inside the deck's far corner, at the built-out end, clear of the far edge
+  farBeam(fp - 1.2, by - h - 80, 2.4, fpy - (by - h - 80)); pennant(fp, by - h - 80, 12, chosen(ROOFS, looks.roof), x);   // it flies the colour of the roof the tower had at tier 3
   // The engine (no rail stands on this deck: nothing may foul the bow as it swings)
   const aim = moonAim(t), phi = aim.phi, since = state.time - (t.moonFired ?? -99), kick = since < 0.6 ? 0.05 * Math.exp(-7 * since) * Math.cos(26 * since) : 0;   // loosed, the stock jumps on its pin and settles
   const [A, U] = moonAxes(phi, aim.eps - kick), cp = Math.cos(phi), sp = Math.sin(phi), walk = t.moonTurning ? Math.abs(Math.sin(state.time * 12)) * 0.7 : 0;
@@ -609,7 +609,7 @@ function drawMoonTower(t, x, y, looks) {
   const half = 21.5, more = end - half, left = fx - half - (e < 0 ? more : 0), wide = half * 2 + more, right = left + wide;
   const posts = [left + 1, right - 4], post = (px, u, far) => (far ? farBeam : beam)(px + DX * u, d2 + 4 - D * u, 3, up - 4);
   for (const px of posts) post(px, 0.94, true);
-  { const px = e > 0 ? posts[0] : posts[1] + 3, x0 = fp + e * 1.2, x1 = px + DX * 0.94, yy = d2 + 9 - D * 0.94; line(ctx, x0, yy, x1, yy, WOOD_EDGE, 1.7); line(ctx, x0, yy, x1, yy, "#8b6b4a", 0.9); }   // a stick ties the pennant's pole to the far post beside it, just under the upper deck: level, along the deck (the pole and the post stand in one line)
+  { const x0 = fp + e * 1.2, x1 = (e > 0 ? posts[0] : posts[1] + 3) + DX * 0.94, yy = deck - D * 0.94 - (up - 4) * 0.68; line(ctx, x0, yy, x1, yy, WOOD_EDGE, 1.7); line(ctx, x0, yy, x1, yy, "#8b6b4a", 0.9); }   // a stick ties the pennant's pole to the upper deck's far post beside it, about two thirds of the way up the post: level, between the upper ladder's own two ties
   // The bars pass through the king post: the arms that point away from us are drawn before it, the ones that point toward us after it, coming out of its face
   const ends = [], arm = (k, from = 0, to = 15) => {
     const a = phi + Math.PI / 4 + k * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a) * 0.3, ex = x + ca * to, ey = dm - 8 + sa * to;
@@ -641,18 +641,18 @@ function drawMoonTower(t, x, y, looks) {
   for (let k = 0; k < 8; k++) { const a = phi + k * Math.PI / 4, ca = Math.cos(a), sa = Math.sin(a) * tilt; line(ctx, x + ca * 2.5, wy + sa * 2.5, x + ca * (wr - 2.4), wy + sa * (wr - 2.4), "#7d5a3f", k % 2 ? 0.7 : 1.3); }
   const lx = x + e * 24, ly = m2 - 0.5, loading = since > 0.1 && since < 0.95, spare = since > 0.1 && since < 1.75 ? 2 : 3;   // the loader, and the spare bolts standing against the deck's far edge: three, or two from when she takes one until 0.8s after it is laid on the stock
   const bolt = (x0, y0, x1, y1) => { const n = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / n, uy = (y1 - y0) / n; line(ctx, x0, y0, x1, y1, WOOD_EDGE, 2); line(ctx, x0, y0, x1, y1, "#c9a57c", 1); poly(ctx, [[x1 - uy * 1.6, y1 + ux * 1.6], [x1 + ux * 4.4, y1 + uy * 4.4], [x1 + uy * 1.6, y1 - ux * 1.6]], "#d9dee0", "#6f7678", 0.5); };
-  const rk = (dx) => fx + e * dx + DX * 0.82, rky = d2 - D * 0.82;        // they stand in a small rack: two stubs and a bar to lean on, and a turn of rope to keep them there
-  for (const dx of [24, 32.2]) beam(rk(dx) - 1, rky - 11, 2, 11);
-  line(ctx, rk(24), rky - 10, rk(32.2), rky - 10, WOOD_EDGE, 2.2); line(ctx, rk(24), rky - 10.2, rk(32.2), rky - 10.2, "#b08a68", 1.1);
-  for (let i = 0; i < spare; i++) { const rx = rk(26 + i * 2.1); bolt(rx, rky, rx + 0.4 * e, rky - 25); }
-  line(ctx, rk(24.6), rky - 8.4, rk(31.6), rky - 8.4, ROPE_EDGE, 1.3); line(ctx, rk(24.6), rky - 8.4, rk(31.6), rky - 8.4, ROPE, 0.6);
+  const r0 = end - 10, rk = (dx) => fx + e * (r0 + dx) + DX * 0.82, rky = d2 - D * 0.82;        // they stand in a small rack near the deck's end (r0: where it begins, a little in from the end): two stubs and a bar to lean on, and a turn of rope to keep them there
+  for (const dx of [0, 8.2]) beam(rk(dx) - 1, rky - 11, 2, 11);
+  line(ctx, rk(0), rky - 10, rk(8.2), rky - 10, WOOD_EDGE, 2.2); line(ctx, rk(0), rky - 10.2, rk(8.2), rky - 10.2, "#b08a68", 1.1);
+  for (let i = 0; i < spare; i++) { const rx = rk(2 + i * 2.1); bolt(rx, rky, rx + 0.4 * e, rky - 25); }
+  line(ctx, rk(0.6), rky - 8.4, rk(7.6), rky - 8.4, ROPE_EDGE, 1.3); line(ctx, rk(0.6), rky - 8.4, rk(7.6), rky - 8.4, ROPE, 0.6);
   const [Hp] = engine(wy, MOON_PIN, "grips"), rx = x - cp * 9.5, ry = wy - sp * 9.5 * tilt;   // the one at the tiller stands on the wheel behind the bow's tail, wherever that swings
   if (ry <= wy) girl(0, rx, ry, way, Hp);
   engine(wy, MOON_PIN);
   if (ry > wy) girl(0, rx, ry, way, Hp);
   girl(1, lx, ly, -e, loading ? [lx - e * 6, ly - 13] : [lx - e * 5, ly - 7]);
   if (loading) bolt(lx - e * 4.5, ly - 2, lx - e * 9, ly - 28);       // the next bolt, in her hands while the string is wound back
-  fineLantern(fx + 17, fy - h + 12.6, x, 4, 0.85);   // its chain is made fast to the underside of the lower deck
+  fineLantern(fx - e * 14, fy - h + 12.6, x, 4, 0.85);   // its chain is made fast to the underside of the lower deck, toward the end where the upper ladder stands (away from the main ladder)
 }
 
 // =====================================================================
@@ -954,6 +954,7 @@ function beam(x, y, w, h) {
 function brace(x1, y1, x2, y2, far = false) { line(ctx, x1, y1, x2, y2, far ? "#4b3525" : WOOD_EDGE, 3.3); line(ctx, x1, y1, x2, y2, far ? "#76553d" : "#946a4c", 1.8); }
 // The base tower's depth: how far its back stands behind its front (up AD, right AX), and the pieces that show it.
 const AD = 8, AX = AD * SLANT;
+const FLAG_BACK = 0.81;                         // how far back across the Moonbow's lower deck its pennant's pole stands (3 short of the far edge)
 const MOON_DEEPER = 6;                          // the Moonbow stands this much deeper than tier 3: its decks are twice as deep as the ladder is wide
 const ladderSpan = (D) => Math.min(0.4, 4 / D); // how far either side of a deck's middle (as a share of its depth D) a ladder's two poles stand: the ladder is no wider on a deeper deck
 const topFace = (x0, y0, w, fill, edge, d = AD) => poly(ctx, [[x0, y0], [x0 + w, y0], [x0 + w + d * SLANT, y0 - d], [x0 + d * SLANT, y0 - d]], fill, edge, 0.85);
