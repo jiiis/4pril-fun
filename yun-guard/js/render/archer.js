@@ -540,29 +540,21 @@ function drawMoonTower(t, x, y, looks) {
   for (const dx of [-16, 11]) beam(fx + dx, fy - h, 5, h - 34);
   for (const dx of [-21.5, 17.5]) beam(fx + dx, fy - h, 4, h - 16);
   // The lower deck is tier 3's, built out a little at both ends, so it stands centred over the stone base: at the end away from the main ladder the upper ladder stands
-  // and the pennant flies, and at the ladder's end the upper deck's posts stand on its corners (so the board across to the main ladder is a short one)
+  // and the pennant flies, and at the ladder's end the upper deck's posts stand on its corners (so the main ladder stands close against it)
   const out = 6, end = reach + out, low = fx - end, lowWide = end * 2;
   for (const sd of [-1, 1]) brace(fx + sd * 20, fy - h + 12, fx + sd * 27, fy - h + 1);   // the knee braces are tier 3's at both ends, at one angle: each built-out end stands on past its brace
   beam(fx - 22, fy - h + 12, 44, 3.5);
   const deck = fy - h - 6, dm = y - h - 6;
-  // The ladder off the deck's end, as tier 3's, on the side away from the road
-  const a0 = fx + e * end, b0 = fx + e * (reach + 9.5), u0 = 0.12, u1 = 0.88, at = (xx, u, drop = 0, v = 0.5 + (u - 0.5) * lu / 0.4) => [xx + DX * v, deck - D * v + drop];
+  // The ladder off the deck's end, as tier 3's, on the side away from the road. It stands so close to the deck's end that no board is laid across: two short sticks
+  // tie it to the deck, one to each pole, leaving the middle of the deck's end face (as the upper ladder's do)
   let rungs = moonLadders.get(t);
   if (!rungs || rungs.fx !== fx || rungs.fy !== fy) moonLadders.set(t, rungs = { fx, fy, ...roughLadder(wear(fx + 3, fy), fx + e * (reach + 8) + DX / 2, fy - h - 8.5 - D / 2, fy + 7, DX * lu, fy - h - 1.5 - D / 2, 6, D * lu) });
-  const board = () => {
-  if (e < 0) { ctx.save(); ctx.beginPath(); ctx.moveTo(fx - end - 50 * SLANT, deck + 50); ctx.lineTo(fx - end + 50 * SLANT, deck - 50); ctx.lineTo(fx - end - 200, deck - 50); ctx.lineTo(fx - end - 200, deck + 50); ctx.clip(); }   // on the left its front edge stands off the deck's end, behind the deck's near corner
-  poly(ctx, [at(a0, u0), at(b0, u0 + 0.03), at(b0, u0 + 0.03, 1.6), at(a0, u0, 1.6)], "#7a543b", WOOD_EDGE, 0.7);
-  if (e < 0) ctx.restore();   // (its front edge shows only past the deck's end)
-  if (e > 0) poly(ctx, [at(b0, u0 + 0.03), at(b0 - 0.5, u1), at(b0 - 0.5, u1, 1.6), at(b0, u0 + 0.03, 1.6)], "#64452f", WOOD_EDGE, 0.7);
-  poly(ctx, [at(a0, u0), at(b0, u0 + 0.03), at(b0 - 0.5 * e, u1), at(a0, u1 - 0.04)], "#b08a68", WOOD_EDGE, 0.7);
-  line(ctx, ...at(a0, 0.5), ...at(b0 - 0.2 * e, 0.47), "#7d5a3f", 0.6);
-  };
+  const ties = () => { for (const u of [0.5 + lu, 0.5 - lu]) { const yy = deck + 3 - D * u, x0 = fx + e * end + DX * u, x1 = fx + e * (reach + 8) + DX * u; line(ctx, x0, yy, x1, yy, WOOD_EDGE, 1.7); line(ctx, x0, yy, x1, yy, "#8b6b4a", 0.9); } };
   const ladder = () => {
-  board();
+  ties();
   if (e > 0) sticks();
   drawLadder(rungs);
   if (e < 0) { ctx.save(); ctx.beginPath(); ctx.rect(-1e5, -1e5, 1e5 + fx - 25 - 3 * SLANT - 0.4, 2e5); ctx.clip(); sticks(1); ctx.restore(); }   // the near one crosses in front of the far pole, and runs in behind the base's front face
-  boardOverLadder(board, fx + e * (reach + 8) + DX * (0.5 - lu));
   };
   // Off the left-hand end the ladder stands behind the deck's front edge, which runs out almost to its poles: it is drawn first, and the deck over it.
   // Off the right-hand end it stands in front of the deck's end face, and is drawn after
@@ -570,7 +562,7 @@ function drawMoonTower(t, x, y, looks) {
   sideFace(low + lowWide, deck, 6, "#7a543b", WOOD_EDGE, D); topFace(low, deck, lowWide, "#b98f6c", WOOD_EDGE, D); wornBoards(low, deck, lowWide, D, seed + 3);
   beam(low, deck, lowWide, 6);
   if (e > 0) ladder();
-  const fp = (e > 0 ? low + 3 : low + lowWide - 3) + DX * 0.86, fpy = deck - D * 0.86;   // a pale pennant on a pole standing just inside the deck's far corner, at the built-out end
+  const fp = (e > 0 ? low + 3 : low + lowWide - 3) + DX * 0.94, fpy = deck - D * 0.94;   // a pale pennant on a pole standing just inside the deck's far corner, at the built-out end, in line with the upper deck's far posts
   farBeam(fp - 1.2, by - h - 80, 2.4, fpy - (by - h - 80)); pennant(fp, by - h - 80, 12, [BOW, null, BOW_EDGE], x);
   // The engine (no rail stands on this deck: nothing may foul the bow as it swings)
   const aim = moonAim(t), phi = aim.phi, since = state.time - (t.moonFired ?? -99), kick = since < 0.6 ? 0.05 * Math.exp(-7 * since) * Math.cos(26 * since) : 0;   // loosed, the stock jumps on its pin and settles
@@ -617,6 +609,7 @@ function drawMoonTower(t, x, y, looks) {
   const half = 21.5, more = end - half, left = fx - half - (e < 0 ? more : 0), wide = half * 2 + more, right = left + wide;
   const posts = [left + 1, right - 4], post = (px, u, far) => (far ? farBeam : beam)(px + DX * u, d2 + 4 - D * u, 3, up - 4);
   for (const px of posts) post(px, 0.94, true);
+  { const px = e > 0 ? posts[0] : posts[1] + 3, x0 = fp + e * 1.2, x1 = px + DX * 0.94, yy = d2 + 9 - D * 0.94; line(ctx, x0, yy, x1, yy, WOOD_EDGE, 1.7); line(ctx, x0, yy, x1, yy, "#8b6b4a", 0.9); }   // a stick ties the pennant's pole to the far post beside it, just under the upper deck: level, along the deck (the pole and the post stand in one line)
   // The bars pass through the king post: the arms that point away from us are drawn before it, the ones that point toward us after it, coming out of its face
   const ends = [], arm = (k, from = 0, to = 15) => {
     const a = phi + Math.PI / 4 + k * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a) * 0.3, ex = x + ca * to, ey = dm - 8 + sa * to;
