@@ -21,6 +21,24 @@ The approved reference for outlines is the archer tower in `js/render/archer.js`
 - Coverage: every solid piece of the silhouette, limbs, tails, ears and horns included. Draw the outlines of parts that tuck behind a body first, then the body over them, so no part is ringed where it joins another. Markings such as patches and spots are not outlined.
 - Do not automatically restyle other objects or units without a request. The deer in `js/render/critters.js` keeps the earlier, softer outline (about 0.65, coat `#b07a3b` edged `#8f6332`) until asked.
 
+# Colour palette
+
+Coloured parts of buildings and people's clothing (roofs, flags, dresses and other outfits) take their colours from one approved palette of seven. The exact values live in `ROOFS` (fill, lines, outline) and `CREW_DRESSES` (the fill and a slightly lighter and a slightly darker cloth shade) in `js/render/archer.js`, in the same order; read them there rather than copying from here.
+
+| Colour | Fill | Lines | Outline |
+|---|---|---|---|
+| Terracotta | `#c9503a` | `#a83f2d` | `#8f3626` |
+| Slate blue | `#5f7f9c` | `#4d6a85` | `#3f566d` |
+| Pine green | `#4f7a52` | `#3f6443` | `#325036` |
+| Straw | `#d2a84a` | `#b58c36` | `#8f6d28` |
+| Charcoal | `#6b6f78` | `#575b63` | `#44474e` |
+| Teal | `#3f8f87` | `#327770` | `#285e59` |
+| Ivory | `#e6dcc3` | `#cdbf9d` | `#9c8c68` |
+
+- One building shares one colour: its roof, its flag and its people's outfits all take the same entry (an archer tower's single `looks.roof` roll picks all three).
+- New artwork (tower redesigns, outfits, banners) picks from these seven. Do not add brighter or more saturated colours; a new colour must be muted, read as a real material or dye, and be shown as a mock before it is coded.
+- Outlines of cloth follow the outline rules above (each dress is edged with its own colour × 0.6).
+
 # Tower sizes
 
 `TOWER_SIZES` in `js/towers.js` declares how much room each tower's building takes up on screen (half its width and its height above the build spot) for every look: levels 1 to 3, and each specialization or ability that changes the building. The builders' scaffold is fitted to it. Nothing measures the artwork automatically, so whenever a tower's artwork changes size, or a tower type, specialization or building-changing ability is added, update its row in the same change, measuring the rendered building rather than estimating.
