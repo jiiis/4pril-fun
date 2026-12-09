@@ -539,30 +539,37 @@ function drawMoonTower(t, x, y, looks) {
   rect(ctx, fx - 3, fy - 26, 6, 10, "#27332f", STONE_EDGE, 0.9); rect(ctx, fx - 2.5, fy - 25.5, 1.2, 9, "#8e897e"); rect(ctx, fx - 2.5, fy - 17.6, 5, 1.1, "#d0cbbf");
   for (const dx of [-16, 11]) beam(fx + dx, fy - h, 5, h - 34);
   for (const dx of [-21.5, 17.5]) beam(fx + dx, fy - h, 4, h - 16);
-  // The lower deck is tier 3's, built out a little at the end away from the main ladder, where the upper ladder stands and the pennant flies
-  const out = 6, low = fx - reach - (e > 0 ? out : 0), lowWide = reach * 2 + out;
-  for (const sd of [-1, 1]) brace(fx + sd * 20, fy - h + 12, fx + sd * 27, fy - h + 1);   // the knee braces are tier 3's at both ends: the built-out end stands on past its brace
+  // The lower deck is tier 3's, built out a little at both ends, so it stands centred over the stone base: at the end away from the main ladder the upper ladder stands
+  // and the pennant flies, and at the ladder's end the upper deck's posts stand on its corners (so the board across to the main ladder is a short one)
+  const out = 6, end = reach + out, low = fx - end, lowWide = end * 2;
+  for (const sd of [-1, 1]) brace(fx + sd * 20, fy - h + 12, fx + sd * 27, fy - h + 1);   // the knee braces are tier 3's at both ends, at one angle: each built-out end stands on past its brace
   beam(fx - 22, fy - h + 12, 44, 3.5);
   const deck = fy - h - 6, dm = y - h - 6;
-  sideFace(low + lowWide, deck, 6, "#7a543b", WOOD_EDGE, D); topFace(low, deck, lowWide, "#b98f6c", WOOD_EDGE, D); wornBoards(low, deck, lowWide, D, seed + 3);
-  beam(low, deck, lowWide, 6);
   // The ladder off the deck's end, as tier 3's, on the side away from the road
-  const a0 = fx + e * reach, b0 = fx + e * (reach + 9.5), u0 = 0.12, u1 = 0.88, at = (xx, u, drop = 0, v = 0.5 + (u - 0.5) * lu / 0.4) => [xx + DX * v, deck - D * v + drop];
+  const a0 = fx + e * end, b0 = fx + e * (reach + 9.5), u0 = 0.12, u1 = 0.88, at = (xx, u, drop = 0, v = 0.5 + (u - 0.5) * lu / 0.4) => [xx + DX * v, deck - D * v + drop];
   let rungs = moonLadders.get(t);
   if (!rungs || rungs.fx !== fx || rungs.fy !== fy) moonLadders.set(t, rungs = { fx, fy, ...roughLadder(wear(fx + 3, fy), fx + e * (reach + 8) + DX / 2, fy - h - 8.5 - D / 2, fy + 7, DX * lu, fy - h - 1.5 - D / 2, 6, D * lu) });
   const board = () => {
-  if (e < 0) { ctx.save(); ctx.beginPath(); ctx.moveTo(fx - reach - 50 * SLANT, deck + 50); ctx.lineTo(fx - reach + 50 * SLANT, deck - 50); ctx.lineTo(fx - reach - 200, deck - 50); ctx.lineTo(fx - reach - 200, deck + 50); ctx.clip(); }   // on the left its front edge stands off the deck's end, behind the deck's near corner
-  poly(ctx, [at(fx + e * reach, u0), at(b0, u0 + 0.03), at(b0, u0 + 0.03, 1.6), at(fx + e * reach, u0, 1.6)], "#7a543b", WOOD_EDGE, 0.7);
+  if (e < 0) { ctx.save(); ctx.beginPath(); ctx.moveTo(fx - end - 50 * SLANT, deck + 50); ctx.lineTo(fx - end + 50 * SLANT, deck - 50); ctx.lineTo(fx - end - 200, deck - 50); ctx.lineTo(fx - end - 200, deck + 50); ctx.clip(); }   // on the left its front edge stands off the deck's end, behind the deck's near corner
+  poly(ctx, [at(a0, u0), at(b0, u0 + 0.03), at(b0, u0 + 0.03, 1.6), at(a0, u0, 1.6)], "#7a543b", WOOD_EDGE, 0.7);
   if (e < 0) ctx.restore();   // (its front edge shows only past the deck's end)
   if (e > 0) poly(ctx, [at(b0, u0 + 0.03), at(b0 - 0.5, u1), at(b0 - 0.5, u1, 1.6), at(b0, u0 + 0.03, 1.6)], "#64452f", WOOD_EDGE, 0.7);
   poly(ctx, [at(a0, u0), at(b0, u0 + 0.03), at(b0 - 0.5 * e, u1), at(a0, u1 - 0.04)], "#b08a68", WOOD_EDGE, 0.7);
   line(ctx, ...at(a0, 0.5), ...at(b0 - 0.2 * e, 0.47), "#7d5a3f", 0.6);
   };
+  const ladder = () => {
   board();
   if (e > 0) sticks();
   drawLadder(rungs);
   if (e < 0) { ctx.save(); ctx.beginPath(); ctx.rect(-1e5, -1e5, 1e5 + fx - 25 - 3 * SLANT - 0.4, 2e5); ctx.clip(); sticks(1); ctx.restore(); }   // the near one crosses in front of the far pole, and runs in behind the base's front face
   boardOverLadder(board, fx + e * (reach + 8) + DX * (0.5 - lu));
+  };
+  // Off the left-hand end the ladder stands behind the deck's front edge, which runs out almost to its poles: it is drawn first, and the deck over it.
+  // Off the right-hand end it stands in front of the deck's end face, and is drawn after
+  if (e < 0) ladder();
+  sideFace(low + lowWide, deck, 6, "#7a543b", WOOD_EDGE, D); topFace(low, deck, lowWide, "#b98f6c", WOOD_EDGE, D); wornBoards(low, deck, lowWide, D, seed + 3);
+  beam(low, deck, lowWide, 6);
+  if (e > 0) ladder();
   const fp = (e > 0 ? low + 3 : low + lowWide - 3) + DX * 0.86, fpy = deck - D * 0.86;   // a pale pennant on a pole standing just inside the deck's far corner, at the built-out end
   farBeam(fp - 1.2, by - h - 80, 2.4, fpy - (by - h - 80)); pennant(fp, by - h - 80, 12, [BOW, null, BOW_EDGE], x);
   // The engine (no rail stands on this deck: nothing may foul the bow as it swings)
@@ -602,16 +609,14 @@ function drawMoonTower(t, x, y, looks) {
     }
   };
   // Two decks. On the lower stands a king post with four bars through it: one of the crew walks it round. The post runs up through the upper deck, which is
-  // built out past the lower one at the ladder's end, and carries a great wheel lying on it. The yoke stands on the wheel, and so does the one at the tiller,
+  // built out as far as the lower one at the ladder's end, and carries a great wheel lying on it. The yoke stands on the wheel, and so does the one at the tiller,
   // carried round with the bow. The third stands on the deck clear of the wheel, by the bolts, and lays a fresh one on the stock when the string is back.
   const way = A[0] >= 0 ? 1 : -1, up = MOON_UPPER, d2 = deck - up, m2 = dm - up, wr = 16, tilt = 0.3, wy = m2 - 2.5;
-  // The upper deck. Four posts carry it, standing square about the wheel's middle and a little in from the deck's own edges; past them the deck is built out at the
-  // main ladder's end, to give the loader room clear of the wheel, so the two posts at that end stand well in from its corners
-  const half = 21.5, more = 13, left = fx - half - (e < 0 ? more : 0), wide = half * 2 + more, right = left + wide;
-  const posts = [fx - 19 - 1.5, fx + 19 - 1.5], post = (px, u, far) => (far ? farBeam : beam)(px + DX * u, d2 + 4 - D * u, 3, up - 4);
+  // The upper deck. At the main ladder's end it is built out as far as the lower deck, to give the loader room clear of the wheel: the two decks' ends stand one above
+  // the other there. Four posts carry it, each a little in from a corner of the upper deck, so the pair at the ladder's end stand on the lower deck's corners
+  const half = 21.5, more = end - half, left = fx - half - (e < 0 ? more : 0), wide = half * 2 + more, right = left + wide;
+  const posts = [left + 1, right - 4], post = (px, u, far) => (far ? farBeam : beam)(px + DX * u, d2 + 4 - D * u, 3, up - 4);
   for (const px of posts) post(px, 0.94, true);
-  const knee = (u, far) => brace(fx + e * 19.5 + DX * u, d2 + 16 - D * u, fx + e * 26.5 + DX * u, d2 + 5 - D * u, far);   // a knee brace under the built-out end from each post there, at the lower deck's angle: the deck stands on a little past them
-  knee(0.94, true);
   // The bars pass through the king post: the arms that point away from us are drawn before it, the ones that point toward us after it, coming out of its face
   const ends = [], arm = (k, from = 0, to = 15) => {
     const a = phi + Math.PI / 4 + k * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a) * 0.3, ex = x + ca * to, ey = dm - 8 + sa * to;
@@ -632,7 +637,6 @@ function drawMoonTower(t, x, y, looks) {
   };
   if (e > 0) upperLadder();                                        // off the left-hand end it stands behind the deck's near corner and the near post: drawn before them
   for (const px of posts) post(px, 0.06, false);
-  knee(0.06, false);
   const held = ends.reduce((b, q, k) => (e * q[0] + q[1] * 2 > e * ends[b][0] + ends[b][1] * 2 ? k : b), 0);
   girl(2, x + e * 8.5, dm + 4, -e, ends[held], walk);                // she works the bars from in front of the king post
   if (toward(held)) arm(held, 0.01);                                 // the bar she holds comes out toward us past her: it passes in front of her
