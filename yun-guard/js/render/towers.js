@@ -27,7 +27,8 @@ const ARCHER_BASE_FOOT = [17, 12, 5, 2], ARCHER_MID_FOOT = [24, 14, 9, 5], ARCHE
 // Where a tower's earth would lie over the road it fades out across the road's edge instead, so the worn ground runs up to the road and stops: the patch is drawn once
 // into a small picture with the road rubbed out of it, soft-edged, and that picture is kept (one per patch and view scale, all dropped with the map).
 // A patch clear of the road is drawn straight onto the ground, as ever. ROAD_FADE: how far past the road's surface each rubbing reaches, and how much it takes.
-const ROAD_FADE = [[15, 0.3], [10, 0.45], [5, 0.6], [0, 1]], footPictures = new Map();
+// Water does the same, with a tighter edge: the earth stops at a river's or a pond's bank.
+const ROAD_FADE = [[15, 0.3], [10, 0.45], [5, 0.6], [0, 1]], WATER_FADE = [[7, 0.4], [3.5, 0.6], [0, 1]], footPictures = new Map();
 let footRoads = null;
 function footing(t, fx, fy, half, deep, lobe, thin) {
   if (footRoads !== map.paths) { footPictures.clear(); footRoads = map.paths; }
@@ -37,16 +38,19 @@ function footing(t, fx, fy, half, deep, lobe, thin) {
     const ax = t.x, ay = t.y + 12, ds = depthScale(ay);              // a tower is drawn scaled for its depth about this point: the road is brought into the same measure
     const reach = half * 1.05 + 13 + (lobe ? 22 : 0), at = { x: ax + (fx - ax) * ds, y: ay + (fy - ay) * ds };
     const near = map.paths.map((path) => closestPointOnPath(path, at)).filter((q) => q.d < reach * ds + ROAD_WIDTH * depthScale(q.y) / 2 + ROAD_FADE[0][0]);
+    const rivers = map.rivers.filter((r) => closestPointOnPath(r.points, at).d < reach * ds + r.width / 2 + WATER_FADE[0][0]);
+    const ponds = map.ponds.filter((q) => Math.abs(q.x - at.x) < reach * ds + q.rx * (q.kmax || 1) + WATER_FADE[0][0] && Math.abs(q.y - at.y) < reach * ds + q.ry * (q.kmax || 1) + WATER_FADE[0][0]);
     pic = null;
-    if (near.length && S > 0) {
+    if ((near.length || rivers.length || ponds.length) && S > 0) {
       const W = Math.ceil((reach + 8) * 2 * S), H = Math.ceil((30 + half * 0.13 + deep + (lobe ? 12 : 0)) * 2 * S), canvas = createCanvas(W, H), c = canvas.getContext("2d");
       c.setTransform(S, 0, 0, S, W / 2 - fx * S, H / 2 - fy * S);
       footingUnder(c, fx, fy, half, deep, lobe, undefined, thin);
       c.globalCompositeOperation = "destination-out"; c.lineJoin = c.lineCap = "round";
-      const width = ROAD_WIDTH * depthScale(near.reduce((a, b) => (b.d < a.d ? b : a)).y) / ds;
-      c.beginPath();
-      for (const path of map.paths) path.forEach((q, i) => { const lx = ax + (q.x - ax) / ds, ly = ay + (q.y - ay) / ds; if (i) c.lineTo(lx, ly); else c.moveTo(lx, ly); });
-      for (const [past, takes] of ROAD_FADE) { c.lineWidth = width + past * 2; c.strokeStyle = `rgba(0,0,0,${takes})`; c.stroke(); }
+      const trace = (points) => points.forEach((q, i) => { const lx = ax + (q.x - ax) / ds, ly = ay + (q.y - ay) / ds; if (i) c.lineTo(lx, ly); else c.moveTo(lx, ly); });
+      const rub = (width, fade) => { for (const [past, takes] of fade) { if (width + past <= 0) continue; c.lineWidth = width + past * 2; c.strokeStyle = c.fillStyle = `rgba(0,0,0,${takes})`; c.stroke(); } };
+      if (near.length) { c.beginPath(); for (const path of map.paths) trace(path); rub(ROAD_WIDTH * depthScale(near.reduce((a, b) => (b.d < a.d ? b : a)).y) / ds, ROAD_FADE); }
+      for (const r of rivers) { c.beginPath(); trace(r.points); rub(r.width / ds, WATER_FADE); }
+      for (const q of ponds) { const k = (q.kmax || 1) / ds; c.beginPath(); c.ellipse(ax + (q.x - ax) / ds, ay + (q.y - ay) / ds, q.rx * k, q.ry * k, 0, 0, Math.PI * 2); c.fill(); rub(0, WATER_FADE); }
       pic = { canvas, w: W / S, h: H / S };
     }
     footPictures.set(key, pic);
