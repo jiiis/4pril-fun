@@ -34,9 +34,9 @@ function updateFoundationArrows(tower, dt) {
   tower.angle = crewAim(tower, target);                    // the crew keeps its eyes on the target between shots
   if (tower.foundationCd > 0) return;
   tower.shooter = (tower.shooter + 1) % crewSlots(tower).length;
-  const origin = bowShot(tower, target, SHOT_SPEED);
+  const origin = bowShot(tower, target, SHOT_SPEED), venom = specializationDef(tower)?.venom;   // the Thornweavers' crew shoots venom, not fire
   state.shots.push({ ...origin, z: 0, total: dist(origin, target), target, tx: target.x, ty: target.y,
-    dmg: foundationDamage(tower), def: tower.def, tower, trail: [], fire: true });
+    dmg: foundationDamage(tower), def: tower.def, tower, trail: [], fire: !venom, poison: venom ? { ...venom } : null });
   tower.anim = 0.4; tower.lastShot = state.time;
   tower.foundationCd = 1 / foundationRate(tower);
   sfx("arrow", 0.06);

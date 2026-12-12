@@ -310,7 +310,7 @@ export default {
   "A third falcon joins. Each falcon deals 75% damage (105 per strike).": "增加第三只猎隼。每只猎隼造成75%伤害，每击105点。",
   "Every falcon deals full damage (140 per strike).": "每只猎隼造成全额伤害，每击140点。",
   "Thornweavers": "荆棘织坊",
-  "Veteran fire archers support brambles that strike up to 5 ground enemies every 0.5s and briefly root them. Brambles cannot hit flyers; armor and fixed coverage limit them.": "资深火箭手支援荆棘阵地，每0.5秒攻击至多5名地面敌人并短暂缠绕。荆棘无法对空，护甲和固定覆盖范围限制其效果。",
+  "Veteran archers shoot venom arrows (7 damage per second for 3s, 10% slow) and support brambles that strike up to 5 ground enemies every 0.5s and briefly root them. Brambles cannot hit flyers; armor and fixed coverage limit them.": "资深弓箭手射出毒箭（每秒7点伤害，持续3秒，减速10%），并支援荆棘阵地，每0.5秒攻击至多5名地面敌人并短暂缠绕。荆棘无法对空，护甲和固定覆盖范围限制其效果。",
   "Deep Roots": "深根缠缚",
   "Roots last 0.5s, at most once every 3s per enemy across all bramble patches. Heavy enemies halve the duration.": "缠绕持续0.5秒，同一敌人在所有荆棘间每3秒至多触发一次。重型敌人的持续时间减半。",
   "Roots last 0.65s, at most once every 3s per enemy across all bramble patches. Heavy enemies halve the duration.": "缠绕持续0.65秒，同一敌人在所有荆棘间每3秒至多触发一次。重型敌人的持续时间减半。",

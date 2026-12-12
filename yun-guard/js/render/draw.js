@@ -543,10 +543,17 @@ export function draw() {
       const y = s.y - s.z, cx = Math.cos(a) * ARROW_SIZE, cy = Math.sin(a) * ARROW_SIZE, stuck = s.stuck;
       if (stuck) ctx.globalAlpha = Math.min(1, stuck.life / STUCK_FADE);
       else { ctx.globalAlpha = 0.25; circle(ctx, s.x, s.y + 2, 1, "#000"); ctx.globalAlpha = 1; }
-      if (s.poison && !stuck) {                              // venom-green tip with a dripping trail
-        ctx.globalAlpha = 0.5; for (const p of s.trail) circle(ctx, p.x, p.y, 1, "#9ccc65"); ctx.globalAlpha = 1;
-        circle(ctx, s.x + cx * 8, y + cy * 8, 1.3, "#7cb342");
-        addLight(ctx, s.x + cx * 8, y + cy * 8, 6, "green");
+      if (s.poison && !stuck) {                              // venom: the fire arrow's dark green twin, a dim glow at the tip and a trail of fading puffs
+        s.trail.forEach((p, i) => {
+          ctx.globalAlpha = ((i + 1) / s.trail.length) * 0.62;
+          circle(ctx, p.x, p.y - 0.6, 0.9 + i * 0.35, i % 2 ? "#6fa02f" : "#3f7d2a");
+        });
+        ctx.globalAlpha = 1;
+        const tipX = s.x + cx * 8, tipY = y + cy * 8;
+        const glow = ctx.createRadialGradient(tipX, tipY, 0.5, tipX, tipY, 5.5);
+        glow.addColorStop(0, "rgba(165,214,76,0.9)"); glow.addColorStop(0.5, "rgba(76,143,47,0.6)"); glow.addColorStop(1, "rgba(63,125,42,0)");
+        circle(ctx, tipX, tipY, 5.5, glow);
+        addLight(ctx, tipX, tipY, 10, "green");
       }
       if (s.frost && !stuck) {                               // icy tip with a sparkling frost trail
         s.trail.forEach((p, i) => {

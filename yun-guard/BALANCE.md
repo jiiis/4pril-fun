@@ -54,7 +54,7 @@ Armor amount is clamped to 0–100%. Penetration does not remove class resistanc
 | Siege | `siege` | 0.25 | Cannon shells and Cluster Bomb bomblets |
 | Arcane | `magic` | 0 | Mage bolts, lightning, Static Field, legend fireballs, fire/burn, poison, Napalm |
 
-Burning and the shared poison status retain their Arcane damage profile; neither bypasses class resistance. Archer no longer offers the old Venom Arrows path. Changing that is a separate design decision. Soldier and legend defenses still use their existing numeric armor; armor-class matchups currently resolve attacks against monsters.
+Burning and the shared poison status retain their Arcane damage profile; neither bypasses class resistance. The old Venom Arrows path is gone; the Thornweavers' crew now shoots venom arrows (see the Archer specializations). Soldier and legend defenses still use their existing numeric armor; armor-class matchups currently resolve attacks against monsters.
 
 Examples per 100 raw damage: arrows deal 48 to an Orc (80% class × 60% after armor); Arcane deals 140. Siege deals 123.75 to a Golem (150% × 82.5%); Arcane deals 65. Against a Shaman, Steel deals 108 (120% × 90%) and Arcane deals 60.
 
@@ -147,12 +147,12 @@ Total build + upgrades + specialization + all skills: Cloud **1,672**, Brood **2
 
 ## Implemented: Archer specializations — retained foundation revision
 
-Archer reaches tier 3 for **196 gold** (70 + 42 + 84), then buys one permanent path. Falcon Roost and Thornweavers retain the tier-3 crew (Moonbow does not, see below): 22 Piercing damage at 1.972 shots/s within radius 186, plus the existing 7 Arcane DPS burn for 3s (refreshing, not stacking). Specialization attacks run independently on top. The inspector lists crew stats separately. Each skill starts untrained and has three independently purchased ranks. No respec; selling refunds 70% of the complete investment, including skills. These are initial playtest values, not final balance.
+Archer reaches tier 3 for **196 gold** (70 + 42 + 84), then buys one permanent path. Falcon Roost and Thornweavers retain the tier-3 crew (Moonbow does not, see below): 22 Piercing damage at 1.972 shots/s within radius 186, plus the existing 7 Arcane DPS burn for 3s (refreshing, not stacking). The Thornweavers' crew shoots venom instead of fire: the same 7 Arcane DPS for 3s, with a 10% slow in place of the burn. Specialization attacks run independently on top. The inspector lists crew stats separately. Each skill starts untrained and has three independently purchased ranks. No respec; selling refunds 70% of the complete investment, including skills. These are initial playtest values, not final balance.
 
 | Specialization | Purchase / total before skills | Fighting identity and base properties | Deliberate weakness |
 |---|---:|---|---|
 | **Falcon Roost** | 190 / 386 | One falcon; 105 Piercing damage per strike (75% of the full 140, until Hunting Flight rank 3); acquisition radius 205; speed 240; returns to the roost and rests 1s after every hit. Attacks ground and air. | Travel and return time reduce actual attack rate; one target per sortie; swarms; Plated/Fortified class resistance. Quarry can distract falcons from escaping runners. |
-| **Thornweavers** | 180 / 376 | Retained fire archers plus one persistent radius-40 bramble patch; 16 Piercing damage every 0.5s to up to 5 ground targets total per tower; acquisition/planting radius 190; 1.5s maturation. Brief roots provide control. | Brambles cannot hit flyers (the retained crew can); fixed road coverage; armor resists every pulse. Barbed Growth applies to moving, blocked and rooted enemies alike. |
+| **Thornweavers** | 180 / 376 | Retained archers, now shooting venom arrows, plus one persistent radius-40 bramble patch; 16 Piercing damage every 0.5s to up to 5 ground targets total per tower; acquisition/planting radius 190; 1.5s maturation. Brief roots provide control. | Brambles cannot hit flyers (the retained crew can); fixed road coverage; armor resists every pulse. Barbed Growth applies to moving, blocked and rooted enemies alike. |
 | **Moonbow** | 220 / 416 | A springald worked by the whole crew: one heavy bolt, 300 Piercing damage, 0.3 shots/s (one every 3.33s), range 260. The bolt flies straight through its target and on, striking up to 2 enemies in line; each after the first takes 55% of the previous hit. Hits ground and air. **No retained crew arrows and no burn.** | Very slow; one line per shot, so scattered enemies take one hit each; plating resists; overkill on light enemies. |
 
 **Falcon targeting and limits.** Acquire the enemy furthest along the road within range. Trained Quarry prioritizes enemies with healing or resurrection abilities; a partner prefers a different enemy within the same priority. A falcon may follow its acquired target beyond attack range, but abandons the chase beyond radius 340 or after 3.5s outbound. Dead/escaped targets trigger a return, never a free hit. A failed sortie rests 0.3s after returning. Recovery runs only at the perch; the listed rate of 1/s is a per-bird ceiling, not sustained DPS. Hunting Flight is capped at three falcons, with separate travel/recovery states; every falcon deals the same share of the full strike. Falcons supplement the retained fire arrows, which a lone falconer now looses from the roost; they have no health and do not block enemies. Selling removes them.
@@ -256,6 +256,12 @@ The three Archer and three Barracks designs are now playable as specified above.
 Future control mechanics require resistance, cooldowns, and stacking limits; summons require population caps. Skills must reinforce identities without removing every weakness. Candidate combinations: Colossus + Faultline; Rift + Ember Orchard; Skyhook + Prism. Eight new monster designs are a later workstream; none are added by this pass.
 
 ## Change record
+
+### 2026-12-13 — Thornweavers' crew shoots venom arrows
+
+- The two retained archers on a Thornweavers tower always shoot venom arrows instead of fire arrows. No skill or purchase is involved.
+- Venom deals the burn's 7 Arcane DPS for 3s and adds a 10% slow; it refreshes and does not stack. The slow multiplies with frost, static and pin slows.
+- Falcon Roost and tier 3 keep fire arrows. Path description updated in English and Chinese.
 
 ### 2026-12-07 — No attacks under the scaffold
 

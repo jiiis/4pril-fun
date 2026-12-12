@@ -14,8 +14,9 @@ export const SPECIALIZATIONS = {
     },
     thorn: {
       name: "Thornweavers", icon: "thorns", cost: 180, type: "arrow",
-      desc: "Veteran fire archers support brambles that strike up to 5 ground enemies every 0.5s and briefly root them. Brambles cannot hit flyers; armor and fixed coverage limit them.",
+      desc: "Veteran archers shoot venom arrows (7 damage per second for 3s, 10% slow) and support brambles that strike up to 5 ground enemies every 0.5s and briefly root them. Brambles cannot hit flyers; armor and fixed coverage limit them.",
       range: 190, damage: 16, rate: 2, radius: 40, targets: 5, growth: 1.5, rootCooldown: 3,
+      venom: { time: 3, dps: 7, slow: 0.1 },   // the crew's arrows carry venom in place of the tier 3 fire (see FIRE_ARROW): the same damage, and a slow
       skills: {
         deeproots: { name: "Deep Roots", icon: "thorns", costs: [110, 170, 240], descriptions: ["Roots last 0.5s, at most once every 3s per enemy across all bramble patches. Heavy enemies halve the duration.", "Roots last 0.65s, at most once every 3s per enemy across all bramble patches. Heavy enemies halve the duration.", "Roots last 0.8s, at most once every 3s per enemy across all bramble patches. Heavy enemies halve the duration."], duration: [0.35, 0.5, 0.65, 0.8] },
         barbedgrowth: { name: "Barbed Growth", icon: "sword", costs: [130, 190, 270], descriptions: ["All enemies in the patch take +8 Piercing damage per pulse (24 total). This also applies while blocked or rooted.", "All enemies in the patch take +16 Piercing damage per pulse (32 total). This also applies while blocked or rooted.", "All enemies in the patch take +26 Piercing damage per pulse (42 total). This also applies while blocked or rooted."], damage: [0, 8, 16, 26] },
