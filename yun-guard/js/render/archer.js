@@ -504,6 +504,8 @@ function drawThrownThorn(tower) {
 // stock carries a pale bow lying flat across its nose, a springald. The stock hangs on a pin between the two cheeks of a yoke, so its tail can be raised or lowered. The wheel
 // is turned from the lower deck, by the four bars of the king post that carries it. The engine is drawn from where its aim really lies (see moonAim and
 // moonAxes), so the stock always points straight at what it is aimed at. No rail stands on either deck.
+const MOON_BOW = 38;     // half the bow's length along its curve, in the engine's own units (it was 25.5)
+const MOON_WIND = 0.6;   // seconds to wind the string back after a shot
 const BOW = "#e4dfd0", BOW_EDGE = "#8f8a78", IRON = "#9aa2a3", IRON_EDGE = "#565d5e";
 const moonLadders = new WeakMap();
 // One of the crew without her bow, her feet at (px, py), her near hand held out to (hx, hy) and her far hand to (fx, fy), the same place unless given
@@ -587,7 +589,7 @@ function drawMoonTower(t, x, y, looks) {
     for (const p of [-10, -22]) { line(ctx, ...P(p, -2), ...Hp, WOOD_EDGE, 2.4); line(ctx, ...P(p, -2), ...Hp, "#946a4c", 1.2); }   // the tiller under its tail
     circle(ctx, Hp[0], Hp[1], 1.5, "#946a4c", WOOD_EDGE, 0.6);
     poly(ctx, [P(-24, -2), P(24, -2), P(24, 2), P(-24, 2)], "#a37858"); poly(ctx, [P(-24, -2), P(24, -2), P(24, -0.4), P(-24, -0.4)], "#875f44"); poly(ctx, [P(-24, -2), P(24, -2), P(24, 2), P(-24, 2)], null, WOOD_EDGE, 0.85);
-    const pull = since < 0.1 ? 0 : Math.min(1, (since - 0.1) / 0.85);   // loosed, the string flies forward and the limbs straighten; then it is wound back
+    const wind = Math.min(1, Math.max(0, (since - 0.1) / MOON_WIND)), pull = 1 - (1 - wind) ** 3;   // loosed, the string flies forward and the limbs straighten; then it is wound back, fast at first and easing to a stop
     poly(ctx, [P(-29.5, -3.6), P(-24, -3.6), P(-24, 3.6), P(-29.5, 3.6)], "#8a6247", WOOD_EDGE, 0.8);
     const W0 = P(-26.8, 0), turn = pull < 1 ? state.time * 10 : 0.6;
     line(ctx, W0[0], W0[1], W0[0] + Math.cos(turn) * 4, W0[1] + Math.sin(turn) * 4, WOOD_EDGE, 1.8);
@@ -597,10 +599,10 @@ function drawMoonTower(t, x, y, looks) {
     // The pale bow lies flat across the top of the stock at its nose, bent forward with its tips swept back: thick at its grip and fine at its tips.
     // F: a point p along the stock and r out to its side, on its top
     const S = [-sp, cp * SPOT_SQUASH], F = (p, r) => [T0[0] + (p * A[0] + 2.6 * U[0] + r * S[0]) * MOON_SIZE, T0[1] + (p * A[1] + 2.6 * U[1] + r * S[1]) * MOON_SIZE];
-    const sweep = 0.9 + 0.12 * pull, R = 25 * 1.02 / sweep, cx = 24 - R, outer = [], inner = [];   // loosed, the limbs straighten
-    for (let i = 0; i <= 14; i++) { const a = -sweep + i * sweep / 7, w = 2.1 * (1 - 0.6 * Math.abs(a) / sweep); outer.push(F(cx + (R + w) * Math.cos(a), (R + w) * Math.sin(a))); inner.push(F(cx + (R - w) * Math.cos(a), (R - w) * Math.sin(a))); }
+    const sweep = 0.9 + 0.12 * pull, R = MOON_BOW / sweep, cx = 24 - R, outer = [], inner = [];   // loosed, the limbs straighten
+    for (let i = 0; i <= 14; i++) { const a = -sweep + i * sweep / 7, w = 3.4 * (1 - 0.6 * Math.abs(a) / sweep); outer.push(F(cx + (R + w) * Math.cos(a), (R + w) * Math.sin(a))); inner.push(F(cx + (R - w) * Math.cos(a), (R - w) * Math.sin(a))); }
     poly(ctx, outer.concat(inner.reverse()), BOW, BOW_EDGE, 0.85);
-    for (let i = 0; i < thread; i++) for (const sd of [-1, 1]) { const a = sd * (0.3 + i * 0.2); line(ctx, ...F(cx + (R + 2) * Math.cos(a), (R + 2) * Math.sin(a)), ...F(cx + (R - 2) * Math.cos(a), (R - 2) * Math.sin(a)), "#b4c4c9", 1.3); }   // Tempered Heads: its limbs bound with wire, a binding on each for every rank
+    for (let i = 0; i < thread; i++) for (const sd of [-1, 1]) { const a = sd * (0.3 + i * 0.2); line(ctx, ...F(cx + (R + 3.2) * Math.cos(a), (R + 3.2) * Math.sin(a)), ...F(cx + (R - 3.2) * Math.cos(a), (R - 3.2) * Math.sin(a)), "#b4c4c9", 1.3); }   // Tempered Heads: its limbs bound with wire, a binding on each for every rank
     poly(ctx, [F(22.4, -2.4), F(25.6, -2.4), F(25.6, 2.4), F(22.4, 2.4)], "#6d4c41", "#3e2a22", 0.6);   // lashed down to the stock
     const tipP = cx + R * Math.cos(sweep), tipR = R * Math.sin(sweep), nock = tipP + (-16 - tipP) * pull;
     ctx.strokeStyle = "#f4f1e6"; ctx.lineWidth = 0.8; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(...F(tipP, tipR)); ctx.lineTo(...F(nock, 0)); ctx.lineTo(...F(tipP, -tipR)); ctx.stroke();
@@ -648,7 +650,7 @@ function drawMoonTower(t, x, y, looks) {
   line(ctx, x - wr, wy, x - wr, wy + 2, WOOD_EDGE, 0.85); line(ctx, x + wr, wy, x + wr, wy + 2, WOOD_EDGE, 0.85);
   ellipse(ctx, x, wy, wr, wr * tilt, "#c29c78", WOOD_EDGE, 0.85); ellipse(ctx, x, wy, wr - 2.4, (wr - 2.4) * tilt, null, "#7d5a3f", 0.7);
   for (let k = 0; k < 8; k++) { const a = phi + k * Math.PI / 4, ca = Math.cos(a), sa = Math.sin(a) * tilt; line(ctx, x + ca * 2.5, wy + sa * 2.5, x + ca * (wr - 2.4), wy + sa * (wr - 2.4), "#7d5a3f", k % 2 ? 0.7 : 1.3); }
-  const lx = x + e * 24, ly = m2 - 0.5, loading = since > 0.1 && since < 0.95, spare = since > 0.1 && since < 1.75 ? 2 : 3;   // the loader, and the spare bolts standing against the deck's far edge: three, or two from when she takes one until 0.8s after it is laid on the stock
+  const lx = x + e * 24, ly = m2 - 0.5, loading = since > 0.1 && since < 0.1 + MOON_WIND, spare = since > 0.1 && since < 0.9 + MOON_WIND ? 2 : 3;   // the loader, and the spare bolts standing against the deck's far edge: three, or two from when she takes one until 0.8s after it is laid on the stock
   const bolt = (x0, y0, x1, y1) => { const n = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / n, uy = (y1 - y0) / n; line(ctx, x0, y0, x1, y1, WOOD_EDGE, 2); line(ctx, x0, y0, x1, y1, "#c9a57c", 1); poly(ctx, [[x1 - uy * 1.6, y1 + ux * 1.6], [x1 + ux * 4.4, y1 + uy * 4.4], [x1 + uy * 1.6, y1 - ux * 1.6]], "#d9dee0", "#6f7678", 0.5); };
   const r0 = end - 10, rk = (dx) => fx + e * (r0 + dx) + DX * 0.82, rky = d2 - D * 0.82;        // they stand in a small rack near the deck's end (r0: where it begins, a little in from the end): two stubs and a bar to lean on, and a turn of rope to keep them there
   for (const dx of [0, 8.2]) beam(rk(dx) - 1, rky - 11, 2, 11);
