@@ -504,7 +504,7 @@ function drawThrownThorn(tower) {
 // stock carries a pale bow lying flat across its nose, a springald. The stock hangs on a pin between the two cheeks of a yoke, so its tail can be raised or lowered. The wheel
 // is turned from the lower deck, by the four bars of the king post that carries it. The engine is drawn from where its aim really lies (see moonAim and
 // moonAxes), so the stock always points straight at what it is aimed at. No rail stands on either deck.
-const MOON_BOW = 38;     // half the bow's length along its curve, in the engine's own units (it was 25.5)
+const MOON_BOW = 37;     // half the bow's length along its curve, in the engine's own units (it was 25.5)
 const MOON_WIND = 0.6;   // seconds to wind the string back after a shot
 const BOW = "#e4dfd0", BOW_EDGE = "#8f8a78", IRON = "#9aa2a3", IRON_EDGE = "#565d5e";
 const moonLadders = new WeakMap();
@@ -588,24 +588,29 @@ function drawMoonTower(t, x, y, looks) {
     for (const [c, w] of [[IRON_EDGE, 2.2], [IRON, 1]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); quad.forEach(([qx, qy], i) => (i ? ctx.lineTo(qx, qy) : ctx.moveTo(qx, qy))); ctx.stroke(); }
     for (const p of [-10, -22]) { line(ctx, ...P(p, -2), ...Hp, WOOD_EDGE, 2.4); line(ctx, ...P(p, -2), ...Hp, "#946a4c", 1.2); }   // the tiller under its tail
     circle(ctx, Hp[0], Hp[1], 1.5, "#946a4c", WOOD_EDGE, 0.6);
-    poly(ctx, [P(-24, -2), P(24, -2), P(24, 2), P(-24, 2)], "#a37858"); poly(ctx, [P(-24, -2), P(24, -2), P(24, -0.4), P(-24, -0.4)], "#875f44"); poly(ctx, [P(-24, -2), P(24, -2), P(24, 2), P(-24, 2)], null, WOOD_EDGE, 0.85);
+    poly(ctx, [P(-24, -2), P(29, -2), P(29, 2), P(-24, 2)], "#a37858"); poly(ctx, [P(-24, -2), P(29, -2), P(29, -0.4), P(-24, -0.4)], "#875f44"); poly(ctx, [P(-24, -2), P(29, -2), P(29, 2), P(-24, 2)], null, WOOD_EDGE, 0.85);   // the stock runs on past the bow, which passes through it
     const wind = Math.min(1, Math.max(0, (since - 0.1) / MOON_WIND)), pull = 1 - (1 - wind) ** 3;   // loosed, the string flies forward and the limbs straighten; then it is wound back, fast at first and easing to a stop
     poly(ctx, [P(-29.5, -3.6), P(-24, -3.6), P(-24, 3.6), P(-29.5, 3.6)], "#8a6247", WOOD_EDGE, 0.8);
     const W0 = P(-26.8, 0), turn = pull < 1 ? state.time * 10 : 0.6;
     line(ctx, W0[0], W0[1], W0[0] + Math.cos(turn) * 4, W0[1] + Math.sin(turn) * 4, WOOD_EDGE, 1.8);
-    poly(ctx, [P(22, -3.4), P(26.4, -3.4), P(26.4, 3.4), P(22, 3.4)], "#6d4c41", "#3e2a22", 0.6);
+
     cheek(front);
     circle(ctx, x + front * sx * 3.2, T0[1] + front * sy * 3.2, 1.2, IRON, IRON_EDGE, 0.5);   // the pin
     // The pale bow lies flat across the top of the stock at its nose, bent forward with its tips swept back: thick at its grip and fine at its tips.
     // F: a point p along the stock and r out to its side, on its top
-    const S = [-sp, cp * SPOT_SQUASH], F = (p, r) => [T0[0] + (p * A[0] + 2.6 * U[0] + r * S[0]) * MOON_SIZE, T0[1] + (p * A[1] + 2.6 * U[1] + r * S[1]) * MOON_SIZE];
+    const S = [-sp, cp * SPOT_SQUASH], F = (p, r, q = 1.4) => [T0[0] + (p * A[0] + q * U[0] + r * S[0]) * MOON_SIZE, T0[1] + (p * A[1] + q * U[1] + r * S[1]) * MOON_SIZE];
     const sweep = 0.9 + 0.12 * pull, R = MOON_BOW / sweep, cx = 24 - R, outer = [], inner = [];   // loosed, the limbs straighten
-    for (let i = 0; i <= 14; i++) { const a = -sweep + i * sweep / 7, w = 3.4 * (1 - 0.6 * Math.abs(a) / sweep); outer.push(F(cx + (R + w) * Math.cos(a), (R + w) * Math.sin(a))); inner.push(F(cx + (R - w) * Math.cos(a), (R - w) * Math.sin(a))); }
-    poly(ctx, outer.concat(inner.reverse()), BOW, BOW_EDGE, 0.85);
+    // It has a body: its shaded side shows under its pale top (drawn as slices from the stock's top up), and a light ridge runs along its back
+    const rim = (q) => { const o = [], n = []; for (let i = 0; i <= 14; i++) { const a = -sweep + i * sweep / 7, w = 3.4 * (1 - 0.6 * Math.abs(a) / sweep); o.push(F(cx + (R + w) * Math.cos(a), (R + w) * Math.sin(a), q)); n.push(F(cx + (R - w) * Math.cos(a), (R - w) * Math.sin(a), q)); } return o.concat(n.reverse()); };
+    poly(ctx, rim(0.2), "#c2bba6", BOW_EDGE, 0.85);
+    poly(ctx, rim(0.8), "#c2bba6");
+    poly(ctx, rim(1.4), BOW, BOW_EDGE, 0.7);
+    ctx.strokeStyle = "#f3f0e4"; ctx.lineWidth = 0.5; ctx.beginPath(); for (let i = 0; i <= 12; i++) { const a = (i / 6 - 1) * sweep * 0.85; ctx.lineTo(...F(cx + (R + 0.9) * Math.cos(a), (R + 0.9) * Math.sin(a))); } ctx.stroke();
     for (let i = 0; i < thread; i++) for (const sd of [-1, 1]) { const a = sd * (0.3 + i * 0.2); line(ctx, ...F(cx + (R + 3.2) * Math.cos(a), (R + 3.2) * Math.sin(a)), ...F(cx + (R - 3.2) * Math.cos(a), (R - 3.2) * Math.sin(a)), "#b4c4c9", 1.3); }   // Tempered Heads: its limbs bound with wire, a binding on each for every rank
-    poly(ctx, [F(22.4, -2.4), F(25.6, -2.4), F(25.6, 2.4), F(22.4, 2.4)], "#6d4c41", "#3e2a22", 0.6);   // lashed down to the stock
+    poly(ctx, [P(19.5, -2), P(29, -2), P(29, 2), P(19.5, 2)], "#a37858"); poly(ctx, [P(19.5, -2), P(29, -2), P(29, -0.4), P(19.5, -0.4)], "#875f44");   // the bow passes through the stock, which is one timber from tail to nose: its side shows over the bow's middle
+    ctx.strokeStyle = WOOD_EDGE; ctx.lineWidth = 0.85; ctx.beginPath(); ctx.moveTo(...P(19.5, 2)); ctx.lineTo(...P(29, 2)); ctx.lineTo(...P(29, -2)); ctx.lineTo(...P(19.5, -2)); ctx.stroke();   // lashed down to the stock
     const tipP = cx + R * Math.cos(sweep), tipR = R * Math.sin(sweep), nock = tipP + (-16 - tipP) * pull;
-    ctx.strokeStyle = "#f4f1e6"; ctx.lineWidth = 0.8; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(...F(tipP, tipR)); ctx.lineTo(...F(nock, 0)); ctx.lineTo(...F(tipP, -tipR)); ctx.stroke();
+    ctx.strokeStyle = "#f4f1e6"; ctx.lineWidth = 0.8; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(...F(tipP, tipR)); ctx.lineTo(...F(nock, 0, 2.6)); ctx.lineTo(...F(tipP, -tipR)); ctx.stroke();
     if (pull >= 1) {                                                 // a bolt lies on the stock once the string is back: the one it will loose
       line(ctx, ...P(-16, 3.2), ...P(27, 3.2), WOOD_EDGE, 2.2); line(ctx, ...P(-16, 3.2), ...P(27, 3.2), "#c9a57c", 1.1);
       poly(ctx, [P(27, 5.2), P(33.5, 3.2), P(27, 1.2)], "#d9dee0", "#6f7678", 0.5); poly(ctx, [P(-16, 3.2), P(-11.5, 5.8), P(-9, 3.2)], "#eeeadb", BOW_EDGE, 0.4);
