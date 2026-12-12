@@ -188,7 +188,7 @@ function drawRoost(t, x, y) {
   for (const [x1, y1, x2, y2, color, width] of limb.marks) line(ctx, x1, y1, x2, y2, color, width);
   ctx.strokeStyle = tree.tones.fissure; ctx.lineWidth = 0.7; ctx.stroke(limb.creases);
   const looks = t.looks ?? GHOST_LOOKS, who = looks.archers[0];
-  drawArcherGirl(x, y - FALCONER_DECK, t.angle === -Math.PI / 2 ? -clearSide(t) : Math.cos(t.angle) >= 0 ? 1 : -1, t.anim, chosen(CREW_HAIR, who.hair), chosen(HAIR_STYLES, who.style), chosen(CREW_DRESSES, looks.roof)[0], t.angle, true, state.time - (t.lastShot ?? -99) > 2.5, x * 0.01, true);
+  drawArcherGirl(x, y - FALCONER_DECK, t.angle === -Math.PI / 2 ? -clearSide(t) : Math.cos(t.angle) >= 0 ? 1 : -1, t.anim, chosen(CREW_HAIR, who.hair), chosen(HAIR_STYLES, who.style), chosen(CREW_DRESSES, looks.roof)[0], t.anim > 0 ? t.bowAngle ?? t.angle : t.angle, true, state.time - (t.lastShot ?? -99) > 2.5, x * 0.01, true);
   for (let i = 0; i < 3 && flight === 3; i++) poly(ctx, [[tree.lantern[0] - 7 + i * 2.5, tree.lantern[1] - 7], [tree.lantern[0] - 5.5 + i * 2.5, tree.lantern[1] - 2], [tree.lantern[0] - 8 + i * 2.5, tree.lantern[1] - 3]], "#e4d6b2", "#75583a", 0.5);   // Hunting Flight at full strength: three feathers tied by the lantern
   rope(0, Math.PI); for (const u of [0, 0.25, 0.5, 0.75, 1]) post(u * Math.PI);                       // the near half of the rail, in front of her
   lantern(tree.lantern[0], tree.lantern[1], x, 23, true);                                            // hung from a twig of the middle limb
@@ -773,7 +773,7 @@ export function drawArcherTower(t, x, y, lv) {
   const slots = crewSlots(t, lv);
   for (let i = slots.length - 1; i >= 0; i--) {                   // back to front: the third archer stands behind the first two
     const s = slots[i], who = looks.archers[i];
-    drawArcherGirl(x + s.dx, y - h - 6 + s.dy, dir, t.shooter === i ? t.anim : 0, chosen(CREW_HAIR, who.hair), chosen(HAIR_STYLES, who.style), dresses[i], t.angle, lv === 3, idle, i * 2.1 + x * 0.01);
+    drawArcherGirl(x + s.dx, y - h - 6 + s.dy, dir, t.shooter === i ? t.anim : 0, chosen(CREW_HAIR, who.hair), chosen(HAIR_STYLES, who.style), dresses[i], t.shooter === i && t.anim > 0 ? t.bowAngle ?? t.angle : t.angle, lv === 3, idle, i * 2.1 + x * 0.01);
   }
   if (cart) drawThornCrew(t, x, y, fx, fy, h, cart, looks, dresses, clearSide(t));
   if (rock) { ctx.restore(); rocking = null; }
@@ -844,7 +844,7 @@ function drawArcherGirl(px, py, dir, anim, hair, style, dress, angle, fire = fal
   // Bow arm: aimed at the target, or hanging loose and swaying when nothing is about
   let a;
   if (idle && anim <= 0) a = 0.75 + Math.sin(T * 1.3) * 0.08;
-  else { a = dir === 1 ? angle : Math.PI - angle; a = Math.max(-0.8, Math.min(0.8, Math.atan2(Math.sin(a), Math.cos(a)))); }
+  else { a = dir === 1 ? angle : Math.PI - angle; const swing = anim > 0 ? 1.35 : 0.8; a = Math.max(-swing, Math.min(swing, Math.atan2(Math.sin(a), Math.cos(a)))); }   // (she swings it further while she looses, up along her arrow's line)
   ctx.save();
   ctx.translate(0, -13);
   ctx.rotate(a);

@@ -126,6 +126,9 @@ export const ABILITIES = {
   },
 };
 // Level 3 archer towers shoot fire arrows: the monster keeps burning after the hit.
+export const SHOT_SPEED = 360;   // arrows and magic bolts, world pixels a second
+export const ARROW_ARC = 14;   // how high arrows rise mid-flight, at most
+export const arrowArc = (far) => Math.min(ARROW_ARC, far * 0.06);   // a short shot flies flatter: it rises this share of its length, so it never leaves the bow in a steep lob
 export const FIRE_ARROW = { burnTime: 3, burnDps: 7 };   // Arcane burning: bypasses armor amount; class resistance still applies
 export const UPGRADE_COST_FACTOR = 0.6;   // upgrade price = tower cost × this × current level
 export const CORPSE_TIME = 7;             // seconds a fallen monster stays on the road

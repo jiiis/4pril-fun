@@ -1,7 +1,7 @@
 import { state } from "./state.js";
 import { ROAD_WIDTH, depthScale } from "./config.js";
 import { map, onWater } from "./map.js";
-import { TOWERS, FIRE_ARROW, FISH_BEACHED, FISH_DECAY } from "./config.js";
+import { TOWERS, FIRE_ARROW, ARROW_ARC, arrowArc, SHOT_SPEED, FISH_BEACHED, FISH_DECAY } from "./config.js";
 import { beginWave, spawnEnemy, spawnEnemyAt, waveFinished, canCallWave } from "./waves.js";
 import { updateSoldiers } from "./soldiers.js";
 import { updateArcher, updateMoonShot } from "./archer.js";
@@ -9,15 +9,40 @@ import { updateCritters } from "./critters.js";
 import { updateLegend } from "./legend.js";
 import { slayCritter } from "./critters.js";
 import { updateWeather } from "./weather.js";
-import { hurt, addFloater, addBurst, addGroundBurst, addSmoke, addScorch, addBlood, makeCorpse, SELL_TIME, underConstruction } from "./combat.js";
-import { towerRange, towerDamage, towerRate, shotOrigin, archerSlots, abilityDef, crewAim } from "./towers.js";
+import { hurt, enemyAhead, leadAim, addFloater, addBurst, addGroundBurst, addSmoke, addScorch, addBlood, makeCorpse, SELL_TIME, underConstruction } from "./combat.js";
+import { towerRange, towerDamage, towerRate, shotOrigin, bowShot, archerSlots, abilityDef, crewAim } from "./towers.js";
 import { dist, groundDist, clamp } from "./util.js";
 import { refreshHud, setWaveButton, endGame } from "./ui.js";
 import { t } from "./i18n.js";
 import { sfx } from "./audio.js";
 
-const SHOT_SPEED = 360;        // arrows and magic bolts
-const ARROW_ARC = 14;          // how high arrows rise mid-flight
+const STUCK_TIME = 1, STUCK_FADE = 0.2;   // seconds an arrow stays in the monster it struck, and then takes to fade out
+const AIM_GIVE = 0.07;         // how far an arrow's landing spot may shift in flight, as a share of its flight's length (about four degrees)
+
+// An arrow flies one fixed arc to where its target will be when it lands, so it keeps a single heading. If the target changes
+// pace on the way, the landing spot may shift after it by a little (AIM_GIVE), too little to show as a curve. It has landed when
+// it reaches that spot or the target's body, whichever is first, and that always counts as a hit.
+function flyArrow(s, dt) {
+  const e = s.target;
+  if (!s.fly) {
+    const a = leadAim(s, e, SHOT_SPEED), far = Math.hypot(a.x - s.x, a.y - s.y);
+    s.fly = { x0: s.x, y0: s.y, ax: a.x, ay: a.y, bx: a.x, by: a.y, T: Math.max(0.05, far / SHOT_SPEED), t: 0, give: far * AIM_GIVE, arc: arrowArc(far) };
+  }
+  const f = s.fly; f.t += dt;
+  const w = enemyAhead(e, f.T - f.t);
+  let wx = w.x - f.ax, wy = w.y - f.ay; const wl = Math.hypot(wx, wy);
+  if (wl > f.give) { wx *= f.give / wl; wy *= f.give / wl; }
+  const gx = f.ax + wx - f.bx, gy = f.ay + wy - f.by, gl = Math.hypot(gx, gy), most = f.give * 2 * dt / f.T;
+  if (gl > most) { f.bx += gx / gl * most; f.by += gy / gl * most; } else { f.bx += gx; f.by += gy; }
+  const k = Math.min(1, f.t / f.T), l = Math.hypot(f.bx - f.x0, f.by - f.y0) || 1;
+  const wasX = s.x, wasY = s.y - s.z;
+  s.x = f.x0 + (f.bx - f.x0) * k; s.y = f.y0 + (f.by - f.y0) * k; s.z = 4 * f.arc * k * (1 - k) + (e.def.flying ? 18 : 0) * k;   // (flyers hover above their place on the road)
+  if (s.x !== wasX || s.y - s.z !== wasY) s.angle = Math.atan2(s.y - s.z - wasY, s.x - wasX);   // it points the way it is flying on screen, up its arc and down again
+  s.ux = (f.bx - f.x0) / l; s.uy = (f.by - f.y0) / l; s.tx = f.bx; s.ty = f.by;
+  if (k < 1 && Math.hypot(e.x - s.x, e.y - s.y) > e.def.size * 0.35) return false;
+  s.tx = s.x; s.ty = s.y;
+  return true;
+}
 const FIRE_ANIM = 0.4;         // seconds the archer / wizard firing pose lasts
 const CANNON_SPEED = 260;      // used to work out the cannonball's flight time
 const RECOIL_TIME = 0.2;
@@ -325,7 +350,7 @@ export function update(dt) {
       else if (t.def.splash) fireCannon(t, best);
       else {
         t.shooter = (t.shooter + 1) % archerSlots(t.level).length;   // the archers take turns
-        const o = shotOrigin(t);
+        const o = archers ? bowShot(t, best, SHOT_SPEED) : shotOrigin(t);
         const fire = t.def === TOWERS.archer && t.level >= 3 && !ab?.poison;
         const shot = { x: o.x, y: o.y, z: 0, total: dist(o, best), target: best, tx: best.x, ty: best.y, dmg: towerDamage(t), def: t.def, trail: [], fire, poison: ab?.poison || null, splash: ab?.splash || null, curse: ab?.curse || null };
         state.shots.push(shot);
@@ -339,11 +364,11 @@ export function update(dt) {
   // --- Shots fly ---
   for (const s of state.shots) {
     if (s.kind === "moon") { updateMoonShot(s, dt); continue; }
-    if (s.ghost) {                            // an arrow that has struck: it flies on a good way, sinks to the ground and fades
-      s.life -= dt;
-      s.x += s.vx * dt; s.y += s.vy * dt; s.z = Math.max(0, s.z - 14 * dt);
-      s.tx = s.x + s.vx; s.ty = s.y + s.vy;
-      if (s.life <= 0) s.done = true;
+    if (s.stuck) {                            // an arrow that has struck: it stays in its target, moving with it, then fades out
+      const k = s.stuck; k.life -= dt;
+      if (s.target.dead || s.target.reached) k.life = Math.min(k.life, STUCK_FADE);
+      s.x = s.target.x + k.dx; s.y = s.target.y + k.dy;
+      if (k.life <= 0) s.done = true;
       continue;
     }
     if (s.ballistic) {                        // cannonball: fixed landing spot, arcs through the air
@@ -371,10 +396,12 @@ export function update(dt) {
       continue;
     }
     if (s.target.dead || s.target.reached) { s.done = true; continue; }
-    s.tx = s.target.x; s.ty = s.target.y;     // arrows and bolts home in
-    const d = Math.hypot(s.tx - s.x, s.ty - s.y);
+    const arrow = s.def.type !== "magic" && !s.fireball;   // arrows fly a fixed arc to where the target will be; magic bolts and fireballs home in
     const step = SHOT_SPEED * dt;
-    if (d <= step) {
+    let d = 0, hit;
+    if (arrow) hit = flyArrow(s, dt);
+    else { s.tx = s.target.x; s.ty = s.target.y; d = Math.hypot(s.tx - s.x, s.ty - s.y); hit = d <= step; }
+    if (hit) {
       s.done = true;
       if (s.fireball) {                                      // fireball: splash of fire, everything caught starts burning
         const fb = s.fireball;
@@ -397,10 +424,12 @@ export function update(dt) {
       if (s.poison && !s.target.dead) { s.target.poison = { ...s.poison }; addBurst(s.tx, s.ty, 10, "rgba(124,179,66,0.9)"); }
       if (s.def.type === "magic") { addBurst(s.tx, s.ty, 14, "rgba(186,104,200,0.7)"); sfx("magicHit", 0.08); }
       else sfx("arrowHit", 0.06);
-      if (s.def.type !== "magic") {                           // the arrow carries on past its target, then fades away
-        const ux = d > 0.5 ? (s.tx - s.x) / d : (s.ux ?? 1), uy = d > 0.5 ? (s.ty - s.y) / d : (s.uy ?? 0), sp = SHOT_SPEED * 0.7, life = 0.5 + Math.random() * 0.15;
-        state.shots.push({ ghost: true, x: s.x, y: s.y, z: Math.max(s.z, 6), vx: ux * sp, vy: uy * sp, tx: s.x + ux, ty: s.y + uy, life, maxLife: life, def: s.def, dmg: 0 });
-      }
+      if (arrow && !s.target.dead) {                         // its head is buried well inside the body, a little short of the middle along the way it came, wherever it landed: never a gap between them
+        const e = s.target, deep = e.def.size * 0.15, a = s.angle ?? Math.atan2(s.uy ?? 0, s.ux ?? 1);
+        s.done = false; s.trail.length = 0; s.z = e.def.flying ? 18 : 0;
+        s.stuck = { dx: -Math.cos(a) * deep, dy: -Math.sin(a) * deep, life: STUCK_TIME + STUCK_FADE };
+        s.x = e.x + s.stuck.dx; s.y = e.y + s.stuck.dy;
+      }   // it stays in the monster: nothing but the springald's bolt goes through
       if (s.frost && !s.target.dead && !s.target.def.frostImmune) {   // frost arrow: the monster is chilled and slowed
         s.target.frost = { slow: s.frost.slow, time: s.frost.time };
         addBurst(s.tx, s.ty, 12, "rgba(128,222,234,0.9)");
@@ -410,18 +439,13 @@ export function update(dt) {
         addBurst(s.tx, s.ty, 12, "rgba(255,152,0,0.8)");
         addSmoke(s.tx, s.ty - 6, 2, 4);
       }
+    } else if (arrow) {
+      if (s.fire || s.frost || s.poison) { s.trail.push({ x: s.x, y: s.y - s.z }); if (s.trail.length > 6) s.trail.shift(); }   // flame / frost / venom trail
     } else {
-      s.ux = (s.tx - s.x) / d; s.uy = (s.ty - s.y) / d;                       // remembered heading, for an arrow that flies on after its hit
       s.x += ((s.tx - s.x) / d) * step;
       s.y += ((s.ty - s.y) / d) * step;
-      const p = clamp(1 - d / s.total, 0, 1);               // how far along the flight we are
-      if (s.def.type === "magic") {
-        s.trail.push({ x: s.x, y: s.y });                  // bolts and fireballs leave a glowing trail
-        if (s.trail.length > 8) s.trail.shift();
-      } else {
-        s.z = 4 * ARROW_ARC * p * (1 - p);                  // arrows arc up and come down
-        if (s.fire || s.frost || s.poison) { s.trail.push({ x: s.x, y: s.y - s.z }); if (s.trail.length > 6) s.trail.shift(); }   // flame / frost / venom trail
-      }
+      s.trail.push({ x: s.x, y: s.y });                    // bolts and fireballs leave a glowing trail
+      if (s.trail.length > 8) s.trail.shift();
     }
   }
   state.shots = state.shots.filter((s) => !s.done);

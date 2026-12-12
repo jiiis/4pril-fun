@@ -1,10 +1,39 @@
 import { state } from "./state.js";
-import { CORPSE_TIME } from "./config.js";
+import { CORPSE_TIME, ROAD_WIDTH, depthScale } from "./config.js";
 import { sfx } from "./audio.js";
 import { damageMultiplier } from "./damage.js";
 
 // Deal damage through the shared armor-class and penetration rules.
 // source = the legend who struck the blow (or whose dog did); kills earn that legend XP.
+// Where a monster will stand after `time` seconds if nothing changes: it keeps its present pace (slows counted) along the road's
+// bends, stays put while a soldier or roots hold it, and keeps its place across the road. Shots are aimed here, not at where it is now.
+export function enemyAhead(e, time) {
+  if (e.rooted > 0) time -= e.rooted;
+  if (!e.path || time <= 0 || e.blocked || e.wasBlocked) return { x: e.x, y: e.y };
+  const slowMul = (e.frost ? 1 - e.frost.slow : 1) * (e.poison ? 1 - e.poison.slow : 1) * (e.staticSlow > 0 ? 0.75 : 1) * (e.pin ? 1 - e.pin.slow : 1);
+  const cx0 = e.cx ?? e.x, cy0 = e.cy ?? e.y;
+  let left = e.def.speed * (e.pace || 1) * slowMul * time, i = e.next, cx = cx0, cy = cy0, ux = 0, uy = 0, d = 0;
+  for (; i < e.path.length; i++) {
+    const n = e.path[i]; d = Math.hypot(n.x - cx, n.y - cy);
+    if (d > left) { ux = (n.x - cx) / d; uy = (n.y - cy) / d; cx += ux * left; cy += uy * left; d -= left; break; }
+    left -= d; cx = n.x; cy = n.y;
+  }
+  if (i >= e.path.length) return { x: cx + e.x - cx0, y: cy + e.y - cy0 };   // it will have reached the road's end
+  let nx = -uy, ny = ux;
+  if (i < e.path.length - 1 && d < 36) {                                    // the same swing round a bend as the walk itself
+    const a = e.path[i], b = e.path[i + 1], l = Math.hypot(b.x - a.x, b.y - a.y) || 1, k = 1 - d / 36;
+    nx = nx * (1 - k) + (-(b.y - a.y) / l) * k; ny = ny * (1 - k) + ((b.x - a.x) / l) * k;
+  }
+  const reach = Math.max(0, ROAD_WIDTH / 2 * depthScale(cy) - 8 - e.def.size * 0.25);
+  return { x: cx + nx * (e.lane || 0) * reach, y: cy + ny * (e.lane || 0) * reach };
+}
+// Where to aim a shot of the given speed from `from` so that it and the monster arrive together
+export function leadAim(from, e, speed) {
+  let p = { x: e.x, y: e.y };
+  for (let i = 0; i < 3; i++) p = enemyAhead(e, Math.hypot(p.x - from.x, p.y - from.y) / speed);
+  return p;
+}
+
 export function hurt(e, dmg, type, flash = true, source = null) {
   if (e.dead) return;
   dmg *= damageMultiplier(e.def, type, e.armorRend?.amount || 0);

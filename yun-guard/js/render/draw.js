@@ -357,6 +357,8 @@ function drawSpot(s, i, occupied, hovered) {
   ctx.restore();
 }
 
+const ARROW_SIZE = 0.5;    // an arrow in flight beside the art it was drawn for: about three quarters of an archer's bow
+const STUCK_FADE = 0.2;    // seconds an arrow takes to fade out of the monster it stuck in
 export function draw() {
   fitResolution();
   updateDrawBounds();
@@ -478,20 +480,10 @@ export function draw() {
     ctx.globalAlpha = 0.25 * k; circle(ctx, f.x + Math.sin(T * 0.3) * 4, f.y - 14 - (T % 8) * 1.5, 4 + (T % 8) * 0.5, "#9e9e9e"); ctx.globalAlpha = 1;
   }
 
-  // Shots
-  for (const s of state.shots) {
+  // Shots: drawn over the towers and monsters (called below), so one is seen from the moment it leaves the bow to where it sticks in its target
+  const drawShots = () => { for (const s of state.shots) {
     if (s.kind === "moon") { drawMoonShot(s); continue; }
-    const a = Math.atan2(s.ty - s.y, s.tx - s.x);
-    if (s.ghost) {                                           // a spent arrow in flight: it fades out over the last part of its life
-      const al = Math.min(1, s.life / (s.maxLife * 0.55)), cx = Math.cos(a), cy = Math.sin(a), y = s.y - s.z;
-      ctx.globalAlpha = 0.2 * al; circle(ctx, s.x, s.y + 2, 1.5, "#000");
-      ctx.globalAlpha = al;
-      line(ctx, s.x - cx * 8, y - cy * 8, s.x + cx * 6, y + cy * 6, "#d7ccc8", 1.6);
-      poly(ctx, [[s.x + cx * 6 - cy * 1.8, y + cy * 6 + cx * 1.8], [s.x + cx * 11, y + cy * 11], [s.x + cx * 6 + cy * 1.8, y + cy * 6 - cx * 1.8]], "#cfd8dc");
-      line(ctx, s.x - cx * 8, y - cy * 8, s.x - cx * 11 - cy * 2, y - cy * 11 + cx * 2, "#ffffff", 1.2); line(ctx, s.x - cx * 8, y - cy * 8, s.x - cx * 11 + cy * 2, y - cy * 11 - cx * 2, "#ffffff", 1.2);
-      ctx.globalAlpha = 1;
-      continue;
-    }
+    const a = s.angle ?? Math.atan2(s.ty - s.y, s.tx - s.x);
     if (s.ballistic) {
       // Shadow on the ground shrinks as the ball climbs; the ball grows as it gets closer to the camera
       const k = s.z / 150;
@@ -527,43 +519,46 @@ export function draw() {
       circle(ctx, s.x, s.y, 3, "#f3e5f5");
       addLight(ctx, s.x, s.y, 16, "magic");
     } else {
-      // Arrow: shaft, steel head and feather fletching, tilted along its flight
-      const y = s.y - s.z, cx = Math.cos(a), cy = Math.sin(a);
-      ctx.globalAlpha = 0.25; circle(ctx, s.x, s.y + 2, 1.5, "#000"); ctx.globalAlpha = 1;
-      if (s.poison) {                                        // venom-green tip with a dripping trail
-        ctx.globalAlpha = 0.5; for (const p of s.trail) circle(ctx, p.x, p.y, 1.5, "#9ccc65"); ctx.globalAlpha = 1;
-        circle(ctx, s.x + cx * 8, y + cy * 8, 2.2, "#7cb342");
+      // Arrow: shaft, steel head and feather fletching, tilted along its flight, and small beside the bow that shot it (ARROW_SIZE).
+      // One that has struck stays in its target a moment: only its tail end shows, the rest is in the wound, and it fades out at the last.
+      const y = s.y - s.z, cx = Math.cos(a) * ARROW_SIZE, cy = Math.sin(a) * ARROW_SIZE, stuck = s.stuck;
+      if (stuck) ctx.globalAlpha = Math.min(1, stuck.life / STUCK_FADE);
+      else { ctx.globalAlpha = 0.25; circle(ctx, s.x, s.y + 2, 1, "#000"); ctx.globalAlpha = 1; }
+      if (s.poison && !stuck) {                              // venom-green tip with a dripping trail
+        ctx.globalAlpha = 0.5; for (const p of s.trail) circle(ctx, p.x, p.y, 1, "#9ccc65"); ctx.globalAlpha = 1;
+        circle(ctx, s.x + cx * 8, y + cy * 8, 1.3, "#7cb342");
         addLight(ctx, s.x + cx * 8, y + cy * 8, 6, "green");
       }
-      if (s.frost) {                                         // icy tip with a sparkling frost trail
+      if (s.frost && !stuck) {                               // icy tip with a sparkling frost trail
         s.trail.forEach((p, i) => {
           ctx.globalAlpha = ((i + 1) / s.trail.length) * 0.5;
-          circle(ctx, p.x + (Math.random() - 0.5) * 3, p.y + (Math.random() - 0.5) * 3, 1 + i * 0.3, i % 2 ? "#e0f7fa" : "#80deea");
+          circle(ctx, p.x + (Math.random() - 0.5) * 2, p.y + (Math.random() - 0.5) * 2, 0.6 + i * 0.2, i % 2 ? "#e0f7fa" : "#80deea");
         });
         ctx.globalAlpha = 1;
         const tipX = s.x + cx * 8, tipY = y + cy * 8;
-        const glow = ctx.createRadialGradient(tipX, tipY, 1, tipX, tipY, 8);
+        const glow = ctx.createRadialGradient(tipX, tipY, 0.5, tipX, tipY, 5);
         glow.addColorStop(0, "rgba(255,255,255,0.95)"); glow.addColorStop(0.5, "rgba(128,222,234,0.6)"); glow.addColorStop(1, "rgba(128,222,234,0)");
-        circle(ctx, tipX, tipY, 8, glow);
+        circle(ctx, tipX, tipY, 5, glow);
         addLight(ctx, tipX, tipY, 10, "arc");
       }
-      if (s.fire) {                                          // burning tip with a flickering flame trail
+      if (s.fire && !stuck) {                                // burning tip with a flickering flame trail
         s.trail.forEach((p, i) => {
           ctx.globalAlpha = ((i + 1) / s.trail.length) * 0.6;
-          circle(ctx, p.x + (Math.random() - 0.5) * 2, p.y - 1 + (Math.random() - 0.5) * 2, 1.5 + i * 0.6, i % 2 ? "#ff9800" : "#ffeb3b");
+          circle(ctx, p.x + (Math.random() - 0.5) * 1.4, p.y - 0.6 + (Math.random() - 0.5) * 1.4, 0.9 + i * 0.35, i % 2 ? "#ff9800" : "#ffeb3b");
         });
         ctx.globalAlpha = 1;
-        const glow = ctx.createRadialGradient(s.x + cx * 8, y + cy * 8, 1, s.x + cx * 8, y + cy * 8, 9);
+        const glow = ctx.createRadialGradient(s.x + cx * 8, y + cy * 8, 0.5, s.x + cx * 8, y + cy * 8, 5.5);
         glow.addColorStop(0, "rgba(255,235,59,0.9)"); glow.addColorStop(0.5, "rgba(255,152,0,0.6)"); glow.addColorStop(1, "rgba(255,152,0,0)");
-        circle(ctx, s.x + cx * 8, y + cy * 8, 9, glow);
+        circle(ctx, s.x + cx * 8, y + cy * 8, 5.5, glow);
         addLight(ctx, s.x + cx * 8, y + cy * 8, 12, "flame");
       }
-      line(ctx, s.x - cx * 8, y - cy * 8, s.x + cx * 6, y + cy * 6, "#8d6e63", 1.5);
-      poly(ctx, [[s.x + cx * 9, y + cy * 9], [s.x + cx * 5 - cy * 2, y + cy * 5 + cx * 2], [s.x + cx * 5 + cy * 2, y + cy * 5 - cx * 2]], "#cfd8dc");
-      line(ctx, s.x - cx * 8, y - cy * 8, s.x - cx * 10 - cy * 2.5, y - cy * 10 + cx * 2.5, "#e53935", 1.5);
-      line(ctx, s.x - cx * 8, y - cy * 8, s.x - cx * 10 + cy * 2.5, y - cy * 10 - cx * 2.5, "#e53935", 1.5);
+      line(ctx, s.x - cx * 8, y - cy * 8, s.x + cx * (stuck ? 0 : 6), y + cy * (stuck ? 0 : 6), "#8d6e63", 1);
+      if (!stuck) poly(ctx, [[s.x + cx * 9, y + cy * 9], [s.x + cx * 5 - cy * 2, y + cy * 5 + cx * 2], [s.x + cx * 5 + cy * 2, y + cy * 5 - cx * 2]], "#cfd8dc");
+      line(ctx, s.x - cx * 8, y - cy * 8, s.x - cx * 10 - cy * 2.5, y - cy * 10 + cx * 2.5, "#e53935", 0.9);
+      line(ctx, s.x - cx * 8, y - cy * 8, s.x - cx * 10 + cy * 2.5, y - cy * 10 - cx * 2.5, "#e53935", 0.9);
+      ctx.globalAlpha = 1;
     }
-  }
+  } };
 
   // Towers, soldiers, monsters and animals, sorted so things lower on screen are drawn in front.
   // A tower's "feet" are the bottom of its stone pad, so monsters walking above it go behind it.
@@ -590,6 +585,7 @@ export function draw() {
   }
   while (sceneryIndex < sceneryActors.length) drawScenery(sceneryActors[sceneryIndex++]);
   for (const tower of state.towers) drawArcherAir(tower);
+  drawShots();
   ctx.globalAlpha = 1;
   // Living details on the structures, drawn over them: lantern glows, torches, banners, the temple's glint, the fountain
   // Lairs: the skulls' eyes glow and green mist seeps out of the entrance

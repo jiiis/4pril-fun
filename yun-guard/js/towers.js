@@ -1,4 +1,5 @@
-import { TOWERS, MAX_LEVEL, UPGRADE_COST_FACTOR, ABILITIES, ABILITY_COST_FACTOR, W, H, SPOT_SQUASH } from "./config.js";
+import { TOWERS, MAX_LEVEL, UPGRADE_COST_FACTOR, ABILITIES, ABILITY_COST_FACTOR, W, H, SPOT_SQUASH, arrowArc } from "./config.js";
+import { leadAim } from "./combat.js";
 import { closestPointOnPath, groundDist, clamp } from "./util.js";
 import { map, roadDistance } from "./map.js";
 import { depthScale } from "./render/scenery.js";
@@ -138,13 +139,38 @@ export function clearSide(t) {
 // The way the archers on the deck look and aim: from the deck toward the target, not from the tower's foot.
 export const crewAim = (t, target) => Math.atan2(target.y - (t.y - (falconer(t) ? (FALCONER_DECK + 14) * ROOST_ART_SCALE : (archerHeight(t.level) + 20) * ARCHER_ART_SCALE)), target.x - t.x);
 
+// An archer's bow, held out from her shoulder (x, y) along her aim: where her arrow lies when she lets it go. Her arm turns as the artwork's does,
+// no further than BOW_SWING up or down from level (the artwork's own limit), toward whichever side the target is on.
+const BOW_REACH = 12.3, BOW_SWING = 1.35;
+function bowAt(t, x, y, k) {
+  const aim = t.bowAngle ?? t.angle, dir = Math.cos(aim) >= 0 ? 1 : -1, turn = dir === 1 ? aim : Math.PI - aim;
+  const a = Math.max(-BOW_SWING, Math.min(BOW_SWING, Math.atan2(Math.sin(turn), Math.cos(turn))));
+  return { x: x + dir * Math.cos(a) * BOW_REACH * k, y: y + Math.sin(a) * BOW_REACH * k };
+}
+
+// The shoulder of the archer whose turn it is to shoot, and the scale she is drawn at
+function shoulder(t) {
+  const ds = depthScale(t.y + 12), on = (x, y, k) => [t.x + (x - t.x) * ds, t.y + 12 + (y - t.y - 12) * ds, k * ds];   // a tower is drawn smaller the further back it stands, about its foot (12 below its spot): she stands where that puts her
+  if (falconer(t)) return on(t.x, t.y - (FALCONER_DECK + 14) * ROOST_ART_SCALE, ROOST_ART_SCALE);
+  const slots = crewSlots(t), s = slots[t.shooter % slots.length];
+  return on(t.x + s.dx * ARCHER_ART_SCALE, t.y + (-archerHeight(t.level) - 20 + s.dy) * ARCHER_ART_SCALE, ARCHER_ART_SCALE);
+}
+// An archer looses at a target: she turns her bow to the very line her arrow will leave along (toward where the target will be when it
+// lands, and up along the start of its arc), and the arrow starts from the bow. Sets that line (bowAngle), which she holds only while the shot lasts:
+// between shots the crew holds its bows lower, straight at the target (angle). Returns where the arrow starts.
+export function bowShot(t, target, speed) {
+  const [x, y, k] = shoulder(t);
+  let o = { x, y };
+  for (let i = 0; i < 2; i++) { const aim = leadAim(o, target, speed), rise = 4 * arrowArc(Math.hypot(aim.x - o.x, aim.y - o.y)) + (target.def.flying ? 18 : 0); t.bowAngle = Math.atan2(aim.y - rise - o.y, aim.x - o.x); o = bowAt(t, x, y, k); }
+  return o;
+}
+
 // Where a shot leaves the tower: the active archer's bow, the wizard's staff, or the cannon barrel.
 export function shotOrigin(t) {
-  if (falconer(t)) return { x: t.x, y: t.y - (FALCONER_DECK + 14) * ROOST_ART_SCALE };   // every arrow is the falconer's
+  if (falconer(t)) { const [x, y, k] = shoulder(t); return bowAt(t, x, y, k); }   // every arrow is the falconer's
   if (t.specialization === "moon") return moonbowOrigin(t);            // its crew has laid its bows by: everything it looses leaves the great bow
   if (t.def === TOWERS.archer) {
-    const slots = crewSlots(t), s = slots[t.shooter % slots.length];
-    return { x: t.x + s.dx * ARCHER_ART_SCALE, y: t.y + (-archerHeight(t.level) - 20 + s.dy) * ARCHER_ART_SCALE };
+    const [x, y, k] = shoulder(t); return bowAt(t, x, y, k);
   }
   if (t.def === TOWERS.mage) return { x: t.x + 10, y: t.y - mageHeight(t.level) - 34 };
   if (t.def === TOWERS.ballista) return { x: t.x + Math.cos(t.angle) * 14, y: t.y - ballistaHeight(t.level) + Math.sin(t.angle) * 6 };

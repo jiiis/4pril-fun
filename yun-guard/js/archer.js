@@ -1,12 +1,13 @@
 import { state } from "./state.js";
 import { map } from "./map.js";
-import { specializationDef, skillRank, foundationDamage, foundationRate, foundationRange, shotOrigin, crewSlots, falconPerch, moonbowOrigin, moonAim, moonAimAt, crewAim } from "./towers.js";
+import { specializationDef, skillRank, foundationDamage, foundationRate, foundationRange, shotOrigin, crewSlots, falconPerch, moonbowOrigin, moonAim, moonAimAt, crewAim, bowShot } from "./towers.js";
 import { closestPointOnPath, pointsAlongPath, dist, groundDist, clamp } from "./util.js";
-import { SPOT_SQUASH } from "./config.js";
-import { hurt, addBurst } from "./combat.js";
+import { SPOT_SQUASH, SHOT_SPEED } from "./config.js";
+import { hurt, addBurst, enemyAhead, leadAim } from "./combat.js";
 import { sfx } from "./audio.js";
 
 const alive = (enemy) => !enemy.dead && !enemy.reached;
+const MOON_GIVE = 0.07;   // how far the bolt's first landing spot may shift in flight, as a share of its flight's length
 const support = (enemy) => !!(enemy.def.healAura || enemy.def.raise);
 
 function falconTarget(tower, spec, bird) {
@@ -33,7 +34,7 @@ function updateFoundationArrows(tower, dt) {
   tower.angle = crewAim(tower, target);                    // the crew keeps its eyes on the target between shots
   if (tower.foundationCd > 0) return;
   tower.shooter = (tower.shooter + 1) % crewSlots(tower).length;
-  const origin = shotOrigin(tower);
+  const origin = bowShot(tower, target, SHOT_SPEED);
   state.shots.push({ ...origin, z: 0, total: dist(origin, target), target, tx: target.x, ty: target.y,
     dmg: foundationDamage(tower), def: tower.def, trail: [], fire: true });
   tower.anim = 0.4; tower.lastShot = state.time;
@@ -180,10 +181,20 @@ export function updateMoonShot(shot, dt) {
   if (shot.stuck) { shot.stuck -= dt; if (shot.stuck <= 0) shot.done = true; return; }
   const fromX = shot.x, fromY = shot.y, step = spec.boltSpeed * dt;
   if (!shot.dir) {
-    if (alive(shot.target)) { shot.tx = shot.target.x; shot.ty = shot.target.y; }
+    // The bolt flies straight to where its target will be when it gets there; if the target changes pace on the way, that spot may shift a little (MOON_GIVE)
+    const speed = step / dt;
+    if (!shot.aim) { const a = leadAim(shot, shot.target, speed); shot.total = Math.max(1, Math.hypot(a.x - shot.x, a.y - shot.y)); shot.aim = [a.x, a.y, shot.total * MOON_GIVE]; shot.tx = a.x; shot.ty = a.y; }
+    else if (alive(shot.target)) {
+      const w = enemyAhead(shot.target, Math.hypot(shot.tx - shot.x, shot.ty - shot.y) / speed), [ax, ay, give] = shot.aim;
+      let wx = w.x - ax, wy = w.y - ay; const wl = Math.hypot(wx, wy);
+      if (wl > give) { wx *= give / wl; wy *= give / wl; }
+      const gx = ax + wx - shot.tx, gy = ay + wy - shot.ty, gl = Math.hypot(gx, gy), most = give * 2 * step / (shot.total || 1);
+      if (gl > most) { shot.tx += gx / gl * most; shot.ty += gy / gl * most; } else { shot.tx += gx; shot.ty += gy; }
+    }
     const far = Math.hypot(shot.tx - shot.x, shot.ty - shot.y);
     if (far <= step) {
-      const dx = shot.tx - shot.tower.x, dy = shot.ty - shot.tower.y, n = Math.hypot(dx, dy) || 1;
+      // From here it skims on the way it was flying on screen, down from the bow, so its whole flight is one straight line to the eye
+      const dx = shot.tx - shot.tower.x - shot.sx * (1 - 6 / shot.z0), dy = shot.ty - 6 - (shot.tower.y - shot.z0), n = Math.hypot(dx, dy) || 1;
       shot.x = shot.tx; shot.y = shot.ty; shot.z = 6; shot.dir = [dx / n, dy / n];
       if (alive(shot.target)) strikeMoon(shot, spec, shot.target);
     } else {
@@ -191,7 +202,7 @@ export function updateMoonShot(shot, dt) {
       shot.z = 6 + (shot.z0 - 6) * Math.min(1, (far - step) / shot.total);
     }
   } else {
-    shot.x += shot.dir[0] * step; shot.y += shot.dir[1] * step; shot.z = Math.max(2, shot.z - 10 * dt);
+    shot.x += shot.dir[0] * step; shot.y += shot.dir[1] * step;
     const ax = shot.x - fromX, ay = (shot.y - fromY) / SPOT_SQUASH, len = Math.hypot(ax, ay) || 1;
     const hits = [];
     for (const enemy of state.enemies) {
