@@ -418,17 +418,21 @@ window.addEventListener("keydown", (ev) => { if (ev.code === "KeyN" && !ev.metaK
 // Restart: home generates a fresh preview; gameplay offers to start this map over as it was begun, or go back to the home screen with it (R).
 const confirmBox = document.getElementById("confirm");
 const startNewMap = () => startLevel({ level, seed: 1 + Math.floor(Math.random() * 999999), legend: "pick" });
+let heldForConfirm = false;
 function restartLevel() {
   if (loadingMap || state.over || isOverlayVisible("confirm")) return;
   if (legendPick.style.display !== "none") { startNewMap(); return; }
   document.getElementById("confirmLevel").textContent = level;
   setOverlayVisible("confirm", true);
   setOverlayVisible("paused", false);                                  // the restart prompt takes the pause screen's place
+  heldForConfirm = !state.paused;                                     // a running round waits while the prompt is open, and goes on if it is cancelled
+  if (heldForConfirm) { const next = document.getElementById("next"); state.paused = true; next.dataset.wasDisabled = next.disabled ? "1" : ""; next.disabled = true; }
   pauseBtn.disabled = true;                                           // and pausing waits until it's answered
 }
 const closeConfirm = () => {
   setOverlayVisible("confirm", false);
-  if (state.paused) setOverlayVisible("paused", true);
+  if (heldForConfirm) { const next = document.getElementById("next"); heldForConfirm = false; state.paused = false; next.disabled = next.dataset.wasDisabled === "1"; }
+  else if (state.paused) setOverlayVisible("paused", true);
   pauseBtn.disabled = loadingMap || state.over || legendPick.style.display !== "none";
 };
 document.getElementById("confirmRestart").addEventListener("click", () => { closeConfirm(); startLevel({ level, seed: map.seed, legend: playingAs }); });   // straight back in, same legend or none
