@@ -273,13 +273,13 @@ export function placeMenu() {
   if (menu.classList.contains("radial")) {
     const point = map.spots[state.selected];
     if (!point) return;
-    placeRadial(menu, { point, board: $("c").getBoundingClientRect(), origin, width: pageW(), height: vh, top, bottom });
+    placeRadial(menu, { point, board: $("wrap").getBoundingClientRect(), origin, width: pageW(), height: vh, top, bottom });
     return;
   }
   if (menuStyle === "floating") {
     const point = state.inspectedEnemy || map.spots[state.selected];
     if (!point) return;
-    const r = $("c").getBoundingClientRect(), k = r.width / W;
+    const r = $("wrap").getBoundingClientRect(), k = r.width / W;
     const sx = r.left - origin.left + point.x * k, sy = r.top - origin.top + point.y * k;
     const minTop = Math.max(12, top), maxBottom = vh - Math.max(12, bottom);
     const artScale = depthScale(point.y) * k;
@@ -482,7 +482,7 @@ function applyView() {
   viewport.top = H / 2 - (height / 2 + view.panY) / view.k;
   viewport.right = viewport.left + width / view.k;
   viewport.bottom = viewport.top + height / view.k;
-  $("wrap").style.width = `${W}px`;
+  $("wrap").style.width = `${W}px`; $("wrap").style.height = `${H}px`;   // the board's own size: the canvas inside it covers only the part in view (see fitResolution)
   $("wrap").style.transform = `translate(calc(-50% + ${view.panX}px), calc(-50% + ${view.panY}px)) scale(${view.k})`;
   placeMenu();                                                  // keep the dock clear of the HUD as the viewport changes
 }

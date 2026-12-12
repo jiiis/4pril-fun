@@ -193,7 +193,7 @@ export function update(dt) {
   updateWeather(dt);
   updateFish(dt);
   state.time += dt;                   // flags, water, idle animations keep going when paused or after the game ends
-  if (state.over || state.paused) return;   // paused: the fight stands still, the world stays alive
+  if (state.over || state.paused) return;   // the fight stands still; the world stays alive behind the home and end screens (a round paused by the player is not updated at all, see main.js)
 
   // --- Spawning ---
   if (state.spawnQueue.length) {

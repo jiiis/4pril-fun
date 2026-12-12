@@ -186,10 +186,10 @@ function leaveHome(card) {
   }
   // The map zooms about the legend's place on it, or about the middle of the screen when there is none. On a phone the
   // legend is often off the screen: then it zooms about the nearest point that is on it, so the map still pushes in, not sideways.
-  const h = state.legend, board = canvas.getBoundingClientRect(), clamp = (v, max) => Math.max(0, Math.min(max, v));
+  const h = state.legend, board = document.getElementById("wrap").getBoundingClientRect(), shown = canvas.getBoundingClientRect(), clamp = (v, max) => Math.max(0, Math.min(max, v));   // the whole board, and the part of it the canvas covers
   const aimX = h ? clamp(board.left + h.x / W * board.width, window.innerWidth) : window.innerWidth / 2;
   const aimY = h ? clamp(board.top + h.y / H * board.height, window.innerHeight) : window.innerHeight / 2;
-  canvas.style.transformOrigin = `${Math.round((aimX - board.left) / board.width * canvas.offsetWidth)}px ${Math.round((aimY - board.top) / board.height * canvas.offsetHeight)}px`;
+  canvas.style.transformOrigin = `${Math.round((aimX - shown.left) / shown.width * canvas.offsetWidth)}px ${Math.round((aimY - shown.top) / shown.height * canvas.offsetHeight)}px`;
   legendPick.classList.add("leaving"); document.body.classList.add("leaving-home");
   leaveTimers = [
     setTimeout(() => { legendPick.classList.add("clearing"); document.body.classList.remove("home"); document.body.classList.add("entering"); }, LEAVE_STAGE_MS),
@@ -311,9 +311,10 @@ function spotAt(p) {
 }
 
 // Click the legend to select her, then click anywhere to send her there.
+const board = document.getElementById("wrap");   // the whole board on the page: the canvas covers only the part of it in view
 // Click a build spot to open its menu; click empty ground to close it.
 canvas.addEventListener("click", (ev) => {
-  const r = canvas.getBoundingClientRect();
+  const r = board.getBoundingClientRect();
   const p = { x: (ev.clientX - r.left) * (W / r.width), y: (ev.clientY - r.top) * (H / r.height) };
   const clicked = legendAt(p), active = selectedLegend();
   if (state.rallyFor) {                                   // placing a barracks rally flag
@@ -348,7 +349,7 @@ const cursor = (size, svg, x, y, fallback) => `url("data:image/svg+xml,${encodeU
 // at 90% of the marker's widest pulse): what the pointer shows is what the click leaves on the ground
 const moveCursors = {};
 const moveCursor = (kind) => {
-  const k = Math.round(canvas.getBoundingClientRect().width / W * 10) / 10 || 1;   // screen pixels per world pixel, in steps of a tenth
+  const k = Math.round(board.getBoundingClientRect().width / W * 10) / 10 || 1;   // screen pixels per world pixel, in steps of a tenth
   return moveCursors[kind + k] ||= (() => {
     const ring = 6 * 0.9 * k, arm = 7 * k, mid = Math.ceil(arm + 2), tint = ORDER_TINT[kind] || "#90caf9";   // the ring a touch inside the marker's widest, so the four arms stick out of it clearly
     const thin = Math.max(1, Math.round(k)), c = mid + (thin % 2) / 2;       // whole pixels wide and laid exactly on them, as the marker's lines are: crisp, not blurred
@@ -373,7 +374,7 @@ function refreshPointer() {
   if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
 }
 canvas.addEventListener("mousemove", (ev) => {
-  const r = canvas.getBoundingClientRect();
+  const r = board.getBoundingClientRect();
   pointer = { x: (ev.clientX - r.left) * (W / r.width), y: (ev.clientY - r.top) * (H / r.height) };
   refreshPointer();
 });
@@ -501,19 +502,26 @@ const LIMITED_FRAME_INTERVAL_MS = 1000 / 30;
 // moving, and the map is redrawn at once when the view, its resolution, the language or a setting changes; a redraw
 // once a second picks up anything else, such as a sharper background arriving from the worker.
 const IDLE_REDRAW_MS = 1000;
-const isIdle = () => isPerformanceOption("stillWhenIdle") && (state.paused || state.over || legendPick.style.display !== "none");
+// A round paused by the player always holds still. The world behind the home and end screens stays alive unless the option above is on.
+const isIdle = () => { const home = legendPick.style.display !== "none"; return isPerformanceOption("stillWhenIdle") ? home || state.paused || state.over : !home && state.paused && !state.over; };
+// Between waves, with no monster on the map, nothing in flight and the camera at rest, about 30 FPS shows the same picture for half the work.
+const CAMERA_SETTLE_MS = 400;
+let cameraKey = "", cameraMoved = 0;
+const isQuiet = (now) => !state.enemies.length && !state.spawnQueue.length && !state.shots.length && !state.bolts.length && now - cameraMoved > CAMERA_SETTLE_MS;
 const viewKey = () => `${backgroundResolution()}|${view.k}|${view.panX}|${view.panY}|${window.innerWidth}|${window.innerHeight}`;
 let last = performance.now(), lastTick = last, displayInterval = 1000 / 60, skipped = 0, lastIdleDraw = 0, idleView = "", idleDirty = false;
 const redrawWhenIdle = () => { idleDirty = true; };
 window.addEventListener("languagechange", redrawWhenIdle);
 document.getElementById("settings").addEventListener("change", redrawWhenIdle);
+// Pointing, clicking and typing can change what is shown (a hovered pad, an open menu, a range ring), so the held picture is redrawn at once.
+for (const type of ["pointermove", "pointerdown", "pointerup", "keydown", "wheel"]) window.addEventListener(type, redrawWhenIdle, { passive: true });
 // Settings open from the home screen only, before a round starts, so the wildlife can simply be set up again.
 document.getElementById("settings").addEventListener("change", (ev) => { if (ev.target.dataset.performance === "lessAmbientLife" && map.paths.length) initCritters(); });
 function frame(now) {
   const tick = now - lastTick;
   lastTick = now;
   if (tick > 2 && tick < 50) displayInterval += (tick - displayInterval) * 0.1;      // smoothed refresh interval
-  if (isPerformanceOption("limitFps") && ++skipped < Math.ceil(LIMITED_FRAME_INTERVAL_MS / displayInterval - 0.25)) { requestAnimationFrame(frame); return; }
+  if ((isPerformanceOption("limitFps") || isQuiet(now)) && ++skipped < Math.ceil(LIMITED_FRAME_INTERVAL_MS / displayInterval - 0.25)) { requestAnimationFrame(frame); return; }
   skipped = 0;
   if (isIdle()) {
     last = now;                                                  // no time passes in the world while it holds still
@@ -534,6 +542,8 @@ function frame(now) {
     syncLegendBadge();
     refreshPointer();                                            // the animals have moved: what is under the mouse may have changed
     draw();
+    const key = viewKey();
+    if (key !== cameraKey) { cameraKey = key; cameraMoved = now; }
   }
   requestAnimationFrame(frame);
 }

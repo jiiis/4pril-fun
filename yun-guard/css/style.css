@@ -71,6 +71,7 @@ input, textarea { -webkit-user-select: text; user-select: text; }   /* pinned to
   left: 50%;
   top: 50%;
   width: 1440px;
+  height: 810px;
   transform-origin: center center;
   transform: translate(-50%, -50%);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
@@ -176,6 +177,7 @@ body.home #hud .round:hover { color: var(--text); border-color: rgba(255, 255, 2
 #hud .badge.on { display: inline-flex; }
 
 canvas { display: block; }
+#c { position: absolute; left: 0; top: 0; }   /* it lies over the part of the board in view (draw.js places and sizes it each frame) */
 
 /* ---------- Tower / monster inspector ---------- */
 #menu {

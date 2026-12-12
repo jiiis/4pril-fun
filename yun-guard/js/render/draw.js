@@ -1,7 +1,7 @@
 import { canvas, ctx, circle, ellipse, reachOval, rect, line, poly } from "./gfx.js";
 import { state } from "../state.js";
 import { rng } from "../util.js";
-import { view, viewport } from "../ui.js";
+import { view, viewport, pageW, pageH } from "../ui.js";
 import { map } from "../map.js";
 import { SPOT_RADIUS, SPOT_SQUASH, REACH_WIDE, W, H, TOWERS, FISH_BEACHED, FISH_DECAY, POST_SLANT, SLANT } from "../config.js";
 import { towerRange, abilityDef } from "../towers.js";
@@ -24,12 +24,14 @@ let background = null;   // received from the worker along with the generated ma
 // Resolution: the canvas keeps the world's own size on screen (W × H, which differs by level), but its pixel buffer follows the
 // device pixel ratio and the current zoom (in quarter steps, capped) so nothing goes soft when zoomed in.
 // The static background is re-rasterized to match, a moment after the zoom settles.
-let res = 0, bgRes = 0, resChangedAt = 0;
+let res = 0, bgRes = 0, resChangedAt = 0, canvasPlace = "";   // res: how sharp the kept ground and scenery are (pixels to a world pixel); the canvas itself is as sharp as the screen
 let backgroundRequest = 0, requestedRes = null, workerRendering = false;
 let sceneryCache = null, sceneryActors = [];
 const actors = [], actorPool = [];
 const byDepth = (a, b) => a.y - b.y;
-function addActor(item, x, y, depth, paint) {
+// What stands wholly off screen is left out: `side`, `up` and `down` are how far its picture (with its glow and shadow) can reach from (x, y).
+function addActor(item, x, y, depth, paint, side = 0, up = 0, down = 0) {
+  if (side && !seen(x, y, side, up, down)) return;
   const i = actors.length, actor = actorPool[i] || (actorPool[i] = {});
   actor.item = item; actor.x = x; actor.y = depth; actor.anchorY = y; actor.paint = paint;
   actors.push(actor);
@@ -64,7 +66,7 @@ function drawTreeFall(d) {
   }
 }
 function drawScenery(actor) {
-  if (fullMapVisible || sceneryCache?.res !== res || !actor.bounds || inView(...actor.bounds)) actor.draw();
+  if (fullMapVisible || !sceneryCache || !actor.bounds || inView(...actor.bounds)) actor.draw();
 }
 const drawBounds = { left: 0, top: 0, right: W, bottom: H };
 let fullMapVisible = true;
@@ -77,9 +79,15 @@ function updateDrawBounds() {
 function inView(left, top, right, bottom) {
   return right >= drawBounds.left && bottom >= drawBounds.top && left <= drawBounds.right && top <= drawBounds.bottom;
 }
-const MAX_RES = 2.2;                                      // cap pixel-buffer cost while supporting larger fitted views
-const REDUCED_MAX_RES = 1.5;                              // fewer pixels to fill each frame, at some cost in sharpness
-export const backgroundResolution = () => Math.min(isPerformanceOption("reducedResolution") ? REDUCED_MAX_RES : MAX_RES, Math.ceil((window.devicePixelRatio || 1) * view.k * 4) / 4);
+const seen = (x, y, side, up = side, down = side) => fullMapVisible || inView(x - side, y - up, x + side, y + down);
+// The picture is as sharp as the screen: the canvas holds only the part of the board that is on screen, one pixel of it to each of the
+// screen's own (see fitResolution), so zooming in on a dense screen costs no more pixels than the screen has. What is painted once and kept
+// (the ground, the standing scenery) is made at the same sharpness in quarter steps, but for the whole map, so it has a ceiling:
+const BACKGROUND_PIXELS = 12e6;                           // the most pixels the kept ground may hold (a base-size world reaches 3.5 to a world pixel; the largest, 2.75)
+const REDUCED_MAX_RES = 1.5;                              // "reduced resolution": fewer pixels to fill each frame, at some cost in sharpness
+const screenRes = () => (window.devicePixelRatio || 1) * view.k;   // screen pixels to a world pixel
+const reduced = () => isPerformanceOption("reducedResolution");
+export const backgroundResolution = () => Math.min(reduced() ? REDUCED_MAX_RES : Math.max(1, Math.floor(Math.sqrt(BACKGROUND_PIXELS / (W * H)) * 4) / 4), Math.ceil(screenRes() * 4) / 4);
 export function setBackground(image, resolution, scenery = null) {
   backgroundRequest++; requestedRes = null;
   background?.close?.();
@@ -96,9 +104,9 @@ function setScenery(cache) {
   const cached = (kind, index, paint, after = null) => {
     const entry = entries.get(`${kind}:${index}`);
     return () => {
-      if (!entry || cache.res !== res) { paint(); return; }
+      if (!entry) { paint(); return; }
       const { sx, sy, w, h, x, y } = entry;
-      ctx.drawImage(cache.image, sx, sy, w, h, x, y, w / res, h / res);
+      ctx.drawImage(cache.image, sx, sy, w, h, x, y, w / cache.res, h / cache.res);   // (the pictures are as sharp as they were made, which may be less than the view: see the worker)
       after?.();
     };
   };
@@ -142,13 +150,21 @@ function refreshBackground() {
 }
 function fitResolution() {
   const want = backgroundResolution();
-  if (want !== res || canvas.style.width !== `${W}px`) {      // a new resolution, or a map of another size
-    res = want; resChangedAt = performance.now();
-    canvas.width = Math.round(W * res); canvas.height = Math.round(H * res);
-    canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
-  }
+  if (want !== res) { res = want; resChangedAt = performance.now(); }   // the kept ground and scenery are remade once the view has settled
   if (!background || (bgRes !== res && performance.now() - resChangedAt > 150)) refreshBackground();
-  ctx.setTransform(res, 0, 0, res, 0, 0);
+  // The canvas lies over just the part of the board that is on screen, its edges on whole screen pixels, with as many pixels of its own:
+  // nothing is stretched, however far the view is zoomed in. (bx, by): the board's corner on the page; l, t, r, b: the part in view, in screen pixels.
+  const dpr = window.devicePixelRatio || 1, k = view.k, pw = pageW(), ph = pageH();
+  const bx = pw / 2 + view.panX - W / 2 * k, by = ph / 2 + view.panY - H / 2 * k;
+  const l = Math.floor(Math.max(0, bx) * dpr), t = Math.floor(Math.max(0, by) * dpr);
+  const r = Math.max(l + 1, Math.ceil(Math.min(pw, bx + W * k) * dpr)), b = Math.max(t + 1, Math.ceil(Math.min(ph, by + H * k) * dpr));
+  const less = reduced() ? Math.min(1, REDUCED_MAX_RES / (dpr * k)) : 1;                  // "reduced resolution" keeps fewer pixels and lets the screen stretch them
+  const w = Math.max(1, Math.round((r - l) * less)), h = Math.max(1, Math.round((b - t) * less));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  const left = (l / dpr - bx) / k, top = (t / dpr - by) / k, wide = (r - l) / dpr / k, high = (b - t) / dpr / k;   // the same part, in world pixels: where the canvas lies on the board
+  const place = `${left}px ${top}px ${wide}px ${high}px`;
+  if (canvasPlace !== place) { canvasPlace = place; canvas.style.left = `${left}px`; canvas.style.top = `${top}px`; canvas.style.width = `${wide}px`; canvas.style.height = `${high}px`; }
+  ctx.setTransform(w / wide, 0, 0, h / high, -left * w / wide, -top * h / high);
 }
 
 // The fish that leap, each drawn nose to the right around its middle. s is the fish's size as rolled when it leapt
@@ -411,7 +427,7 @@ export function draw() {
   drawWater();
   for (const tower of state.towers) drawBramblePatches(tower);
   // Fallen monsters lie on the road under everything else
-  for (const c of state.corpses) drawCorpse(c);
+  for (const c of state.corpses) if (seen(c.x, c.y, 90)) drawCorpse(c);
 
   // Build spots: stone pads set into the grass
   map.spots.forEach((s, i) => drawSpot(s, i, state.towers.some((t) => t.spot === i), state.hover === i));
@@ -446,6 +462,7 @@ export function draw() {
 
   // Droppings left by the animals, fading away
   for (const p of state.poops) {
+    if (!seen(p.x, p.y, 40)) continue;
     const t = Math.min(1, (p.age || 0) / 0.35), fall = 1 - t;                  // drops in and settles with a tiny bounce
     const bounce = p.age > 0.35 && p.age < 0.6 ? Math.sin(((p.age - 0.35) / 0.25) * Math.PI) * 1.2 : 0;
     const sz = p.size * (0.6 + 0.4 * t);
@@ -467,6 +484,7 @@ export function draw() {
 
   // Napalm: patches of burning ground
   for (const f of state.fires) {
+    if (!seen(f.x, f.y, f.r + 60)) continue;
     const k = Math.min(1, f.life / 0.8), T = state.time * 9 + f.seed;
     ctx.globalAlpha = 0.45 * k; reachOval(ctx, f.x, f.y + 2, f.r, "rgba(255,112,67,0.6)"); ctx.globalAlpha = 1;
     addLight(ctx, f.x, f.y, (f.r + 18) * k, "flame");                                         // burning ground
@@ -483,6 +501,7 @@ export function draw() {
   // Shots: drawn over the towers and monsters (called below), so one is seen from the moment it leaves the bow to where it sticks in its target
   const drawShots = () => { for (const s of state.shots) {
     if (s.kind === "moon") { drawMoonShot(s); continue; }
+    if (!seen(s.x, s.y, 90, 240, 90)) continue;                // off screen, trail and glow included (a cannonball climbs to 150)
     const a = s.angle ?? Math.atan2(s.ty - s.y, s.tx - s.x);
     if (s.ballistic) {
       // Shadow on the ground shrinks as the ball climbs; the ball grows as it gets closer to the camera
@@ -568,12 +587,12 @@ export function draw() {
   // A tower's "feet" are the bottom of its stone pad, so monsters walking above it go behind it.
   // Everything standing on the ground is scaled about its feet by depthScale (buildings excepted)
   actors.length = 0;
-  for (const t of state.towers) addActor(t, t.x, t.y, t.y + 12, drawTowerWithLevel);
-  for (const r of state.ruins) addActor(r, r.x, r.y, r.y + 12, drawRuin);
-  for (const t of state.towers) for (const s of t.soldiers) if (s.hp > 0) addActor(s, s.x, s.y, s.y + 9, drawSoldier);   // sorted by where their feet stand, not their middles
-  for (const e of state.enemies) addActor(e, e.x, e.y, e.y, drawEnemy);
-  for (const c of state.critters) addActor(c, c.x, c.y, c.y, drawCritter);
-  for (const b of state.butterflies) addActor(b, b.x, b.y, b.y + 1, drawButterfly);   // sorted by the ground they fly over, so a nearer tree, tower or home covers them
+  for (const t of state.towers) addActor(t, t.x, t.y, t.y + 12, drawTowerWithLevel, 130, 210, 80);
+  for (const r of state.ruins) addActor(r, r.x, r.y, r.y + 12, drawRuin, 130, 210, 80);
+  for (const t of state.towers) for (const s of t.soldiers) if (s.hp > 0) addActor(s, s.x, s.y, s.y + 9, drawSoldier, 70, 100, 50);   // sorted by where their feet stand, not their middles
+  for (const e of state.enemies) addActor(e, e.x, e.y, e.y, drawEnemy, 110, 170, 70);
+  for (const c of state.critters) addActor(c, c.x, c.y, c.y, drawCritter, 70, 100, 50);
+  for (const b of state.butterflies) addActor(b, b.x, b.y, b.y + 1, drawButterfly, 50, 80, 40);   // sorted by the ground they fly over, so a nearer tree, tower or home covers them
   for (const h of state.legends) {
     const x = h.hp > 0 ? h.x : h.spawn.x, y = h.hp > 0 ? h.y : h.spawn.y;
     addActor(h, x, y, y + 12, drawLegend);
@@ -720,6 +739,7 @@ export function draw() {
 
   // Scorch marks from cannonballs slowly fade away
   for (const sc of state.scorches) {
+    if (!seen(sc.x, sc.y, sc.r + 4)) continue;
     ctx.globalAlpha = 0.45 * (sc.life / sc.maxLife);
     circle(ctx, sc.x, sc.y, sc.r, "#2b1d14");
     circle(ctx, sc.x, sc.y, sc.r * 0.55, "#140c08");
@@ -728,6 +748,7 @@ export function draw() {
 
   // Blood splashes soak into the ground
   for (const b of state.blood) {
+    if (!seen(b.x, b.y, 50)) continue;
     const fade = Math.min(1, b.life / 3, b.seep ? (b.maxLife - b.life) / b.seep : 1);
     ctx.globalAlpha = 0.55 * fade;
     for (const d of b.drops) circle(ctx, b.x + d.x, b.y + d.y, d.r, "#8e1b1b");

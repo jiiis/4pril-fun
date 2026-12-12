@@ -32,7 +32,7 @@ const ROAD_FADE = [[15, 0.3], [10, 0.45], [5, 0.6], [0, 1]], WATER_FADE = [[7, 0
 let footRoads = null;
 function footing(t, fx, fy, half, deep, lobe, thin) {
   if (footRoads !== map.paths) { footPictures.clear(); footRoads = map.paths; }
-  const m = ctx.getTransform(), S = Math.hypot(m.a, m.b), key = [fx, fy, half, deep, lobe?.[0], thin, S.toFixed(3)].join();
+  const m = ctx.getTransform(), S = Math.ceil(Math.hypot(m.a, m.b) * 4) / 4, key = [fx, fy, half, deep, lobe?.[0], thin, S.toFixed(3)].join();   // (sharpness in quarter steps: the view's scale now changes smoothly as it zooms, and each step is a picture kept)
   let pic = footPictures.get(key);
   if (pic === undefined) {
     const ax = t.x, ay = t.y + 12, ds = depthScale(ay);              // a tower is drawn scaled for its depth about this point: the road is brought into the same measure

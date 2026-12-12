@@ -7,7 +7,7 @@ import { drawDecoItem, drawCastleAt } from "./background.js";
 // Nearer scenery and creatures share the same scale in the worker and the live renderer (depthScale, in config.js).
 // Scenery follows the same depth, but trees only 60% of the way: a wood at the top of the map must not look stunted, nor one at the bottom oversized.
 export const decoScale = (d) => d.type === "tree" ? 1 + (depthScale(d.y) - 1) * 0.6 : depthScale(d.y);
-const ATLAS_WIDTH = 2048, MAX_PIXELS = 8 * 1024 * 1024;
+const ATLAS_WIDTH = 2048, MAX_PIXELS = 12 * 1024 * 1024;
 
 function pack(items) {
   let x = 0, y = 0, rowHeight = 0;
@@ -42,7 +42,7 @@ export function buildScenery(res) {
       const [left, top, right, bottom] = object.bounds.map((v, i) => i < 2 ? Math.floor(v * res) : Math.ceil(v * res));
       return { object, left, top, w: right - left, h: bottom - top };
     }));
-    // Allow larger temporary bounds, but keep the retained atlas within 32 MiB on a base-sized world.
+    // Allow larger temporary bounds, but keep the retained atlas within 48 MiB on a base-sized world.
     if (ATLAS_WIDTH * layout.height > budget * 2) throw new Error("Scenery scratch atlas exceeds its memory budget");
     const scratch = createCanvas(ATLAS_WIDTH, layout.height);
     let atlas;

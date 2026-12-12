@@ -21,8 +21,11 @@ self.onmessage = ({ data: { id, type, seed, opts, res, map: suppliedMap } }) => 
     else { Object.assign(map, suppliedMap); setWorld(map.w, map.h); }
     background = renderBackground(res);
     if (background) {
-      try { scenery = buildScenery(res); }
-      catch (error) { console.warn("Scenery cache unavailable; drawing scenery directly", error); }
+      // The scenery's pictures are kept as sharp as the ground where they fit their memory budget, and a quarter step less sharp at a time where they do not
+      for (let sharp = res; !scenery; sharp -= 0.25) {
+        try { scenery = buildScenery(sharp); }
+        catch (error) { if (sharp <= 1 || !/budget/.test(error.message)) { console.warn("Scenery cache unavailable; drawing scenery directly", error); break; } }
+      }
     }
     self.postMessage({ id, map: type === "map" ? map : undefined, background, scenery, res }, [background, scenery?.image].filter(Boolean));
   } catch (error) {
