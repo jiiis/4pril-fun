@@ -89,6 +89,8 @@ html.ipad-fullscreen .hud-left { left: 84px; }   /* clear of the close button iP
 body.home .hud-topright .seed, body:not(.home) .languagePicker { display: none; }
 body:not(.home) #settings-toggle { display: none; }
 body.home #legendBadge, body.home #pause, body.home #next { display: none; }
+body.over #legendBadge, body.over #pause, body.over #next, body.over #restart-level { display: none; }   /* a finished round: nothing to pause, call or find, and its own screen offers the restart */
+body.over .hud-right { right: calc(14px + (var(--primary-control-size) - var(--control-size)) / 2); }
 body.home .hud-left .level, body.home .hud-left .lives,
 body.home .stat.wave #wave, body.home .stat.wave .wave-divider { display: none; }
 body.home .stat.wave .dim { color: var(--text); font-weight: 700; }

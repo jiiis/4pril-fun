@@ -138,6 +138,7 @@ export function setWaveButton(mode, seconds) {
 
 export function endGame(won) {
   state.over = true;
+  document.body.classList.add("over");                              // the end screen keeps only the sound and full-screen buttons (see the CSS)
   state.paused = false;
   setOverlayVisible("paused", false);
   $("pause").disabled = true;
