@@ -352,7 +352,7 @@ export function update(dt) {
         t.shooter = (t.shooter + 1) % archerSlots(t.level).length;   // the archers take turns
         const o = archers ? bowShot(t, best, SHOT_SPEED) : shotOrigin(t);
         const fire = t.def === TOWERS.archer && t.level >= 3 && !ab?.poison;
-        const shot = { x: o.x, y: o.y, z: 0, total: dist(o, best), target: best, tx: best.x, ty: best.y, dmg: towerDamage(t), def: t.def, trail: [], fire, poison: ab?.poison || null, splash: ab?.splash || null, curse: ab?.curse || null };
+        const shot = { x: o.x, y: o.y, z: 0, total: dist(o, best), target: best, tx: best.x, ty: best.y, dmg: towerDamage(t), def: t.def, tower: t, trail: [], fire, poison: ab?.poison || null, splash: ab?.splash || null, curse: ab?.curse || null };
         state.shots.push(shot);
         t.anim = FIRE_ANIM;
         sfx(t.def.type === "magic" ? "magic" : "arrow", 0.06);

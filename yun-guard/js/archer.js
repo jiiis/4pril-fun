@@ -36,7 +36,7 @@ function updateFoundationArrows(tower, dt) {
   tower.shooter = (tower.shooter + 1) % crewSlots(tower).length;
   const origin = bowShot(tower, target, SHOT_SPEED);
   state.shots.push({ ...origin, z: 0, total: dist(origin, target), target, tx: target.x, ty: target.y,
-    dmg: foundationDamage(tower), def: tower.def, trail: [], fire: true });
+    dmg: foundationDamage(tower), def: tower.def, tower, trail: [], fire: true });
   tower.anim = 0.4; tower.lastShot = state.time;
   tower.foundationCd = 1 / foundationRate(tower);
   sfx("arrow", 0.06);

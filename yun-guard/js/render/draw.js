@@ -8,7 +8,7 @@ import { towerRange, abilityDef } from "../towers.js";
 import { buildBackground, drawSign, CASTLE_STYLES, gatePillars, MOORISH_POST, PALACE_BACK, FOUNTAIN_DX, KEEP_BACK, paifangRoofOutline, lairStakes, drawDecoItem, drawCastleAt, drawCastleDamage, drawGateStructure, gateAnchorY, drawLairStructure, lairAnchorY, lairParts, LAIR_SCALE, cherryToneOf } from "./background.js";
 import { drawTower, drawRuin, flag } from "./towers.js";
 import { drawTowerBadge } from "./tower-badges.js";
-import { drawBramblePatches, drawArcherAir, drawMoonShot } from "./archer.js";
+import { drawBramblePatches, drawArcherAir, drawMoonShot, roofColours } from "./archer.js";
 import { drawEnemy, drawCorpse } from "./creatures.js";
 import { drawSoldier } from "./soldiers.js";
 import { drawCritter, drawWaterBird, drawButterfly, drawFrogs } from "./critters.js";
@@ -519,7 +519,7 @@ export function draw() {
       circle(ctx, s.x, s.y, 3, "#f3e5f5");
       addLight(ctx, s.x, s.y, 16, "magic");
     } else {
-      // Arrow: shaft, steel head and feather fletching, tilted along its flight, and small beside the bow that shot it (ARROW_SIZE).
+      // Arrow: tilted along its flight, and small beside the bow that shot it (ARROW_SIZE).
       // One that has struck stays in its target a moment: only its tail end shows, the rest is in the wound, and it fades out at the last.
       const y = s.y - s.z, cx = Math.cos(a) * ARROW_SIZE, cy = Math.sin(a) * ARROW_SIZE, stuck = s.stuck;
       if (stuck) ctx.globalAlpha = Math.min(1, stuck.life / STUCK_FADE);
@@ -552,10 +552,14 @@ export function draw() {
         circle(ctx, s.x + cx * 8, y + cy * 8, 5.5, glow);
         addLight(ctx, s.x + cx * 8, y + cy * 8, 12, "flame");
       }
-      line(ctx, s.x - cx * 8, y - cy * 8, s.x + cx * (stuck ? 0 : 6), y + cy * (stuck ? 0 : 6), "#8d6e63", 1);
-      if (!stuck) poly(ctx, [[s.x + cx * 9, y + cy * 9], [s.x + cx * 5 - cy * 2, y + cy * 5 + cx * 2], [s.x + cx * 5 + cy * 2, y + cy * 5 - cx * 2]], "#cfd8dc");
-      line(ctx, s.x - cx * 8, y - cy * 8, s.x - cx * 10 - cy * 2.5, y - cy * 10 + cx * 2.5, "#e53935", 0.9);
-      line(ctx, s.x - cx * 8, y - cy * 8, s.x - cx * 10 + cy * 2.5, y - cy * 10 - cx * 2.5, "#e53935", 0.9);
+      // A thin ash shaft with a dark nock, two low feathers bound on at the tail (dyed in its tower's roof colour; natural goose otherwise) and a narrow iron point
+      const at = (p, q) => [s.x + cx * p - cy * q, y + cy * p + cx * q];
+      const [vane, under] = s.tower?.looks && s.tower.type === "archer" ? roofColours(s.tower) : ["#e8e2d0", "#cfc8b2"];
+      line(ctx, ...at(-9.6, 0), ...at(stuck ? 0 : 8, 0), "#c9a57c", 0.8);
+      poly(ctx, [at(-9.2, -0.4), at(-8.4, -2.3), at(-5.2, -2.3), at(-4.2, -0.4)], vane);
+      poly(ctx, [at(-9.2, 0.4), at(-8.4, 2.3), at(-5.2, 2.3), at(-4.2, 0.4)], under);
+      line(ctx, ...at(-10, 0), ...at(-9.2, 0), "#5a4332", 0.9);
+      if (!stuck) { line(ctx, ...at(7, 0), ...at(8.2, 0), "#3f4245", 1); poly(ctx, [at(8, -1), at(9.8, 0), at(8, 1)], "#4a4d50"); }
       ctx.globalAlpha = 1;
     }
   } };

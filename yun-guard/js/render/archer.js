@@ -786,6 +786,7 @@ export function drawArcherTower(t, x, y, lv) {
 // A tower's looks are picked by chance when it is built (see createTower) and never change: its roof has one colour,
 // its crew wears another in three close shades, and each archer has her own hair colour and style.
 const chosen = (list, chance) => list[Math.floor(chance * list.length)];
+export const roofColours = (t) => chosen(ROOFS, (t.looks ?? GHOST_LOOKS).roof);   // [tiles, course lines, outline]: an archer tower's arrows are fletched in them
 const GHOST_LOOKS = { roof: 0, archers: [0, 1, 2].map(() => ({ hair: 0, style: 0 })) };   // the build-menu ghost has no looks yet
 const ROOFS = [   // each: the tiles, the lines between their courses, the outline
   ["#c9503a", "#a83f2d", "#8f3626"],   // terracotta
