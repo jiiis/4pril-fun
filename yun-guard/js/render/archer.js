@@ -501,23 +501,24 @@ function drawThrownThorn(tower) {
 }
 
 // The Moonbow: the veterans' tower with its roof taken off and a second deck built over the first. On the upper deck a great wheel lies flat, and on it a
-// pale bow stands upright on a stock, a springald. The stock hangs on a pin between the two cheeks of a yoke, so its tail can be raised or lowered. The wheel
+// stock carries a pale bow lying flat across its nose, a springald. The stock hangs on a pin between the two cheeks of a yoke, so its tail can be raised or lowered. The wheel
 // is turned from the lower deck, by the four bars of the king post that carries it. The engine is drawn from where its aim really lies (see moonAim and
 // moonAxes), so the stock always points straight at what it is aimed at. No rail stands on either deck.
 const BOW = "#e4dfd0", BOW_EDGE = "#8f8a78", IRON = "#9aa2a3", IRON_EDGE = "#565d5e";
 const moonLadders = new WeakMap();
-// One of the crew without her bow, her feet at (px, py), both hands held out to (hx, hy) (measured from her feet, in her own size, the way she faces)
-function crewGirl(px, py, dir, who, dress, hx, hy, bob = 0) {
-  const hair = chosen(CREW_HAIR, who.hair), style = chosen(HAIR_STYLES, who.style), reach = Math.hypot(hx, hy + 13), k = reach > 10.5 ? 10.5 / reach : 1;
-  hx *= k; hy = -13 + (hy + 13) * k;                                 // no farther than her arms reach
+// One of the crew without her bow, her feet at (px, py), her near hand held out to (hx, hy) and her far hand to (fx, fy), the same place unless given
+// (measured from her feet, in her own size, the way she faces). Her arms are straight and as long as the other archers' (7): a hand stops short of what is farther
+function crewGirl(px, py, dir, who, dress, hx, hy, bob = 0, fx = hx, fy = hy) {
+  const hair = chosen(CREW_HAIR, who.hair), style = chosen(HAIR_STYLES, who.style), ARM = 7;
+  const arm = (sx, sy, tx, ty, wide) => { const far = Math.hypot(tx - sx, ty - sy), k = far > ARM ? ARM / far : 1; line(ctx, sx, sy, sx + (tx - sx) * k, sy + (ty - sy) * k, "#ffcc80", wide); };
   ctx.save(); ctx.translate(px, py - bob); ctx.scale(dir * CREW_SCALE, CREW_SCALE);
   line(ctx, -2, 0, -2, -5 + bob, "#5d4037", 2); line(ctx, 2, 0, 2, -5 + bob, "#5d4037", 2);
-  line(ctx, -1, -12.5, hx, hy + 0.6, "#ffcc80", 1.8);                // her far arm, behind her
+  arm(-1, -12.5, fx, fy + 0.6, 1.8);                                 // her far arm, behind her
   poly(ctx, [[-4.5, -5], [4.5, -5], [3, -12], [-3, -12]], dress, DRESS_EDGE.get(dress), 0.8); rect(ctx, -3, -15, 6, 3.5, dress); rect(ctx, -3.5, -12, 7, 1.5, "#4e342e");
   rect(ctx, -5.5, -16, 2.5, 7, "#6d4c41"); line(ctx, -4.5, -16, -4.5, -19, "#eeeeee", 1);   // her quiver
   circle(ctx, -0.5, -19, 4.4, hair); style(hair, Math.sin((state.time + px * 0.1) * 2.6) * 0.6); circle(ctx, 0, -18.5, 3.8, "#ffcc80");
   ctx.fillStyle = hair; ctx.beginPath(); ctx.arc(0, -18.5, 3.9, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
-  line(ctx, 1, -13.5, hx, hy, "#ffcc80", 2);
+  arm(1, -13.5, hx, hy, 2);
   ctx.restore();
 }
 function drawMoonTower(t, x, y, looks) {
@@ -567,13 +568,18 @@ function drawMoonTower(t, x, y, looks) {
   // The engine (no rail stands on this deck: nothing may foul the bow as it swings)
   const aim = moonAim(t), phi = aim.phi, since = state.time - (t.moonFired ?? -99), kick = since < 0.6 ? 0.05 * Math.exp(-7 * since) * Math.cos(26 * since) : 0;   // loosed, the stock jumps on its pin and settles
   const [A, U] = moonAxes(phi, aim.eps - kick), cp = Math.cos(phi), sp = Math.sin(phi), walk = t.moonTurning ? Math.abs(Math.sin(state.time * 12)) * 0.7 : 0;
-  const girl = (i, gx, gy, dir, hand, bob = 0) => crewGirl(gx, gy, dir, looks.archers[i], dresses[i], (hand[0] - gx) * dir / CREW_SCALE, (hand[1] - gy) / CREW_SCALE, bob);
-  // The bow, its stock and its yoke, standing on (x, foot) with its pin pinUp above that. Returns where the tiller's grip and a hold on the stock are
+  const girl = (i, gx, gy, dir, hand, bob = 0, other = hand) => crewGirl(gx, gy, dir, looks.archers[i], dresses[i], (hand[0] - gx) * dir / CREW_SCALE, (hand[1] - gy) / CREW_SCALE, bob, (other[0] - gx) * dir / CREW_SCALE, (other[1] - gy) / CREW_SCALE);
+  // The bow, its stock and its yoke, standing on (x, foot) with its pin pinUp above that. Asked for "grips", it draws nothing and returns how to find a hold on the stock
   const engine = (foot, pinUp, part) => {
     const T0 = [x, foot - pinUp], P = (p, q) => [T0[0] + (p * A[0] + q * U[0]) * MOON_SIZE, T0[1] + (p * A[1] + q * U[1]) * MOON_SIZE], Hp = P(-16, -9);
     const sx = -sp, sy = cp * 0.3, front = sy >= 0 ? 1 : -1;
     const cheek = (sd) => { const cx = x + sd * sx * 3.2, c0 = foot + sd * sy * 3.2; line(ctx, cx, c0, cx, T0[1] + sd * sy * 3.2 - 2.5, WOOD_EDGE, 3.6); line(ctx, cx, c0 - 0.4, cx, T0[1] + sd * sy * 3.2 - 2.1, "#a37858", 2.2); };
-    if (part === "grips") return [Hp, P(-4, -2)];
+    if (part === "grips") return (sx, sy, want) => {                 // where a hand from a shoulder at (sx, sy) takes hold: the place on the stock's tail, or down the tiller under it, nearest to `want` away, so her arm keeps its length whichever way the stock is turned and tipped
+      let hold, gap = Infinity;
+      const holds = []; for (let p = -28; p <= -10; p += 0.5) holds.push(P(p, -1)); for (let k = 0.1; k < 1.01; k += 0.1) holds.push(P(-22 + 6 * k, -2 - 7 * k));
+      for (const g of holds) { const d = Math.abs(Math.hypot(g[0] - sx, g[1] - sy) - want); if (d < gap) { gap = d; hold = g; } }
+      return hold;
+    };
     cheek(-front);
     const quad = [];                                                 // an iron quadrant on the yoke, behind the pin: the stock is pinned to it at the height it is aimed
     for (let a = 0.15; a <= 1.36; a += 0.2) quad.push([T0[0] - Math.cos(a) * cp * 7.5, T0[1] - Math.cos(a) * sp * SPOT_SQUASH * 7.5 + Math.sin(a) * 7.5]);
@@ -585,16 +591,19 @@ function drawMoonTower(t, x, y, looks) {
     poly(ctx, [P(-29.5, -3.6), P(-24, -3.6), P(-24, 3.6), P(-29.5, 3.6)], "#8a6247", WOOD_EDGE, 0.8);
     const W0 = P(-26.8, 0), turn = pull < 1 ? state.time * 10 : 0.6;
     line(ctx, W0[0], W0[1], W0[0] + Math.cos(turn) * 4, W0[1] + Math.sin(turn) * 4, WOOD_EDGE, 1.8);
-    const sweep = 0.9 + 0.12 * pull, R = 25 * 1.02 / sweep, cx = 24 - R, outer = [], inner = [];   // the bow: pale, thick at its grip and fine at its tips
-    for (let i = 0; i <= 14; i++) { const a = -sweep + i * sweep / 7, w = 2.1 * (1 - 0.6 * Math.abs(a) / sweep); outer.push(P(cx + (R + w) * Math.cos(a), (R + w) * Math.sin(a))); inner.push(P(cx + (R - w) * Math.cos(a), (R - w) * Math.sin(a))); }
-    poly(ctx, outer.concat(inner.reverse()), BOW, BOW_EDGE, 0.85);
-    for (let i = 0; i < thread; i++) for (const sd of [-1, 1]) { const a = sd * (0.3 + i * 0.2); line(ctx, ...P(cx + (R + 2) * Math.cos(a), (R + 2) * Math.sin(a)), ...P(cx + (R - 2) * Math.cos(a), (R - 2) * Math.sin(a)), "#b4c4c9", 1.3); }   // Tempered Heads: its limbs bound with wire, a binding on each for every rank
     poly(ctx, [P(22, -3.4), P(26.4, -3.4), P(26.4, 3.4), P(22, 3.4)], "#6d4c41", "#3e2a22", 0.6);
-    const tipP = cx + R * Math.cos(sweep), tipQ = R * Math.sin(sweep), nock = tipP + (-16 - tipP) * pull;
     cheek(front);
     circle(ctx, x + front * sx * 3.2, T0[1] + front * sy * 3.2, 1.2, IRON, IRON_EDGE, 0.5);   // the pin
-    // The string, and the bolt on it, pass outside the yoke on the near side, so they are drawn over it
-    ctx.strokeStyle = "#f4f1e6"; ctx.lineWidth = 0.8; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(...P(tipP, tipQ)); ctx.lineTo(...P(nock, 2.6)); ctx.lineTo(...P(tipP, -tipQ)); ctx.stroke();
+    // The pale bow lies flat across the top of the stock at its nose, bent forward with its tips swept back: thick at its grip and fine at its tips.
+    // F: a point p along the stock and r out to its side, on its top
+    const S = [-sp, cp * SPOT_SQUASH], F = (p, r) => [T0[0] + (p * A[0] + 2.6 * U[0] + r * S[0]) * MOON_SIZE, T0[1] + (p * A[1] + 2.6 * U[1] + r * S[1]) * MOON_SIZE];
+    const sweep = 0.9 + 0.12 * pull, R = 25 * 1.02 / sweep, cx = 24 - R, outer = [], inner = [];   // loosed, the limbs straighten
+    for (let i = 0; i <= 14; i++) { const a = -sweep + i * sweep / 7, w = 2.1 * (1 - 0.6 * Math.abs(a) / sweep); outer.push(F(cx + (R + w) * Math.cos(a), (R + w) * Math.sin(a))); inner.push(F(cx + (R - w) * Math.cos(a), (R - w) * Math.sin(a))); }
+    poly(ctx, outer.concat(inner.reverse()), BOW, BOW_EDGE, 0.85);
+    for (let i = 0; i < thread; i++) for (const sd of [-1, 1]) { const a = sd * (0.3 + i * 0.2); line(ctx, ...F(cx + (R + 2) * Math.cos(a), (R + 2) * Math.sin(a)), ...F(cx + (R - 2) * Math.cos(a), (R - 2) * Math.sin(a)), "#b4c4c9", 1.3); }   // Tempered Heads: its limbs bound with wire, a binding on each for every rank
+    poly(ctx, [F(22.4, -2.4), F(25.6, -2.4), F(25.6, 2.4), F(22.4, 2.4)], "#6d4c41", "#3e2a22", 0.6);   // lashed down to the stock
+    const tipP = cx + R * Math.cos(sweep), tipR = R * Math.sin(sweep), nock = tipP + (-16 - tipP) * pull;
+    ctx.strokeStyle = "#f4f1e6"; ctx.lineWidth = 0.8; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(...F(tipP, tipR)); ctx.lineTo(...F(nock, 0)); ctx.lineTo(...F(tipP, -tipR)); ctx.stroke();
     if (pull >= 1) {                                                 // a bolt lies on the stock once the string is back: the one it will loose
       line(ctx, ...P(-16, 3.2), ...P(27, 3.2), WOOD_EDGE, 2.2); line(ctx, ...P(-16, 3.2), ...P(27, 3.2), "#c9a57c", 1.1);
       poly(ctx, [P(27, 5.2), P(33.5, 3.2), P(27, 1.2)], "#d9dee0", "#6f7678", 0.5); poly(ctx, [P(-16, 3.2), P(-11.5, 5.8), P(-9, 3.2)], "#eeeadb", BOW_EDGE, 0.4);
@@ -646,10 +655,11 @@ function drawMoonTower(t, x, y, looks) {
   line(ctx, rk(0), rky - 10, rk(8.2), rky - 10, WOOD_EDGE, 2.2); line(ctx, rk(0), rky - 10.2, rk(8.2), rky - 10.2, "#b08a68", 1.1);
   for (let i = 0; i < spare; i++) { const rx = rk(2 + i * 2.1); bolt(rx, rky, rx + 0.4 * e, rky - 25); }
   line(ctx, rk(0.6), rky - 8.4, rk(7.6), rky - 8.4, ROPE_EDGE, 1.3); line(ctx, rk(0.6), rky - 8.4, rk(7.6), rky - 8.4, ROPE, 0.6);
-  const [Hp] = engine(wy, MOON_PIN, "grips"), rx = x - cp * 9.5, ry = wy - sp * 9.5 * tilt;   // the one at the tiller stands on the wheel behind the bow's tail, wherever that swings
-  if (ry <= wy) girl(0, rx, ry, way, Hp);
+  const rx = x - cp * 9.5, ry = wy - sp * 9.5 * tilt, holdOn = engine(wy, MOON_PIN, "grips");
+  const grip = holdOn(rx + way * CREW_SCALE, ry - 13.5 * CREW_SCALE, 6.4 * CREW_SCALE), hold = holdOn(rx - way * CREW_SCALE, ry - 12.5 * CREW_SCALE, 6 * CREW_SCALE);   // (from each of her shoulders: see crewGirl)   // the one at the tiller stands on the wheel behind the bow's tail, wherever that swings
+  if (ry <= wy) girl(0, rx, ry, way, grip, 0, hold);
   engine(wy, MOON_PIN);
-  if (ry > wy) girl(0, rx, ry, way, Hp);
+  if (ry > wy) girl(0, rx, ry, way, grip, 0, hold);
   girl(1, lx, ly, -e, loading ? [lx - e * 6, ly - 13] : [lx - e * 5, ly - 7]);
   if (loading) bolt(lx - e * 4.5, ly - 2, lx - e * 9, ly - 28);       // the next bolt, in her hands while the string is wound back
   fineLantern(fx - e * 14, fy - h + 12.6, x, 4, 0.85);   // its chain is made fast to the underside of the lower deck, toward the end where the upper ladder stands (away from the main ladder)
