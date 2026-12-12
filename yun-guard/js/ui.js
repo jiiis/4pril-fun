@@ -423,7 +423,7 @@ export const viewport = { left: 0, top: 0, right: W, bottom: H };
 // Zoom is screen pixels per world pixel, so its limits mean the same on-screen size of things on every map, whatever
 // the size of its world: MIN_ZOOM is the smallest things may be drawn (a short screen then pans up and down), and the
 // most one can zoom in is worked out against the base world, not the one loaded (see zoomTo).
-const MAX_ZOOM = 2.2, MIN_ZOOM = 0.6, ZOOM_IN = 1.5, SHORT_ZOOM = 1.08;   // zooming in stops at ZOOM_IN times the fitted base world, never below SHORT_ZOOM nor above MAX_ZOOM
+const MAX_ZOOM = 2.2, MIN_ZOOM = 0.6, ZOOM_IN = 1.7, SHORT_ZOOM = 1.08, MOST_ZOOM = 2.5;   // the fitted view stays between MIN_ZOOM and MAX_ZOOM; zooming in stops at ZOOM_IN times the fitted base world, never below SHORT_ZOOM nor above MOST_ZOOM
 const hudH = () => 0;                                           // the HUD floats over the board, so the whole window is for the map
 // The page (html/body) is sized to the dynamic viewport; measure it rather than window.innerHeight, which
 // phones report late and inconsistently while their toolbars slide
@@ -444,7 +444,7 @@ export function zoomTo(k, sx, sy) {
   cameraMove = null;
   const origin = document.body.getBoundingClientRect();
   sx -= origin.left; sy -= origin.top;                          // pointer coordinates stay correct when the wider page is scrolled
-  const most = clamp(ZOOM_IN * (pageH() - hudH()) / WORLD_BASE[1], SHORT_ZOOM, MAX_ZOOM);   // ZOOM_IN times how the base world would fit this screen: a taller screen zooms in further, a short one (a phone on its side) to SHORT_ZOOM; worked out against the base world, so a bigger one zooms in to the same size of things
+  const most = clamp(ZOOM_IN * (pageH() - hudH()) / WORLD_BASE[1], SHORT_ZOOM, MOST_ZOOM);   // ZOOM_IN times how the base world would fit this screen: a taller screen zooms in further, a short one (a phone on its side) to SHORT_ZOOM; worked out against the base world, so a bigger one zooms in to the same size of things
   k = clamp(k, view.fit, Math.max(view.fit, most));                                        // never shrink below the fitted view
   const cx = pageW() / 2, cy = (pageH() - hudH()) / 2;
   const ux = (sx - cx - view.panX) / view.k, uy = (sy - cy - view.panY) / view.k;   // board offset (from its centre) under the finger
