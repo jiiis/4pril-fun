@@ -440,6 +440,8 @@ document.getElementById("confirmHome").addEventListener("click", () => { closeCo
 confirmBox.addEventListener("click", (ev) => { if (ev.target === confirmBox) closeConfirm(); });
 window.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && isOverlayVisible("confirm")) closeConfirm(); });
 document.getElementById("restart-level").addEventListener("click", restartLevel);
+// Any control in the HUD closes an open tower (or monster) menu first: capture, so it runs before the control's own action
+document.getElementById("hud").addEventListener("click", (ev) => { if (ev.target.closest("button, a")) closeMenu(); }, true);
 window.addEventListener("keydown", (ev) => { if (ev.code === "KeyR" && !ev.metaKey && !ev.ctrlKey) restartLevel(); });   // R follows the restart button's home or gameplay action
 
 // Full screen: the round button, or F (hidden where the browser doesn't allow it, e.g. iPhone)
