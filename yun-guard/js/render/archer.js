@@ -601,14 +601,14 @@ function drawMoonTower(t, x, y, looks) {
     const S = [-sp, cp * SPOT_SQUASH], F = (p, r, q = 1.4) => [T0[0] + (p * A[0] + q * U[0] + r * S[0]) * MOON_SIZE, T0[1] + (p * A[1] + q * U[1] + r * S[1]) * MOON_SIZE];
     const sweep = 0.9 + 0.12 * pull, R = MOON_BOW / sweep, cx = 24 - R, outer = [], inner = [];   // loosed, the limbs straighten
     // It has a body: its shaded side shows under its pale top (drawn as slices from the stock's top up), and a light ridge runs along its back
-    const rim = (q) => { const o = [], n = []; for (let i = 0; i <= 14; i++) { const a = -sweep + i * sweep / 7, w = 3.4 * (1 - 0.6 * Math.abs(a) / sweep); o.push(F(cx + (R + w) * Math.cos(a), (R + w) * Math.sin(a), q)); n.push(F(cx + (R - w) * Math.cos(a), (R - w) * Math.sin(a), q)); } return o.concat(n.reverse()); };
+    const rim = (q) => { const o = [], n = []; for (let i = 0; i <= 14; i++) { const a = -sweep + i * sweep / 7, w = 4 * (1 - 0.6 * Math.abs(a) / sweep); o.push(F(cx + (R + w) * Math.cos(a), (R + w) * Math.sin(a), q)); n.push(F(cx + (R - w) * Math.cos(a), (R - w) * Math.sin(a), q)); } return o.concat(n.reverse()); };
     poly(ctx, rim(0.2), "#c2bba6", BOW_EDGE, 0.85);
     poly(ctx, rim(0.8), "#c2bba6");
     poly(ctx, rim(1.4), BOW, BOW_EDGE, 0.7);
     ctx.strokeStyle = "#f3f0e4"; ctx.lineWidth = 0.5; ctx.beginPath(); for (let i = 0; i <= 12; i++) { const a = (i / 6 - 1) * sweep * 0.85; ctx.lineTo(...F(cx + (R + 0.9) * Math.cos(a), (R + 0.9) * Math.sin(a))); } ctx.stroke();
-    for (let i = 0; i < thread; i++) for (const sd of [-1, 1]) { const a = sd * (0.3 + i * 0.2); line(ctx, ...F(cx + (R + 3.2) * Math.cos(a), (R + 3.2) * Math.sin(a)), ...F(cx + (R - 3.2) * Math.cos(a), (R - 3.2) * Math.sin(a)), "#b4c4c9", 1.3); }   // Tempered Heads: its limbs bound with wire, a binding on each for every rank
+    for (let i = 0; i < thread; i++) for (const sd of [-1, 1]) { const a = sd * (0.3 + i * 0.2); line(ctx, ...F(cx + (R + 3.7) * Math.cos(a), (R + 3.7) * Math.sin(a)), ...F(cx + (R - 3.7) * Math.cos(a), (R - 3.7) * Math.sin(a)), "#b4c4c9", 1.3); }   // Tempered Heads: its limbs bound with wire, a binding on each for every rank
     poly(ctx, [P(19.5, -2), P(29, -2), P(29, 2), P(19.5, 2)], "#a37858"); poly(ctx, [P(19.5, -2), P(29, -2), P(29, -0.4), P(19.5, -0.4)], "#875f44");   // the bow passes through the stock, which is one timber from tail to nose: its side shows over the bow's middle
-    ctx.strokeStyle = WOOD_EDGE; ctx.lineWidth = 0.85; ctx.beginPath(); ctx.moveTo(...P(19.5, 2)); ctx.lineTo(...P(29, 2)); ctx.lineTo(...P(29, -2)); ctx.lineTo(...P(19.5, -2)); ctx.stroke();   // lashed down to the stock
+    ctx.strokeStyle = WOOD_EDGE; ctx.lineWidth = 0.85; ctx.beginPath(); ctx.moveTo(...P(19.5, 2)); ctx.lineTo(...P(29, 2)); ctx.lineTo(...P(29, -2)); ctx.lineTo(...P(19.5, -2)); ctx.stroke();
     const tipP = cx + R * Math.cos(sweep), tipR = R * Math.sin(sweep), nock = tipP + (-16 - tipP) * pull;
     ctx.strokeStyle = "#f4f1e6"; ctx.lineWidth = 0.8; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(...F(tipP, tipR)); ctx.lineTo(...F(nock, 0, 2.6)); ctx.lineTo(...F(tipP, -tipR)); ctx.stroke();
     if (pull >= 1) {                                                 // a bolt lies on the stock once the string is back: the one it will loose
