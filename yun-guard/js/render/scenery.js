@@ -22,6 +22,8 @@ function pack(items) {
 }
 
 // Keep one depth-sorted slot per object. Only unchanged artwork goes into the atlas.
+// Over its budget: the error says how much less sharp would fit (pixels grow with the square of the sharpness), so the caller need not feel its way down.
+const overBudget = (message, share) => Object.assign(new Error(message), { fit: Math.sqrt(share) });
 export function buildScenery(res) {
   const objects = map.deco.map((d, index) => {
     const scale = decoScale(d), size = (d.s || 1) * scale;
@@ -43,7 +45,7 @@ export function buildScenery(res) {
       return { object, left, top, w: right - left, h: bottom - top };
     }));
     // Allow larger temporary bounds, but keep the retained atlas within 48 MiB on a base-sized world.
-    if (ATLAS_WIDTH * layout.height > budget * 2) throw new Error("Scenery scratch atlas exceeds its memory budget");
+    if (ATLAS_WIDTH * layout.height > budget * 2) throw overBudget("Scenery scratch atlas exceeds its memory budget", budget * 2 / (ATLAS_WIDTH * layout.height));
     const scratch = createCanvas(ATLAS_WIDTH, layout.height);
     let atlas;
     try {
@@ -75,7 +77,7 @@ export function buildScenery(res) {
       });
       if (clipped) continue;                          // grow bounds instead of losing a branch or shadow
       const packed = pack(cropped);
-      if (ATLAS_WIDTH * packed.height > budget) throw new Error("Scenery cache exceeds its memory budget");
+      if (ATLAS_WIDTH * packed.height > budget) throw overBudget("Scenery cache exceeds its memory budget", budget / (ATLAS_WIDTH * packed.height));
       atlas = createCanvas(ATLAS_WIDTH, packed.height);
       const ac = atlas.getContext("2d");
       const entries = packed.entries.map(({ sourceX, sourceY, ...e }) => {

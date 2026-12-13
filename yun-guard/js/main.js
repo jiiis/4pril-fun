@@ -537,7 +537,7 @@ const CAMERA_SETTLE_MS = 400;
 let cameraKey = "", cameraMoved = 0;
 const isQuiet = (now) => !state.enemies.length && !state.spawnQueue.length && !state.shots.length && !state.bolts.length && now - cameraMoved > CAMERA_SETTLE_MS;
 const viewKey = () => `${backgroundResolution()}|${view.k}|${view.panX}|${view.panY}|${window.innerWidth}|${window.innerHeight}`;
-let last = performance.now(), lastTick = last, displayInterval = 1000 / 60, skipped = 0, lastIdleDraw = 0, idleView = "", idleDirty = false;
+let last = performance.now(), lastTick = last, displayInterval = 1000 / 60, skipped = 0, lastIdleDraw = 0, idleView = "", idleDirty = false, drawnView = "";
 const redrawWhenIdle = () => { idleDirty = true; };
 window.addEventListener("languagechange", redrawWhenIdle);
 document.getElementById("settings").addEventListener("change", redrawWhenIdle);
@@ -549,14 +549,15 @@ function frame(now) {
   const tick = now - lastTick;
   lastTick = now;
   if (tick > 2 && tick < 50) displayInterval += (tick - displayInterval) * 0.1;      // smoothed refresh interval
-  if ((isPerformanceOption("limitFps") || isQuiet(now)) && ++skipped < Math.ceil(LIMITED_FRAME_INTERVAL_MS / displayInterval - 0.25)) { requestAnimationFrame(frame); return; }
+  // (A frame is never skipped once the view has moved: the board moves on the page at once, and the canvas must follow it in the same frame or bare edges show.)
+  if ((isPerformanceOption("limitFps") || isQuiet(now)) && ++skipped < Math.ceil(LIMITED_FRAME_INTERVAL_MS / displayInterval - 0.25) && viewKey() === drawnView) { requestAnimationFrame(frame); return; }
   skipped = 0;
   if (isIdle()) {
     last = now;                                                  // no time passes in the world while it holds still
     if (map.paths.length) {
       updateCamera(now);
       const key = viewKey();
-      if (idleDirty || key !== idleView || now - lastIdleDraw >= IDLE_REDRAW_MS) { idleDirty = false; idleView = key; lastIdleDraw = now; draw(); }
+      if (idleDirty || key !== idleView || now - lastIdleDraw >= IDLE_REDRAW_MS) { idleDirty = false; idleView = drawnView = key; lastIdleDraw = now; draw(); }
     }
     requestAnimationFrame(frame);
     return;
@@ -570,7 +571,7 @@ function frame(now) {
     syncLegendBadge();
     refreshPointer();                                            // the animals have moved: what is under the mouse may have changed
     draw();
-    const key = viewKey();
+    const key = drawnView = viewKey();
     if (key !== cameraKey) { cameraKey = key; cameraMoved = now; }
   }
   requestAnimationFrame(frame);

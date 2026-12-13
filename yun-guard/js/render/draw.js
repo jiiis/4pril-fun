@@ -84,10 +84,12 @@ const seen = (x, y, side, up = side, down = side) => fullMapVisible || inView(x 
 // screen's own (see fitResolution), so zooming in on a dense screen costs no more pixels than the screen has. What is painted once and kept
 // (the ground, the standing scenery) is made at the same sharpness in quarter steps, but for the whole map, so it has a ceiling:
 const BACKGROUND_PIXELS = 12e6;                           // the most pixels the kept ground may hold (a base-size world reaches 3.5 to a world pixel; the largest, 2.75)
+const TOUCH_MAX_RES = 2.2;                                // phones and tablets keep the ground and scenery no sharper than this: beyond it their memory runs out while the map is made
+const touchFirst = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 const REDUCED_MAX_RES = 1.5;                              // "reduced resolution": fewer pixels to fill each frame, at some cost in sharpness
 const screenRes = () => (window.devicePixelRatio || 1) * view.k;   // screen pixels to a world pixel
 const reduced = () => isPerformanceOption("reducedResolution");
-export const backgroundResolution = () => Math.min(reduced() ? REDUCED_MAX_RES : Math.max(1, Math.floor(Math.sqrt(BACKGROUND_PIXELS / (W * H)) * 4) / 4), Math.ceil(screenRes() * 4) / 4);
+export const backgroundResolution = () => Math.min(reduced() ? REDUCED_MAX_RES : Math.max(1, Math.floor(Math.sqrt(BACKGROUND_PIXELS / (W * H)) * 4) / 4), touchFirst ? TOUCH_MAX_RES : Infinity, Math.ceil(screenRes() * 4) / 4);
 export function setBackground(image, resolution, scenery = null) {
   backgroundRequest++; requestedRes = null;
   background?.close?.();

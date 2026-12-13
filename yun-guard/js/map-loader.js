@@ -3,7 +3,24 @@ let worker = null, nextId = 0;
 const pending = new Map();
 
 export const requestMap = (seed, opts, res) => request({ type: "map", seed, opts, res });
-export const requestBackground = (map, res) => request({ type: "background", map, res });
+// The ground is repainted as the view's sharpness changes, and a pinch can ask many times over. Only one such job runs in the worker at a
+// time, and of those asked for meanwhile only the newest is kept: the others would be thrown away unseen when they came back.
+let backgroundBusy = false, backgroundNext = null;
+export const requestBackground = (map, res) => new Promise((resolve, reject) => {
+  const job = { map, res, resolve, reject };
+  if (!backgroundBusy) { runBackground(job); return; }
+  backgroundNext?.reject(new Error("Superseded by a newer background request"));
+  backgroundNext = job;
+});
+function runBackground(job) {
+  backgroundBusy = true;
+  request({ type: "background", map: job.map, res: job.res }).then(job.resolve, job.reject).finally(() => {
+    backgroundBusy = false;
+    const next = backgroundNext;
+    backgroundNext = null;
+    if (next) runBackground(next);
+  });
+}
 
 function request(message) {
   return new Promise((resolve, reject) => {
