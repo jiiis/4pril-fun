@@ -710,7 +710,7 @@ function beginSmallPlant(c, x, y) {
   c.scale(SMALL_PLANT_SCALE, SMALL_PLANT_SCALE);
   c.translate(-x, -y);
 }
-const GREENS = ["#4f8a34", "#5f9e3d", "#3e7a2c", "#6aa845", "#487a30"];
+const GREENS = ["#44772d", "#528834", "#356926", "#5b903b", "#3e6929"];   // deeper than the turf they stand on, so they read against it
 const pick = (arr, r) => arr[Math.floor(r() * arr.length)];
 export const TUFT_KINDS = 4, WEED_KINDS = 4;
 // Small plants are lit from the top left like everything else and stand on the ground: each throws a little shadow at
@@ -720,7 +720,7 @@ const tone = (hex, k) => {                                   // a darker (k < 0)
   return "#" + [0, 2, 4].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - a) + to * a).toString(16).padStart(2, "0")).join("");
 };
 const HEAD_SQUASH = 0.62;                                    // how flat a flower's disc looks from this viewpoint
-const plantShade = (c, x, y, rx) => ellipse(c, x + rx * 0.3, y + 0.5, rx, Math.max(0.9, rx * 0.36), "rgba(16,44,12,0.3)");
+const plantShade = (c, x, y, rx) => ellipse(c, x + rx * 0.3, y + 0.5, rx * 1.12, Math.max(1, rx * 0.42), "rgba(12,36,10,0.44)");
 function blade(c, x, y, tx, ty, w, col) {                    // a tapering blade that bends on its way up, its right-hand edge in shade
   const mx = x + (tx - x) * 0.3, my = y + (ty - y) * 0.62;
   c.beginPath(); c.moveTo(x - w / 2, y); c.quadraticCurveTo(mx - w * 0.35, my, tx, ty); c.quadraticCurveTo(mx + w * 0.35, my, x + w / 2, y); c.closePath();
