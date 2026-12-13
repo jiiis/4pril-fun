@@ -50,7 +50,7 @@ export default {
   "restart": "重新开始",
   "home": "主页",
   "restart level": "重新开始关卡",
-  "· click outside or press R / Esc to cancel": "· 点击外部或按 R / Esc 取消",
+  "· press R to restart · click outside or press Esc to cancel": "· 按 R 重新开始 · 点击外部或按 Esc 取消",
   "· tap outside to cancel": "· 点击外部取消",
   "Play again": "再玩一次",
   "Change legend": "更换英雄",
