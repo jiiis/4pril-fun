@@ -298,7 +298,7 @@ export function update(dt) {
     }
     const reach = Math.max(0, ROAD_WIDTH / 2 * depthScale(e.cy) - 8 - e.def.size * 0.25);   // keep the body on the road
     const ox = e.cx + nx * e.lane * reach, oy = e.cy + ny * e.lane * reach;
-    if (Math.abs(ox - e.x) > 0.5) e.dir = Math.sign(ox - e.x);
+    if (Math.abs(ux) > 0.12) e.dir = Math.sign(ux);            // it faces the way the road runs (not the way this frame's step happened to go: a slow monster's step is too small to tell, and a sideways drift is not its heading); up or down a steep stretch it keeps the way it faced
     e.x = ox; e.y = oy;
     e.travelled += step;
     e.phase += dt * e.def.speed * (e.pace || 1) * slowMul / 8;
