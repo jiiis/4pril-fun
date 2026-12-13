@@ -74,7 +74,7 @@ As formulas of the level `L`, each clamped to 0–100%:
 - **Margins.** As built: at least 150 on every edge (`MARGIN` in `js/config.js`; it was 120), and every exit gets one more straight cell of road, so the first bend is 240 from the edge at an exit and 180 at an entrance. The original idea of a margin per edge (240 / 150 / thin) needs the edges chosen before the roads are laid, which belongs to step 4.
 - **Zoom in.** Stops at the same on-screen object size on every map, so a larger map has a larger zoom ratio.
 - **Zoom out.** Stops when the whole map fits or objects reach a minimum on-screen size, whichever comes first. Desktops see the whole map; phones stop earlier on M, L and XL.
-- **`Lower resolution`.** Same map and zoom limits at every level, only less sharp: capped at 1.5, rising to 2.1 at full zoom. It is the answer for devices that struggle with the larger pictures.
+- **`Lower resolution`.** Same map and zoom limits at every level, only less sharp: capped at 1.5, rising to 2.2 at full zoom. It is the answer for devices that struggle with the larger pictures.
 - **Full clarity at max settings.** The resolution cap is not lowered on larger maps: the largest costs up to 1.23× the old picture size (decided 2026-12-06, when the largest was still 1920×1080 and 1.8×).
 - **Efficiency.** Every step is built with performance, memory, device heat and battery in mind, and measured where it could cost more than today.
 - **No added runtime retries.** The chances are met by design, not by regenerating until they are.
