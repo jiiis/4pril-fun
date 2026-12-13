@@ -53,6 +53,7 @@ const P = {
   pause:     '<path d="M7 4v16M17 4v16"/>',
   expand:    '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   home:      '<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>',
+  rotate:    '<rect x="7.5" y="5" width="8" height="15" rx="1.5" transform="rotate(-28 11.5 12.5)"/><path d="M15 3.2a8 8 0 0 1 5.6 6.3"/><path d="M18 7l2.8 2.8L23 6.8"/>',   // a phone caught mid-turn
   restart:   '<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>',
   shrink:    '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
   forward:   '<path d="M4 5l8 7-8 7z"/><path d="M13 5l8 7-8 7z"/>',
