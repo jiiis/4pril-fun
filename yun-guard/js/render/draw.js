@@ -86,7 +86,7 @@ const seen = (x, y, side, up = side, down = side) => fullMapVisible || inView(x 
 const BACKGROUND_PIXELS = 12e6;                           // the most pixels the kept ground may hold (a base-size world reaches 3.5 to a world pixel; the largest, 2.75)
 const TOUCH_MAX_RES = 2.2;                                // phones and tablets keep the ground and scenery no sharper than this: beyond it their memory runs out while the map is made
 const touchFirst = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
-const REDUCED_MAX_RES = 1.5, REDUCED_ZOOMED_RES = 1.8;    // "reduced resolution": fewer pixels to fill each frame, at some cost in sharpness; the cap rises as the view zooms in, where the stretch would show most
+const REDUCED_MAX_RES = 1.5, REDUCED_ZOOMED_RES = 2.1;    // "reduced resolution": fewer pixels to fill each frame, at some cost in sharpness; the cap rises as the view zooms in, where the stretch would show most
 const reducedRes = () => REDUCED_MAX_RES + (REDUCED_ZOOMED_RES - REDUCED_MAX_RES) * zoomShare();
 const reducedKept = () => REDUCED_MAX_RES + (REDUCED_ZOOMED_RES - REDUCED_MAX_RES) * Math.round(zoomShare() * 2) / 2;   // the kept ground and trees follow in three steps, so a zoom repaints them twice at most
 const screenRes = () => (window.devicePixelRatio || 1) * view.k;   // screen pixels to a world pixel
