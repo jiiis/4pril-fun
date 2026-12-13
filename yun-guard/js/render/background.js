@@ -877,13 +877,32 @@ function earthPatch(c, x, y, rx, ry, fill, rough, lobe = null) {   // a rough ov
   }
   c.closePath(); c.fillStyle = fill; c.fill();
 }
-export function footingUnder(c, x, y, half, bow = 0, lobe = null, seed = footSeed(x, y), thin = 1, size = 1) {   // size: how big its grass grows (smaller beside finely built walls)
+export function footingUnder(c, x, y, half, bow = 0, lobe = null, seed = footSeed(x, y), thin = 1, size = 1, coarse = false) {   // size: how big its grass grows (smaller beside finely built walls); coarse: rough, stony earth (a home's)
   // lobe [dx, dy, rx, ry, blend]: more worn earth below the foot (the palace's fountain stands on it), joined on smoothly
   const r = rng(seed);
   const rough = Array.from({ length: 6 }, (_, n) => [(0.03 + r() * 0.05) / (1 + n * 0.25), r() * 7]);   // lumps of several sizes, shared by all three layers so the rim follows the earth
   earthPatch(c, x, y + 1, half * 1.05 + 13, 7.5 + half * 0.13 + bow, "rgba(52,92,30,0.4)", rough, lobe && [lobe[0], lobe[1], lobe[2] + 3.5, lobe[3] + 2, lobe[4]]);   // trampled grass round the edge
   earthPatch(c, x, y + 1, half * 1.05 + 9.5, 5.6 + half * 0.11 + bow, "#96805a", rough, lobe);             // bare earth
   earthPatch(c, x + 1, y + 1, half + 1, 3 + half * 0.06 + bow * 0.8, "#a68f66", rough, lobe && [lobe[0], lobe[1], lobe[2] - 9, lobe[3] - 5, lobe[4]]);              // its drier middle
+  if (coarse) {                                                                                      // trodden, stony ground: clods, dry scuffs, cracks and small stones
+    const g = rng(seed + 5), many = Math.max(0.7, Math.min(2, half / 28));
+    const grounds = [[x, y + 1, half * 1.05 + 9.5, 5.6 + half * 0.11 + bow, 1], ...(lobe ? [[x + lobe[0], y + 1 + lobe[1], lobe[2], lobe[3], 0.6]] : [])];
+    for (const [cx, cy, rx, ry, share] of grounds) {
+      const spot = (reach = 0.88) => { const a = g() * Math.PI * 2, d = Math.sqrt(g()) * reach; return [cx + Math.cos(a) * rx * d, cy + Math.sin(a) * ry * d]; };
+      for (let n = 0; n < 7 * many * share; n++) { const [px, py] = spot(); ellipse(c, px, py, 2 + g() * 3, 0.8 + g() * 1, `rgba(214,196,150,${0.16 + g() * 0.14})`); }           // dry, paler scuffs
+      for (let n = 0; n < 14 * many * share; n++) { const [px, py] = spot(0.95); ellipse(c, px, py, 0.7 + g() * 1.5, 0.45 + g() * 0.7, `rgba(66,48,28,${0.22 + g() * 0.2})`); }      // clods and dark specks
+      for (let n = 0; n < 4 * many * share; n++) {                                                                                                                                // short cracks
+        const [px, py] = spot(0.8), a = (g() - 0.5) * 1.2, l = 2 + g() * 3.5, mx = px + Math.cos(a) * l * 0.5 + (g() - 0.5), my = py + Math.sin(a) * l * 0.3 + (g() - 0.5) * 0.6;
+        c.strokeStyle = "rgba(58,42,24,0.42)"; c.lineWidth = 0.5; c.lineCap = "round"; c.beginPath(); c.moveTo(px, py); c.lineTo(mx, my); c.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l * 0.6); c.stroke();
+      }
+      for (let n = 0; n < 8 * many * share; n++) {                                                                                                                                // small stones, lit from the top left
+        const [px, py] = spot(0.92), pr = 0.7 + g() * 1.1, col = ["#8d877a", "#a59c88", "#74706a", "#b9ab8e"][Math.floor(g() * 4)];
+        ellipse(c, px + pr * 0.25, py + pr * 0.3, pr, pr * 0.5, "rgba(30,22,12,0.3)");
+        ellipse(c, px, py, pr, pr * 0.62, col, "rgba(40,34,26,0.5)", 0.4);
+        ellipse(c, px - pr * 0.25, py - pr * 0.18, pr * 0.4, pr * 0.22, "rgba(255,250,235,0.35)");
+      }
+    }
+  }
   ellipse(c, x, y, half + 1.5, 1.6 + half * 0.03 + bow, "rgba(20,14,8,0.4)");                        // the dark line where the building touches
   for (const side of [-1, 1]) for (let n = 0; n < few(1 + r() * 2.5, thin); n++) drawTuft(c, x + side * (half + r() * 5), y - r() * (4 + half * 0.08), (0.7 + r() * 0.6) * size, Math.floor(r() * TUFT_KINDS), r);   // grass up each side, tucked behind the wall
 }
@@ -1333,9 +1352,9 @@ export function drawCastleAt(c, k, damage = true) {
   c.save(); c.translate(k.x, k.y); c.scale(k.scale, k.scale);
   const palace = (CASTLE_STYLES[k.style] || CASTLE_STYLES[0]).palace;
   const pr = rng(Math.floor(k.x * 13 + k.y * 7) + 23);                                        // no two palaces stand on the same patch: the fountain's earth is its own size, a little to one side, and runs into the palace's more or less broadly
-  if (palace) footingUnder(c, 0, drop, half, bow, [FOUNTAIN_DX + (pr() - 0.5) * 8, 15.4 + pr() * 2, 24 + pr() * 6, 14 + pr() * 3, 6 + pr() * 7], Math.floor(k.x * 13 + k.y * 7) + 1);
+  if (palace) footingUnder(c, 0, drop, half, bow, [FOUNTAIN_DX + (pr() - 0.5) * 8, 15.4 + pr() * 2, 24 + pr() * 6, 14 + pr() * 3, 6 + pr() * 7], Math.floor(k.x * 13 + k.y * 7) + 1, 1, 1, true);
   const grass = (CASTLE_STYLES[k.style] || CASTLE_STYLES[0]).pagoda ? 0.65 : 1;                // the temple's rings and steps are finely cut: full-sized grass would dwarf them
-  if (!palace) footingUnder(c, 0, drop, half, bow, null, undefined, 1, grass);
+  if (!palace) footingUnder(c, 0, drop, half, bow, null, undefined, 1, grass, true);
   if (palace) ellipse(c, FOUNTAIN_DX + 2.2, 21.4, 17.2, 10.3, "rgba(20,30,10,0.2)");                   // a thin shadow under the basin, falling to the right and toward the viewer
   if (palace) ellipse(c, FOUNTAIN_DX, 20.4, 16.5, 10, "rgba(20,14,8,0.4)");                             // the dark line where its basin touches
   const r = rng(Math.floor(k.x * 13 + k.y * 7)), fr = rng(Math.floor(k.x * 13 + k.y * 7) + 11);
