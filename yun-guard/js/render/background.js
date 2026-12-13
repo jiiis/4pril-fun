@@ -1535,6 +1535,11 @@ function leafyTrunk(c, x, y, s, r, barks = BARKS, hollow = HOLLOW_CHANCE.broadle
   return { bark, cx: at(18 + lift), cy: y - lift * s, size: 0.87 + 0.33 * (w - 3.6) / 3 };   // the crown in keeping with the trunk: 0.87 of the usual size on the slimmest, 1.2 on the stoutest
 }
 // A birch's small leaves: pale, yellowish greens, as their shaded, plain and sunlit tones
+// A conifer's needles, two kinds (a blue-green and a yellower one): in shade, plain, and in the sun
+const PINE_GREENS = [
+  [["#163c26", "#1a442a", "#1e4b2e"], ["#27603a", "#2c6a3f", "#327244"], ["#4a8a57", "#559561", "#619f6b"]],
+  [["#1f4220", "#254a22", "#2a5225"], ["#35682c", "#3c7231", "#447a35"], ["#5e9344", "#6a9d4c", "#76a755"]],
+];
 const BIRCH_GREENS = [["#5f8a3c", "#6a9644", "#74a04c"], ["#86b25a", "#93b86a", "#9cc070"], ["#a6c484", "#b4d08f", "#c3db9e"]];
 // A broadleaf tree's leaves: three greens (fresh, olive, deep), each as its shaded, plain and sunlit tones
 const LEAF_GREENS = [
@@ -1563,19 +1568,35 @@ const DRAW_DECO = {
         const [fx, fy] = spots.splice(Math.floor(r() * spots.length), 1)[0], ripe = r() < 0.5 ? "#d8402f" : "#f0a51e";
         circle(c, fx + 0.3 * s, fy + 0.4 * s, 1.25 * s, "rgba(18,46,16,0.5)"); circle(c, fx, fy, 1.15 * s, ripe); circle(c, fx - 0.35 * s, fy - 0.35 * s, 0.4 * s, "rgba(255,255,255,0.45)");
       }
-    } else if (v === 1) {                                                    // pine: stacked triangles
-      treeTrunk(c, x, y, s, 5, "#5d4037", { height: 8, taper: 0.95 });
-      if (r() < HOLLOW_CHANCE.pine) trunkHollow(c, () => x, y, s, r, 4.2, 2, 3.2);
-      const tiers = 3 + Math.floor(r() * 2), g1 = ["#1b5e20", "#2e7d32", "#245a1a"][Math.floor(r() * 3)];
-      for (let i = 0; i < tiers; i++) {
-        const w = (14 - i * 3) * s, ty = y - 6 * s - i * 9 * s;
-        // Not a perfect triangle: the tip leans a little, the skirts droop unevenly, and a branch pokes out
-        const lean = (r() - 0.5) * 3 * s, lDrop = r() * 2.5 * s, rDrop = r() * 2.5 * s, lw = w * (0.85 + r() * 0.3), rw = w * (0.85 + r() * 0.3);
-        poly(c, [[x - lw, ty + lDrop], [x - lw * 0.55, ty - 4 * s - r() * 2 * s], [x + lean, ty - 13 * s], [x + rw * 0.55, ty - 4 * s - r() * 2 * s], [x + rw, ty + rDrop]], g1, "rgba(13,61,18,0.45)", 0.7);
-        poly(c, [[x - lw, ty + lDrop], [x + lean, ty - 13 * s], [x - lw * 0.2, ty]], "rgba(255,255,255,0.1)");
-        if (r() < 0.35) line(c, x + (r() < 0.5 ? -1 : 1) * lw * 0.9, ty - 1 * s, x + (r() < 0.5 ? -1 : 1) * (lw + 3 * s), ty + 1 * s, "rgba(13,61,18,0.45)", 1.2);   // a stray branch, as soft as the outline
+    } else if (v === 1) {                                                    // pine: a tall straight trunk under whorls of needled boughs
+      // A conifer: a slim straight trunk, bare at the foot; whorls of boughs that droop low down and lift toward the top, each a dark spray
+      // with needles lit along its upper side; a narrow ragged cone ending in a leader
+      const w = 3 + r() * 1.4, H = 36 + r() * 8, lean = (r() - 0.5) * 2, size = 0.88 + 0.24 * (w - 3) / 1.4, at = (h) => x + lean * h / H * s;
+      const [D, M, L] = PINE_GREENS[Math.floor(r() * PINE_GREENS.length)], pick = (pal) => pal[Math.floor(r() * 3)];
+      treeTrunk(c, x, y, s, w, BARKS[Math.floor(r() * BARKS.length)], { height: H - 2, taper: 0.3, flare: 1.3, lean: lean * (H - 2) / H });
+      if (r() < HOLLOW_CHANCE.pine) trunkHollow(c, at, y, s, r, w, 2.5, 5.5);
+      const tips = [];                                                         // where a cone could hang
+      const bough = (bx, by, side, len, droop) => {                            // one bough from (bx, by) out to `side`, sagging by `droop` at its tip (rising, if negative)
+        const k = len / s, pt = (t, off = 0) => [bx + side * len * t, by + droop * t * t + off * s];
+        poly(c, [pt(0, -1), pt(0.5, -1.2), pt(1), pt(0.75, 1 + k * 0.16), pt(0.35, 1.2 + k * 0.2), pt(0, 2.2)], pick(D));   // its shaded body
+        for (let n = 0, most = 8 + k * 1.6; n < most; n++) {                   // needles: those on top lie along the bough in the light, those beneath hang in its shade
+          const t = r(), up = r() < 0.5, [px, py] = pt(t, up ? -0.5 - r() * 0.9 : r() * (1 + k * 0.16) * (1 - t * 0.6));
+          const a = up ? -0.15 + r() * 0.5 : 0.6 + r() * 0.7, l = (1.6 + r() * 1.2) * s;
+          line(c, px, py, px + side * Math.cos(a) * l, py + Math.sin(a) * l, pick(up ? (side < 0 ? L : M) : side < 0 ? M : D), 0.45 * s);
+        }
+        tips.push(pt(0.8, 1.5));
+      };
+      const tiers = 8 + Math.floor(r() * 3), h0 = 7 + r() * 3, spread = (11 + r() * 3.5) * size * s;
+      for (let i = 0; i < tiers; i++) {                                        // from the lowest whorl up: each lies over the one below
+        const u = i / (tiers - 1), h = h0 + (H - 4 - h0) * u + (r() - 0.5), reach = spread * (1 - 0.82 * u), by = y - h * s, near = r() < 0.5 ? -1 : 1;
+        for (const side of [-1, 1]) bough(at(h), by, side, reach * (0.8 + r() * 0.4), reach * (0.34 - 0.55 * u));
+        bough(at(h) - near * reach * 0.28, by + 1.2 * s, near, reach * 0.56, reach * 0.16);   // and one toward us, across the trunk
       }
-      if (r() < 0.3) for (let i = 0; i < 3; i++) circle(c, x + (r() - 0.5) * 10 * s, y - 12 * s - r() * 14 * s, 1.1 * s, "#8d6e63");   // cones
+      line(c, at(H - 4), y - (H - 4) * s, at(H), y - H * s, pick(M), 0.9 * s);   // the leader
+      if (r() < 0.3) for (let n = 0, most = 2 + Math.floor(r() * 3); n < most; n++) {   // now and then a few cones hanging under the boughs
+        const [px, py] = tips[Math.floor(r() * tips.length)];
+        ellipse(c, px, py + 1.3 * s, 0.75 * s, 1.5 * s, "#7a5a44", "rgba(40,26,18,0.5)", 0.3 * s);
+      }
     } else if (v === 3) {                                                    // cherry: dark trunk and spreading limbs, clusters of blossom in its own shade of pink
       // A cherry in bloom: a short dark trunk, banded across like real cherry bark, forking low into limbs that spread up and out; a rounded
       // crown with no leaves yet, only blossom in round clusters along the outer half of every limb, so the dark wood shows beneath and between.
