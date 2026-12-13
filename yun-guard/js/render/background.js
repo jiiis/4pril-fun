@@ -51,6 +51,51 @@ function drawBlurredMask(c, source, sigma) {
   c.putImageData(img, 0, 0);
 }
 
+// The grass is far too dense to draw blade by blade across a whole map, so one square of it is painted and repeated.
+// Blades that cross an edge of the square are drawn again on the opposite edge, so the squares join without a seam.
+const GRASS_TILE = 256;                                          // world px to a side
+const GRASS_GREENS = ["rgba(38,100,28,0.3)", "rgba(58,128,36,0.3)", "rgba(86,156,50,0.3)", "rgba(130,196,84,0.3)", "rgba(168,206,96,0.3)"];   // dark to pale
+const TURF_EARTH = "#a1703f";                                    // the earth the grass grows from: the road's own brown
+let turf = null;                                                 // the grass as a fill, for the ground being painted now
+let keptTile = null, keptTileSize = 0;                           // the last one painted: a restart or another map at the same sharpness reuses it
+function grassTile(res) {
+  const size = Math.round(GRASS_TILE * res);
+  if (keptTile && keptTileSize === size) return keptTile;
+  const T = GRASS_TILE, tile = createCanvas(size, size), c = tile.getContext("2d");
+  c.setTransform(size / T, 0, 0, size / T, 0, 0);
+  const cols = Math.round(T / 1.997), rows = Math.round(T / 1.498), SX = T / cols, SY = T / rows;   // tufts stand on a shaken grid, close enough that no ground is left bare
+  const paths = GRASS_GREENS.map(() => []);
+  // Row by row from the far side, one path per colour filled once per row, so nearer rows lie over farther ones.
+  // The rows past either end are the first and last rows again, for the blades that reach over the edge.
+  for (let r = -1; r < rows + Math.ceil(10 / SY); r++) {
+    const row = ((r % rows) + rows) % rows, gr = rng(977 + row * 7919), lift = (r - row) * SY;
+    for (let col = 0; col < cols; col++) {
+      const x = col * SX + (gr() - 0.5) * SX * 1.2, y = row * SY + (gr() - 0.5) * SY * 1.2 + lift, n = 3 + Math.floor(gr() * 3);
+      for (let k = 0; k < n; k++) {
+        const bx = x + (gr() - 0.5) * 5.5, len = 3.6 + gr() * 5.5, lean = len * (gr() - 0.5) * 0.9, w = 0.65 + gr() * 0.26;
+        const list = paths[Math.max(0, Math.min(4, Math.floor(2 + (gr() - 0.5) * 4)))];
+        list.push(bx, y, lean, len, w);
+        if (bx < 8) list.push(bx + T, y, lean, len, w); else if (bx > T - 8) list.push(bx - T, y, lean, len, w);
+      }
+    }
+    for (let k = 0; k < paths.length; k++) {
+      const list = paths[k];
+      c.fillStyle = GRASS_GREENS[k];
+      c.beginPath();
+      for (let q = 0; q < list.length; q += 5) {
+        const bx = list[q], y = list[q + 1], lean = list[q + 2], len = list[q + 3], w = list[q + 4];
+        c.moveTo(bx - w, y);
+        c.quadraticCurveTo(bx - w + lean * 0.2, y - len * 0.6, bx + lean, y - len);
+        c.quadraticCurveTo(bx + w + lean * 0.3, y - len * 0.55, bx + w, y);
+      }
+      c.fill();
+      list.length = 0;
+    }
+  }
+  keptTile = tile; keptTileSize = size;
+  return tile;
+}
+
 // The scenery never changes, so we draw it once onto a hidden canvas
 // and then just copy that picture every frame.
 // The ground is painted a little past every edge and trimmed at the end, so a road or river leaving the map
@@ -87,11 +132,15 @@ export function buildBackground(res = 1) {                      // res: device p
     ellipse(c, rand() * W, Y0 + rand() * HH, 40 + rand() * 80, 20 + rand() * 40, rand() < 0.35 ? `rgba(225,175,80,${0.05 + rand() * 0.07})` : `rgba(255,255,160,${0.04 + rand() * 0.06})`);   // sun, and patches of straw-dry grass
   }
 
-  // Thousands of tiny grass blades
-  for (let i = 0; i < 5000 * area; i++) {
-    const x = rand() * W, y = Y0 + rand() * HH, len = 3 + rand() * 5, lean = (rand() - 0.5) * 3;
-    line(c, x, y, x + lean, y - len, rand() < 0.5 ? "rgba(30,90,20,0.35)" : "rgba(170,230,110,0.35)", 1);
+  // Turf: darker and yellower blotches, then a full cover of grass stamped from one seamless tile
+  for (let i = 0; i < 150 * area; i++) {
+    const x = rand() * W, y = Y0 + rand() * HH, r = 9 + rand() * 20;
+    ellipse(c, x, y, r, r * (0.45 + rand() * 0.25), rand() < 0.5 ? `rgba(38,96,30,${0.05 + rand() * 0.05})` : `rgba(196,200,92,${0.05 + rand() * 0.05})`);
   }
+  turf = c.createPattern(grassTile(res), "repeat");
+  turf.setTransform(c.getTransform().inverse());                // the tile lies in canvas pixels wherever it is filled from, so turf painted later joins the ground's
+  c.fillStyle = TURF_EARTH; c.fillRect(-OVERSCAN, -OVERSCAN, W + 2 * OVERSCAN, H + 2 * OVERSCAN);   // bare earth under the grass
+  c.fillStyle = turf; c.fillRect(-OVERSCAN, -OVERSCAN, W + 2 * OVERSCAN, H + 2 * OVERSCAN);
 
   // Ponds and rivers run under the road
   for (const p of map.ponds) drawPond(c, p);
@@ -193,7 +242,6 @@ function strokePath(c, width, color) {
 let roadSamples = [];                                           // every road sample with its drawn width (bridges read these)
 let roadFillet = () => false;                                    // is this point inside a rounded corner of the road? (bridges ask this too)
 const ROAD_BANK = 8;                                             // the earthen bank layer is this much wider than the surface
-const CREEP_GREEN = "#7eb24c";                                    // turf creeping onto a road: the grass colour beside it
 const ROAD_ROUGH = 4;                                            // the road's edge wanders this far in and out of its average line, by itself on each side
 const ROAD_RAGGED = 10;                                          // how far the wandering edge and the plants along it can reach past the bank
 const roadReach = (w) => w / 2 + ROAD_BANK / 2 + ROAD_RAGGED;    // from the centre line to the outermost bit of road at width w
@@ -349,7 +397,7 @@ function drawRoad(c, rand, paths) {
     }
     if (rgb) for (const J of junctions) roundJunction(J, rgb, scale, extra, dy);
   };
-  layer("rgba(190,235,120,0.2)", 1, 10, 4, 0.45);                // faint, broken patches of lit grass along the lower lip
+  layer("rgba(190,235,120,0.02)", 1, 10, 4, 0.45);               // faint, broken patches of lit grass along the lower lip (a dozen strokes overlap at any spot, so each is very thin: the blades show through)
   layer("#5d4037", 1, ROAD_BANK, 0, 0, [93, 64, 55]);            // earthen banks
   layer("#7a5230", 1, 0, 0, 0, [122, 82, 48]);                   // shaded base
   layer("#a1703f", 1, -6, 5, 0, [161, 112, 63]);                 // surface, leaving a shadow band along the upper bank
@@ -380,7 +428,7 @@ function drawRoad(c, rand, paths) {
       }
       c.lineCap = "round"; c.lineJoin = "round";
       c.beginPath(); inner.forEach(([x, y], n) => (n ? c.lineTo(x, y + 1.1) : c.moveTo(x, y + 1.1))); c.strokeStyle = "rgba(45,26,10,0.12)"; c.lineWidth = 1.4; c.stroke();   // the turf's shade on the earth
-      poly(c, [...outer, ...inner.slice().reverse()], CREEP_GREEN);
+      poly(c, [...outer, ...inner.slice().reverse()], TURF_EARTH); c.fillStyle = turf; c.fill();   // the same earth and grass as the ground beside it
       c.beginPath(); inner.forEach(([x, y], n) => (n ? c.lineTo(x, y) : c.moveTo(x, y))); c.strokeStyle = "rgba(62,122,44,0.55)"; c.lineWidth = 0.9; c.stroke();   // the darker underside of the turf's edge
       const inX = -side * pts[from].nx, inY = -side * pts[from].ny;             // toward the middle of the road
       inner.forEach(([x, y], n) => {                                            // blades along the inner edge, standing up and leaning in
@@ -552,6 +600,36 @@ export function pondOutline(p, scale = 1, extra = 0) {
   }
   return pts;
 }
+// A tongue of turf lying over a bank and just onto the water: the ground's own earth and grass, thin at both ends, with
+// a ragged edge toward the water that ends in blades. at(u, d): the point a share u along it, d past the water's edge
+// (less than 0: back on the land). Clip to the water first, so that no tongue reaches far out over it.
+function turfTongue(c, at, steps, ds, rand) {
+  const outer = [], inner = [], lobes = 1 + Math.floor(rand() * 2), turn = rand() * 6.3, deep = 1 + rand() * 4; let drift = rand();
+  for (let k = 0; k <= steps; k++) {
+    const u = k / steps; drift = Math.max(0.25, Math.min(1, drift + (rand() - 0.5) * 0.5));
+    outer.push(at(u, -11 * ds));
+    inner.push(at(u, (-8 + Math.sin(Math.PI * u) ** 0.7 * (8.5 + deep * (0.62 + 0.38 * Math.sin(u * Math.PI * lobes + turn))) * (0.6 + 0.4 * drift) * (0.7 + 0.3 * rand())) * ds));
+  }
+  c.lineCap = "round"; c.lineJoin = "round";
+  c.beginPath(); inner.forEach(([x, y], n) => (n ? c.lineTo(x, y + 1.1) : c.moveTo(x, y + 1.1))); c.strokeStyle = "rgba(20,30,24,0.16)"; c.lineWidth = 1.4; c.stroke();   // its shade on the mud and the water
+  poly(c, [...outer, ...inner.slice().reverse()], TURF_EARTH); c.fillStyle = turf; c.fill();
+  c.beginPath(); inner.forEach(([x, y], n) => (n ? c.lineTo(x, y) : c.moveTo(x, y))); c.strokeStyle = "rgba(62,122,44,0.55)"; c.lineWidth = 0.9; c.stroke();   // the darker underside of its edge
+  inner.forEach(([x, y], n) => {                                                // blades along the edge, standing up and leaning out over the water
+    if (rand() < 0.3) return;
+    const [qx, qy] = at(n / steps, 1), [px, py] = at(n / steps, 0), inX = qx - px, inY = qy - py;
+    const h = (1.2 + rand() * 2.6) * ds * (inY < 0 ? 1 : 0.15), lean = (inY < 0 ? 0.4 : 1) + rand() * (inY < 0 ? 1.4 : 2.4);
+    line(c, x - inX * 1.2, y - inY * 1.2, x + inX * lean * ds + (rand() - 0.5), y + inY * lean * ds - h, pick(GREENS, rand), 0.8 * ds);
+  });
+}
+function blobPath(c, pts) {                                             // closed smooth curve through the midpoints, added to the current path
+  const n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const a = pts[i], b = pts[(i + 1) % n], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    if (i === 0) c.moveTo((pts[n - 1][0] + a[0]) / 2, (pts[n - 1][1] + a[1]) / 2);
+    c.quadraticCurveTo(a[0], a[1], mx, my);
+  }
+  c.closePath();
+}
 function blob(c, pts, fill) {                                           // closed smooth curve through the midpoints
   c.fillStyle = fill; c.beginPath();
   const n = pts.length;
@@ -564,13 +642,41 @@ function blob(c, pts, fill) {                                           // close
 }
 function drawPond(c, p) {
   const rand = rng(p.seed);
-  blob(c, pondOutline(p, 1, 7), "rgba(60,90,35,0.55)");                // damp bank
-  blob(c, pondOutline(p, 1, 2), "rgba(92,74,51,0.75)");                 // mud edge, thin and soft
+  {                                                                     // the banks: uneven all the way round, never an even ring
+    const br = rng(p.seed + 23);
+    const wave = () => { const t = [2, 3, 5, 8, 13].map((k) => [k, br() * 6.3, (0.5 + br()) / Math.sqrt(k)]), sum = t.reduce((v, x) => v + x[2], 0); return (a) => t.reduce((v, [k, ph, amp]) => v + Math.sin(a * k + ph) * amp, 0) / sum * 1.8; };   // about -1 to 1, the same at 0 and a full turn
+    const damp = wave(), mud = wave(), base = pondOutline(p, 1, 0), n = base.length, SUB = 6;
+    const ring = (reach) => {                                           // the water's own smooth edge, pushed out from the middle by reach(angle)
+      const out = [];
+      for (let i = 0; i < n; i++) {
+        const a = base[(i + n - 1) % n], q = base[i], b = base[(i + 1) % n], m0 = [(a[0] + q[0]) / 2, (a[1] + q[1]) / 2], m1 = [(q[0] + b[0]) / 2, (q[1] + b[1]) / 2];
+        for (let j = 0; j < SUB; j++) {
+          const t = j / SUB, x = (1 - t) * (1 - t) * m0[0] + 2 * t * (1 - t) * q[0] + t * t * m1[0], y = (1 - t) * (1 - t) * m0[1] + 2 * t * (1 - t) * q[1] + t * t * m1[1];
+          const dx = x - p.x, dy = y - p.y, l = Math.hypot(dx, dy) || 1, e = reach(Math.atan2(dy, dx));
+          out.push([x + dx / l * e, y + dy / l * e]);
+        }
+      }
+      return out;
+    };
+    poly(c, ring((a) => 6.5 + 3.5 * damp(a) + (br() - 0.5) * 0.8), "rgba(60,90,35,0.55)");                  // damp bank, wider in places
+    poly(c, ring((a) => Math.max(1.5, Math.min(6, 3.75 + 2.25 * mud(a))) + (br() - 0.5) * 0.5), "rgba(92,74,51,0.75)");     // mud edge: a shelf that comes and goes
+  }
   const tint = rng(p.seed + 91), hue = 205 - 15 * tint() + 7 * tint(), sat = 52 + (tint() - 0.5) * 14, lit = 37 + (tint() - 0.5) * 5 - Math.max(0, 205 - hue) * 0.3;   // (a greener water is darkened a little: teal looks brighter than blue at the same lightness)   // each pond's water is its own shade, from a greener teal to a deeper blue (rolled apart from the rest, so nothing else about the pond changes)
   blob(c, pondOutline(p, 1, 0), `hsl(${hue},${sat}%,${lit}%)`);         // deep water
   const g = c.createRadialGradient(p.x - p.rx * 0.2, p.y - p.ry * 0.3, 1, p.x, p.y, p.rx);
   g.addColorStop(0, `hsla(${hue - 3},${sat + 18}%,${lit + 33}%,0.6)`); g.addColorStop(0.6, `hsla(${hue - 1},${sat - 1}%,${lit + 15}%,0.5)`); g.addColorStop(1, `hsla(${hue},${sat}%,${lit}%,0)`);
   blob(c, pondOutline(p, 0.85, 0), g);                                  // sunlit shallows
+  {                                                                     // turf creeping over the bank here and there
+    const cr = rng(p.seed + 57), nw = p.wobble.length, mean = (p.rx + p.ry) / 2, ds = depthScale(p.y);
+    const edge = (a, d) => { const t = ((a / (Math.PI * 2)) % 1 + 1) % 1 * nw, j = Math.floor(t), f = t - j, k = p.wobble[j] * (1 - f) + p.wobble[(j + 1) % nw] * f; return [p.x + Math.cos(a) * (p.rx * k - d), p.y + Math.sin(a) * (p.ry * k - d)]; };
+    c.save(); c.beginPath(); c.rect(-200, -200, W + 400, H + 400); blobPath(c, pondOutline(p, 1, -3)); c.clip("evenodd");
+    for (let a = cr() * 1.5; a < Math.PI * 2 - 0.3;) {
+      const span = (14 + cr() * 26) * ds / mean;
+      turfTongue(c, (u, d) => edge(a + u * span, d), Math.max(6, Math.round(span * mean / 1.6)), ds, cr);
+      a += span + (5 + cr() * 13) / mean;
+    }
+    c.restore();
+  }
   pondPads(p, rand).forEach(({ x: lx, y: ly, r: lr }, i) => {           // lily pads, one with a flower
     ellipse(c, lx, ly, lr, lr * 0.62, "#5faa4a", "rgba(50,110,40,0.5)", 0.7);                         // foreshortened like everything on the ground
     line(c, lx, ly, lx + lr, ly - lr * 0.25, "#3c7a2a", 1);
@@ -940,6 +1046,25 @@ function drawRiver(c, r, rand, pass) {
   // The details. A tributary's stop at its river's edge: no ripple, stone or reed of the smaller stream lies on the bigger one
   c.save();
   if (r.parent) { c.beginPath(); c.rect(-200, -200, W + 400, H + 400); riverShape(r.parent).trace(c, 1); c.clip("evenodd"); }
+  {                                                                     // turf creeping over the banks here and there
+    const cr = rng(sd + 31), last = pts.length - 1, nzs = [nzL, nzR];
+    const edge = (t, s, d) => {                                         // d past the water's edge on side s, t points along
+      const i = Math.min(last - 1, Math.floor(t)), f = t - i, side = s ? -1 : 1;
+      const one = (j) => { const o = side * (pts[j].w / 2 + nzs[s][j] * 5 - d); return [pts[j].x + normals[j].x * o, pts[j].y + normals[j].y * o]; };
+      const A = one(i), B = one(i + 1); return [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f];
+    };
+    const clear = ([x, y]) => !map.ponds.some((q) => ((x - q.x) / (q.rx + 14)) ** 2 + ((y - q.y) / (q.ry + 14)) ** 2 < 1) && !map.rivers.some((o) => o !== r && closestPointOnPath(o.points, { x, y }).d < 34);
+    c.save(); c.beginPath(); c.rect(-200, -200, W + 400, H + 400); trace(c, 1, -3); c.clip("evenodd");
+    for (const s of [0, 1]) {
+      for (let t = 1.5 + cr() * 2; t < last - (r.parent ? 3.5 : 1.5);) {
+        const i = Math.floor(t), step = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y) || 1, ds = depthScale(pts[i].y);
+        const span = Math.min(last - 1.5 - t, (14 + cr() * 26) * ds / step);
+        if (span > 0.2 && [0, 0.5, 1].every((u) => clear(edge(t + u * span, s, 0)))) turfTongue(c, (u, d) => edge(t + u * span, s, d), Math.max(6, Math.round(span * step / 1.6)), ds, cr);
+        t += span + (5 + cr() * 13) / step;
+      }
+    }
+    c.restore();
+  }
   // Ripples: short pale streaks along the flow, and a few darker eddies near the banks
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i], b = pts[i + 1], n = normals[i], tx = (b.x - a.x), ty = (b.y - a.y);
