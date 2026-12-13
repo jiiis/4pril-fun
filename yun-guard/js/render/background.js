@@ -121,6 +121,7 @@ export function buildBackground(res = 1) {                      // res: device p
   c.fillStyle = sun; c.fillRect(0, Y0, W, HH);
   const off = createCanvas(Math.round(W * res), Math.round(H * res));
   off.getContext("2d").drawImage(wide, -over, -over);
+  wide.width = wide.height = 0;                                 // give its memory back at once: a big map's ground is tens of megabytes, and the next job may come before the collector does
   return off;
 }
 
@@ -137,12 +138,12 @@ function liftGrass(c) {
   for (let i = 0; i < d.length; i += 4) { const r = d[i], g = d[i + 1], b = d[i + 2]; d[i + 3] = (g < r + 6 || b > g) ? 255 : 0; }   // not grass: road, mud or water
   const w = W1;
   { // small islands of green inside a road or the water (lily pads, tufts, specks) are not ground: fill them in
-    const seen = new Uint8Array(n), limit = 700 * res * res, stack = new Int32Array(n), comp = new Int32Array(n);
+    const seen = new Uint8Array(n), limit = 700 * res * res, stack = new Int32Array(n), comp = new Int32Array(Math.ceil(limit) + 1);   // (only an island small enough to fill is remembered)
     for (let s0 = 0; s0 < n; s0++) {
       if (seen[s0] || d[s0 * 4 + 3]) continue;
       let sp = 0, cn = 0; stack[sp++] = s0; seen[s0] = 1;
       while (sp) {
-        const q = stack[--sp]; comp[cn++] = q; const x = q % w;
+        const q = stack[--sp]; if (cn < comp.length) comp[cn] = q; cn++; const x = q % w;
         if (x > 0 && !seen[q - 1] && !d[(q - 1) * 4 + 3]) { seen[q - 1] = 1; stack[sp++] = q - 1; }
         if (x < w - 1 && !seen[q + 1] && !d[(q + 1) * 4 + 3]) { seen[q + 1] = 1; stack[sp++] = q + 1; }
         if (q >= w && !seen[q - w] && !d[(q - w) * 4 + 3]) { seen[q - w] = 1; stack[sp++] = q - w; }
@@ -154,6 +155,7 @@ function liftGrass(c) {
   sctx.putImageData(img, 0, 0);
   const M = mk(S.width, S.height), mctx = M.getContext("2d");                                // the mask, edges smoothed
   drawBlurredMask(mctx, S, 1.4 * res);
+  S.width = S.height = 0;                                                                    // the first mask has done its work: free it before the next canvas is made (see buildBackground)
   { const q = mctx.getImageData(0, 0, M.width, M.height), qd = q.data;                       // blur then cut at half: a smooth outline with a crisp, anti-aliased edge
     for (let i = 3; i < qd.length; i += 4) qd[i] = Math.max(0, Math.min(255, (qd[i] - 128) * 6 + 128));
     mctx.putImageData(q, 0, 0); }
@@ -173,6 +175,7 @@ function liftGrass(c) {
   lay(0, WALL * 0.45, "#7d5c3b");                                                               // its sunlit upper part
   lay(-1.6, 0, "rgba(205,242,135,0.6)");                                                        // a bright crest of grass above it
   c.restore();
+  K.width = K.height = M.width = M.height = 0;
 }
 
 // The shared shadow, sized for a thin upright post, pillar or trunk of width w and height h

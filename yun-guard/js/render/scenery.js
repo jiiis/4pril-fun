@@ -21,6 +21,37 @@ function pack(items) {
   return { entries, height: Math.max(1, y + rowHeight) };
 }
 
+// The boxes above are generous guesses, several times what the pictures fill, and painting them all at full sharpness takes a canvas
+// far bigger than the atlas that is kept (and one more copy of it to read back): too much for a phone on a large map. So they are
+// painted small first, and each box drawn in to what its picture fills, with room to spare. A picture that reaches its box's edge
+// keeps the box, for buildScenery to widen.
+function tighten(objects, res) {
+  const layout = pack(objects.map(object => {
+    const [left, top, right, bottom] = object.bounds.map((v, i) => i < 2 ? Math.floor(v * res) : Math.ceil(v * res));
+    return { object, left, top, w: right - left, h: bottom - top };
+  }));
+  const scratch = createCanvas(ATLAS_WIDTH, layout.height);
+  try {
+    const c = scratch.getContext("2d");
+    for (const e of layout.entries) {
+      c.save(); c.beginPath(); c.rect(e.sx, e.sy, e.w, e.h); c.clip();
+      c.setTransform(res, 0, 0, res, e.sx - e.left, e.sy - e.top);
+      c.lineCap = c.lineJoin = "round";
+      e.object.paint(c); c.restore();
+    }
+    const { data } = c.getImageData(0, 0, scratch.width, scratch.height), room = 2 / res + 2;   // two of these pixels and two of the world's on every side
+    for (const e of layout.entries) {
+      let x0 = e.w, y0 = e.h, x1 = -1, y1 = -1;
+      for (let y = 0; y < e.h; y++) for (let x = 0; x < e.w; x++) {
+        if (!data[((e.sy + y) * ATLAS_WIDTH + e.sx + x) * 4 + 3]) continue;
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      }
+      if (x1 < 0 || x0 === 0 || y0 === 0 || x1 === e.w - 1 || y1 === e.h - 1) continue;
+      e.object.bounds = [(e.left + x0) / res - room, (e.top + y0) / res - room, (e.left + x1 + 1) / res + room, (e.top + y1 + 1) / res + room];
+    }
+  } finally { scratch.width = scratch.height = 0; }
+}
+
 // Keep one depth-sorted slot per object. Only unchanged artwork goes into the atlas.
 // Over its budget: the error says how much less sharp would fit (pixels grow with the square of the sharpness), so the caller need not feel its way down.
 const overBudget = (message, share) => Object.assign(new Error(message), { fit: Math.sqrt(share) });
@@ -38,6 +69,7 @@ export function buildScenery(res) {
     bounds: [k.x - 180 * k.scale, k.y - 200 * k.scale, k.x + 220 * k.scale, k.y + 90 * k.scale],
     paint: c => drawCastleAt(c, k, false),
   }));
+  tighten(objects, Math.min(res, 0.5));
   const budget = MAX_PIXELS * Math.max(1, worldArea());   // a bigger world has scenery in proportion, so its cache may be bigger in proportion too (up to 1.78x on the largest)
   for (let attempt = 0; attempt < 4; attempt++) {
     const layout = pack(objects.map(object => {
