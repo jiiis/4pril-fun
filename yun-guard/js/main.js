@@ -179,7 +179,7 @@ function setHomeVisible(visible) {
 // chosen card, which glides to the middle and swells. Meanwhile the map behind pushes in a little toward where the
 // legend stands. Then the screen itself clears and the map settles back, landing on the legend, while the in-game controls
 // fade in. Any key or press cuts it short.
-const LEAVE_STAGE_MS = 550, LEAVE_CLEAR_MS = 620;
+const LEAVE_STAGE_MS = 550, LEAVE_CLEAR_MS = 720;
 let leaveTimers = [];
 function endLeaving() {
   if (!leaveTimers.length) return;
