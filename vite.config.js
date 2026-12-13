@@ -14,6 +14,7 @@ const staticFiles = [
 export default defineConfig({
   appType: "mpa",
   base: "/", // 4pril.fun is hosted at the domain root.
+  define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)) },   // each build (or start of the dev server) has its own: a map kept on a device by an older build is not used (js/map-cache.js)
   publicDir: false,
   server: { host: "127.0.0.1", strictPort: true },
   preview: { host: "127.0.0.1", strictPort: true },

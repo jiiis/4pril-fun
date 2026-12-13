@@ -3,7 +3,8 @@ import { state } from "./state.js";
 import { W, H, setWorld, SPOT_RADIUS, SPOT_SQUASH, ENEMY_SCALE, TOWERS, LEGEND_KINDS, LEGEND_TINT, ORDER_TINT } from "./config.js";
 import { dist } from "./util.js";
 import { map } from "./map.js";
-import { requestMap } from "./map-loader.js";
+import { requestMap, requestBackground } from "./map-loader.js";
+import { mapKey, savedMap } from "./map-cache.js";
 import { update } from "./update.js";
 import { draw, depthScale, backgroundResolution, setBackground, setSharpness } from "./render/draw.js";
 import { initUi, openMenu, openEnemyInfo, closeMenu, resetUiForLevel, centerOn, updateCamera, view, fitToWindow } from "./ui.js";
@@ -69,6 +70,21 @@ function enterRound(legend) {
   else chooseLegend(legend);
   showInUrl();
 }
+// The last map played is kept on the device (map-cache.js), so loading the page again shows it without laying it out and painting it afresh.
+// Not while developing, where the artwork changes under it, unless the address asks with ?mapcache.
+const KEEP_MAPS = !import.meta.env?.DEV || new URLSearchParams(location.search).has("mapcache");
+// That map ready to show, if it is the one asked for: its pictures as kept where they were painted at this sharpness, else its layout painted now
+async function keptMap(key, res) {
+  const kept = await savedMap(key);
+  if (!kept) return null;
+  try {
+    if (kept.res === res && kept.background) {
+      const [background, image] = await Promise.all([createImageBitmap(kept.background), kept.scenery ? createImageBitmap(kept.scenery.image) : null]);
+      return { map: kept.map, background, scenery: kept.scenery ? { ...kept.scenery, image } : null, res };
+    }
+    return { ...await requestBackground(kept.map, res, key), map: kept.map };
+  } catch { return null; }                                       // unreadable: make the map as usual
+}
 // Start a level in this same page (no reload, so full screen and the audio stay as they are):
 // rebuild the world, reset everything that changes while playing, then choose a legend or jump straight in.
 async function startLevel({ level: L, seed, legend, debounce = false }) {
@@ -101,8 +117,10 @@ async function startLevel({ level: L, seed, legend, debounce = false }) {
     if (request !== mapRequest) return;
     cancelLevelWait = null;
   }
-  let generated;
-  try { generated = await requestMap(seed > 0 ? seed : levelSeed(level), mapOptionsFor(level), backgroundResolution()); }
+  const mapSeed = seed > 0 ? seed : levelSeed(level), opts = mapOptionsFor(level), res = backgroundResolution(), key = KEEP_MAPS ? mapKey(mapSeed, opts) : null;
+  let generated = await keptMap(key, res);
+  if (request !== mapRequest) { generated?.background?.close(); generated?.scenery?.image.close(); return; }
+  try { generated ??= await requestMap(mapSeed, opts, res, key); }
   catch (error) {
     if (request !== mapRequest) return;
     console.error("Map generation failed", error);

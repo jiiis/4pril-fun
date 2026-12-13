@@ -2,19 +2,20 @@
 let worker = null, nextId = 0;
 const pending = new Map();
 
-export const requestMap = (seed, opts, res) => request({ type: "map", seed, opts, res });
+// (keepAs: the key to keep the finished map under for the next visit, if it is to be kept: see map-cache.js)
+export const requestMap = (seed, opts, res, keepAs = null) => request({ type: "map", seed, opts, res, keepAs });
 // The ground is repainted as the view's sharpness changes, and a pinch can ask many times over. Only one such job runs in the worker at a
 // time, and of those asked for meanwhile only the newest is kept: the others would be thrown away unseen when they came back.
 let backgroundBusy = false, backgroundNext = null;
-export const requestBackground = (map, res) => new Promise((resolve, reject) => {
-  const job = { map, res, resolve, reject };
+export const requestBackground = (map, res, keepAs = null) => new Promise((resolve, reject) => {
+  const job = { map, res, keepAs, resolve, reject };
   if (!backgroundBusy) { runBackground(job); return; }
   backgroundNext?.reject(new Error("Superseded by a newer background request"));
   backgroundNext = job;
 });
 function runBackground(job) {
   backgroundBusy = true;
-  request({ type: "background", map: job.map, res: job.res }).then(job.resolve, job.reject).finally(() => {
+  request({ type: "background", map: job.map, res: job.res, keepAs: job.keepAs }).then(job.resolve, job.reject).finally(() => {
     backgroundBusy = false;
     const next = backgroundNext;
     backgroundNext = null;
