@@ -1169,7 +1169,7 @@ function castleFoot(k) {
 function castleRegions(k) {
   const S = CASTLE_STYLES[k.style] || CASTLE_STYLES[0];
   return S.pagoda ? [[-33, -29, 66, 12], [-26, -56, 52, 9]]
-    : S.palace ? [[-44, -36, 88, 40], [-18, -60, 36, 26]]
+    : S.palace ? [[-44, -36, 88, 40], [-21, -60, 42, 26]]
     : [[-44, -36, 88, 40], [-12, -76, 32, 36], [-52, -64, 24, 68], [28, -64, 24, 68]];
 }
 export function drawCastleAt(c, k, damage = true) {
@@ -1871,13 +1871,13 @@ function drawPalace(c, x, y, r) {
   for (const f of [1 / 3, 2 / 3]) line(c, x - 44 + PX * f, y - 36 - PD * f, x + 44 + PX * f, y - 36 - PD * f, "rgba(141,122,88,0.22)", 0.5);
   { const sh = c.createLinearGradient(0, y - 36 - PD, 0, y - 36 - PD + 4); sh.addColorStop(0, "rgba(90,70,40,0.22)"); sh.addColorStop(1, "rgba(90,70,40,0)"); poly(c, [[x - 44 + PX, y - 36 - PD], [x + 47 + PX, y - 36 - PD], [x + 47, y - 36], [x - 44, y - 36]], sh); }
   // The central drum stands on the terrace, clear of both parapets, and carries the great dome on the middle of its top
-  const DD = 7, DX = DD * SLANT;                                           // the drum is deeper than a wall is thick
-  const gx = x + PALACE_BACK * SLANT, dx0 = gx - 18 - DX / 2, dTop = y - 60 - PALACE_BACK + DD / 2, dFoot = dTop + 19.5;
-  poly(c, [[dx0, dFoot], [dx0 + 36, dFoot], [dx0 + 36 + DX + 7, dFoot - DD + 1.5], [dx0 + 36 + DX, dFoot - DD]], "rgba(90,70,40,0.2)");   // its shadow on the terrace
-  sideFace(dx0 + 36, dTop, dFoot - dTop, DX, DD); topFace(dx0, dTop, 36, DX, DD); face(dx0, dTop, 36, dFoot - dTop); courses(dx0, dTop, 36, dFoot - dTop);
-  for (const ax of [-15, -5, 5, 15]) arch(dx0 + 18 + ax, dFoot - 2.5, 6, 12, 2);
-  frieze(dx0, dx0 + 36, dTop + 2.6, 2.4); line(c, dx0 + 36, dTop + 2.6, dx0 + 36 + DX, dTop + 2.6 - DD, tealDark, 2.2);
-  rect(c, dx0 - 0.6, dFoot - 1.6, 37.2, 1.6, "#e6d8bb", EDGE, 0.5);                                // a low kerb round its foot
+  const DD = 7, DX = DD * SLANT;                                           // the drum is deeper than a wall is thick, and wide enough (DW) for the great dome's round foot to stand wholly on its top
+  const gx = x + PALACE_BACK * SLANT, DW = 42, dx0 = gx - DW / 2 - DX / 2, dTop = y - 60 - PALACE_BACK + DD / 2, dFoot = dTop + 19.5;
+  poly(c, [[dx0, dFoot], [dx0 + DW, dFoot], [dx0 + DW + DX + 7, dFoot - DD + 1.5], [dx0 + DW + DX, dFoot - DD]], "rgba(90,70,40,0.2)");   // its shadow on the terrace
+  sideFace(dx0 + DW, dTop, dFoot - dTop, DX, DD); topFace(dx0, dTop, DW, DX, DD); face(dx0, dTop, DW, dFoot - dTop); courses(dx0, dTop, DW, dFoot - dTop);
+  for (const ax of [-17.4, -5.8, 5.8, 17.4]) arch(dx0 + DW / 2 + ax, dFoot - 2.5, 6, 12, 2);
+  frieze(dx0, dx0 + DW, dTop + 2.6, 2.4); line(c, dx0 + DW, dTop + 2.6, dx0 + DW + DX, dTop + 2.6 - DD, tealDark, 2.2);
+  rect(c, dx0 - 0.6, dFoot - 1.6, DW + 1.2, 1.6, "#e6d8bb", EDGE, 0.5);                                // a low kerb round its foot
   dome(gx, y - 60 - PALACE_BACK, 20);
   // A gold crescent crowns the great dome (it glints live in draw.js)
   const cy0 = y - 60 - PALACE_BACK - 20 * 2.25 - 4;                                       // (draw.js puts the glint at this same height)
