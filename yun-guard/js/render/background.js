@@ -1422,11 +1422,14 @@ function treeTrunk(c, x, y, s, w, color, { height = 18, taper = 0.8, flare = 1.6
 // Three kinds of crown, all made of small leaves like the grass they stand on: one full and rounded, one of many small clumps with shade
 // under each, one of separate boughs with the branches showing between them. Lit from the upper left. `share`: how much of its leaves the crown still has (1: all of them).
 function leafyCrown(c, x, y, s, r, [D, M, L], trunk, shade = "18,46,16", share = 1, size = 1) {   // size: how big the crown grows (a stout trunk carries a big one, a slim trunk a small one)
-  const kind = Math.floor(r() * 3), RX = (9.5 + r() * 1.5) * size * s, RY = (11.5 + r() * 2) * size * s, cy = y - 8 * s - RY, lean = 0.6 + 0.4 * share, solid = share > 0.45;   // the crown is an upright oval, never wider than it is tall, coming down over the top of the trunk;   // lean: a thinned crown's masses shrink a little too; a sparse one has no solid heart, so its twigs show
-  const small = share < 1 ? 0.72 + 0.28 * share : 1;                     // the leaves a thinning crown still has are its smaller ones
+  const small = share < 1 ? 0.72 + 0.28 * share : 1, solid = share > 0.45;   // the leaves a thinning crown still has are its smaller ones; a sparse one has no solid heart, so its twigs show
+  if (solid && share < 1) { size *= 0.9; share = 0.9; }               // a crown that has dropped half its leaves is a smaller, slightly looser one, not one with holes in it: its bare twigs stand out beyond it
+  const kind = Math.floor(r() * 3), RX = (10.3 + r() * 1.5) * size * s, RY = (11.5 + r() * 2) * size * s, cy = y - 8 * s - RY, lean = 0.6 + 0.4 * share;   // the crown is an upright oval, never wider than it is tall, coming down over the top of the trunk;   // lean: a thinned crown's masses shrink a little too; a sparse one has no solid heart, so its twigs show
   const leaf = (px, py, l, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(px, py, l * small, l * small * 0.45, r() * 3.14, 0, 6.3); c.fill(); };
   const tone = (lit) => (lit > 0.45 ? L : lit > -0.05 ? M : D)[Math.floor(r() * 3)];
-  const within = (a, d) => [x + Math.cos(a) * d * RX, cy + Math.sin(a) * d * RY];   // a point in the crown: d from 0 at its heart to 1 on its outline
+  const narrow = r() < 0.7 ? 0.15 + r() * 0.23 : r() * 0.1;              // most crowns narrow toward the top, some a good deal; a few stay full
+  const slim = (py) => 1 - narrow * Math.max(0, Math.min(1, (cy - py) / RY));   // how wide the crown is at a height, against its widest
+  const within = (a, d) => { const py = cy + Math.sin(a) * d * RY; return [x + Math.cos(a) * d * RX * slim(py), py]; };   // a point in the crown: d from 0 at its heart to 1 on its outline
   const sun = (px, py) => (cy - py) / (RY * 0.7) + (x - px) / (RX * 2.6);          // lit from the upper left: above about 0.4 in the sun, below 0 in the shade
   const spots = [];                                                      // where fruit could hang: in among the leaves
   if (!solid) {                                                          // a crown nearly bare: no masses of leaf at all, only the boughs with the last leaves clinging along them
@@ -1444,11 +1447,16 @@ function leafyCrown(c, x, y, s, r, [D, M, L], trunk, shade = "18,46,16", share =
     }
     return spots;
   }
+  if (kind < 2) {                                                        // the whole crown first, in shade and loosely leaved, so that no side of it can come out empty however its masses fall
+    c.fillStyle = D[0]; c.beginPath(); for (let n = 0; n < 28; n++) { const [px, py] = within(n / 28 * 6.283, 0.9); n ? c.lineTo(px, py) : c.moveTo(px, py); } c.fill();
+    for (let n = 0; n < 150 * share * size * size; n++) { const [px, py] = within(r() * 6.283, Math.sqrt(r()) * 0.97); leaf(px, py, (1.1 + r() * 0.9) * s, tone(sun(px, py) - 0.25 + (r() - 0.5) * 0.6)); }
+  }
   if (kind === 0) {
     const blobs = [[x, cy + RY * 0.35, 6.5 * size * s]];                                                    // the crown always sits on the trunk
-    for (let i = 0, n = 5 + Math.floor(r() * 3); i < n; i++) { const [bx, by] = within(r() * 6.283, Math.sqrt(r()) * 0.55); blobs.push([bx, by, (4.5 + r() * 3) * size * s]); }
+    for (let i = 0, n = 5 + Math.floor(r() * 3); i < n; i++) { const [bx, by] = within((i + r()) / n * 6.283, 0.3 + r() * 0.28);   // spread all the way round
+      blobs.push([bx, by, (4.5 + r() * 3) * size * s * (0.35 + 0.65 * slim(by))]); }
     for (const [bx, by, br] of blobs) circle(c, bx, by, br * 0.94 * lean, D[0]);
-    for (let i = 0; i < 340 * share * size * size; i++) {
+    for (let i = 0; i < 280 * share * size * size; i++) {
       const [bx, by, br] = blobs[Math.floor(r() * blobs.length)], a = r() * 6.283, d = Math.sqrt(r()) * br * 1.06, px = bx + Math.cos(a) * d, py = by + Math.sin(a) * d;
       leaf(px, py, (1.1 + r() * 0.9) * s, tone(sun(px, py) + (r() - 0.5) * 0.7));
       if (i % 40 === 0) spots.push([px, py]);
@@ -1456,7 +1464,6 @@ function leafyCrown(c, x, y, s, r, [D, M, L], trunk, shade = "18,46,16", share =
   } else if (kind === 1) {
     const clumps = Array.from({ length: Math.round((30 + Math.floor(r() * 10)) * share * size * size) }, () => [...within(r() * 6.283, Math.sqrt(r()) * 0.82), (2.5 + r() * 1.7) * small * s]);
     clumps.sort((a, b) => b[1] - a[1]);                                                               // the lowest first: each clump lies over the one below it
-    ellipse(c, x, cy + RY * 0.1, RX * 0.76 * lean, RY * 0.8 * lean, D[0]);                            // the crown always sits on the trunk
     for (const [kx, ky, kr] of clumps) {
       const lit = sun(kx, ky), pal = lit > 0.35 ? L : lit > -0.2 ? M : D, under = pal === L ? M : D;
       circle(c, kx + 0.5 * s, ky + 1.3 * s, kr, `rgba(${shade},0.55)`);                                // its shade on the leaves beneath
@@ -1467,7 +1474,7 @@ function leafyCrown(c, x, y, s, r, [D, M, L], trunk, shade = "18,46,16", share =
     }
   } else {
     const boughs = [[-7, -16, 6], [6.5, -15, 5.5], [-3, -26, 6.5], [5, -27, 5.2], [-8.5, -23, 4.5], [0.5, -19, 5.5], [8.5, -21, 4.2]]   // the sixth sits on the trunk
-      .map(([dx, dy, br], n) => [x + (dx * size + (n === 5 ? 0 : (r() - 0.5) * 2.4)) * s, y + (-8 + (dy + 8) * size + (r() - 0.5) * 3) * s, br * (0.85 + r() * 0.3) * size * s]);
+      .map(([dx, dy, br], n) => { const up = dy < -22 ? 1 - narrow : 1; return [x + (dx * size * up + (n === 5 ? 0 : (r() - 0.5) * 2.4)) * s, y + (-8 + (dy + 8) * size + (r() - 0.5) * 3) * s, br * (0.85 + r() * 0.3) * size * s * (0.4 + 0.6 * up)]; });   // the upper boughs drawn in and smaller where the crown narrows
     ellipse(c, x, cy + RY * 0.12, RX * 0.66, RY * 0.7, D[0]);                                          // the shaded heart of the crown: between the boughs one looks into leaves, not through to the grass
     for (let n = 0; n < 70 * share * size; n++) { const [px, py] = within(r() * 6.283, Math.sqrt(r()) * 0.72); leaf(px, py + RY * 0.12, (1 + r() * 0.8) * s, D[Math.floor(r() * 3)]); }
     c.strokeStyle = trunk; c.lineCap = "round";
@@ -1510,7 +1517,7 @@ function leafyTrunk(c, x, y, s, r, barks = BARKS, hollow = HOLLOW_CHANCE.broadle
   if (r() < 0.6) { const side = r() < 0.5 ? -1 : 1, h = 7 + lift + r() * 2; line(c, at(h) + side * 0.6 * s, y - h * s, at(h) + side * (4 + r() * 2) * s, y - (h + 5 + r() * 2) * s, bark, (1.7 + r() * 1.1) * s); }   // a limb leaving the trunk under the crown
   if (r() < 0.25) { const side = r() < 0.5 ? -1 : 1, h = 4 + r() * (3 + lift), bx = at(h) + side * w * 0.4 * s; line(c, bx, y - h * s, bx + side * 2.2 * s, y - (h + 1.2) * s, bark, 1.5 * s); ellipse(c, bx + side * 2.5 * s, y - (h + 1.3) * s, 0.75 * s, 0.6 * s, "#c9ad8c"); }   // the stub of a lost limb, pale where it broke
   if (r() < hollow) trunkHollow(c, at, y, s, r, w, 3, 5.5 + lift);
-  return { bark, cx: at(18 + lift), cy: y - lift * s, size: 0.8 + 0.4 * (w - 3.6) / 3 };   // the crown in keeping with the trunk: 0.8 of the usual size on the slimmest, 1.2 on the stoutest
+  return { bark, cx: at(18 + lift), cy: y - lift * s, size: 0.87 + 0.33 * (w - 3.6) / 3 };   // the crown in keeping with the trunk: 0.87 of the usual size on the slimmest, 1.2 on the stoutest
 }
 // A broadleaf tree's leaves: three greens (fresh, olive, deep), each as its shaded, plain and sunlit tones
 const LEAF_GREENS = [
