@@ -52,7 +52,7 @@ export function updateWeather(dt) {
       w.timer = SPELL_MIN + Math.random() * (SPELL_MAX - SPELL_MIN);
       if (w.type === "night") w.timer += 20;                 // a night lingers a little longer
       w.ending = false;
-      w.drops = [];
+      w.drops = []; w.splashes = [];                         // (marks left by the last spell would otherwise show again, as the wrong kind)
       const n = w.type === "rain" ? 220 : w.type === "snow" ? 140 : 0;
       for (let i = 0; i < n; i++) w.drops.push(newDrop(w.type, true));
       if (w.type === "night") w.fireflies = makeFireflies();
@@ -65,14 +65,15 @@ export function updateWeather(dt) {
   if (w.ending && w.intensity <= 0) {                        // cleared up
     w.type = null;
     w.timer = CLEAR_MIN + Math.random() * (CLEAR_MAX - CLEAR_MIN);
-    w.drops = [];
+    w.drops = []; w.splashes = [];
     return;
   }
   for (const d of w.drops) {
     d.x += d.vx * dt; d.y += d.vy * dt;
     if (w.type === "snow") d.x += Math.sin(state.time * 1.5 + d.wob) * 12 * dt;
     if (d.y > d.land) {                                        // it lands: a little splash ring, or a flake settling
-      if (d.x > 0 && d.x < W && w.splashes.length < 160) w.splashes.push({ x: d.x, y: d.land, t: 0, snow: w.type === "snow", r: d.r });
+      // (the first drops of a shower: only a few of them leave a ring, more as it sets in)
+      if (d.x > 0 && d.x < W && w.splashes.length < 160 && (w.type !== "rain" || Math.random() < 0.02 + 0.98 * w.intensity * w.intensity)) w.splashes.push({ x: d.x, y: d.land, t: 0, snow: w.type === "snow", r: d.r });
       Object.assign(d, newDrop(w.type, false));
     } else if (d.x < -20 || d.x > W + 20) Object.assign(d, newDrop(w.type, false));
   }
@@ -103,9 +104,11 @@ export function drawWeather(ctx) {
   if (w.type === "rain") {
     // Splash rings where drops hit the ground
     ctx.strokeStyle = "#e3f2fd"; ctx.lineWidth = 1; ctx.fillStyle = "#e3f2fd";
+    const early = w.ending ? k : Math.min(1, k * 5);                         // the rings show before the falling rain does: the first few say that rain is coming
     for (const s of w.splashes) {
       const p = s.t / 0.45;
-      ctx.globalAlpha = (1 - p) * 0.45 * k;
+      if (p >= 1) continue;
+      ctx.globalAlpha = (1 - p) * 0.45 * early;
       ctx.beginPath(); ctx.ellipse(s.x, s.y, 1.5 + p * 5, (1.5 + p * 5) * 0.45, 0, 0, Math.PI * 2); ctx.stroke();
       if (p < 0.4) { ctx.beginPath(); ctx.arc(s.x, s.y - 2 - p * 6, 0.8, 0, Math.PI * 2); ctx.fill(); }
     }
