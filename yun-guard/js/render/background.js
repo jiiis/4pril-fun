@@ -1485,6 +1485,7 @@ function drawLairTree(c, { x: tx, y: ty }) {
 
 // The exit gate: two stone pillars either side of the road where it leaves the map, with chevrons on the
 // road pointing out through it. The torches and banner on top are animated, drawn each frame in draw.js.
+export const STONE_GATE_TOP = 42;                                              // a stone gate post's top above its foot: six courses of 8 (the torch, rope and banner in draw.js stand on this)
 export function gatePillars(g) {
   const px = -g.out.y, py = g.out.x;                                           // across the road
   return postPair(g.x, g.y, px * gateSpan(g.y), py * gateSpan(g.y));
@@ -1499,19 +1500,19 @@ const postScale = (c, p) => { const k = depthScale(p.y); c.save(); c.translate(p
 const spanScale = (c, y) => { c.save(); c.translate(0, y); c.scale(1, depthScale(y)); c.translate(0, -y); };
 export function drawGateStructure(c, g) {
   if (g.style === 1) drawPaifang(c, g); else if (g.style === 2) drawMoorishGate(c, g); else drawStoneGate(c, g);
-  const [hw, top] = g.style === 1 ? [5, 40] : g.style === 2 ? [MOORISH_POST, 36] : [8, 34], both = gatePillars(g);
+  const [hw, top] = g.style === 1 ? [5, 40] : g.style === 2 ? [MOORISH_POST, 36] : [8, STONE_GATE_TOP], both = gatePillars(g);
   const posts = g.style === 1 && Math.abs(both[0].y - both[1].y) >= 1 ? [both[0].y > both[1].y ? both[0] : both[1]] : both;   // under the temple gate's long roof the far post is hidden: its marks and the grass at its foot go under the roof (drawPaifang lays that grass itself)
   const faces = posts.map((p) => { const k = depthScale(p.y); return [p.x - hw * k, p.y - top * k, hw * 2 * k, (top + 2) * k]; });
   c.save(); c.beginPath(); for (const f of faces) c.rect(...f); c.clip();          // the marks are sized for a castle wall: keep them on the posts
   battleWear(c, Math.floor(g.x * 13 + g.y * 7), faces, Math.round(livesLost() * 24));   // the monsters pass between the posts: they are battered a little more with each one that gets through
   c.restore();
-  for (const p of posts) { const k = depthScale(p.y); footingOver(c, p.x, p.y + (g.style ? 5 : 8) * k, (g.style === 2 ? MOORISH_POST + 0.5 : g.style ? 7 : 10) * k); }   // grass only: the posts stand on the road's bank, which has no room for a patch of earth
+  for (const p of posts) { const k = depthScale(p.y); footingOver(c, p.x, p.y + (g.style ? 5 : 8) * k, (g.style === 2 ? MOORISH_POST + 0.5 : g.style ? 7 : 11) * k); }   // grass only: the posts stand on the road's bank, which has no room for a patch of earth
 }
 const STONE_EDGE = "rgba(34,30,26,0.48)", STONE_LINE = 0.7;                     // one outline for every piece of grey stonework: the stone castle and its gate posts
 function drawStoneGate(c, g) {
   for (const p of gatePillars(g)) {
     postScale(c, p);
-    postShadow(c, p.x, p.y + 4, 9, 30);
+    postShadow(c, p.x, p.y + 4, 10, 36);
     // Seen a little from above and from the right, like the castle: each course, the plinth and every merlon show a shaded right-hand side, and tops run back up and to the right.
     const D = 4, SX = D * SLANT, MS = 1.2 * SLANT, SIDE = "#625e57", TOP = "#c6c2b7";   // a top runs back D up and SX right; a merlon's, 1.2 up and MS right
     const merlon = (mx, my, tone) => {                                                                   // a small block: side, top, face
@@ -1521,22 +1522,22 @@ function drawStoneGate(c, g) {
     };
     const grad = c.createLinearGradient(p.x - 12, 0, p.x + 12, 0);
     grad.addColorStop(0, "#b8b4ac"); grad.addColorStop(0.6, "#8f8b84"); grad.addColorStop(1, "#5a5650");
-    for (let i = 4; i >= 0; i--) {                                                                       // five courses of stone, each a step wider than the one above
-      const x0 = p.x - 8 - i, y0 = p.y - 34 + i * 8, w = 16 + i * 2;
-      poly(c, [[x0 + w, y0], [x0 + w + SX, y0 - D], [x0 + w + SX, y0 - D + 8], [x0 + w, y0 + 8]], SIDE, STONE_EDGE, STONE_LINE);
+    for (let i = 5; i >= 0; i--) {                                                                       // six courses of stone, each a step wider than the one above
+      const CH = 8, x0 = p.x - 8 - i, y0 = p.y - STONE_GATE_TOP + i * CH, w = 16 + i * 2;
+      poly(c, [[x0 + w, y0], [x0 + w + SX, y0 - D], [x0 + w + SX, y0 - D + CH], [x0 + w, y0 + CH]], SIDE, STONE_EDGE, STONE_LINE);
       if (!i) {                                                                                          // the top of the post, between a far and a near row of merlons
         for (let n = 0; n < 4; n++) merlon(x0 + SX + n * 13 / 3, y0 - D, "#8d8981");
         poly(c, [[x0 + SX, y0 - D], [x0 + w + SX, y0 - D], [x0 + w, y0], [x0, y0]], TOP, STONE_EDGE, STONE_LINE);
-        rect(c, p.x - 1.5, p.y - 46, 3, 10, "#4e342e");                                                  // torch bracket, standing on it
+        rect(c, p.x - 1.5, p.y - STONE_GATE_TOP - 12, 3, 10, "#4e342e");                                                  // torch bracket, standing on it
         for (let n = 0; n < 4; n++) merlon(x0 + n * 13 / 3, y0, "#a8a49c");
       }
-      rect(c, x0, y0, w, 8, grad, STONE_EDGE, STONE_LINE);
+      rect(c, x0, y0, w, CH, grad, STONE_EDGE, STONE_LINE);
       if (i) { rect(c, x0 + 0.5, y0 + 0.4, w - 1, 1.3, "rgba(255,255,250,0.3)"); rect(c, x0 + 1.5, y0 + 1.7, w - 3, 1.2, "rgba(0,0,0,0.12)"); }   // its ledge catches the light, under the shadow of the course above
     }
-    poly(c, [[p.x + 13.5, p.y + 4.5], [p.x + 13.5 + 2.5 * SLANT, p.y + 2], [p.x + 13.5 + 2.5 * SLANT, p.y + 6], [p.x + 13.5, p.y + 8.5]], "#55514b", STONE_EDGE, STONE_LINE);   // plinth: its side, ...
-    poly(c, [[p.x - 13.5 + 2.5 * SLANT, p.y + 2], [p.x + 13.5 + 2.5 * SLANT, p.y + 2], [p.x + 13.5, p.y + 4.5], [p.x - 13.5, p.y + 4.5]], "#aaa69d", STONE_EDGE, STONE_LINE);   // ... its top ...
-    rect(c, p.x - 13.5, p.y + 4.5, 27, 4, "#7a766e", STONE_EDGE, STONE_LINE);                                      // ... and its face
-    wearOut(c, rng(Math.floor(p.x * 13 + p.y * 7)), [[p.x - 8, p.y - 34, 16, 40]]);                      // old stone: cracks, stains, moss
+    poly(c, [[p.x + 14.5, p.y + 4.5], [p.x + 14.5 + 2.5 * SLANT, p.y + 2], [p.x + 14.5 + 2.5 * SLANT, p.y + 6], [p.x + 14.5, p.y + 8.5]], "#55514b", STONE_EDGE, STONE_LINE);   // plinth: its side, ...
+    poly(c, [[p.x - 14.5 + 2.5 * SLANT, p.y + 2], [p.x + 14.5 + 2.5 * SLANT, p.y + 2], [p.x + 14.5, p.y + 4.5], [p.x - 14.5, p.y + 4.5]], "#aaa69d", STONE_EDGE, STONE_LINE);   // ... its top ...
+    rect(c, p.x - 14.5, p.y + 4.5, 29, 4, "#7a766e", STONE_EDGE, STONE_LINE);                                      // ... and its face
+    wearOut(c, rng(Math.floor(p.x * 13 + p.y * 7)), [[p.x - 8, p.y - STONE_GATE_TOP, 16, STONE_GATE_TOP + 6]]);   // old stone: cracks, stains, moss
     c.restore();
   }
 }
