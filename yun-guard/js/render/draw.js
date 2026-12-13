@@ -1,7 +1,7 @@
 import { canvas, ctx, circle, ellipse, reachOval, rect, line, poly } from "./gfx.js";
 import { state } from "../state.js";
 import { rng } from "../util.js";
-import { view, viewport, pageW, pageH } from "../ui.js";
+import { view, viewport, pageW, pageH, zoomShare } from "../ui.js";
 import { map } from "../map.js";
 import { SPOT_RADIUS, SPOT_SQUASH, REACH_WIDE, W, H, TOWERS, FISH_BEACHED, FISH_DECAY, POST_SLANT, SLANT } from "../config.js";
 import { towerRange, abilityDef } from "../towers.js";
@@ -86,10 +86,12 @@ const seen = (x, y, side, up = side, down = side) => fullMapVisible || inView(x 
 const BACKGROUND_PIXELS = 12e6;                           // the most pixels the kept ground may hold (a base-size world reaches 3.5 to a world pixel; the largest, 2.75)
 const TOUCH_MAX_RES = 2.2;                                // phones and tablets keep the ground and scenery no sharper than this: beyond it their memory runs out while the map is made
 const touchFirst = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
-const REDUCED_MAX_RES = 1.5;                              // "reduced resolution": fewer pixels to fill each frame, at some cost in sharpness
+const REDUCED_MAX_RES = 1.5, REDUCED_ZOOMED_RES = 1.8;    // "reduced resolution": fewer pixels to fill each frame, at some cost in sharpness; the cap rises as the view zooms in, where the stretch would show most
+const reducedRes = () => REDUCED_MAX_RES + (REDUCED_ZOOMED_RES - REDUCED_MAX_RES) * zoomShare();
+const reducedKept = () => REDUCED_MAX_RES + (REDUCED_ZOOMED_RES - REDUCED_MAX_RES) * Math.round(zoomShare() * 2) / 2;   // the kept ground and trees follow in three steps, so a zoom repaints them twice at most
 const screenRes = () => (window.devicePixelRatio || 1) * view.k;   // screen pixels to a world pixel
 const reduced = () => isPerformanceOption("reducedResolution");
-export const backgroundResolution = () => Math.min(reduced() ? REDUCED_MAX_RES : Math.max(1, Math.floor(Math.sqrt(BACKGROUND_PIXELS / (W * H)) * 4) / 4), touchFirst ? TOUCH_MAX_RES : Infinity, Math.ceil(screenRes() * 4) / 4);
+export const backgroundResolution = () => Math.min(reduced() ? reducedKept() : Math.max(1, Math.floor(Math.sqrt(BACKGROUND_PIXELS / (W * H)) * 4) / 4), touchFirst ? TOUCH_MAX_RES : Infinity, Math.ceil(screenRes() * 4) / 4);
 export function setBackground(image, resolution, scenery = null) {
   backgroundRequest++; requestedRes = null;
   background?.close?.();
@@ -160,7 +162,7 @@ function fitResolution() {
   const bx = pw / 2 + view.panX - W / 2 * k, by = ph / 2 + view.panY - H / 2 * k;
   const l = Math.floor(Math.max(0, bx) * dpr), t = Math.floor(Math.max(0, by) * dpr);
   const r = Math.max(l + 1, Math.ceil(Math.min(pw, bx + W * k) * dpr)), b = Math.max(t + 1, Math.ceil(Math.min(ph, by + H * k) * dpr));
-  const less = reduced() ? Math.min(1, REDUCED_MAX_RES / (dpr * k)) : 1;                  // "reduced resolution" keeps fewer pixels and lets the screen stretch them
+  const less = reduced() ? Math.min(1, reducedRes() / (dpr * k)) : 1;                  // "reduced resolution" keeps fewer pixels and lets the screen stretch them
   const w = Math.max(1, Math.round((r - l) * less)), h = Math.max(1, Math.round((b - t) * less));
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   const left = (l / dpr - bx) / k, top = (t / dpr - by) / k, wide = (r - l) / dpr / k, high = (b - t) / dpr / k;   // the same part, in world pixels: where the canvas lies on the board

@@ -440,13 +440,17 @@ export function fitToWindow() {
   view.k = view.fit = clamp((pageH() - hudH()) / H, MIN_ZOOM, MAX_ZOOM);
   applyView();
 }
+// ZOOM_IN times how the base world would fit this screen: a taller screen zooms in further, a short one (a phone on its side) to SHORT_ZOOM; never below the fitted view
+const mostZoom = () => Math.max(view.fit, clamp(ZOOM_IN * (pageH() - hudH()) / WORLD_BASE[1], SHORT_ZOOM, MOST_ZOOM));
+// How far the view is zoomed in: 0 at the fitted view, 1 at the closest it goes
+export const zoomShare = () => { const most = mostZoom(); return most > view.fit ? clamp((view.k - view.fit) / (most - view.fit), 0, 1) : 0; };
 // Zoom so the board point under the screen position (sx, sy) stays put: pinch on a phone, ctrl+wheel on a trackpad
 export function zoomTo(k, sx, sy) {
   cameraMove = null;
   const origin = document.body.getBoundingClientRect();
   sx -= origin.left; sy -= origin.top;                          // pointer coordinates stay correct when the wider page is scrolled
-  const most = clamp(ZOOM_IN * (pageH() - hudH()) / WORLD_BASE[1], SHORT_ZOOM, MOST_ZOOM);   // ZOOM_IN times how the base world would fit this screen: a taller screen zooms in further, a short one (a phone on its side) to SHORT_ZOOM; worked out against the base world, so a bigger one zooms in to the same size of things
-  k = clamp(k, view.fit, Math.max(view.fit, most));                                        // never shrink below the fitted view
+  const most = mostZoom();
+  k = clamp(k, view.fit, most);                                        // never shrink below the fitted view
   const cx = pageW() / 2, cy = (pageH() - hudH()) / 2;
   const ux = (sx - cx - view.panX) / view.k, uy = (sy - cy - view.panY) / view.k;   // board offset (from its centre) under the finger
   view.panX = sx - cx - ux * k; view.panY = sy - cy - uy * k; view.k = k;
