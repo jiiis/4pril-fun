@@ -156,6 +156,8 @@ function setHomeVisible(visible) {
   endLeaving();
   legendPick.style.display = visible ? "flex" : "none";
   document.body.classList.toggle("home", visible);
+  const again = document.getElementById("restart-level"), label = visible ? "New map, same level" : "Restart level";   // it rolls a map at home and asks to restart in play
+  again.dataset.i18nTitle = label; again.title = shortcutLabel(label, "R");
   if (!visible) setOverlayVisible("settings", false);
 }
 // Leaving the home screen for the battlefield, in two beats. First the stage empties: everything fades away except the
@@ -420,7 +422,8 @@ const confirmBox = document.getElementById("confirm");
 const startNewMap = () => startLevel({ level, seed: 1 + Math.floor(Math.random() * 999999), legend: "pick" });
 let heldForConfirm = false;
 function restartLevel() {
-  if (loadingMap || state.over || isOverlayVisible("confirm")) return;
+  if (isOverlayVisible("confirm")) { closeConfirm(); return; }        // pressed again: the prompt closes, as the pause button resumes
+  if (loadingMap || state.over) return;
   if (legendPick.style.display !== "none") { startNewMap(); return; }
   document.getElementById("confirmLevel").textContent = level;
   setOverlayVisible("confirm", true);
@@ -438,7 +441,11 @@ const closeConfirm = () => {
 document.getElementById("confirmRestart").addEventListener("click", () => { closeConfirm(); startLevel({ level, seed: map.seed, legend: playingAs }); });   // straight back in, same legend or none
 document.getElementById("confirmHome").addEventListener("click", () => { closeConfirm(); startLevel({ level, seed: map.seed, legend: "pick" }); });         // this map again, to pick a legend or roll another map
 confirmBox.addEventListener("click", (ev) => { if (ev.target === confirmBox) closeConfirm(); });
-window.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && isOverlayVisible("confirm")) closeConfirm(); });
+window.addEventListener("keydown", (ev) => {                        // Esc leaves the restart prompt, or else the pause screen: one screen for each press
+  if (ev.key !== "Escape") return;
+  if (isOverlayVisible("confirm")) closeConfirm();
+  else if (isOverlayVisible("paused") && !document.querySelector("dialog[open]")) setPaused(false);
+});
 document.getElementById("restart-level").addEventListener("click", restartLevel);
 // Any control in the HUD closes an open tower (or monster) menu first: capture, so it runs before the control's own action
 document.getElementById("hud").addEventListener("click", (ev) => { if (ev.target.closest("button, a")) closeMenu(); }, true);
@@ -488,7 +495,7 @@ function setPaused(on) {
   sfx("click");
 }
 pauseBtn.addEventListener("click", () => setPaused(!state.paused));
-document.getElementById("resume").addEventListener("click", () => setPaused(false));   // the big play button resumes
+document.getElementById("paused").addEventListener("click", () => setPaused(false));   // a tap anywhere on the pause screen resumes, its big play button included
 window.addEventListener("keydown", (ev) => { if ((ev.code === "KeyP" || ev.code === "Space") && legendPick.style.display === "none" && !state.over && !pauseBtn.disabled) { ev.preventDefault(); setPaused(!state.paused); } });
 
 window.addEventListener("languagechange", () => {
