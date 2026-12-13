@@ -426,6 +426,10 @@ function drawRoad(c, rand, paths) {
       c.lineCap = "round"; c.lineJoin = "round";
       c.beginPath(); inner.forEach(([x, y], n) => (n ? c.lineTo(x, y + 1.1) : c.moveTo(x, y + 1.1))); c.strokeStyle = "rgba(45,26,10,0.12)"; c.lineWidth = 1.4; c.stroke();   // the turf's shade on the earth
       poly(c, [...outer, ...inner.slice().reverse()], TURF_EARTH); c.fillStyle = turf; c.fill();   // the same earth and grass as the ground beside it
+      if (rand() < 0.92) for (let n = 0, most = 1 + Math.floor(rand() * 2.4); n < most; n++) {   // and nearly always a tuft or two growing on it
+        const j = Math.floor(outer.length * (0.2 + rand() * 0.6)), f = 0.25 + rand() * 0.5;
+        tufts.push({ x: outer[j][0] + (inner[j][0] - outer[j][0]) * f, y: outer[j][1] + (inner[j][1] - outer[j][1]) * f, s: 0.7 + rand() * 0.3, variant: Math.floor(rand() * TUFT_KINDS), seed: Math.floor(rand() * 1e6) });
+      }
       c.beginPath(); inner.forEach(([x, y], n) => (n ? c.lineTo(x, y) : c.moveTo(x, y))); c.strokeStyle = "rgba(62,122,44,0.55)"; c.lineWidth = 0.9; c.stroke();   // the darker underside of the turf's edge
       const inX = -side * pts[from].nx, inY = -side * pts[from].ny;             // toward the middle of the road
       inner.forEach(([x, y], n) => {                                            // blades along the inner edge, standing up and leaning in
@@ -456,7 +460,7 @@ function drawRoad(c, rand, paths) {
         const o = (rand() - 0.5) * (w[i] - 16);
         ellipse(c, p.x + p.nx * o, p.y + p.ny * o + 3, 5 + rand() * 6, 2 + rand() * 2, "rgba(255,230,180,0.12)");
       }
-      for (const side of [1, -1]) if (rand() < 0.06 + 0.9 * verge[i]) {      // grass tufts along the verge on both sides, bunched in clumps
+      for (const side of [1, -1]) if (rand() < 0.14 + 1.1 * verge[i]) {      // grass tufts along the verge on both sides, bunched in clumps
         const o = side * (half + 2 + rand() * 6);
         const q = { x: p.x + p.nx * o, y: p.y + p.ny * o };
         if (edgeOk(k, q)) tufts.push({ ...q, s: 0.7 + rand() * 0.3, variant: Math.floor(rand() * TUFT_KINDS), seed: Math.floor(rand() * 1e6) });
@@ -617,6 +621,12 @@ function turfTongue(c, at, steps, ds, rand) {
     const h = (1.2 + rand() * 2.6) * ds * (inY < 0 ? 1 : 0.15), lean = (inY < 0 ? 0.4 : 1) + rand() * (inY < 0 ? 1.4 : 2.4);
     line(c, x - inX * 1.2, y - inY * 1.2, x + inX * lean * ds + (rand() - 0.5), y + inY * lean * ds - h, pick(GREENS, rand), 0.8 * ds);
   });
+  const spots = [];                                                             // where its own tufts grow: nearly always one or two, back from the water
+  if (rand() < 0.92) for (let n = 0, most = 1 + Math.floor(rand() * 2.4); n < most; n++) spots.push(at(0.2 + rand() * 0.6, (-2 - rand() * 4.5) * ds));
+  return spots;
+}
+function tongueTufts(c, spots, ds, rand) {                              // drawn once the clip is lifted, so they stand whole
+  for (const [x, y] of spots) (rand() < 0.7 ? drawTuft : drawWeed)(c, x, y, (0.75 + rand() * 0.3) * ds, Math.floor(rand() * 4), rand);
 }
 function blobPath(c, pts) {                                             // closed smooth curve through the midpoints, added to the current path
   const n = pts.length;
@@ -666,13 +676,15 @@ function drawPond(c, p) {
   {                                                                     // turf creeping over the bank here and there
     const cr = rng(p.seed + 57), nw = p.wobble.length, mean = (p.rx + p.ry) / 2, ds = depthScale(p.y);
     const edge = (a, d) => { const t = ((a / (Math.PI * 2)) % 1 + 1) % 1 * nw, j = Math.floor(t), f = t - j, k = p.wobble[j] * (1 - f) + p.wobble[(j + 1) % nw] * f; return [p.x + Math.cos(a) * (p.rx * k - d), p.y + Math.sin(a) * (p.ry * k - d)]; };
+    const spots = [];
     c.save(); c.beginPath(); c.rect(-200, -200, W + 400, H + 400); blobPath(c, pondOutline(p, 1, -3)); c.clip("evenodd");
     for (let a = cr() * 1.5; a < Math.PI * 2 - 0.3;) {
       const span = (14 + cr() * 26) * ds / mean;
-      turfTongue(c, (u, d) => edge(a + u * span, d), Math.max(6, Math.round(span * mean / 1.6)), ds, cr);
+      spots.push(...turfTongue(c, (u, d) => edge(a + u * span, d), Math.max(6, Math.round(span * mean / 1.6)), ds, cr));
       a += span + (12 + cr() * 28) / mean;
     }
     c.restore();
+    tongueTufts(c, spots, ds, cr);
   }
   pondPads(p, rand).forEach(({ x: lx, y: ly, r: lr }, i) => {           // lily pads, one with a flower
     ellipse(c, lx, ly, lr, lr * 0.62, "#5faa4a", "rgba(50,110,40,0.5)", 0.7);                         // foreshortened like everything on the ground
@@ -1051,16 +1063,18 @@ function drawRiver(c, r, rand, pass) {
       const A = one(i), B = one(i + 1); return [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f];
     };
     const clear = ([x, y]) => !map.ponds.some((q) => ((x - q.x) / (q.rx + 14)) ** 2 + ((y - q.y) / (q.ry + 14)) ** 2 < 1) && !map.rivers.some((o) => o !== r && closestPointOnPath(o.points, { x, y }).d < 34);
+    const spots = [];
     c.save(); c.beginPath(); c.rect(-200, -200, W + 400, H + 400); trace(c, 1, -1.5); c.clip("evenodd");
     for (const s of [0, 1]) {
       for (let t = 1.5 + cr() * 2; t < last - (r.parent ? 3.5 : 1.5);) {
         const i = Math.floor(t), step = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y) || 1, ds = depthScale(pts[i].y);
         const span = Math.min(last - 1.5 - t, (14 + cr() * 26) * ds / step);
-        if (span > 0.2 && [0, 0.5, 1].every((u) => clear(edge(t + u * span, s, 0)))) turfTongue(c, (u, d) => edge(t + u * span, s, d), Math.max(6, Math.round(span * step / 1.6)), ds, cr);
+        if (span > 0.2 && [0, 0.5, 1].every((u) => clear(edge(t + u * span, s, 0)))) spots.push([turfTongue(c, (u, d) => edge(t + u * span, s, d), Math.max(6, Math.round(span * step / 1.6)), ds, cr), ds]);
         t += span + (45 + cr() * 90) / step;
       }
     }
     c.restore();
+    for (const [list, ds] of spots) tongueTufts(c, list, ds, cr);
   }
   // Ripples: short pale streaks along the flow, and a few darker eddies near the banks
   for (let i = 0; i < pts.length - 1; i++) {
@@ -1108,7 +1122,7 @@ function drawRiver(c, r, rand, pass) {
     for (const side of [1, -1]) {
       const nzv = side > 0 ? nzL[i] : nzR[i], crowd = side > 0 ? crowdL[i] : crowdR[i];
       for (let k = 0; k < 3; k++) {
-        if (rand() > 0.12 + 1.4 * crowd) continue;
+        if (rand() > 0.22 + 1.6 * crowd) continue;
         const o = side * (p.w / 2 + nzv * 5 + 2 + rand() * 9), x = p.x + n.x * o + (rand() - 0.5) * 4, y = p.y + n.y * o + (rand() - 0.5) * 4, v = rand();
         if (v < 0.55) drawTuft(c, x, y, 1, Math.floor(rand() * TUFT_KINDS), rand);
         else if (v < 0.88) drawWeed(c, x, y, 1, Math.floor(rand() * WEED_KINDS), rand);
