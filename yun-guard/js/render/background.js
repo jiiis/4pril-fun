@@ -1418,6 +1418,12 @@ function treeTrunk(c, x, y, s, w, color, { height = 18, taper = 0.8, flare = 1.6
   ellipse(c, x - hw * 0.1 + (at(7) - 0.5) * hw * 0.5, y - (2.5 + at(8) * Math.min(5, height * 0.4)) * s, 0.9 * s, 1.3 * s, "rgba(0,0,0,0.26)");                 // a knot
 }
 
+// A broadleaf tree's leaves: three greens (fresh, olive, deep), each as its shaded, plain and sunlit tones
+const LEAF_GREENS = [
+  [["#2b5c2e", "#32692f", "#397a3c"], ["#44772d", "#4b8a3c", "#528834"], ["#5b903b", "#6aa24a", "#7ab357"]],
+  [["#3a5522", "#42602a", "#4a6b2a"], ["#56782f", "#5f8236", "#6c8a42"], ["#789a48", "#86a652", "#93b25e"]],
+  [["#1f4a24", "#25532a", "#2b5c2e"], ["#346b36", "#3a743c", "#3f7a43"], ["#4a8a4c", "#579856", "#64a562"]],
+];
 const DRAW_DECO = {
   tree(c, x, y, s, v, r) {
     if (v === 1) s *= 1.46;                                                  // pines grow tall
@@ -1428,13 +1434,53 @@ const DRAW_DECO = {
       const trunk = ["#6d4c41", "#5d4037", "#795548"][Math.floor(r() * 3)];
       treeTrunk(c, x, y, s, 6, trunk);                                                                   // runs up into the canopy
       line(c, x - 1 * s, y - 8 * s, x - 5 * s, y - 14 * s, trunk, 2.5 * s);
-      const tint = Math.floor(r() * 3), dark = ["#397a3c", "#4a6b2a", "#2b5c2e"][tint], light = ["#56964f", "#6c8a42", "#3f7a43"][tint];
-      circle(c, x, y - 15 * s, 8 * s, dark);                                                             // the crown always sits on the trunk
-      const blobs = 4 + Math.floor(r() * 3);
-      for (let i = 0; i < blobs; i++) { const a = r() * Math.PI * 2, d = r() * 7 * s; circle(c, x + Math.cos(a) * d, y - 17 * s + Math.sin(a) * d * 0.7, (7 + r() * 5) * s, dark); }
-      circle(c, x + (r() - 0.5) * 4 * s, y - 21 * s, (8 + r() * 3) * s, light);
-      circle(c, x - 3 * s, y - 25 * s, 4 * s, "rgba(255,255,255,0.15)");
-      if (r() < 0.35) for (let i = 0; i < 4; i++) circle(c, x + (r() - 0.5) * 16 * s, y - 16 * s + (r() - 0.5) * 10 * s, 1.3 * s, r() < 0.5 ? "#e53935" : "#ffb300");   // fruit
+      // Three kinds of crown, all made of small leaves like the grass they stand on: one full and rounded, one of many small clumps with shade
+      // under each, one of separate boughs with the branches showing between them. Lit from the upper left, in one of three greens.
+      const [D, M, L] = LEAF_GREENS[Math.floor(r() * 3)], kind = Math.floor(r() * 3), cy = y - 18.5 * s;
+      const leaf = (px, py, l, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(px, py, l, l * 0.45, r() * 3.14, 0, 6.3); c.fill(); };
+      const tone = (lit) => (lit > 0.45 ? L : lit > -0.05 ? M : D)[Math.floor(r() * 3)];
+      const spots = [];                                                      // where fruit could hang: in among the leaves
+      if (kind === 0) {
+        const blobs = [[x, y - 15 * s, 8 * s]];                                                          // the crown always sits on the trunk
+        for (let i = 0, n = 4 + Math.floor(r() * 3); i < n; i++) { const a = r() * Math.PI * 2, d = r() * 7 * s; blobs.push([x + Math.cos(a) * d, y - 17 * s + Math.sin(a) * d * 0.7, (7 + r() * 5) * s]); }
+        for (const [bx, by, br] of blobs) circle(c, bx, by, br * 0.94, D[0]);
+        for (let i = 0; i < 340; i++) {
+          const [bx, by, br] = blobs[Math.floor(r() * blobs.length)], a = r() * 6.283, d = Math.sqrt(r()) * br * 1.06, px = bx + Math.cos(a) * d, py = by + Math.sin(a) * d;
+          leaf(px, py, (1.1 + r() * 0.9) * s, tone((y - 17 * s - py) / (14 * s) + (x - px) / (26 * s) + (r() - 0.5) * 0.7));
+          if (i % 40 === 0) spots.push([px, py]);
+        }
+      } else if (kind === 1) {
+        const clumps = Array.from({ length: 26 + Math.floor(r() * 9) }, () => { const a = r() * 6.283, d = Math.sqrt(r()) * 13 * s; return [x + Math.cos(a) * d * 1.05, cy + Math.sin(a) * d * 0.78, (3.2 + r() * 2.2) * s]; });
+        clumps.sort((a, b) => b[1] - a[1]);                                                               // the lowest first: each clump lies over the one below it
+        circle(c, x, y - 17.5 * s, 10 * s, D[0]);                                                         // the crown always sits on the trunk
+        for (const [kx, ky, kr] of clumps) {
+          const lit = (cy - ky) / (12 * s) + (x - kx) / (30 * s), pal = lit > 0.35 ? L : lit > -0.2 ? M : D, under = pal === L ? M : D;
+          circle(c, kx + 0.5 * s, ky + 1.3 * s, kr, "rgba(18,46,16,0.55)");                                // its shade on the leaves beneath
+          circle(c, kx, ky, kr, pal[1]);
+          for (let n = 0; n < 12; n++) { const a = r() * 6.283, d = Math.sqrt(r()) * kr * 1.15, py = ky + Math.sin(a) * d; leaf(kx + Math.cos(a) * d, py, (0.9 + r() * 0.8) * s, (py < ky ? pal : under)[Math.floor(r() * 3)]); }
+          for (let n = 0; n < 4; n++) { const a = -0.4 - r() * 2.3, d = kr * (0.3 + r() * 0.6); leaf(kx + Math.cos(a) * d, ky + Math.sin(a) * d, (0.8 + r() * 0.6) * s, pal === D ? M[2] : L[2]); }   // lit leaves along its top
+          if (spots.length < 9 && r() < 0.3) spots.push([kx, ky + kr * 0.3]);
+        }
+      } else {
+        const boughs = [[-9, -17, 6.5], [8, -16, 6], [-3, -25, 7], [6, -26, 5.5], [-11, -24, 4.5], [1, -17, 5.5], [12, -22, 4.2]]   // the sixth sits on the trunk
+          .map(([dx, dy, br], n) => [x + (dx + (n === 5 ? 0 : (r() - 0.5) * 3)) * s, y + (dy + (r() - 0.5) * 3) * s, br * (0.85 + r() * 0.3) * s]);
+        c.strokeStyle = trunk; c.lineCap = "round";
+        for (const [bx, by, br] of boughs) { c.lineWidth = 1.2 * s + br * 0.12; c.beginPath(); c.moveTo(x, y - 12 * s); c.quadraticCurveTo(x + (bx - x) * 0.3, by + 5 * s, bx, by); c.stroke(); }
+        boughs.sort((a, b) => b[1] - a[1]);                                                               // the lowest first
+        for (const [bx, by, br] of boughs) {
+          ellipse(c, bx + 0.6 * s, by + 1.6 * s, br, br * 0.8, "rgba(18,46,16,0.5)");
+          ellipse(c, bx, by, br * 0.95, br * 0.76, D[1]);
+          for (let n = 0; n < 46; n++) {
+            const a = r() * 6.283, d = Math.sqrt(r()) * 1.08, px = bx + Math.cos(a) * d * br, py = by + Math.sin(a) * d * br * 0.8;
+            leaf(px, py, (1 + r() * 0.8) * s, tone((by - py) / (br * 0.8) + (bx - px) / (br * 2.4) + (r() - 0.5) * 0.6 - 0.05));
+          }
+          spots.push([bx + (r() - 0.5) * br, by + br * 0.25]);
+        }
+      }
+      if (r() < 0.3) for (let n = 0, most = 2 + Math.floor(r() * 3); n < most && spots.length; n++) {     // now and then a few fruits among the leaves
+        const [fx, fy] = spots.splice(Math.floor(r() * spots.length), 1)[0], ripe = r() < 0.5 ? "#d8402f" : "#f0a51e";
+        circle(c, fx + 0.3 * s, fy + 0.4 * s, 1.25 * s, "rgba(18,46,16,0.5)"); circle(c, fx, fy, 1.15 * s, ripe); circle(c, fx - 0.35 * s, fy - 0.35 * s, 0.4 * s, "rgba(255,255,255,0.45)");
+      }
     } else if (v === 1) {                                                    // pine: stacked triangles
       treeTrunk(c, x, y, s, 5, "#5d4037", { height: 8, taper: 0.95 });
       const tiers = 3 + Math.floor(r() * 2), g1 = ["#1b5e20", "#2e7d32", "#245a1a"][Math.floor(r() * 3)];
