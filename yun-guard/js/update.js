@@ -49,7 +49,7 @@ const RECOIL_TIME = 0.2;
 
 // Where will this monster be in T seconds? Cannons aim there instead of
 // where the monster is now, so the shot lands on a moving target.
-function predictPosition(e, T) {
+export function predictPosition(e, T) {
   if (e.wasBlocked) return { x: e.x, y: e.y };
   let remaining = e.def.speed * (e.pace || 1) * T, x = e.x, y = e.y, next = e.next;
   while (remaining > 0 && next < e.path.length) {
@@ -291,7 +291,7 @@ export function update(dt) {
     e.lane += (e.laneTo - e.lane) * Math.min(1, dt * 0.6);
     // Near a bend the sideways direction blends toward the next segment's, so the offset swings round smoothly
     let nx = -uy, ny = ux;
-    const bend = Math.min(36, e.next > 0 ? dist(e.path[e.next - 1], e.path[e.next]) : 36);   // (a short segment bends over its whole length, so nothing jumps on entering it)
+    const bend = Math.min(36, e.next > 0 && e.next < e.path.length ? dist(e.path[e.next - 1], e.path[e.next]) : 36);   // (a short segment bends over its whole length, so nothing jumps on entering it)
     if (e.next < e.path.length - 1 && d < bend) {
       const a = e.path[e.next], b = e.path[e.next + 1], l = dist(a, b) || 1, k = 1 - d / bend;
       nx = nx * (1 - k) + (-(b.y - a.y) / l) * k; ny = ny * (1 - k) + ((b.x - a.x) / l) * k;

@@ -257,6 +257,13 @@ Future control mechanics require resistance, cooldowns, and stacking limits; sum
 
 ## Change record
 
+### 2026-12-13 — Legends keep a post
+
+- A legend keeps watch from a post: her place at the start, or wherever she was last sent (a fallen legend's post is where she returns). Reach (`engage`) is measured from the post, not from where a fight has carried her.
+- She lets go of a monster more than 1.5× her reach from the post, and walks back to the post when there is nothing left to fight (a ranged legend first shoots whatever is in bow range).
+- Closing on a monster she heads for where it will be and no longer slows to a crawl near it; before, she trailed any monster walking away from her without ever striking it.
+- Target choice, among ground monsters within reach of the post that she can still catch inside it: one walking free before one already held up; then the one nearest the exit, each life a monster costs beyond the first counting as 60 closer. A target is kept until it dies or gets away.
+
 ### 2026-12-13 — Slower monsters
 
 - Every monster moves about 22% slower, in two steps on the same day (each speed × 0.85, then × 0.92, rounded to a whole number): Goblin 30 → 24, Wolf 52 → 40, Bat 42 → 33, Orc 20 → 16, Skeleton 24 → 18, Shaman 22 → 17, Golem 12 → 9, Troll 16 → 13, Slime 25 → 19, Slimeling 38 → 29, Thief 48 → 38, Necromancer 18 → 14, Wyvern 27 → 21.

@@ -2,6 +2,7 @@ import { state } from "./state.js";
 import { LEGEND_KINDS, DOG, EAGLE, DRAGON, BEAR, LOONG, LION, W, H } from "./config.js";
 import { map } from "./map.js";
 import { hurt, addFloater, addBurst, addGroundBurst, addSmoke } from "./combat.js";
+import { predictPosition } from "./update.js";
 import { slayCritter } from "./critters.js";
 import { dist, groundDist, clamp, closestPointOnPath } from "./util.js";
 import { sfx } from "./audio.js";
@@ -18,6 +19,7 @@ function makeLegend(def, kind, spawn, dir) {
   const hp = Math.round(def.hp * levelGrowth(def.hpGrowth, level));
   return {
     def, kind, x: spawn.x, y: spawn.y, spawn,
+    post: { x: spawn.x, y: spawn.y },   // where she keeps watch: her place at the start, or wherever she was last sent
     hp, maxHp: hp,
     moveTo: null, target: null, selected: false,
     vx: 0, vy: 0, speedNow: 0,
@@ -85,6 +87,7 @@ export function sendLegend(p, h = selectedLegend()) {
   if (prey) { h.hunt = prey; h.moveTo = null; return; }
   h.hunt = null;
   h.moveTo = { x: clamp(p.x, 16, W - 16), y: clamp(p.y, 20, H - 10) };
+  h.post = { x: h.moveTo.x, y: h.moveTo.y };                    // she keeps watch from there
   h.ordered = { x: h.moveTo.x, y: h.moveTo.y, at: state.time };   // where and when the order was given: a brief mark shows there
 }
 
@@ -143,7 +146,7 @@ function updateOne(h, dt) {
   // Fallen: wait, then return at the castle
   if (h.hp <= 0) {
     h.respawn -= dt;
-    if (h.respawn <= 0) { h.hp = h.maxHp; h.x = h.spawn.x; h.y = h.spawn.y; h.vx = h.vy = 0; h.moveTo = null; h.target = null; h.arrive = RETURN_TIME; }
+    if (h.respawn <= 0) { h.hp = h.maxHp; h.x = h.spawn.x; h.y = h.spawn.y; h.post = { x: h.x, y: h.y }; h.vx = h.vy = 0; h.moveTo = null; h.target = null; h.arrive = RETURN_TIME; }
     return;
   }
 
@@ -151,7 +154,7 @@ function updateOne(h, dt) {
   if (h.charge) { updateCharge(h, dt); return; }
 
   // Decide where to go this frame
-  let goal = null, stopAt = 0;
+  let goal = null, stopAt = 0, chasing = null;
   if (h.hunt && !state.critters.includes(h.hunt)) h.hunt = null;
   if (h.moveTo) {                                            // an order from the player always comes first
     goal = h.moveTo; stopAt = 1;
@@ -177,13 +180,17 @@ function updateOne(h, dt) {
       }
     }
   } else {
-    if (!h.target || h.target.dead || h.target.reached || groundDist(h.target, h) > def.engage * 1.5) {
-      let best = null;
-      for (const e of state.enemies) if (!e.def.flying && groundDist(e, h) <= def.engage && (!best || e.travelled > best.travelled)) best = e;   // melee can't reach flyers
-      h.target = best;
+    // Monsters are judged from her post, not from wherever the fight has carried her: she takes on what comes within reach of it,
+    // lets go of one that gets away, and walks back when there is nothing left to fight. So a fight never leads her across the map.
+    if (h.target && (h.target.dead || h.target.reached || groundDist(h.target, h.post) > def.engage * 1.5)) h.target = null;
+    if (!h.target) h.target = pickFight(h);
+    if (h.target) {                                          // she heads for where it will be when she gets there, not for where it is
+      chasing = h.target; stopAt = 18;
+      goal = predictPosition(chasing, Math.max(0, dist(h, chasing) - stopAt) / def.speed);
+    } else {
+      if (def.ranged) rangedAttack(h);                       // nothing in melee reach: shoot
+      if (!h.aim && dist(h, h.post) > 2) { goal = h.post; stopAt = 1; }   // nothing to fight: back to her post
     }
-    if (h.target) { goal = h.target; stopAt = 18; }
-    else if (def.ranged) rangedAttack(h);                    // nothing in melee reach: shoot
     if (def.charge && h.target && h.chargeCd <= 0) {         // Adrien: a monster in reach but not at the lance's point: charge!
       const d = dist(h, h.target);
       if (d >= def.charge.min && d <= def.charge.range) { startCharge(h, h.target); return; }
@@ -198,7 +205,8 @@ function updateOne(h, dt) {
   if (goal) {
     const d = dist(h, goal);
     if (d > stopAt) {
-      const speed = def.speed * (h.hunt ? 1 : clamp((d - stopAt) / ARRIVE, 0.25, 1));
+      // (closing on a monster she eases off only at the last, and never to less than its own pace: slowing as for a place that stands still, she would trail it for ever)
+      const speed = h.hunt ? def.speed : chasing ? Math.max(def.speed * clamp((d - stopAt) / 12, 0.5, 1), Math.min(def.speed, chasing.def.speed * (chasing.pace || 1) * 1.3)) : def.speed * clamp((d - stopAt) / ARRIVE, 0.25, 1);
       wantX = ((goal.x - h.x) / d) * speed;
       wantY = ((goal.y - h.y) / d) * speed;
     }
@@ -241,6 +249,24 @@ function updateOne(h, dt) {
   } else if (!goal && h.hp < h.maxHp) {
     h.hp = Math.min(h.maxHp, h.hp + def.regen * dt);         // resting heals
   }
+}
+
+// Which monster to take on, of those on the ground within reach of her post that she can still catch inside it. One walking free
+// comes before one already held up (by soldiers, vines or another fighter); then whichever is nearest the exit, a costlier monster
+// counting as a little nearer.
+function pickFight(h) {
+  const def = h.def, post = h.post;
+  let best = null, bestScore = Infinity;
+  for (const e of state.enemies) {
+    if (e.def.flying || e.dead || e.reached || groundDist(e, post) > def.engage) continue;   // melee can't reach flyers
+    let left = Math.hypot(e.path[Math.min(e.next, e.path.length - 1)].x - e.x, e.path[Math.min(e.next, e.path.length - 1)].y - e.y);
+    for (let i = e.next; i < e.path.length - 1; i++) left += Math.hypot(e.path[i + 1].x - e.path[i].x, e.path[i + 1].y - e.path[i].y);
+    const met = predictPosition(e, dist(h, e) / def.speed);
+    if (groundDist(met, post) > def.engage * 1.5) continue;                                // it will be out of her reach before she gets to it: let it go
+    const score = left - (Math.max(1, e.def.lives) - 1) * 60 + (e.wasBlocked || e.rooted > 0 ? 250 : 0);
+    if (score < bestScore) { bestScore = score; best = e; }
+  }
+  return best;
 }
 
 // ---------- Adrien's lance charge ----------
