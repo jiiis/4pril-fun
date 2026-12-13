@@ -212,6 +212,8 @@ function drawRoad(c, rand, paths) {
   });
   // Is this point on the surface of one of the OTHER routes? (used to keep edge details off junctions)
   const onOtherRoad = (k, p) => roads.some((r, j) => j !== k && closestPointOnPath(r.path, p).d < ROAD_WIDTH / 2 - 2);
+  // Where routes share a road, the first of them lays what is on it: is this point on an EARLIER route's surface? (a shared stretch is strewn once, not left bare)
+  const onEarlierRoad = (k, p) => roads.some((r, j) => j < k && closestPointOnPath(r.path, p).d < ROAD_WIDTH / 2 - 2);
 
   // Junctions: where a branch leaves or joins another route, the strokes meet in a sharp grass point
   const junctions = [];
@@ -424,7 +426,7 @@ function drawRoad(c, rand, paths) {
     // A rough, bumpy surface: wheel ruts, mounds, half-buried stones, potholes, cracks and dried clods
     const inside = (i, frac) => { const o = (rand() - 0.5) * 2 * frac * (w[i] / 2 - 9); const p = pts[i]; return { x: p.x + p.nx * o, y: p.y + p.ny * o, o }; };
     c.lineCap = "round"; c.lineJoin = "round";
-    const bare = []; for (let i = 0, which = 0; i < pts.length; i++) { if (i % 45 === 0) { const roll = rand(); which = roll < 0.13 ? 2 : roll < 0.435 ? (rand() < 0.5 ? -1 : 1) : 0; } bare.push(which); }   // for a stretch now and then only one lane is rutted, or neither: the lane left bare, 2 for both, or 0
+    const bare = []; for (let i = 0, which = 0; i < pts.length; i++) { if (i % 45 === 0) { const roll = rand(); which = roll < 0.04 ? 2 : roll < 0.2 ? (rand() < 0.5 ? -1 : 1) : 0; } bare.push(which); }   // for a stretch now and then only one lane is rutted, or neither: the lane left bare, 2 for both, or 0
     for (const lane of [-1, 1]) {                                                          // a two-way road: each lane has its own pair of wavering wheel ruts, a cart's width apart
       const gap = pts.map((_, i) => i % 40 > 33 && rand() < 0.3);                          // a lane's ruts fade in and out together
       for (const wheel of [-1, 1]) {
@@ -433,46 +435,53 @@ function drawRoad(c, rand, paths) {
         let on = false;
         for (let i = 0; i < pts.length; i++) {
           const q = at(i);
-          if (onOtherRoad(k, q) || gap[i] || lone[i] || bare[i] === lane || bare[i] === 2) { on = false; continue; }                       // and stop at junctions
+          if (onEarlierRoad(k, q) || gap[i] || lone[i] || bare[i] === lane || bare[i] === 2) { on = false; continue; }                       // and stop where an earlier route's road begins
           if (on) { const qa = at(i - 1); line(c, qa.x, qa.y + 0.9, q.x, q.y + 0.9, "rgba(255,225,180,0.1)", 1.5); line(c, qa.x, qa.y, q.x, q.y, "rgba(50,28,14,0.16)", 1.9); }
           on = true;
         }
       }
     }
-    for (let i = 0; i < pts.length; i++) {
-      const r0 = rand();
-      if (r0 < 0.15) {                                                                     // a mound of packed earth: lit on the upper left, shaded below
+    // What lies on the road: each kind keeps to its own stretches, crowded in some and missing from others, and no kind follows another
+    const strewn = [
+      [0.48, (i) => {                                                                      // a mound of packed earth: lit on the upper left, shaded below
         const q = inside(i, 0.95), rx = 1.7 + rand() * 1.7, ry = rx * (0.5 + rand() * 0.25);
-        if (!onOtherRoad(k, q)) { ellipse(c, q.x + 0.8, q.y + 1.2, rx, ry, "rgba(45,24,10,0.45)"); ellipse(c, q.x, q.y, rx, ry, "rgba(190,140,88,0.75)"); ellipse(c, q.x - rx * 0.25, q.y - ry * 0.3, rx * 0.55, ry * 0.45, "rgba(255,230,185,0.45)"); }
-      } else if (r0 < 0.27) {                                                              // a stone half-sunk in the dirt, never the same shape twice
+        if (!onEarlierRoad(k, q)) { ellipse(c, q.x + 0.8, q.y + 1.2, rx, ry, "rgba(45,24,10,0.45)"); ellipse(c, q.x, q.y, rx, ry, "rgba(190,140,88,0.75)"); ellipse(c, q.x - rx * 0.25, q.y - ry * 0.3, rx * 0.55, ry * 0.45, "rgba(255,230,185,0.45)"); }
+      }],
+      [0.38, (i) => {                                                                      // a stone half-sunk in the dirt, never the same shape twice
         const q = inside(i, 0.95), rr = 0.9 + rand() * 0.9, ry = rr * (0.55 + rand() * 0.5);
-        if (!onOtherRoad(k, q)) {
+        if (!onEarlierRoad(k, q)) {
           rockShape(c, q.x + 0.7, q.y + 1, rr * 1.15, ry * 1.15, rand, "rgba(40,24,12,0.38)");
           rockShape(c, q.x, q.y, rr, ry, rand, ["#9b9488", "#8a8378", "#aaa194", "#7c766c", "#a39a8a"][Math.floor(rand() * 5)], "rgba(40,30,22,0.5)");
           rockShape(c, q.x - rr * 0.28, q.y - ry * 0.28, rr * 0.4, ry * 0.3, rand, "rgba(255,255,255,0.3)");
         }
-      } else if (r0 < 0.29) {                                                            // a pothole: dark inside, a lit lower lip
+      }],
+      [0.065, (i) => {                                                                      // a pothole: dark inside, a lit lower lip
         const q = inside(i, 0.8), rx = 2.4 + rand() * 2.6, ry = rx * 0.6;
-        if (!onOtherRoad(k, q)) { ellipse(c, q.x, q.y + 1.2, rx + 0.8, ry + 0.8, "rgba(255,225,180,0.28)"); ellipse(c, q.x, q.y, rx, ry, "rgba(45,26,12,0.55)"); ellipse(c, q.x + 0.5, q.y + 0.6, rx * 0.6, ry * 0.55, "rgba(30,16,8,0.4)"); }
-      } else if (r0 < 0.47) {                                                               // a crack in the dried earth, forking at the end
-        const q = inside(i, 0.85); if (onOtherRoad(k, q)) continue;
+        if (!onEarlierRoad(k, q)) { ellipse(c, q.x, q.y + 1.2, rx + 0.8, ry + 0.8, "rgba(255,225,180,0.28)"); ellipse(c, q.x, q.y, rx, ry, "rgba(45,26,12,0.55)"); ellipse(c, q.x + 0.5, q.y + 0.6, rx * 0.6, ry * 0.55, "rgba(30,16,8,0.4)"); }
+      }],
+      [0.57, (i) => {                                                                      // a crack in the dried earth, forking at the end
+        const q = inside(i, 0.85); if (onEarlierRoad(k, q)) return;
         let x = q.x, y = q.y, a = rand() * 6.28; c.strokeStyle = "rgba(50,30,16,0.45)"; c.lineWidth = 0.7; c.lineCap = "round"; c.beginPath(); c.moveTo(x, y);
         for (let m = 0; m < 4; m++) { a += (rand() - 0.5) * 1.2; x += Math.cos(a) * (1.7 + rand() * 2); y += Math.sin(a) * (1.7 + rand() * 2); c.lineTo(x, y); }
         c.stroke(); c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a + 0.8) * 2, y + Math.sin(a + 0.8) * 2); c.stroke();
-      } else if (r0 < 0.63) {                                                               // loose gravel and dried clods
+      }],
+      [0.5, (i) => {                                                                       // loose gravel and dried clods
         const q = inside(i, 1);
-        if (!onOtherRoad(k, q)) for (let m = 0; m < 2 + Math.floor(rand() * 3); m++) { const gr = 0.5 + rand() * 0.7; rockShape(c, q.x + (rand() - 0.5) * 7, q.y + (rand() - 0.5) * 4, gr, gr * (0.6 + rand() * 0.5), rand, rand() < 0.5 ? "rgba(120,96,70,0.85)" : "rgba(205,185,150,0.8)", null); }
-      } else if (r0 < 0.85) {                                                              // fallen leaves, singly or in a little drift
+        if (!onEarlierRoad(k, q)) for (let m = 0; m < 2 + Math.floor(rand() * 3); m++) { const gr = 0.5 + rand() * 0.7; rockShape(c, q.x + (rand() - 0.5) * 7, q.y + (rand() - 0.5) * 4, gr, gr * (0.6 + rand() * 0.5), rand, rand() < 0.5 ? "rgba(120,96,70,0.85)" : "rgba(205,185,150,0.8)", null); }
+      }],
+      [0.7, (i) => {                                                                       // fallen leaves, singly or in a little drift
         const q = inside(i, 0.95);
-        if (!onOtherRoad(k, q)) for (let m = 0, n = 1 + Math.floor(rand() * 3); m < n; m++) {
+        if (!onEarlierRoad(k, q)) for (let m = 0, n = 1 + Math.floor(rand() * 3); m < n; m++) {
           const lx = q.x + (rand() - 0.5) * 7, ly = q.y + (rand() - 0.5) * 4, len = 1.9 + rand() * 1.5, wd = len * (0.38 + rand() * 0.14), a = rand() * 6.28, ca = Math.cos(a), sa = Math.sin(a);
           const tone = ["#a65b2a", "#c8873a", "#8a6a2a", "#7a8a3a", "#b5482a", "#d2a04a", "#6f5a2a"][Math.floor(rand() * 7)];
           const at = (u, v) => [lx + u * ca - v * sa, ly + (u * sa + v * ca) * 0.7];                    // leaf coordinates to the ground, foreshortened
           poly(c, [at(-len, 0), at(-len * 0.3, -wd), at(len * 0.5, -wd * 0.8), at(len, 0), at(len * 0.5, wd * 0.8), at(-len * 0.3, wd)], tone, "rgba(50,28,12,0.4)", 0.4);
           const e0 = at(-len, 0), e1 = at(len * 0.85, 0); line(c, e0[0], e0[1], e1[0], e1[1], "rgba(50,28,12,0.45)", 0.45);   // the midrib
         }
-      }
-    }
+      }],
+    ];
+    const crowd = strewn.map(() => stretchField(rand, pts.length));
+    for (let i = 0; i < pts.length; i++) strewn.forEach(([rate, lay], n) => { if (rand() < rate * crowd[n][i]) lay(i); });
   });
   return tufts;
 }
@@ -751,6 +760,16 @@ function patchyField(rand, len) {
   return Array.from({ length: len }, (_, i) => {
     const v = (Math.sin(i * f[0] + ph[0]) + Math.sin(i * f[1] + ph[1]) * 0.7 + Math.sin(i * f[2] + ph[2]) * 0.4) / 2.1;
     const t = Math.max(0, Math.min(1, (v + 0.1) / 0.7));
+    return t * t * (3 - 2 * t);
+  });
+}
+
+// Where one kind of thing lies along a road: long stretches of it, thinning out at their ends, with about a third of the way left clear.
+// Returns one 0..1 density per sample.
+function stretchField(rand, len) {
+  const ph = [rand() * 6.3, rand() * 6.3], f = [0.02 + rand() * 0.02, 0.06 + rand() * 0.04];
+  return Array.from({ length: len }, (_, i) => {
+    const t = Math.max(0, Math.min(1, ((Math.sin(i * f[0] + ph[0]) + Math.sin(i * f[1] + ph[1]) * 0.6) / 1.6 + 0.3) / 0.45));
     return t * t * (3 - 2 * t);
   });
 }
