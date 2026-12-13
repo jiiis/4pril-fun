@@ -199,13 +199,15 @@ const ROAD_RAGGED = 10;                                          // how far the 
 const roadReach = (w) => w / 2 + ROAD_BANK / 2 + ROAD_RAGGED;    // from the centre line to the outermost bit of road at width w
 function drawRoad(c, rand, paths) {
   const tufts = [];
+  // Between a gate's posts the road keeps its average width and a true edge, so both posts stand the same way off it: 0 at the gate, 1 well clear of it
+  const offGate = (p) => map.exits.reduce((m, g) => { const t = Math.max(0, Math.min(1, (Math.hypot(p.x - g.x, p.y - g.y) - 30) / 40)); return Math.min(m, t * t * (3 - 2 * t)); }, 1);
   // Pre-compute the sample points and the wandering width of every route
   roadSamples = [];
   const roads = paths.map((path) => {
     const pts = pointsAlongPath(path, 4);
     pts.push({ ...path[path.length - 1], nx: 0, ny: 1 });
     const ph1 = rand() * 6, ph2 = rand() * 6;
-    let w = pts.map((p, i) => ROAD_WIDTH * depthScale(p.y) * (1 + 0.054 * Math.sin(i * 0.06 + ph1) + 0.023 * Math.sin(i * 0.19 + ph2)));   // gentle: 72 to 84 at full size
+    let w = pts.map((p, i) => ROAD_WIDTH * depthScale(p.y) * (1 + (0.054 * Math.sin(i * 0.06 + ph1) + 0.023 * Math.sin(i * 0.19 + ph2)) * offGate(p)));   // gentle: 72 to 84 at full size (its average between a gate's posts)
     for (let pass = 0; pass < 3; pass++) w = w.map((v, i) => (w[Math.max(0, i - 1)] + v + w[Math.min(w.length - 1, i + 1)]) / 3);
     pts.forEach((p, i) => roadSamples.push({ x: p.x, y: p.y, w: w[i] }));
     return { path, pts, w };
@@ -327,7 +329,7 @@ function drawRoad(c, rand, paths) {
     const wander = (step) => { const knots = Array.from({ length: Math.ceil(n / step) + 2 }, () => rand() * 2 - 1); return (i) => { const t = i / step, j = Math.floor(t), f = t - j, e = f * f * (3 - 2 * f); return knots[j] * (1 - e) + knots[j + 1] * e; }; };
     road.edge = [-1, 1].map((side) => {
       const swell = wander(11), bite = wander(3.5);
-      let e = pts.map((p, i) => { const q = { x: p.x + p.nx * side * w[i] / 2, y: p.y + p.ny * side * w[i] / 2 }; return onOtherRoad(k, q) || inFillet(q, 6) || overRiver(q) ? 0 : ROAD_ROUGH * depthScale(p.y) * Math.max(-1, Math.min(1, 0.75 * swell(i) + 0.55 * bite(i))); });
+      let e = pts.map((p, i) => { const q = { x: p.x + p.nx * side * w[i] / 2, y: p.y + p.ny * side * w[i] / 2 }; return onOtherRoad(k, q) || inFillet(q, 6) || overRiver(q) ? 0 : ROAD_ROUGH * depthScale(p.y) * offGate(p) * Math.max(-1, Math.min(1, 0.75 * swell(i) + 0.55 * bite(i))); });
       return e.map((v, i) => (e[Math.max(0, i - 1)] + 2 * v + e[Math.min(n - 1, i + 1)]) / 4);
     });
   });
@@ -1536,7 +1538,11 @@ function drawLairTree(c, { x: tx, y: ty }) {
 export const STONE_GATE_TOP = 42;                                              // a stone gate post's top above its foot: six courses of 8 (the torch, rope and banner in draw.js stand on this)
 export function gatePillars(g) {
   const px = -g.out.y, py = g.out.x;                                           // across the road
-  return postPair(g.x, g.y, px * gateSpan(g.y), py * gateSpan(g.y));
+  if (g.style) return postPair(g.x, g.y, px * gateSpan(g.y), py * gateSpan(g.y));
+  // The stone posts are broad at the foot (six courses, each a step wider) and grow with depth, so they stand a little farther out; the one
+  // left of the road shows its shaded side to the road, and stands that much farther again: both feet end up the same way off the bank.
+  const k = depthScale(g.y), span = gateSpan(g.y) + 4 + 14.5 * (k - 1);
+  return postPair(g.x, g.y, px * span, py * span).map((p) => p.x < g.x - 1 ? { ...p, x: p.x - 4 * SLANT * k * Math.abs(px) } : p);
 }
 function drawGateGround(c, g) {
   // (the chevrons on the road are animated, drawn each frame in draw.js)
