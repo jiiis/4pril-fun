@@ -108,13 +108,13 @@ export function buildBackground(res = 1) {                      // res: device p
   const rand = rng(1234);
   const Y0 = 0, HH = H;
 
-  // Grass base
-  const g = c.createLinearGradient(0, Y0, 0, H);
-  g.addColorStop(0, "#7bbb47");
-  g.addColorStop(1, "#5a9a34");
-  c.fillStyle = g;
-  c.fillRect(-OVERSCAN, -OVERSCAN, W + 2 * OVERSCAN, H + 2 * OVERSCAN);
+  // Bare earth under a full cover of grass, stamped from one seamless tile
+  turf = c.createPattern(grassTile(res), "repeat");
+  turf.setTransform(c.getTransform().inverse());                // the tile lies in canvas pixels wherever it is filled from, so turf painted later joins the ground's
+  c.fillStyle = TURF_EARTH; c.fillRect(-OVERSCAN, -OVERSCAN, W + 2 * OVERSCAN, H + 2 * OVERSCAN);   // bare earth under the grass
+  c.fillStyle = turf; c.fillRect(-OVERSCAN, -OVERSCAN, W + 2 * OVERSCAN, H + 2 * OVERSCAN);
 
+  c.globalAlpha = 0.6;                                           // the hills lie over the grass, lightly, so its blades show through
   // Rolling hills: lit from the top-left, shaded toward the bottom-right, with a soft shadow at their foot
   const area = worldArea();                                      // hills, sunlit patches and grass blades in proportion to the ground
   for (let i = 0; i < 14 * area; i++) {
@@ -127,20 +127,17 @@ export function buildBackground(res = 1) {                      // res: device p
     ellipse(c, hx, hy, rx, ry, hg);
     ellipse(c, hx - rx * 0.1, hy - ry * 0.15, rx * 0.7, ry * 0.55, "rgba(255,255,170,0.08)");       // sun on the crest
   }
+  c.globalAlpha = 1;
   // Sunlit patches
   for (let i = 0; i < 60 * area; i++) {
     ellipse(c, rand() * W, Y0 + rand() * HH, 40 + rand() * 80, 20 + rand() * 40, rand() < 0.35 ? `rgba(225,175,80,${0.05 + rand() * 0.07})` : `rgba(255,255,160,${0.04 + rand() * 0.06})`);   // sun, and patches of straw-dry grass
   }
 
-  // Turf: darker and yellower blotches, then a full cover of grass stamped from one seamless tile
+  // Darker and yellower blotches of turf
   for (let i = 0; i < 150 * area; i++) {
     const x = rand() * W, y = Y0 + rand() * HH, r = 9 + rand() * 20;
     ellipse(c, x, y, r, r * (0.45 + rand() * 0.25), rand() < 0.5 ? `rgba(38,96,30,${0.05 + rand() * 0.05})` : `rgba(196,200,92,${0.05 + rand() * 0.05})`);
   }
-  turf = c.createPattern(grassTile(res), "repeat");
-  turf.setTransform(c.getTransform().inverse());                // the tile lies in canvas pixels wherever it is filled from, so turf painted later joins the ground's
-  c.fillStyle = TURF_EARTH; c.fillRect(-OVERSCAN, -OVERSCAN, W + 2 * OVERSCAN, H + 2 * OVERSCAN);   // bare earth under the grass
-  c.fillStyle = turf; c.fillRect(-OVERSCAN, -OVERSCAN, W + 2 * OVERSCAN, H + 2 * OVERSCAN);
 
   // Ponds and rivers run under the road
   for (const p of map.ponds) drawPond(c, p);
