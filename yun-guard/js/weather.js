@@ -40,6 +40,8 @@ export function updateWeather(dt) {
   const w = state.weather;
   if (!w) return;
   w.timer -= dt;
+  // Snow settles into a soft dusting over the land while it falls, and melts away afterwards (in clear weather too)
+  w.cover = Math.max(0, Math.min(1, w.cover + (w.type === "snow" && !w.ending ? dt / 25 : -dt / 20)));
   if (!w.type) {
     if (w.timer <= 0) {                                      // a spell begins
       const roll = Math.random();
@@ -80,9 +82,6 @@ export function updateWeather(dt) {
   if (w.type === "night") updateFireflies(dt);
   for (const s of w.splashes) s.t += dt;
   w.splashes = w.splashes.filter((s) => s.t < (s.snow ? 1.2 : 0.45));
-  // Snow settles into a soft dusting over the land while it falls, and melts away afterwards
-  const settling = w.type === "snow" && !w.ending ? dt / 25 : -dt / 20;
-  w.cover = Math.max(0, Math.min(1, w.cover + settling));
 }
 
 function newDrop(type, anywhere) {

@@ -673,7 +673,7 @@ function drawPond(c, p) {
     for (let a = cr() * 1.5; a < Math.PI * 2 - 0.3;) {
       const span = (14 + cr() * 26) * ds / mean;
       turfTongue(c, (u, d) => edge(a + u * span, d), Math.max(6, Math.round(span * mean / 1.6)), ds, cr);
-      a += span + (5 + cr() * 13) / mean;
+      a += span + (12 + cr() * 28) / mean;
     }
     c.restore();
   }
@@ -1060,7 +1060,7 @@ function drawRiver(c, r, rand, pass) {
         const i = Math.floor(t), step = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y) || 1, ds = depthScale(pts[i].y);
         const span = Math.min(last - 1.5 - t, (14 + cr() * 26) * ds / step);
         if (span > 0.2 && [0, 0.5, 1].every((u) => clear(edge(t + u * span, s, 0)))) turfTongue(c, (u, d) => edge(t + u * span, s, d), Math.max(6, Math.round(span * step / 1.6)), ds, cr);
-        t += span + (5 + cr() * 13) / step;
+        t += span + (12 + cr() * 28) / step;
       }
     }
     c.restore();
