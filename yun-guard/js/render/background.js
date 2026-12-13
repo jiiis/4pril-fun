@@ -1836,13 +1836,31 @@ const DRAW_DECO = {
     }
   },
   stump(c, x, y, s, v, r) {
+    // What is left of a felled tree: a short trunk in bark, spreading into roots, under a pale cut face with its rings, darker heartwood and
+    // a crack. Often moss at its foot, a few bracket fungi up one side, or a shoot growing back
     shadow(c, x, y + 5 * s, 10 * s, 4 * s);
-    rect(c, x - 7 * s, y - 6 * s, 14 * s, 10 * s, "#6d4c41", "rgba(62,39,35,0.6)", 0.7);
-    for (let i = 0; i < 4; i++) line(c, x - 7 * s + i * 4 * s + 1, y - 5 * s, x - 7 * s + i * 4 * s + 1, y + 3 * s, "#5d4037", 1);   // bark
-    ellipse(c, x, y - 6 * s, 7 * s, 3.2 * s, "#d7b899", "rgba(62,39,35,0.6)", 0.7);                                                            // cut face
-    for (let i = 1; i <= 3; i++) { c.strokeStyle = "#a1887f"; c.lineWidth = 0.7; c.beginPath(); c.ellipse(x, y - 6 * s, 7 * s * i / 4, 3.2 * s * i / 4, 0, 0, Math.PI * 2); c.stroke(); }   // rings
-    if (r() < 0.5) { circle(c, x + 6 * s, y + 1 * s, 2 * s, "#5b8f33"); }                                                       // moss
-    if (r() < 0.4) { ellipse(c, x - 6 * s, y - 2 * s, 3 * s, 1.8 * s, "#d84315", "#4e342e", 0.6); }                              // a bracket fungus
+    const w = 10 + r() * 4, high = 5 + r() * 4, taper = 0.8 + r() * 0.1, bark = BARKS[Math.floor(r() * BARKS.length)], side = r() < 0.5 ? -1 : 1;
+    treeTrunk(c, x, y, s, w, bark, { height: high, taper, flare: 1.35 + r() * 0.35 });
+    const top = y - high * s, rx = w / 2 * taper * s, tilt = (r() - 0.5) * 0.2, crack = r() * 6.283;
+    const face = (k, fill, ring) => {                                       // the cut face, or a part of it k times its size: filled, or drawn as a ring
+      c.beginPath(); c.ellipse(x, top, rx * k, rx * 0.42 * k, tilt, 0, 6.3);
+      if (ring) { c.strokeStyle = ring; c.lineWidth = 0.4 * s; c.stroke(); } else { c.fillStyle = fill; c.fill(); }
+    };
+    face(1.05, bark); face(0.93, "#cfb38c"); face(0.48 + r() * 0.15, "#b9976e");                          // bark round the rim, sapwood, heartwood
+    for (let i = 1; i <= 4; i++) face(0.93 * (i + (r() - 0.5) * 0.4) / 5, null, "rgba(104,76,52,0.45)");   // growth rings, unevenly spaced
+    line(c, x, top, x + Math.cos(crack) * rx * 0.85, top + Math.sin(crack) * rx * 0.36, "rgba(70,48,32,0.6)", 0.5 * s);
+    if (r() < 0.5) for (let n = 0; n < 9; n++)                                                            // moss creeping up one side of its foot
+      leafDab(c, x + side * (w * 0.3 + r() * w * 0.26) * s, y + (3.4 - r() * 4) * s, (1 + r() * 0.8) * s, ["#4f7a2e", "#5f8d36", "#73a044"][n % 3], r() * 3.14, 0.7);
+    if (r() < 0.4) for (let i = 0, n = 2 + Math.floor(r() * 2); i < n; i++) {                              // bracket fungi up the other side, each a shelf with a pale lip
+      const fx = x - side * (w * 0.5 + 0.9) * s, fy = y - (0.4 + i * 1.7 + r() * 0.5) * s, wide = (2.1 - i * 0.3) * s;
+      ellipse(c, fx, fy, wide, 0.75 * s, "#b98350", "rgba(60,40,28,0.5)", 0.3 * s);
+      line(c, fx - wide * 0.8, fy + 0.45 * s, fx + wide * 0.8, fy + 0.45 * s, "#ead8b6", 0.35 * s);
+    }
+    if (r() < 0.25) {                                                                                     // a shoot growing back from the foot
+      const sx = x + side * w * 0.42 * s, tip = [sx + side * 1.6 * s, y - (5 + r() * 3) * s];
+      line(c, sx, y + 2 * s, tip[0], tip[1], "#5a7a34", 0.5 * s);
+      for (let n = 1; n <= 3; n++) leafDab(c, sx + (tip[0] - sx) * n / 3 + (n % 2 ? 1 : -1) * 1.1 * s, y + 2 * s + (tip[1] - y - 2 * s) * n / 3, 1.5 * s, ["#6a9c3c", "#7fae49", "#8fbc55"][n - 1], (n % 2 ? -0.6 : 0.6) - 1.57);
+    }
   },
 };
 
