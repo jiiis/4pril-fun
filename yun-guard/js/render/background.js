@@ -1473,21 +1473,31 @@ function leafyCrown(c, x, y, s, r, [D, M, L], trunk, shade = "18,46,16", share =
       if (spots.length < 9 && r() < 0.3) spots.push([kx, ky + kr * 0.3]);
     }
   } else {
-    const boughs = [[-7, -16, 6], [6.5, -15, 5.5], [-3, -26, 6.5], [5, -27, 5.2], [-8.5, -23, 4.5], [0.5, -19, 5.5], [8.5, -21, 4.2]]   // the sixth sits on the trunk
-      .map(([dx, dy, br], n) => { const up = dy < -22 ? 1 - narrow : 1; return [x + (dx * size * up + (n === 5 ? 0 : (r() - 0.5) * 2.4)) * s, y + (-8 + (dy + 8) * size + (r() - 0.5) * 3) * s, br * (0.85 + r() * 0.3) * size * s * (0.4 + 0.6 * up)]; });   // the upper boughs drawn in and smaller where the crown narrows
-    ellipse(c, x, cy + RY * 0.12, RX * 0.66, RY * 0.7, D[0]);                                          // the shaded heart of the crown: between the boughs one looks into leaves, not through to the grass
+    // Foliage in layers, as on a spreading tree seen from the side: each bough carries a flat, slightly drooping pad of leaves, the pads step
+    // up the crown from side to side and lie over one another, lit along their tops and dark underneath, with the wood showing between them
+    ellipse(c, x, cy + RY * 0.12, RX * 0.6, RY * 0.72, D[0]);                                          // the shaded heart of the crown: between the layers one looks into leaves, not through to the grass
     for (let n = 0; n < 70 * share * size; n++) { const [px, py] = within(r() * 6.283, Math.sqrt(r()) * 0.72); leaf(px, py + RY * 0.12, (1 + r() * 0.8) * s, D[Math.floor(r() * 3)]); }
+    const tiers = 5 + Math.floor(r() * 2), first = r() < 0.5 ? 1 : -1, pads = [];
+    for (let i = 0; i < tiers; i++) {
+      const t = i / (tiers - 1), py = cy + RY * (0.66 - 1.4 * t) + (r() - 0.5) * 1.4 * s, wide = RX * slim(py) * Math.sqrt(Math.max(0.12, 1 - ((py - cy) / RY) ** 2 * 0.85));   // the crown's half width at this height
+      const side = i === tiers - 1 ? 0 : first * (i % 2 ? 1 : -1) * (0.3 + r() * 0.16), pw = wide * (i === tiers - 1 ? 0.7 : 0.66 + r() * 0.14);
+      pads.push([x + side * wide, py, pw, pw * (0.36 + r() * 0.08), (r() - 0.5) * 0.24 - side * 0.3]);                // x, y, half width, half depth, tilt: each droops a little toward its outer end
+    }
     c.strokeStyle = trunk; c.lineCap = "round";
-    for (const [bx, by, br] of boughs) { c.lineWidth = 1.2 * s + br * 0.12; c.beginPath(); c.moveTo(x, y - 12 * s); c.quadraticCurveTo(x + (bx - x) * 0.3, by + 5 * s, bx, by); c.stroke(); }
-    boughs.sort((a, b) => b[1] - a[1]);                                                               // the lowest first
-    for (const [bx, by, br] of boughs) {
-      ellipse(c, bx + 0.6 * s, by + 1.6 * s, br * lean, br * 0.8 * lean, `rgba(${shade},0.5)`);
-      ellipse(c, bx, by, br * 0.95 * lean, br * 0.76 * lean, D[1]);
-      for (let n = 0; n < 46 * share * size; n++) {
-        const a = r() * 6.283, d = Math.sqrt(r()) * 1.08, px = bx + Math.cos(a) * d * br, py = by + Math.sin(a) * d * br * 0.8;
-        leaf(px, py, (1 + r() * 0.8) * s, tone((by - py) / (br * 0.8) + (bx - px) / (br * 2.4) + (r() - 0.5) * 0.6 - 0.05));
+    for (const [px, py, pw] of pads) { c.lineWidth = (0.9 + pw / s * 0.07) * s; c.beginPath(); c.moveTo(x, cy + RY * 0.85); c.quadraticCurveTo(x + (px - x) * 0.25, py + 3 * s, px, py + 1 * s); c.stroke(); }   // the bough under each
+    for (const [px, py, pw, ph, tilt] of pads) {                                                       // from the lowest up: each layer lies over the one below
+      const on = (a, d) => { const dx = Math.cos(a) * d * pw, dy = Math.sin(a) * d * ph; return [px + dx * Math.cos(tilt) - dy * Math.sin(tilt), py + dx * Math.sin(tilt) + dy * Math.cos(tilt)]; };
+      c.save(); c.translate(px, py); c.rotate(tilt);
+      ellipse(c, 0.5 * s, ph * 0.75, pw * 0.96, ph * 0.9, `rgba(${shade},0.55)`);                      // its shade on the layer below
+      ellipse(c, 0, 0, pw * 0.94, ph * 0.9, M[0]);
+      c.restore();
+      for (let n = 0; n < 16 * size; n++) { const [lx, ly] = on(Math.PI * (0.08 + r() * 0.84), 0.7 + r() * 0.4); leaf(lx, ly, (1 + r() * 0.7) * s, D[Math.floor(r() * 3)]); }          // its underside, in shade, a few leaves hanging below
+      for (let n = 0; n < 44 * share * size; n++) {
+        const a = r() * 6.283, d = Math.sqrt(r()) * 1.05, [lx, ly] = on(a, d);
+        leaf(lx, ly, (1 + r() * 0.8) * s, tone(sun(px, py) * 0.6 - Math.sin(a) * d * 0.75 + (px - lx) / (pw * 3) + (r() - 0.5) * 0.5));
       }
-      spots.push([bx + (r() - 0.5) * br, by + br * 0.25]);
+      for (let n = 0; n < 12 * size; n++) { const [lx, ly] = on(Math.PI * (1.1 + r() * 0.8), 0.75 + r() * 0.35); leaf(lx, ly, (0.9 + r() * 0.7) * s, L[Math.floor(r() * 3)]); }      // sunlit leaves along its top
+      spots.push([px + (r() - 0.5) * pw, py + ph * 0.5]);
     }
   }
   if (kind < 2) {
