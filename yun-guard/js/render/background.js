@@ -416,7 +416,11 @@ function drawRoad(c, rand, paths) {
       const from = i0; i0 = i1 + Math.floor(rand() * 3);
       if (i1 - from < 2) continue;
       const mid = sample((from + i1) / 2, 0), ends = [sample(from, 0), sample(i1, 0)];
+      // Whether a spot lies in a junction's rounded corner is read off a picture, so it can come out differently at another sharpness. Nothing
+      // that depends on it may use up the shared random numbers, or every detail painted after it would change: each has numbers of its own.
+      const own = rng(Math.floor(rand() * 1e9));
       if (![mid, ...ends].every(([x, y]) => edgeOk(k, { x, y }))) continue;
+      { const rand = own;
       const ds = depthScale(mid[1]), deep = (1.5 + rand() * 4) * ds, step = 0.2;
       const outer = [], inner = [], lobes = 1 + Math.floor(rand() * 2), turn = rand() * 6.3; let drift = rand();
       for (let t = from; t <= i1 + 1e-6; t += step) {
@@ -441,6 +445,7 @@ function drawRoad(c, rand, paths) {
         const j = Math.floor(rand() * outer.length), f = rand(), x = outer[j][0] + (inner[j][0] - outer[j][0]) * f, y = outer[j][1] + (inner[j][1] - outer[j][1]) * f;
         line(c, x, y, x + (rand() - 0.5) * 1.6, y - (1.5 + rand() * 2) * ds, pick(GREENS, rand), 0.7 * ds);
       }
+      }
     }
   }));
   roads.forEach(({ pts, w }, k) => {
@@ -463,14 +468,16 @@ function drawRoad(c, rand, paths) {
       for (const side of [1, -1]) if (rand() < 0.14 + 1.1 * verge[i]) {      // grass tufts along the verge on both sides, bunched in clumps
         const o = side * (half + 2 + rand() * 6);
         const q = { x: p.x + p.nx * o, y: p.y + p.ny * o };
-        if (edgeOk(k, q)) tufts.push({ ...q, s: 0.7 + rand() * 0.3, variant: Math.floor(rand() * TUFT_KINDS), seed: Math.floor(rand() * 1e6) });
+        const tuft = { ...q, s: 0.7 + rand() * 0.3, variant: Math.floor(rand() * TUFT_KINDS), seed: Math.floor(rand() * 1e6) };   // made either way: see `own` above
+        if (edgeOk(k, q)) tufts.push(tuft);
       }
       if (rand() < 0.1) {                                                    // the odd broad-leaved weed or small flower
         const o = (rand() < 0.5 ? 1 : -1) * (half + 4 + rand() * 6);
         const q = { x: p.x + p.nx * o, y: p.y + p.ny * o };
+        const weed = rand() < 0.6, hue = Math.floor(rand() * 4);
         if (edgeOk(k, q)) {
-          if (rand() < 0.6) { for (let kk = 0; kk < 3; kk++) { const a = -Math.PI / 2 + (kk - 1) * 0.7; ellipse(c, q.x + Math.cos(a) * 3, q.y + Math.sin(a) * 3, 2.6, 1.4, "#4f8a2c", "rgba(30,70,20,0.35)", 0.5); } }
-          else { line(c, q.x, q.y, q.x, q.y - 6, "#4f8a2c", 1); circle(c, q.x, q.y - 7, 1.6, ["#f8bbd0", "#fff59d", "#e1bee7", "#ffffff"][Math.floor(rand() * 4)]); }
+          if (weed) { for (let kk = 0; kk < 3; kk++) { const a = -Math.PI / 2 + (kk - 1) * 0.7; ellipse(c, q.x + Math.cos(a) * 3, q.y + Math.sin(a) * 3, 2.6, 1.4, "#4f8a2c", "rgba(30,70,20,0.35)", 0.5); } }
+          else { line(c, q.x, q.y, q.x, q.y - 6, "#4f8a2c", 1); circle(c, q.x, q.y - 7, 1.6, ["#f8bbd0", "#fff59d", "#e1bee7", "#ffffff"][hue]); }
         }
       }
     }
