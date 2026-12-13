@@ -426,7 +426,11 @@ function drawRoad(c, rand, paths) {
     // A rough, bumpy surface: wheel ruts, mounds, half-buried stones, potholes, cracks and dried clods
     const inside = (i, frac) => { const o = (rand() - 0.5) * 2 * frac * (w[i] / 2 - 9); const p = pts[i]; return { x: p.x + p.nx * o, y: p.y + p.ny * o, o }; };
     c.lineCap = "round"; c.lineJoin = "round";
-    const bare = []; for (let i = 0, which = 0; i < pts.length; i++) { if (i % 45 === 0) { const roll = rand(); which = roll < 0.04 ? 2 : roll < 0.2 ? (rand() < 0.5 ? -1 : 1) : 0; } bare.push(which); }   // for a stretch now and then only one lane is rutted, or neither: the lane left bare, 2 for both, or 0
+    const bare = []; for (let i = 0, which = 0; i < pts.length; i++) { if (i % 45 === 0) { const roll = rand(); which = roll < 0.16 ? (rand() < 0.5 ? -1 : 1) : 0; } bare.push(which); }   // for a stretch now and then only one lane is rutted: the lane left bare, or 0
+    for (let want = Math.round(pts.length * (0.12 + rand() * 0.16)), tries = 0; want > 0 && tries < 40; tries++) {   // and between a tenth and three tenths of the way carries no ruts at all (2), in a few stretches of 100 to 280
+      const len = Math.min(want, 25 + Math.floor(rand() * 45)), from = Math.floor(rand() * Math.max(1, pts.length - len));
+      for (let i = from; i < from + len && i < pts.length; i++) if (bare[i] !== 2) { bare[i] = 2; want--; }
+    }
     for (const lane of [-1, 1]) {                                                          // a two-way road: each lane has its own pair of wavering wheel ruts, a cart's width apart
       const gap = pts.map((_, i) => i % 40 > 33 && rand() < 0.3);                          // a lane's ruts fade in and out together
       for (const wheel of [-1, 1]) {
