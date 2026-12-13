@@ -165,7 +165,7 @@ function updateFish(dt) {
       const fx = a.x + (b.x - a.x) * t + (nx / nl) * across, fy = a.y + (b.y - a.y) * t + (ny / nl) * across;
       if (map.bridges.some((br) => Math.hypot(br.x - fx, br.y - fy) < br.span / 2 + 16)) continue;   // never under a bridge
       const big = clamp(((a.w + b.w) / 2 - 18) / 27, 0.15, 1);         // a narrow stretch holds only small fish; the full range needs a width of 45
-      leap(fx, fy, 0.85 + Math.random() * 0.3, 3.72 + Math.random() * 0.6 * big, 12 + Math.random() * 8.4);
+      leap(fx, fy, 0.85 + Math.random() * 0.3, 3.28 + Math.random() * 0.5 * big, 12 + Math.random() * 8.4);
     }
   }
   for (const p of map.ponds) {
