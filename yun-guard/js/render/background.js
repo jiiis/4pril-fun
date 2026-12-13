@@ -459,11 +459,21 @@ function drawRoad(c, rand, paths) {
           rockShape(c, q.x - rr * 0.28, q.y - ry * 0.28, rr * 0.4, ry * 0.3, rand, "rgba(255,255,255,0.3)");
         }
       }],
-      [0.065, (i) => {                                                                      // a pothole: dark inside, a lit lower lip
-        const q = inside(i, 0.8), rx = 2.4 + rand() * 2.6, ry = rx * 0.6;
-        if (!onEarlierRoad(k, q)) { ellipse(c, q.x, q.y + 1.2, rx + 0.8, ry + 0.8, "rgba(255,225,180,0.28)"); ellipse(c, q.x, q.y, rx, ry, "rgba(45,26,12,0.55)"); ellipse(c, q.x + 0.5, q.y + 0.6, rx * 0.6, ry * 0.55, "rgba(30,16,8,0.4)"); }
+      [0.05, (i) => {                                                                      // a pothole, never the same shape twice: dark inside, a lit near lip, its floor showing lower down the deeper it is
+        const q = inside(i, 0.8), rx = 2.2 + rand() * 2.8, ry = rx * (0.6 + rand() * 0.35), turn = rand() * Math.PI, ct = Math.cos(turn), st = Math.sin(turn), deep = 0.6 + rand() * 0.8;
+        const lobes = Array.from({ length: 9 }, () => 0.78 + rand() * 0.44);                              // how far its ragged edge stands out, round the hole
+        if (onEarlierRoad(k, q)) return;
+        const rim = (dx, dy, grow, fill) => {                                                             // the edge as a smooth uneven ring lying on the ground (foreshortened), moved and grown
+          const pt = (m) => { const a = m / 9 * 6.2832, r = lobes[m % 9] * grow, u = Math.cos(a) * rx * r, v = Math.sin(a) * ry * r; return [q.x + dx + u * ct - v * st, q.y + dy + (u * st + v * ct) * 0.7]; };
+          c.beginPath(); const p0 = pt(0), p1 = pt(1); c.moveTo((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2);
+          for (let m = 1; m <= 9; m++) { const a = pt(m), b = pt(m + 1); c.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); }
+          c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); }
+        };
+        rim(0, 1.1, 1 + 0.8 / rx, "rgba(255,225,180,0.28)");                                              // the near lip catches the light
+        rim(0, 0, 1, "rgba(45,26,12,0.55)");                                                              // the far wall, in shade
+        c.save(); rim(0, 0, 1); c.clip(); rim(0.5 * deep, 0.9 * deep, 0.72, "rgba(30,16,8,0.4)"); c.restore();   // the floor: seen from above and in front it lies lower on the screen, and never past the rim
       }],
-      [0.57, (i) => {                                                                      // a crack in the dried earth, forking at the end
+      [0.3, (i) => {                                                                       // a crack in the dried earth, forking at the end
         const q = inside(i, 0.85); if (onEarlierRoad(k, q)) return;
         let x = q.x, y = q.y, a = rand() * 6.28; c.strokeStyle = "rgba(50,30,16,0.45)"; c.lineWidth = 0.7; c.lineCap = "round"; c.beginPath(); c.moveTo(x, y);
         for (let m = 0; m < 4; m++) { a += (rand() - 0.5) * 1.2; x += Math.cos(a) * (1.7 + rand() * 2); y += Math.sin(a) * (1.7 + rand() * 2); c.lineTo(x, y); }
@@ -481,6 +491,25 @@ function drawRoad(c, rand, paths) {
           const at = (u, v) => [lx + u * ca - v * sa, ly + (u * sa + v * ca) * 0.7];                    // leaf coordinates to the ground, foreshortened
           poly(c, [at(-len, 0), at(-len * 0.3, -wd), at(len * 0.5, -wd * 0.8), at(len, 0), at(len * 0.5, wd * 0.8), at(-len * 0.3, wd)], tone, "rgba(50,28,12,0.4)", 0.4);
           const e0 = at(-len, 0), e1 = at(len * 0.85, 0); line(c, e0[0], e0[1], e1[0], e1[1], "rgba(50,28,12,0.45)", 0.45);   // the midrib
+        }
+      }],
+      [0.07, (i) => {                                                                      // a fallen branch: a bent stick with a side twig or two, the odd dead leaf still on it
+        const q = inside(i, 0.8); if (onEarlierRoad(k, q)) return;
+        const a = rand() * 6.28, ca = Math.cos(a), sa = Math.sin(a), len = 7 + rand() * 6, bow = (rand() - 0.5) * len * 0.22;
+        const at = (u, v) => [q.x + u * ca - v * sa, q.y + (u * sa + v * ca) * 0.7];                    // branch coordinates to the ground, foreshortened
+        const parts = [[at(-len / 2, 0), at(0, bow), 0.8], [at(0, bow), at(len / 2, 0), 0.6]], tips = [];   // the stem, thicker at its broken end, then its twigs
+        for (let m = 0, n = 1 + Math.floor(rand() * 2); m < n; m++) {
+          const u = len * (rand() * 0.5 - 0.2), side = rand() < 0.5 ? -1 : 1, fork = 0.5 + rand() * 0.5, tl = len * (0.26 + rand() * 0.2), v0 = bow * (1 - Math.abs(u) / (len / 2));
+          const tip = at(u + Math.cos(fork) * tl, v0 + side * Math.sin(fork) * tl); parts.push([at(u, v0), tip, 0.45]); tips.push([tip, a + side * fork]);
+        }
+        const bark = ["#7a5a3a", "#86654a", "#6b4e33"][Math.floor(rand() * 3)];
+        for (const [p0, p1, wd] of parts) line(c, p0[0] + 0.5, p0[1] + 0.8, p1[0] + 0.5, p1[1] + 0.8, "rgba(40,22,10,0.32)", wd + 0.2);   // its shadow on the dirt
+        for (const [p0, p1, wd] of parts) line(c, p0[0], p0[1], p1[0], p1[1], "#4c3824", wd + 0.5);                                    // the whole outline first, so no twig is ringed where it joins the stem
+        for (const [p0, p1, wd] of parts) line(c, p0[0], p0[1], p1[0], p1[1], bark, wd);
+        for (const [p0, p1] of parts.slice(0, 2)) line(c, p0[0] - 0.1, p0[1] - 0.15, p1[0] - 0.1, p1[1] - 0.15, "rgba(225,195,150,0.45)", 0.25);   // lit along its upper side
+        for (const [[tx, ty], ta] of tips) if (rand() < 0.5) {                                                                          // a dead leaf still hanging on a twig's end
+          const ll = 1.5 + rand() * 0.8, lw = ll * 0.45, cl = Math.cos(ta), sl = Math.sin(ta), lat = (u, v) => [tx + u * cl - v * sl, ty + (u * sl + v * cl) * 0.7];
+          poly(c, [lat(0, 0), lat(ll * 0.7, -lw), lat(ll * 1.5, -lw * 0.8), lat(ll * 2, 0), lat(ll * 1.5, lw * 0.8), lat(ll * 0.7, lw)], ["#a65b2a", "#8a6a2a", "#b5482a", "#6f5a2a"][Math.floor(rand() * 4)], "rgba(50,28,12,0.4)", 0.4);
         }
       }],
     ];
