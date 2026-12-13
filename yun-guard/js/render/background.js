@@ -1423,6 +1423,12 @@ function treeTrunk(c, x, y, s, w, color, { height = 18, taper = 0.8, flare = 1.6
   ellipse(c, x - hw * 0.1 + (at(7) - 0.5) * hw * 0.5, y - (2.5 + at(8) * Math.min(5, height * 0.4)) * s, 0.9 * s, 1.3 * s, "rgba(0,0,0,0.26)");                 // a knot
 }
 
+// The shade a clump of leaves throws on what lies beneath it, `drop` below the clump: dark and nearly solid, with a thin darker edge, so clumps read as shapes
+function clumpShade(c, x, y, rx, ry, drop, s, shade) {
+  c.beginPath(); c.ellipse(x + 0.5 * s, y + drop, rx, ry, 0, 0, 6.3);
+  c.fillStyle = `rgba(${shade},0.8)`; c.fill(); c.strokeStyle = `rgb(${shade})`; c.lineWidth = 0.35 * s; c.stroke();
+}
+
 // One small leaf, l long and `slim` times as wide, lying at the angle `turn`
 function leafDab(c, px, py, l, col, turn, slim = 0.45) { c.fillStyle = col; c.beginPath(); c.ellipse(px, py, l, l * slim, turn, 0, 6.3); c.fill(); }
 
@@ -1474,7 +1480,7 @@ function leafyCrown(c, x, y, s, r, [D, M, L], trunk, shade = "18,46,16", share =
     clumps.sort((a, b) => b[1] - a[1]);                                                               // the lowest first: each clump lies over the one below it
     for (const [kx, ky, kr] of clumps) {
       const lit = sun(kx, ky), pal = lit > 0.35 ? L : lit > -0.2 ? M : D, under = pal === L ? M : D;
-      circle(c, kx + 0.5 * s, ky + 1.3 * s, kr, `rgba(${shade},0.55)`);                                // its shade on the leaves beneath
+      clumpShade(c, kx, ky, kr, kr, 1.3 * s, s, shade);
       circle(c, kx, ky, kr, pal[1]);
       for (let n = 0; n < 12; n++) { const a = r() * 6.283, d = Math.sqrt(r()) * kr * 1.15, py = ky + Math.sin(a) * d; leaf(kx + Math.cos(a) * d, py, (0.9 + r() * 0.8) * s, (py < ky ? pal : under)[Math.floor(r() * 3)]); }
       for (let n = 0; n < 4; n++) { const a = -0.4 - r() * 2.3, d = kr * (0.3 + r() * 0.6); leaf(kx + Math.cos(a) * d, ky + Math.sin(a) * d, (0.8 + r() * 0.6) * s, pal === D ? M[2] : L[2]); }   // lit leaves along its top
@@ -1496,7 +1502,7 @@ function leafyCrown(c, x, y, s, r, [D, M, L], trunk, shade = "18,46,16", share =
     for (const [px, py, pw, ph, tilt] of pads) {                                                       // from the lowest up: each layer lies over the one below
       const on = (a, d) => { const dx = Math.cos(a) * d * pw, dy = Math.sin(a) * d * ph; return [px + dx * Math.cos(tilt) - dy * Math.sin(tilt), py + dx * Math.sin(tilt) + dy * Math.cos(tilt)]; };
       c.save(); c.translate(px, py); c.rotate(tilt);
-      ellipse(c, 0.5 * s, ph * 0.75, pw * 0.96, ph * 0.9, `rgba(${shade},0.55)`);                      // its shade on the layer below
+      clumpShade(c, 0, 0, pw * 0.96, ph * 0.9, ph * 0.75, s, shade);
       ellipse(c, 0, 0, pw * 0.94, ph * 0.9, M[0]);
       c.restore();
       for (let n = 0; n < 16 * size; n++) { const [lx, ly] = on(Math.PI * (0.08 + r() * 0.84), 0.7 + r() * 0.4); leaf(lx, ly, (1 + r() * 0.7) * s, D[Math.floor(r() * 3)]); }          // its underside, in shade, a few leaves hanging below
@@ -1545,11 +1551,14 @@ const PINE_GREENS = [
 // A birch's small leaves: pale, yellowish greens, as their shaded, plain and sunlit tones
 const BIRCH_GREENS = [["#5f8a3c", "#6a9644", "#74a04c"], ["#86b25a", "#93b86a", "#9cc070"], ["#a6c484", "#b4d08f", "#c3db9e"]];
 // A broadleaf tree's leaves: three greens (fresh, olive, deep), each as its shaded, plain and sunlit tones
+// Green foliage reads crisp when its tones stand well apart: a palette with its shaded tones deepened and its sunlit ones lifted
+// (not the autumn palettes: deepened, their reds turn to maroon and their golds to olive)
+const crisp = ([D, M, L]) => [D.map((h) => tone(h, -0.24)), M, L.map((h) => tone(h, 0.14))];
 const LEAF_GREENS = [
   [["#2b5c2e", "#32692f", "#397a3c"], ["#44772d", "#4b8a3c", "#528834"], ["#5b903b", "#6aa24a", "#7ab357"]],
   [["#3a5522", "#42602a", "#4a6b2a"], ["#56782f", "#5f8236", "#6c8a42"], ["#789a48", "#86a652", "#93b25e"]],
   [["#1f4a24", "#25532a", "#2b5c2e"], ["#346b36", "#3a743c", "#3f7a43"], ["#4a8a4c", "#579856", "#64a562"]],
-];
+].map(crisp);
 const AUTUMN_BARKS = ["#5d4037", "#4e342e", "#6d4c41", "#584338", "#463128", "#6a5446"];
 // An autumn tree's leaves: orange, gold, russet and a mix, each as its shaded, plain and sunlit tones
 const AUTUMN_LEAVES = [
@@ -1640,7 +1649,7 @@ const DRAW_DECO = {
       const { bark: trunk, cx, cy, size } = leafyTrunk(c, x, y, s, r, AUTUMN_BARKS, HOLLOW_CHANCE.autumn);
       const pal = AUTUMN_LEAVES[Math.floor(r() * AUTUMN_LEAVES.length)], drop = r(), share = drop < 0.45 ? 1 : drop < 0.75 ? 0.58 : drop < 0.9 ? 0.36 : 0.2;   // over half have begun to drop their leaves: some half of them, some most, a few nearly all
       for (let i = 0, n = share > 0.45 ? Math.round((1 - share) * 8) : 0; i < n; i++) line(c, cx, cy - 14 * s, cx + (r() - 0.5) * 16 * s, cy - 25 * s - r() * 5 * s, trunk, 1.2 * s);   // bare twigs, showing where the leaves have gone
-      leafyCrown(c, cx, cy, s, r, pal, trunk, "52,24,10", share, size);
+      leafyCrown(c, cx, cy, s, r, pal, trunk, "98,44,18", share, size);
       for (let i = 0, n = Math.round(6 + (1 - share) * 12); i < n; i++) { c.fillStyle = pal[1 + Math.floor(r() * 2)][Math.floor(r() * 3)]; c.beginPath(); c.ellipse(x + (r() - 0.5) * 30 * s, y - 1 * s + r() * 4, 1.3 * s, 0.6 * s, r() * 3.14, 0, 6.3); c.fill(); }   // fallen leaves
     } else if (v === 5) {                                                    // bare: a leafless tree, a tapering trunk that forks into bending boughs and fine twigs
       const trunk = ["#5d4037", "#4e342e", "#6d4c41"][Math.floor(r() * 3)];
@@ -1785,7 +1794,7 @@ const DRAW_DECO = {
     // under each. Some bushes have turned russet; some carry berries or blossom in among the leaves
     s *= 1.6;                                                                // in scale with the trees: its leaves are the size of theirs
     shadow(c, x, y + 6 * s, 12 * s, 4 * s);
-    const russet = r() < 0.22, [D, M, L] = (russet ? AUTUMN_LEAVES : LEAF_GREENS)[v], shade = russet ? "52,24,10" : "18,46,16", pick = (pal) => pal[Math.floor(r() * 3)];
+    const russet = r() < 0.22, [D, M, L] = (russet ? AUTUMN_LEAVES : LEAF_GREENS)[v], shade = russet ? "98,44,18" : "18,46,16", pick = (pal) => pal[Math.floor(r() * 3)];
     const RX = (10 + r() * 4) * s, H = (13 + r() * 4) * s, base = y + 5 * s, count = 2 + Math.floor(r() * 3);
     const humps = Array.from({ length: count }, (_, i) => [(i + 0.5) / count - 0.5 + (r() - 0.5) * 0.15, 0.45 + r() * 0.15, 0.6 + r() * 0.4]);   // each: its middle, half its width, its height
     const top = (t) => base - H * Math.max(0.4 * Math.sqrt(Math.max(0, 1 - t * t)), ...humps.map(([mid, half, high]) => high * Math.sqrt(Math.max(0, 1 - ((t - mid) / half) ** 2))));   // the mound's outline, t from -1 at its left edge to 1 at its right
@@ -1795,7 +1804,7 @@ const DRAW_DECO = {
     clumps.sort((a, b) => b[1] - a[1]);                                                                // the lowest first: each clump lies over the one below it
     for (const [kx, ky, kr] of clumps) {
       const lit = (base - ky) / H * 1.4 - 0.5 + (x - kx) / (RX * 2.6), pal = lit > 0.35 ? L : lit > -0.2 ? M : D, under = pal === L ? M : D;   // lit from the upper left
-      circle(c, kx + 0.4 * s, ky + 1.1 * s, kr, `rgba(${shade},0.5)`);                                  // its shade on the leaves beneath
+      clumpShade(c, kx, ky, kr, kr, 1.1 * s, s, shade); circle(c, kx, ky, kr * 0.9, pal[1]);
       for (let n = 0; n < 10; n++) { const a = r() * 6.283, d = Math.sqrt(r()) * kr * 1.15, py = ky + Math.sin(a) * d * 0.85; leafDab(c, kx + Math.cos(a) * d, py, (1.3 + r()) * s, pick(py < ky ? pal : under), r() * 3.14); }
     }
     const fruit = r(), spot = () => clumps[Math.floor(r() * clumps.length)];
