@@ -1507,7 +1507,7 @@ export function drawGateStructure(c, g) {
   c.restore();
   for (const p of posts) { const k = depthScale(p.y); footingOver(c, p.x, p.y + (g.style ? 5 : 8) * k, (g.style === 2 ? MOORISH_POST + 0.5 : g.style ? 7 : 10) * k); }   // grass only: the posts stand on the road's bank, which has no room for a patch of earth
 }
-const STONE_EDGE = "rgba(34,30,26,0.48)", STONE_LINE = 0.9;                     // one outline for every piece of grey stonework: the stone castle and its gate posts
+const STONE_EDGE = "rgba(34,30,26,0.48)", STONE_LINE = 0.7;                     // one outline for every piece of grey stonework: the stone castle and its gate posts
 function drawStoneGate(c, g) {
   for (const p of gatePillars(g)) {
     postScale(c, p);
@@ -1787,7 +1787,7 @@ function drawPalace(c, x, y, r) {
   // Seen a little from above and from the right, like the stone castle: every square part shows its face (lit on the left), its pale top
   // running back up and to the right, and its right-hand side in shade; round parts (the domes, the fountain) curve at the same tilt.
   const D = 4, SX = D * SLANT, PD = 14, PX = PD * SLANT, T = 0.16, MS = 1.2 * SLANT;
-  const TOP = "#fbf5e6", SIDE = "#b3a17f", EDGE = "#a39274", LW = 0.8, DARK = "#3e2a1a";
+  const TOP = "#fbf5e6", SIDE = "#b3a17f", EDGE = "#a39274", LW = 0.7, DARK = "#3e2a1a";
   const face = (x0, y0, w, h, light = "#f8efdc", dark = "#dccdae") => { const g = c.createLinearGradient(x0, 0, x0 + w, 0); g.addColorStop(0, light); g.addColorStop(1, dark); rect(c, x0, y0, w, h, g, EDGE, LW); };
   const sideFace = (xr, top, h, sx = SX, dy = D) => poly(c, [[xr, top], [xr + sx, top - dy], [xr + sx, top - dy + h], [xr, top + h]], SIDE, EDGE, LW);
   const topFace = (x0, y0, w, sx = SX, dy = D) => poly(c, [[x0 + sx, y0 - dy], [x0 + w + sx, y0 - dy], [x0 + w, y0], [x0, y0]], TOP, EDGE, LW);
@@ -1917,7 +1917,7 @@ function drawPagoda(c, x, y, r) {
   const K = PAGODA_TILT, rad = (deg) => deg * Math.PI / 180;
   const red = "#a8382f", redDark = "#7a2420", redLight = "#c4503f", redEdge = "#6a231e", redDeep = "#8e2f29", gold = "#e9c55a", goldDark = "#b8902a";
   const blue = "#2d4e9e", blueDark = "#1c3470", blueLight = "#4a6fc2", blueEdge = "#1b2f60";
-  const EDGE = "#8c877c", LINE = 0.8;                                         // the marble's outline
+  const EDGE = "#8c877c", LINE = 0.7;                                         // the marble's outline
   // One shared shadow, sized for the broad marble foundation.
   shadow(c, x, y + 6, 66, 12, 70);
   // Marble terrace: two round tiers, each with a balustrade standing on its rim
