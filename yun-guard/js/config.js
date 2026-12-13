@@ -288,22 +288,22 @@ export const ENEMIES = {
   // Every monster is the same on every level and in every wave: these numbers never scale (and they are
   // tough: with slow, sparse waves the challenge comes from each monster taking real punishment).
   // Speeds are slow (a goblin takes a long while to cross the map); the kinds still differ a lot.
-  goblin:   { hp: 362,  speed: 30,  armor: 0,   armorClass: "light", gold: 10,  lives: 1, attack: 19,  size: 18 },
-  wolf:     { hp: 273,  speed: 52,  armor: 0,   armorClass: "light", gold: 13,  lives: 1, attack: 25,  size: 20 },
-  bat:      { hp: 254,  speed: 42,  armor: 0,   armorClass: "light", gold: 13,  lives: 1, attack: 12,  size: 18, flying: true },
-  orc:      { hp: 1269, speed: 20,  armor: 0.4, armorClass: "plated", gold: 26, lives: 2, attack: 46, size: 25 },
-  skeleton: { hp: 815,  speed: 24,  armor: 0.6, armorClass: "plated", gold: 23, lives: 1, attack: 32, size: 20, frostImmune: true },
-  shaman:   { hp: 998, speed: 22,  armor: 0.1, armorClass: "warded", gold: 36, lives: 1, attack: 24,  size: 20, healAura: 6, healRange: 70 },
-  golem:    { hp: 4712, speed: 12,  armor: 0.7, armorClass: "fortified", gold: 90, lives: 3, attack: 90, size: 31, frostImmune: true, brambleResistance: 0.5 },
-  troll:    { hp: 8156, speed: 16,  armor: 0.3, armorClass: "light", gold: 153, lives: 5, attack: 113, size: 38, brambleResistance: 0.5 },
+  goblin:   { hp: 362,  speed: 26,  armor: 0,   armorClass: "light", gold: 10,  lives: 1, attack: 19,  size: 18 },
+  wolf:     { hp: 273,  speed: 44,  armor: 0,   armorClass: "light", gold: 13,  lives: 1, attack: 25,  size: 20 },
+  bat:      { hp: 254,  speed: 36,  armor: 0,   armorClass: "light", gold: 13,  lives: 1, attack: 12,  size: 18, flying: true },
+  orc:      { hp: 1269, speed: 17,  armor: 0.4, armorClass: "plated", gold: 26, lives: 2, attack: 46, size: 25 },
+  skeleton: { hp: 815,  speed: 20,  armor: 0.6, armorClass: "plated", gold: 23, lives: 1, attack: 32, size: 20, frostImmune: true },
+  shaman:   { hp: 998, speed: 19,  armor: 0.1, armorClass: "warded", gold: 36, lives: 1, attack: 24,  size: 20, healAura: 6, healRange: 70 },
+  golem:    { hp: 4712, speed: 10,  armor: 0.7, armorClass: "fortified", gold: 90, lives: 3, attack: 90, size: 31, frostImmune: true, brambleResistance: 0.5 },
+  troll:    { hp: 8156, speed: 14,  armor: 0.3, armorClass: "light", gold: 153, lives: 5, attack: 113, size: 38, brambleResistance: 0.5 },
   //   split       - when killed, bursts into that many smaller monsters
   //   steals      - instead of costing lives, it runs off with this much gold if it reaches the castle
   //   raise       - necromancers turn a nearby corpse into a skeleton every few seconds
-  slime:      { hp: 635,  speed: 25,  armor: 0,   armorClass: "light", gold: 13,  lives: 1, attack: 17,  size: 19, split: { type: "slimeling", count: 2 }, noCorpse: true },
-  slimeling:  { hp: 200,  speed: 38,  armor: 0,   armorClass: "light", gold: 5,  lives: 1, attack: 10,  size: 11, noCorpse: true },
-  thief:      { hp: 500,  speed: 48,  armor: 0,   armorClass: "light", gold: 36, lives: 0, attack: 17,  size: 18, steals: 25 },
-  necromancer:{ hp: 1450, speed: 18,  armor: 0.1, armorClass: "warded", gold: 62, lives: 2, attack: 29,  size: 22, raise: { every: 5, range: 90 } },
-  wyvern:     { hp: 2538, speed: 27,  armor: 0.2, armorClass: "plated", gold: 82, lives: 3, attack: 58, size: 30, flying: true },
+  slime:      { hp: 635,  speed: 21,  armor: 0,   armorClass: "light", gold: 13,  lives: 1, attack: 17,  size: 19, split: { type: "slimeling", count: 2 }, noCorpse: true },
+  slimeling:  { hp: 200,  speed: 32,  armor: 0,   armorClass: "light", gold: 5,  lives: 1, attack: 10,  size: 11, noCorpse: true },
+  thief:      { hp: 500,  speed: 41,  armor: 0,   armorClass: "light", gold: 36, lives: 0, attack: 17,  size: 18, steals: 25 },
+  necromancer:{ hp: 1450, speed: 15,  armor: 0.1, armorClass: "warded", gold: 62, lives: 2, attack: 29,  size: 22, raise: { every: 5, range: 90 } },
+  wyvern:     { hp: 2538, speed: 23,  armor: 0.2, armorClass: "plated", gold: 82, lives: 3, attack: 58, size: 30, flying: true },
 };
 
 // What appears in each wave, weakest kinds first and the nastiest last. n = wave number (1, 2, 3 ...).

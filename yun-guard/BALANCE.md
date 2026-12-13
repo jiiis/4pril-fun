@@ -64,19 +64,19 @@ Stats are constant across levels. Waves change counts and composition; gold rewa
 
 | Monster | Armor class | Armor amount | HP | Speed | Base kill gold | Defining trait / counterplay |
 |---|---|---:|---:|---:|---:|---|
-| Goblin | Light | 0% | 362 | 30 | 10 | Basic ground enemy; piercing and group damage |
-| Wolf | Light | 0% | 273 | 52 | 13 | Fast; interception, rapid fire, and control |
-| Bat | Light | 0% | 254 | 42 | 13 | Flying; anti-air required, cannot be blocked |
-| Orc | Plated | 40% | 1269 | 20 | 26 | Armor; Arcane counter |
-| Skeleton | Plated | 60% | 815 | 24 | 23 | Heavy armor and frost immunity; Arcane counter |
-| Shaman | Warded | 10% | 998 | 22 | 36 | Heals other monsters for 6 HP/s within 70; physical focus |
-| Golem | Fortified | 70% | 4712 | 12 | 90 | Frost immune; Siege counter, high melee threat |
-| Troll | Light | 30% | 8156 | 16 | 153 | Boss health and melee damage; sustained damage and support |
-| Slime | Light | 0% | 635 | 25 | 13 | Splits into two Slimelings; keep crowd damage available |
-| Slimeling | Light | 0% | 200 | 38 | 5 | Fast offspring; no corpse |
-| Thief | Light | 0% | 500 | 48 | 36 | Steals 25 gold on escape instead of lives |
-| Necromancer | Warded | 10% | 1450 | 18 | 62 | Raises a 70%-HP Skeleton from a nearby corpse every 5s when available; physical focus |
-| Wyvern | Plated | 20% | 2538 | 27 | 82 | Armored flyer; anti-air Arcane damage |
+| Goblin | Light | 0% | 362 | 26 | 10 | Basic ground enemy; piercing and group damage |
+| Wolf | Light | 0% | 273 | 44 | 13 | Fast; interception, rapid fire, and control |
+| Bat | Light | 0% | 254 | 36 | 13 | Flying; anti-air required, cannot be blocked |
+| Orc | Plated | 40% | 1269 | 17 | 26 | Armor; Arcane counter |
+| Skeleton | Plated | 60% | 815 | 20 | 23 | Heavy armor and frost immunity; Arcane counter |
+| Shaman | Warded | 10% | 998 | 19 | 36 | Heals other monsters for 6 HP/s within 70; physical focus |
+| Golem | Fortified | 70% | 4712 | 10 | 90 | Frost immune; Siege counter, high melee threat |
+| Troll | Light | 30% | 8156 | 14 | 153 | Boss health and melee damage; sustained damage and support |
+| Slime | Light | 0% | 635 | 21 | 13 | Splits into two Slimelings; keep crowd damage available |
+| Slimeling | Light | 0% | 200 | 32 | 5 | Fast offspring; no corpse |
+| Thief | Light | 0% | 500 | 41 | 36 | Steals 25 gold on escape instead of lives |
+| Necromancer | Warded | 10% | 1450 | 15 | 62 | Raises a 70%-HP Skeleton from a nearby corpse every 5s when available; physical focus |
+| Wyvern | Plated | 20% | 2538 | 23 | 82 | Armored flyer; anti-air Arcane damage |
 
 Tap/click a monster to inspect its armor class, amount, base health, speed, and class counterplay. The information panel is a snapshot, without continuous DOM updates. Legend movement and rally orders take precedence over inspection.
 
@@ -256,6 +256,11 @@ The three Archer and three Barracks designs are now playable as specified above.
 Future control mechanics require resistance, cooldowns, and stacking limits; summons require population caps. Skills must reinforce identities without removing every weakness. Candidate combinations: Colossus + Faultline; Rift + Ember Orchard; Skyhook + Prism. Eight new monster designs are a later workstream; none are added by this pass.
 
 ## Change record
+
+### 2026-12-13 — Slower monsters
+
+- Every monster moves about 15% slower (each speed × 0.85, rounded to a whole number): Goblin 30 → 26, Wolf 52 → 44, Bat 42 → 36, Orc 20 → 17, Skeleton 24 → 20, Shaman 22 → 19, Golem 12 → 10, Troll 16 → 14, Slime 25 → 21, Slimeling 38 → 32, Thief 48 → 41, Necromancer 18 → 15, Wyvern 27 → 23.
+- Health, armor, gold, waves and spawn timing are unchanged, so each monster spends about 18% longer in every tower's reach. Difficulty needs playtesting.
 
 ### 2026-12-13 — Thornweavers' crew shoots venom arrows
 
