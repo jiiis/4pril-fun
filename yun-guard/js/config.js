@@ -16,7 +16,7 @@ export const WAVE_BREAK = 26;          // seconds until the next wave comes by i
 export const CALL_AT = 0.6;            // the next wave may be called once this share of the current wave has entered
 export const SOLDIER_RESPAWN = 8;      // seconds for a fallen soldier to come back
 export const ENGAGE_RANGE = 50;        // how far from their rally point soldiers will chase
-export const ROAD_WIDTH = 78;           // average width at full size; the drawn road wanders between 72 and 84
+export const ROAD_WIDTH = 84;           // average width at full size; the drawn road wanders between 78 and 90
 export const POST_SLANT = Math.tan(Math.PI / 15);  // pairs of posts either side of a road lean the same way but only 12 degrees: a pair is far wider than a building is deep, and the full slant looked too tilted
 export const SLANT = Math.tan(Math.PI / 6);        // buildings, and each post's own top and sides, are seen from above and from the right (pairs of posts use POST_SLANT): whatever runs back from the viewer runs up the screen and to the right at 30 degrees from vertical, so this far right for every 1 up
 // Near things are drawn bigger and far ones smaller: everything on the map is scaled by depthScale at its own height on the screen,

@@ -14,7 +14,7 @@ The world is 1440 × 810 (16:9), previously 1440 × 840. World-unit sizes are un
 
 ## Implemented: road geometry
 
-Roads have a base surface width of 84 world pixels (previously 90), with smooth variation within ±10% (75.6–92.4 pixels). The narrower surface keeps all existing bank widths, ragged-edge extents, placement buffers and generation caps unchanged. Road-relative placements and enemy lateral movement limits follow the reduced width through the existing shared constants; tower stats, costs and enemy stats are unchanged.
+Roads have a base surface width of 84 world pixels at full size (78 from an earlier narrowing until 2026-12-13), wandering smoothly between 78 and 90. Bank widths, ragged-edge extents and every placement buffer (build pads, gate posts, scenery, wildlife) are measured from the road's edge through the shared constants, so their gaps to the road are the same at any width; monsters' sideways room follows the width. Tower stats, costs and enemy stats are unchanged.
 
 ## Implemented: armor framework
 

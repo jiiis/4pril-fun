@@ -207,7 +207,7 @@ function drawRoad(c, rand, paths) {
     const pts = pointsAlongPath(path, 4);
     pts.push({ ...path[path.length - 1], nx: 0, ny: 1 });
     const ph1 = rand() * 6, ph2 = rand() * 6;
-    let w = pts.map((p, i) => ROAD_WIDTH * depthScale(p.y) * (1 + (0.054 * Math.sin(i * 0.06 + ph1) + 0.023 * Math.sin(i * 0.19 + ph2)) * offGate(p)));   // gentle: 72 to 84 at full size (its average between a gate's posts)
+    let w = pts.map((p, i) => ROAD_WIDTH * depthScale(p.y) * (1 + (0.054 * Math.sin(i * 0.06 + ph1) + 0.023 * Math.sin(i * 0.19 + ph2)) * offGate(p)));   // gentle: 78 to 90 at full size (its average between a gate's posts)
     for (let pass = 0; pass < 3; pass++) w = w.map((v, i) => (w[Math.max(0, i - 1)] + v + w[Math.min(w.length - 1, i + 1)]) / 3);
     pts.forEach((p, i) => roadSamples.push({ x: p.x, y: p.y, w: w[i] }));
     return { path, pts, w };
@@ -433,11 +433,12 @@ function drawRoad(c, rand, paths) {
       const len = Math.min(want, 25 + Math.floor(rand() * 45)), from = Math.floor(rand() * Math.max(1, pts.length - len));
       for (let i = from; i < from + len && i < pts.length; i++) if (bare[i] !== 2) { bare[i] = 2; want--; }
     }
+    const CART = 5.45;                                                                     // half a cart's width between its wheels: the same on a wide stretch as on a narrow one (only the lanes follow the road's width)
     for (const lane of [-1, 1]) {                                                          // a two-way road: each lane has its own pair of wavering wheel ruts, a cart's width apart
       const gap = pts.map((_, i) => i % 40 > 33 && rand() < 0.3);                          // a lane's ruts fade in and out together
       for (const wheel of [-1, 1]) {
         const lone = []; for (let i = 0, miss = false; i < pts.length; i++) { if (i % 22 === 0) miss = rand() < 0.1; lone.push(miss); }   // rarely, only one wheel's rut shows for a stretch
-        const at = (i) => { const p = pts[i], o = lane * (w[i] * 0.175 + Math.sin(i * 0.11 + lane) * 1.6 + Math.sin(i * 0.37) * 0.7) + wheel * w[i] * 0.07; return { x: p.x + p.nx * o, y: p.y + p.ny * o }; };
+        const at = (i) => { const p = pts[i], o = lane * (w[i] * 0.175 + Math.sin(i * 0.11 + lane) * 1.6 + Math.sin(i * 0.37) * 0.7) + wheel * CART * depthScale(p.y); return { x: p.x + p.nx * o, y: p.y + p.ny * o }; };
         let on = false;
         for (let i = 0; i < pts.length; i++) {
           const q = at(i);
