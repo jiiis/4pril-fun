@@ -39,10 +39,45 @@ function showInUrl() {
   history.replaceState(null, "", `${location.pathname}?${q}`);
 }
 
+// Everything that changes while playing goes back to the start of the level. The map and its painted ground are left alone.
+function resetRound() {
+  const d = levelConfig(level);
+  state.level = level; state.diff = d; state.totalWaves = d.waves; state.gold = d.gold + carryFor(level); state.lives = d.lives;
+  document.body.classList.remove("over");
+  state.wave = 0; state.over = false; state.paused = false; state.countdown = null; state.spawnTimer = 0; state.waveTotal = 0;
+  for (const k of ["enemies", "towers", "shots", "floaters", "bursts", "bolts", "fires", "smoke", "ruins", "scorches", "blood", "corpses", "spawnQueue", "fish", "poops", "legends"]) state[k] = [];
+  state.legend = null; state.dog = null; state.eagle = null;
+  state.selected = null; state.hover = null; state.rallyFor = null; state.hoverCritter = null; state.preview = null;
+  initCritters(); initWeather();
+  resetUiForLevel();
+  pauseBtn.innerHTML = icon("pause"); pauseBtn.title = shortcutLabel("Pause", "P");
+  draw();                                                       // paint the new preview before enabling the level's controls
+  legendPick.classList.toggle("reblur");                        // and have the home screen's blur take a fresh picture of it (see the styles)
+  loadingMap = false;
+  legendPick.setAttribute("aria-busy", "false");
+  legendPick.querySelector("h1").textContent = t("Choose your legend");
+  for (const button of legendPick.querySelectorAll(".card, #noLegend")) button.disabled = false;
+}
+// Then the legend screen, or straight into play with a legend or without one.
+function enterRound(legend) {
+  if (legend === "pick" || !legend) {                                     // the legend screen again (no entrance animation this time)
+    setHomeVisible(true);
+    showLegendBadge(null);
+    document.getElementById("next").disabled = true; document.getElementById("pause").disabled = true;
+  } else if (legend === "none") startSolo();
+  else chooseLegend(legend);
+  showInUrl();
+}
 // Start a level in this same page (no reload, so full screen and the audio stay as they are):
 // rebuild the world, reset everything that changes while playing, then choose a legend or jump straight in.
 async function startLevel({ level: L, seed, legend, debounce = false }) {
   cancelLevelWait?.(); cancelLevelWait = null;
+  if (!loadingMap && !mapFailed && legend && legend !== "pick" && seed === map.seed && clampLevel(L) === state.level && map.paths.length) {
+    legendPick.classList.add("again");                             // this very map, straight back in: play never alters a map, so only the round starts over
+    resetRound();
+    enterRound(legend);
+    return;
+  }
   level = clampLevel(L); saveLevel(level);
   const request = ++mapRequest;
   loadingMap = true;
@@ -80,30 +115,9 @@ async function startLevel({ level: L, seed, legend, debounce = false }) {
   const resized = map.w !== W || map.h !== H;
   setWorld(map.w, map.h);                                        // the worker made it at this level's world size: the page follows
   if (resized) fitToWindow();                                    // and the view is fitted afresh, but only when the size has changed
-  const d = levelConfig(level);
-  state.level = level; state.diff = d; state.totalWaves = d.waves; state.gold = d.gold + carryFor(level); state.lives = d.lives;
-  document.body.classList.remove("over");
-  state.wave = 0; state.over = false; state.paused = false; state.countdown = null; state.spawnTimer = 0; state.waveTotal = 0;
-  for (const k of ["enemies", "towers", "shots", "floaters", "bursts", "bolts", "fires", "smoke", "ruins", "scorches", "blood", "corpses", "spawnQueue", "fish", "poops", "legends"]) state[k] = [];
-  state.legend = null; state.dog = null; state.eagle = null;
-  state.selected = null; state.hover = null; state.rallyFor = null; state.hoverCritter = null; state.preview = null;
   setBackground(generated.background, generated.res, generated.scenery);
-  initCritters(); initWeather();
-  resetUiForLevel();
-  pauseBtn.innerHTML = icon("pause"); pauseBtn.title = shortcutLabel("Pause", "P");
-  draw();                                                       // paint the new preview before enabling the level's controls
-  legendPick.classList.toggle("reblur");                        // and have the home screen's blur take a fresh picture of it (see the styles)
-  loadingMap = false;
-  legendPick.setAttribute("aria-busy", "false");
-  legendPick.querySelector("h1").textContent = t("Choose your legend");
-  for (const button of legendPick.querySelectorAll(".card, #noLegend")) button.disabled = false;
-  if (legend === "pick" || !legend) {                                     // the legend screen again (no entrance animation this time)
-    setHomeVisible(true);
-    showLegendBadge(null);
-    document.getElementById("next").disabled = true; document.getElementById("pause").disabled = true;
-  } else if (legend === "none") startSolo();
-  else chooseLegend(legend);
-  showInUrl();
+  resetRound();
+  enterRound(legend);
 }
 window.addEventListener("startLevel", (ev) => startLevel(ev.detail));
 // Editing the #seed in the address bar doesn't reload the page by itself; do it when it means a different map
