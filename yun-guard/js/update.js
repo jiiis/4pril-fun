@@ -274,14 +274,14 @@ export function update(dt) {
     // drifts now and then, so a crowd spreads out and wanders instead of marching in single file.
     const target = e.path[e.next];
     const c = { x: e.cx ?? e.x, y: e.cy ?? e.y };
-    const d = dist(c, target);
+    let d = dist(c, target);
     const slowMul = (e.frost ? 1 - e.frost.slow : 1) * (e.poison ? 1 - e.poison.slow : 1) * (e.staticSlow > 0 ? 0.75 : 1) * (e.pin ? 1 - e.pin.slow : 1);
     const step = e.def.speed * (e.pace || 1) * slowMul * dt;
     let ux = 0, uy = 0;
     if (d <= step) {
       c.x = target.x; c.y = target.y; e.next++;
       if (e.next >= e.path.length) e.reached = true;
-      const n = e.path[e.next]; if (n) { const l = dist(target, n) || 1; ux = (n.x - target.x) / l; uy = (n.y - target.y) / l; }
+      const n = e.path[e.next]; if (n) { const l = dist(target, n) || 1; ux = (n.x - target.x) / l; uy = (n.y - target.y) / l; d = l; }   // (d: now the way to the new waypoint, or the bend below would lean a whole segment ahead for this one frame)
     } else {
       ux = (target.x - c.x) / d; uy = (target.y - c.y) / d;
       c.x += ux * step; c.y += uy * step;
@@ -291,8 +291,9 @@ export function update(dt) {
     e.lane += (e.laneTo - e.lane) * Math.min(1, dt * 0.6);
     // Near a bend the sideways direction blends toward the next segment's, so the offset swings round smoothly
     let nx = -uy, ny = ux;
-    if (e.next < e.path.length - 1 && d < 36) {
-      const a = e.path[e.next], b = e.path[e.next + 1], l = dist(a, b) || 1, k = 1 - d / 36;
+    const bend = Math.min(36, e.next > 0 ? dist(e.path[e.next - 1], e.path[e.next]) : 36);   // (a short segment bends over its whole length, so nothing jumps on entering it)
+    if (e.next < e.path.length - 1 && d < bend) {
+      const a = e.path[e.next], b = e.path[e.next + 1], l = dist(a, b) || 1, k = 1 - d / bend;
       nx = nx * (1 - k) + (-(b.y - a.y) / l) * k; ny = ny * (1 - k) + ((b.x - a.x) / l) * k;
     }
     const reach = Math.max(0, ROAD_WIDTH / 2 * depthScale(e.cy) - 8 - e.def.size * 0.25);   // keep the body on the road

@@ -5,7 +5,7 @@ import { dist } from "./util.js";
 import { map } from "./map.js";
 import { requestMap } from "./map-loader.js";
 import { update } from "./update.js";
-import { draw, depthScale, backgroundResolution, setBackground } from "./render/draw.js";
+import { draw, depthScale, backgroundResolution, setBackground, setSharpness } from "./render/draw.js";
 import { initUi, openMenu, openEnemyInfo, closeMenu, resetUiForLevel, centerOn, updateCamera, view, fitToWindow } from "./ui.js";
 import { startWave, spawnEnemy } from "./waves.js";
 import { createTower, setRally, archerHeight, mageHeight, teslaHeight, ballistaHeight, visLevel } from "./towers.js";
@@ -19,7 +19,7 @@ import { MAX_LEVEL, clampLevel, savedLevel, saveLevel, levelConfig, levelSeed, c
 import { t, initLocalization } from "./i18n.js";
 import { initInputHints, shortcutLabel } from "./input-hints.js";
 import { isOverlayVisible, setOverlayVisible } from "./overlays.js";
-import { isPerformanceOption } from "./power.js";
+import { isPerformanceOption, touchFirst } from "./power.js";
 import { initHomeEffects } from "./home-effects.js";
 import { isIPad } from "./device.js";
 
@@ -41,6 +41,7 @@ function showInUrl() {
 
 // Everything that changes while playing goes back to the start of the level. The map and its painted ground are left alone.
 function resetRound() {
+  if (sharpStep > 0) sharpen(sharpStep - 1);                     // a new round: try the canvas one notch sharper again (see paceSharpness)
   const d = levelConfig(level);
   state.level = level; state.diff = d; state.totalWaves = d.waves; state.gold = d.gold + carryFor(level); state.lives = d.lives;
   document.body.classList.remove("over");
@@ -536,10 +537,11 @@ const LIMITED_FRAME_INTERVAL_MS = 1000 / 30;
 const IDLE_REDRAW_MS = 1000;
 // A round paused by the player always holds still. The world behind the home and end screens stays alive unless the option above is on.
 const isIdle = () => { const home = legendPick.style.display !== "none"; return isPerformanceOption("stillWhenIdle") ? home || state.paused || state.over : !home && state.paused && !state.over; };
-// Between waves, with no monster on the map, nothing in flight and the camera at rest, about 30 FPS shows the same picture for half the work.
+// On a phone or tablet, between waves, with no monster on the map, nothing in flight and the camera at rest, about 30 FPS shows the same picture for half the work.
+// (Not on a desktop: on a large, fast display the steps between frames show.)
 const CAMERA_SETTLE_MS = 400;
 let cameraKey = "", cameraMoved = 0;
-const isQuiet = (now) => !state.enemies.length && !state.spawnQueue.length && !state.shots.length && !state.bolts.length && now - cameraMoved > CAMERA_SETTLE_MS;
+const isQuiet = (now) => touchFirst && !state.enemies.length && !state.spawnQueue.length && !state.shots.length && !state.bolts.length && now - cameraMoved > CAMERA_SETTLE_MS;
 const viewKey = () => `${backgroundResolution()}|${view.k}|${view.panX}|${view.panY}|${window.innerWidth}|${window.innerHeight}`;
 let last = performance.now(), lastTick = last, displayInterval = 1000 / 60, skipped = 0, lastIdleDraw = 0, idleView = "", idleDirty = false, drawnView = "";
 const redrawWhenIdle = () => { idleDirty = true; };
@@ -549,9 +551,28 @@ document.getElementById("settings").addEventListener("change", redrawWhenIdle);
 for (const type of ["pointermove", "pointerdown", "pointerup", "keydown", "wheel"]) window.addEventListener(type, redrawWhenIdle, { passive: true });
 // Settings open from the home screen only, before a round starts, so the wildlife can simply be set up again.
 document.getElementById("settings").addEventListener("change", (ev) => { if (ev.target.dataset.performance === "lessAmbientLife" && map.paths.length) initCritters(); });
+// Automatic sharpness: when frames keep running long (a large, dense display has many pixels to fill) the canvas steps down a notch. Frames are judged forty at
+// a time against the display's own interval (the quickest of the forty, and never chasing past 60 FPS): more than about one frame in eight late is slow.
+// It never steps back up in the middle of a round, since every change of sharpness shows as a flicker; each new round tries one notch sharper again.
+const SHARP_STEPS = [1, 0.85, 0.72, 0.6], PACE_FRAMES = 40;
+let sharpStep = 0, paceTicks = [], paceHold = 0, paceShown = { fps: 0, worst: 0 };
+const sharpen = (to) => { sharpStep = to; setSharpness(SHARP_STEPS[to]); paceHold = performance.now() + 700; };
+function paceSharpness(now, tick) {
+  if (tick > 250 || document.hidden || now < paceHold || now - cameraMoved < 500) { paceTicks.length = 0; return; }   // a pause, a hidden tab, a canvas just resized: not the pace of drawing
+  if (paceTicks.push(tick) < PACE_FRAMES) return;
+  const mean = paceTicks.reduce((a, b) => a + b, 0) / PACE_FRAMES, sorted = paceTicks.sort((a, b) => a - b), on = Math.max(sorted[2], 1000 / 60);
+  paceShown = { fps: 1000 / mean, worst: sorted[PACE_FRAMES - 1] };
+  paceTicks = [];
+  if ((mean > 25 || mean > on * 1.12) && sharpStep < SHARP_STEPS.length - 1) sharpen(sharpStep + 1);
+}
+// With ?fps in the address, a small readout: frames a second, the longest frame of the last forty, the canvas's size and its sharpness.
+const fpsReadout = new URLSearchParams(location.search).has("fps") ? document.body.appendChild(Object.assign(document.createElement("div"), { style: "position:fixed;left:8px;top:8px;z-index:99;padding:4px 8px;border-radius:6px;background:rgba(0,0,0,0.6);color:#fff;font:12px/1.4 ui-monospace,monospace;pointer-events:none" })) : null;
+let fpsShownAt = 0;
 function frame(now) {
   const tick = now - lastTick;
   lastTick = now;
+  paceSharpness(now, tick);
+  if (fpsReadout && now - fpsShownAt > 500) { fpsShownAt = now; const c = document.getElementById("c"); fpsReadout.textContent = `${paceShown.fps.toFixed(0)} fps · worst ${paceShown.worst.toFixed(0)} ms · ${c.width}×${c.height} · sharp ${Math.round(SHARP_STEPS[sharpStep] * 100)}%`; }
   if (tick > 2 && tick < 50) displayInterval += (tick - displayInterval) * 0.1;      // smoothed refresh interval
   // (A frame is never skipped once the view has moved: the board moves on the page at once, and the canvas must follow it in the same frame or bare edges show.)
   if ((isPerformanceOption("limitFps") || isQuiet(now)) && ++skipped < Math.ceil(LIMITED_FRAME_INTERVAL_MS / displayInterval - 0.25) && viewKey() === drawnView) { requestAnimationFrame(frame); return; }

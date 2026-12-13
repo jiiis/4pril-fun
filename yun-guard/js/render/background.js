@@ -769,6 +769,23 @@ export function footingUnder(c, x, y, half, bow = 0, lobe = null, seed = footSee
   ellipse(c, x, y, half + 1.5, 1.6 + half * 0.03 + bow, "rgba(20,14,8,0.4)");                        // the dark line where the building touches
   for (const side of [-1, 1]) for (let n = 0; n < few(1 + r() * 2.5, thin); n++) drawTuft(c, x + side * (half + r() * 5), y - r() * (4 + half * 0.08), (0.7 + r() * 0.6) * size, Math.floor(r() * TUFT_KINDS), r);   // grass up each side, tucked behind the wall
 }
+// The grass at a foot never changes, so where it is drawn every frame (round a tower, a gate post) it is painted once into a small picture and that is laid down
+// instead: some two hundred blades to a foot would otherwise be filled again each frame. One picture per foot and sharpness (in quarter steps), dropped in bulk when they pile up.
+const keptGrass = new Map();
+export function footingOverKept(c, x, y, half, bow = 0, gap = 0, thin = 1, size = 1) {
+  const m = c.getTransform(), S = Math.ceil(Math.hypot(m.a, m.b) * 4) / 4;
+  if (!(S > 0)) { footingOver(c, x, y, half, bow, gap, thin, size); return; }
+  const key = [x, y, half, bow, gap, thin, size, S].join();
+  let pic = keptGrass.get(key);
+  if (!pic) {
+    if (keptGrass.size > 500) keptGrass.clear();
+    const side = half + 22, up = 30, down = 18 + half * 0.08 + bow, canvas = createCanvas(Math.ceil(side * 2 * S), Math.ceil((up + down) * S)), k = canvas.getContext("2d");   // room for the tallest seeding grass and the widest clump
+    k.setTransform(S, 0, 0, S, (side - x) * S, (up - y) * S);
+    footingOver(k, x, y, half, bow, gap, thin, size);
+    keptGrass.set(key, pic = { canvas, side, up, w: canvas.width / S, h: canvas.height / S });
+  }
+  c.drawImage(pic.canvas, x - pic.side, y - pic.up, pic.w, pic.h);
+}
 // gap: half the width of a doorway in the middle of the foot, left clear
 export function footingOver(c, x, y, half, bow = 0, gap = 0, thin = 1, size = 1) {   // thin < 1: less grass and fewer, smaller leaves, where the foot itself should show
   const r = rng(footSeed(x, y) + 5), front = (dx) => y + bow * Math.sqrt(Math.max(0, 1 - Math.min(1, Math.abs(dx) / half) ** 2));
@@ -1537,7 +1554,7 @@ export function drawGateStructure(c, g) {
   c.save(); c.beginPath(); for (const f of faces) c.rect(...f); c.clip();          // the marks are sized for a castle wall: keep them on the posts
   battleWear(c, Math.floor(g.x * 13 + g.y * 7), faces, Math.round(livesLost() * 24));   // the monsters pass between the posts: they are battered a little more with each one that gets through
   c.restore();
-  for (const p of posts) { const k = depthScale(p.y); footingOver(c, p.x, p.y + (g.style ? 5 : 8) * k, (g.style === 2 ? MOORISH_POST + 0.5 : g.style ? 7 : 11) * k); }   // grass only: the posts stand on the road's bank, which has no room for a patch of earth
+  for (const p of posts) { const k = depthScale(p.y); footingOverKept(c, p.x, p.y + (g.style ? 5 : 8) * k, (g.style === 2 ? MOORISH_POST + 0.5 : g.style ? 7 : 11) * k); }   // grass only: the posts stand on the road's bank, which has no room for a patch of earth
 }
 const STONE_EDGE = "rgba(34,30,26,0.48)", STONE_LINE = 0.7;                     // one outline for every piece of grey stonework: the stone castle and its gate posts
 function drawStoneGate(c, g) {

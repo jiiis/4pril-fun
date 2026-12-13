@@ -91,6 +91,10 @@ const reducedRes = () => REDUCED_MAX_RES + (REDUCED_ZOOMED_RES - REDUCED_MAX_RES
 const reducedKept = () => REDUCED_MAX_RES + (REDUCED_ZOOMED_RES - REDUCED_MAX_RES) * Math.round(zoomShare() * 2) / 2;   // the kept ground and trees follow in three steps, so a zoom repaints them twice at most
 const screenRes = () => (window.devicePixelRatio || 1) * view.k;   // screen pixels to a world pixel
 const reduced = () => isPerformanceOption("reducedResolution");
+// Automatic sharpness (set from the main loop): while frames run long the canvas keeps this share of its pixels each way and the screen stretches them,
+// never below 1.5 to a world pixel; 1 is full sharpness. The kept ground and scenery are not remade for it.
+let autoSharp = 1;
+export const setSharpness = (share) => { autoSharp = share; };
 export const backgroundResolution = () => Math.min(reduced() ? reducedKept() : Math.max(1, Math.floor(Math.sqrt(BACKGROUND_PIXELS / (W * H)) * 4) / 4), touchFirst ? TOUCH_MAX_RES : Infinity, Math.ceil(screenRes() * 4) / 4);
 export function setBackground(image, resolution, scenery = null) {
   backgroundRequest++; requestedRes = null;
@@ -162,7 +166,8 @@ function fitResolution() {
   const bx = pw / 2 + view.panX - W / 2 * k, by = ph / 2 + view.panY - H / 2 * k;
   const l = Math.floor(Math.max(0, bx) * dpr), t = Math.floor(Math.max(0, by) * dpr);
   const r = Math.max(l + 1, Math.ceil(Math.min(pw, bx + W * k) * dpr)), b = Math.max(t + 1, Math.ceil(Math.min(ph, by + H * k) * dpr));
-  const less = reduced() ? Math.min(1, reducedRes() / (dpr * k)) : 1;                  // "reduced resolution" keeps fewer pixels and lets the screen stretch them
+  const fewer = reduced() ? Math.min(1, reducedRes() / (dpr * k)) : 1;                 // "reduced resolution" keeps fewer pixels and lets the screen stretch them
+  const less = fewer * Math.max(autoSharp, Math.min(1, 1.5 / (dpr * k * fewer)));      // and so does automatic sharpness, while frames run long
   const w = Math.max(1, Math.round((r - l) * less)), h = Math.max(1, Math.round((b - t) * less));
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   const left = (l / dpr - bx) / k, top = (t / dpr - by) / k, wide = (r - l) / dpr / k, high = (b - t) / dpr / k;   // the same part, in world pixels: where the canvas lies on the board

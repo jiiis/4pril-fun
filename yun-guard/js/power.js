@@ -6,7 +6,7 @@ const LEGACY_KEY = "yunguard.batterySaver";           // the earlier single swit
 const TOUCH_FIRST_DEFAULTS = ["limitFps", "reducedResolution", "lessAmbientLife"];
 // Touch is the main input. That is usually a phone or tablet, though the check reads how the device is used, not what it is;
 // a laptop that merely has a touchscreen does not count.
-const touchFirst = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+export const touchFirst = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 const enabled = Object.fromEntries(Object.keys(KEYS).map((name) => [name, touchFirst && TOUCH_FIRST_DEFAULTS.includes(name)]));
 try {
   const saved = Object.fromEntries(Object.keys(KEYS).map((name) => [name, localStorage.getItem(KEYS[name])])), legacy = localStorage.getItem(LEGACY_KEY);

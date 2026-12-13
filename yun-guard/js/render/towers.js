@@ -8,7 +8,7 @@ import { BUILD_TIME, SELL_TIME } from "../combat.js";
 import { drawArcherTower, ladderEnd } from "./archer.js";
 import { addLight } from "./lights.js";
 import { masonry, timber, tiledRoof, lantern, insetWindow } from "./tower-materials.js";
-import { footingUnder, footingOver } from "./background.js";
+import { footingUnder, footingOverKept } from "./background.js";
 import { drawSummoningHall, BARRACKS_ART_SCALE, BARRACKS_MATERIAL_STYLE } from "./barracks.js";
 import { archerHeight, mageHeight, teslaHeight, ballistaHeight, visLevel, towerSize, clearSide, ARCHER_ART_SCALE, ROOST_ART_SCALE } from "../towers.js";
 
@@ -26,7 +26,7 @@ const footGrowth = (t, lv) => (GROWS_WITH_TIER.has(t.type) && !t.specialization 
 const ARCHER_BASE_FOOT = [17, 12, 5, 2], ARCHER_MID_FOOT = [24, 14, 9, 5], ARCHER_TOP_FOOT = [29, 16, 9, 7], MOON_FOOT = [33, 18.5, 9, 9.5], THORN_FOOT = [28, 14], THORN_FOOT_OFF = 7, THORN_FOOT_BACK = 4;   // the Thornweavers' cart with its outrigger: broader than tier 3, and standing off-centre toward its pole (by THORN_FOOT_OFF)   // the base archer tower stands deeper than the trees and shrines it grows into; tier 3's stone base is broader and deeper still
 // Where a tower's earth would lie over the road it fades out across the road's edge instead, so the worn ground runs up to the road and stops: the patch is drawn once
 // into a small picture with the road rubbed out of it, soft-edged, and that picture is kept (one per patch and view scale, all dropped with the map).
-// A patch clear of the road is drawn straight onto the ground, as ever. ROAD_FADE: how far past the road's surface each rubbing reaches, and how much it takes.
+// ROAD_FADE: how far past the road's surface each rubbing reaches, and how much it takes.
 // Water does the same, with a tighter edge: the earth stops at a river's or a pond's bank.
 const ROAD_FADE = [[15, 0.3], [10, 0.45], [5, 0.6], [0, 1]], WATER_FADE = [[7, 0.4], [3.5, 0.6], [0, 1]], footPictures = new Map();
 let footRoads = null;
@@ -41,7 +41,7 @@ function footing(t, fx, fy, half, deep, lobe, thin) {
     const rivers = map.rivers.filter((r) => closestPointOnPath(r.points, at).d < reach * ds + r.width / 2 + WATER_FADE[0][0]);
     const ponds = map.ponds.filter((q) => Math.abs(q.x - at.x) < reach * ds + q.rx * (q.kmax || 1) + WATER_FADE[0][0] && Math.abs(q.y - at.y) < reach * ds + q.ry * (q.kmax || 1) + WATER_FADE[0][0]);
     pic = null;
-    if ((near.length || rivers.length || ponds.length) && S > 0) {
+    if (S > 0) {                                                     // kept as a picture even clear of road and water: the earth and its grass never change, and are not painted again each frame
       const W = Math.ceil((reach + 8) * 2 * S), H = Math.ceil((30 + half * 0.13 + deep + (lobe ? 12 : 0)) * 2 * S), canvas = createCanvas(W, H), c = canvas.getContext("2d");
       c.setTransform(S, 0, 0, S, W / 2 - fx * S, H / 2 - fy * S);
       footingUnder(c, fx, fy, half, deep, lobe, undefined, thin);
@@ -90,7 +90,7 @@ export function drawTower(t) {
   else drawCannon(t, x, y, lv);
   if (t.ability) drawAbility(t, x, y);
   ctx.restore();
-  footingOver(ctx, footX, y + footDrop, footHalf, 0, 0, footGrowth(t, lv));
+  footingOverKept(ctx, footX, y + footDrop, footHalf, 0, 0, footGrowth(t, lv));
   if (built < 1) drawScaffold(t, x, y, false, rise, strip, strip ? -1 : built / 0.7);   // its front frame, over the building; the hammer is put down when the taking apart begins
 }
 
