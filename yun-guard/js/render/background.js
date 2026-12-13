@@ -1400,17 +1400,18 @@ export const cherryToneOf = (seed) => cherryTone(rng(seed || 1));
 // A tree's trunk, w wide at the waist and `height` tall: it flares into roots at the foot (`flare` times as wide) and narrows toward
 // the top (to `taper` of its width). Old wood, coarse and worn: a lumpy edge, a shaded side, a lit edge, fissures and paler
 // weathered ridges in the bark, a crack and a knot. Each trunk's marks sit where its own place puts them.
-function treeTrunk(c, x, y, s, w, color, { height = 18, taper = 0.8, flare = 1.6, edge = null } = {}) {
+function treeTrunk(c, x, y, s, w, color, { height = 18, taper = 0.8, flare = 1.6, edge = null, lean = 0, bow = 0 } = {}) {   // lean: how far its top stands to one side of its foot; bow: how far its middle bends out
+  const sway = (u) => (lean * u + bow * Math.sin(Math.PI * Math.max(0, Math.min(1, u)))) * s;
   const hw = w / 2 * s, foot = y + 1.4 * s, top = y - height * s, at = (n) => ((Math.abs(x * 7 + y * 3) + n * 2.7) % 5) / 5;   // 0..1, fixed for this tree
   const half = (u, n) => hw * (1.08 + (taper - 1.08) * u) * (u > 0 && u < 1 ? 0.9 + at(n) * 0.2 : 1), steps = Math.max(3, Math.round(height / 4));
   const left = [], right = [];
-  for (let i = 0; i <= steps; i++) { const u = i / steps, yy = foot + (top - foot) * u; left.push([x - half(u, i), yy]); right.push([x + half(u, i + 11), yy]); }
+  for (let i = 0; i <= steps; i++) { const u = i / steps, yy = foot + (top - foot) * u; left.push([x + sway(u) - half(u, i), yy]); right.push([x + sway(u) + half(u, i + 11), yy]); }
   const roots = [[x - hw * flare, y + 4 * s], [x + hw * flare, y + 4 * s]];
   poly(c, [roots[0], ...left, ...right.slice().reverse(), roots[1]], color, edge, 0.6);
-  poly(c, [[x + hw * 0.25, top], ...right.slice().reverse(), roots[1], [x + hw * 0.5, y + 4 * s]], "rgba(0,0,0,0.17)");                                       // the shaded side
-  line(c, x - hw * 0.72, y + 1 * s, x - hw * 0.62 * taper, top + (foot - top) * 0.3, "rgba(255,255,255,0.12)", 0.8 * s);                                      // light down the sunny edge
+  poly(c, [[x + sway(1) + hw * 0.25, top], [x + sway(0.5) + hw * 0.3, (top + foot) / 2], ...right.slice().reverse(), roots[1], [x + hw * 0.5, y + 4 * s]], "rgba(0,0,0,0.17)");                                       // the shaded side
+  line(c, x - hw * 0.72, y + 1 * s, x + sway(0.7) - hw * 0.62 * taper, top + (foot - top) * 0.3, "rgba(255,255,255,0.12)", 0.8 * s);                                      // light down the sunny edge
   for (let i = 0, marks = 3 + Math.round(height / 5); i < marks; i++) {                                                                                       // bark: fissures, and every third a pale ridge
-    const u = (i + at(i + 3)) / marks, bx = x + (at(i) - 0.55) * hw * 1.2 * (1 + (taper - 1) * u), by = y + 2 * s - u * (height + 1) * s;
+    const u = (i + at(i + 3)) / marks, bx = x + sway(u) + (at(i) - 0.55) * hw * 1.2 * (1 + (taper - 1) * u), by = y + 2 * s - u * (height + 1) * s;
     line(c, bx, by, bx + (at(i + 5) - 0.5) * s, by - (2.2 + at(i + 1) * 2.4) * s, i % 3 === 2 ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.26)", 0.7 * s);
   }
   const cx = x + (at(9) - 0.5) * hw * 0.7, cy = y + 3 * s;                                                                                                    // a crack wandering up from the roots
@@ -1420,27 +1421,44 @@ function treeTrunk(c, x, y, s, w, color, { height = 18, taper = 0.8, flare = 1.6
 
 // Three kinds of crown, all made of small leaves like the grass they stand on: one full and rounded, one of many small clumps with shade
 // under each, one of separate boughs with the branches showing between them. Lit from the upper left. `share`: how much of its leaves the crown still has (1: all of them).
-function leafyCrown(c, x, y, s, r, [D, M, L], trunk, shade = "18,46,16", share = 1) {
-  const kind = Math.floor(r() * 3), cy = y - 18.5 * s, lean = 0.6 + 0.4 * share, solid = share > 0.45;   // lean: a thinned crown's masses shrink a little too; a sparse one has no solid heart, so its twigs show
+function leafyCrown(c, x, y, s, r, [D, M, L], trunk, shade = "18,46,16", share = 1, size = 1) {   // size: how big the crown grows (a stout trunk carries a big one, a slim trunk a small one)
+  const kind = Math.floor(r() * 3), RX = (9.5 + r() * 1.5) * size * s, RY = (11.5 + r() * 2) * size * s, cy = y - 8 * s - RY, lean = 0.6 + 0.4 * share, solid = share > 0.45;   // the crown is an upright oval, never wider than it is tall, coming down over the top of the trunk;   // lean: a thinned crown's masses shrink a little too; a sparse one has no solid heart, so its twigs show
   const small = share < 1 ? 0.72 + 0.28 * share : 1;                     // the leaves a thinning crown still has are its smaller ones
   const leaf = (px, py, l, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(px, py, l * small, l * small * 0.45, r() * 3.14, 0, 6.3); c.fill(); };
   const tone = (lit) => (lit > 0.45 ? L : lit > -0.05 ? M : D)[Math.floor(r() * 3)];
+  const within = (a, d) => [x + Math.cos(a) * d * RX, cy + Math.sin(a) * d * RY];   // a point in the crown: d from 0 at its heart to 1 on its outline
+  const sun = (px, py) => (cy - py) / (RY * 0.7) + (x - px) / (RX * 2.6);          // lit from the upper left: above about 0.4 in the sun, below 0 in the shade
   const spots = [];                                                      // where fruit could hang: in among the leaves
+  if (!solid) {                                                          // a crown nearly bare: no masses of leaf at all, only the boughs with the last leaves clinging along them
+    c.strokeStyle = trunk; c.lineCap = "round";
+    const boughs = [[-8, -18], [7, -17], [-4, -27], [5, -28], [-9, -25], [1, -22], [9.5, -23]].map(([dx, dy]) => [x + (dx * size + (r() - 0.5) * 3) * s, y + (-8 + (dy + 8) * size + (r() - 0.5) * 3) * s]);
+    for (const [bx, by] of boughs) {
+      const mx = x + (bx - x) * 0.3, my = by + 5 * s, at = (t) => [(1 - t) * (1 - t) * x + 2 * t * (1 - t) * mx + t * t * bx, (1 - t) * (1 - t) * (y - 12 * s) + 2 * t * (1 - t) * my + t * t * by];
+      for (let k = 0; k < 5; k++) { const [ax, ay] = at(k / 5), [qx, qy] = at((k + 1) / 5); c.lineWidth = (1.7 - k * 0.26) * s; c.beginPath(); c.moveTo(ax, ay); c.lineTo(qx, qy); c.stroke(); }   // thinning to its tip
+      const twigs = [at(1)];
+      for (const t of [0.55, 0.8]) { const [tx, ty] = at(t), a = Math.atan2(by - my, bx - mx) + (r() < 0.5 ? -1 : 1) * (0.5 + r() * 0.5), l = (2.5 + r() * 2.5) * s, end = [tx + Math.cos(a) * l, ty + Math.sin(a) * l]; line(c, tx, ty, end[0], end[1], trunk, 0.6 * s); twigs.push(end); }
+      for (let n = 0, most = Math.round(share * 34 * size + r() * 2); n < most; n++) {                        // leaves singly and in twos and threes, at the twig ends and along the outer bough
+        const [lx, ly] = r() < 0.6 ? twigs[Math.floor(r() * twigs.length)] : at(0.45 + r() * 0.55), px = lx + (r() - 0.5) * 3.4 * s, py = ly + (r() - 0.35) * 3 * s;
+        leaf(px, py, (1 + r() * 0.8) * s, tone((y - 22 * s - py) / (12 * s) + (x - px) / (26 * s) + (r() - 0.5) * 0.8 + 0.2));
+      }
+    }
+    return spots;
+  }
   if (kind === 0) {
-    const blobs = [[x, y - 15 * s, 8 * s]];                                                          // the crown always sits on the trunk
-    for (let i = 0, n = 4 + Math.floor(r() * 3); i < n; i++) { const a = r() * Math.PI * 2, d = r() * 7 * s; blobs.push([x + Math.cos(a) * d, y - 17 * s + Math.sin(a) * d * 0.7, (7 + r() * 5) * s]); }
-    if (solid) for (const [bx, by, br] of blobs) circle(c, bx, by, br * 0.94 * lean, D[0]);
-    for (let i = 0; i < 340 * share; i++) {
+    const blobs = [[x, cy + RY * 0.35, 6.5 * size * s]];                                                    // the crown always sits on the trunk
+    for (let i = 0, n = 5 + Math.floor(r() * 3); i < n; i++) { const [bx, by] = within(r() * 6.283, Math.sqrt(r()) * 0.55); blobs.push([bx, by, (4.5 + r() * 3) * size * s]); }
+    for (const [bx, by, br] of blobs) circle(c, bx, by, br * 0.94 * lean, D[0]);
+    for (let i = 0; i < 340 * share * size * size; i++) {
       const [bx, by, br] = blobs[Math.floor(r() * blobs.length)], a = r() * 6.283, d = Math.sqrt(r()) * br * 1.06, px = bx + Math.cos(a) * d, py = by + Math.sin(a) * d;
-      leaf(px, py, (1.1 + r() * 0.9) * s, tone((y - 17 * s - py) / (14 * s) + (x - px) / (26 * s) + (r() - 0.5) * 0.7));
+      leaf(px, py, (1.1 + r() * 0.9) * s, tone(sun(px, py) + (r() - 0.5) * 0.7));
       if (i % 40 === 0) spots.push([px, py]);
     }
   } else if (kind === 1) {
-    const clumps = Array.from({ length: Math.round((26 + Math.floor(r() * 9)) * share) }, () => { const a = r() * 6.283, d = Math.sqrt(r()) * 13 * s; return [x + Math.cos(a) * d * 1.05, cy + Math.sin(a) * d * 0.78, (3.2 + r() * 2.2) * small * s]; });
+    const clumps = Array.from({ length: Math.round((30 + Math.floor(r() * 10)) * share * size * size) }, () => [...within(r() * 6.283, Math.sqrt(r()) * 0.82), (2.5 + r() * 1.7) * small * s]);
     clumps.sort((a, b) => b[1] - a[1]);                                                               // the lowest first: each clump lies over the one below it
-    if (solid) circle(c, x, y - 17.5 * s, 10 * lean * s, D[0]);                                                         // the crown always sits on the trunk
+    ellipse(c, x, cy + RY * 0.1, RX * 0.76 * lean, RY * 0.8 * lean, D[0]);                            // the crown always sits on the trunk
     for (const [kx, ky, kr] of clumps) {
-      const lit = (cy - ky) / (12 * s) + (x - kx) / (30 * s), pal = lit > 0.35 ? L : lit > -0.2 ? M : D, under = pal === L ? M : D;
+      const lit = sun(kx, ky), pal = lit > 0.35 ? L : lit > -0.2 ? M : D, under = pal === L ? M : D;
       circle(c, kx + 0.5 * s, ky + 1.3 * s, kr, `rgba(${shade},0.55)`);                                // its shade on the leaves beneath
       circle(c, kx, ky, kr, pal[1]);
       for (let n = 0; n < 12; n++) { const a = r() * 6.283, d = Math.sqrt(r()) * kr * 1.15, py = ky + Math.sin(a) * d; leaf(kx + Math.cos(a) * d, py, (0.9 + r() * 0.8) * s, (py < ky ? pal : under)[Math.floor(r() * 3)]); }
@@ -1448,22 +1466,51 @@ function leafyCrown(c, x, y, s, r, [D, M, L], trunk, shade = "18,46,16", share =
       if (spots.length < 9 && r() < 0.3) spots.push([kx, ky + kr * 0.3]);
     }
   } else {
-    const boughs = [[-9, -17, 6.5], [8, -16, 6], [-3, -25, 7], [6, -26, 5.5], [-11, -24, 4.5], [1, -17, 5.5], [12, -22, 4.2]]   // the sixth sits on the trunk
-      .map(([dx, dy, br], n) => [x + (dx + (n === 5 ? 0 : (r() - 0.5) * 3)) * s, y + (dy + (r() - 0.5) * 3) * s, br * (0.85 + r() * 0.3) * s]);
+    const boughs = [[-7, -16, 6], [6.5, -15, 5.5], [-3, -26, 6.5], [5, -27, 5.2], [-8.5, -23, 4.5], [0.5, -19, 5.5], [8.5, -21, 4.2]]   // the sixth sits on the trunk
+      .map(([dx, dy, br], n) => [x + (dx * size + (n === 5 ? 0 : (r() - 0.5) * 2.4)) * s, y + (-8 + (dy + 8) * size + (r() - 0.5) * 3) * s, br * (0.85 + r() * 0.3) * size * s]);
+    ellipse(c, x, cy + RY * 0.12, RX * 0.66, RY * 0.7, D[0]);                                          // the shaded heart of the crown: between the boughs one looks into leaves, not through to the grass
+    for (let n = 0; n < 70 * share * size; n++) { const [px, py] = within(r() * 6.283, Math.sqrt(r()) * 0.72); leaf(px, py + RY * 0.12, (1 + r() * 0.8) * s, D[Math.floor(r() * 3)]); }
     c.strokeStyle = trunk; c.lineCap = "round";
     for (const [bx, by, br] of boughs) { c.lineWidth = 1.2 * s + br * 0.12; c.beginPath(); c.moveTo(x, y - 12 * s); c.quadraticCurveTo(x + (bx - x) * 0.3, by + 5 * s, bx, by); c.stroke(); }
     boughs.sort((a, b) => b[1] - a[1]);                                                               // the lowest first
     for (const [bx, by, br] of boughs) {
-      if (solid) ellipse(c, bx + 0.6 * s, by + 1.6 * s, br * lean, br * 0.8 * lean, `rgba(${shade},0.5)`);
-      if (solid) ellipse(c, bx, by, br * 0.95 * lean, br * 0.76 * lean, D[1]);
-      for (let n = 0; n < 46 * share; n++) {
+      ellipse(c, bx + 0.6 * s, by + 1.6 * s, br * lean, br * 0.8 * lean, `rgba(${shade},0.5)`);
+      ellipse(c, bx, by, br * 0.95 * lean, br * 0.76 * lean, D[1]);
+      for (let n = 0; n < 46 * share * size; n++) {
         const a = r() * 6.283, d = Math.sqrt(r()) * 1.08, px = bx + Math.cos(a) * d * br, py = by + Math.sin(a) * d * br * 0.8;
         leaf(px, py, (1 + r() * 0.8) * s, tone((by - py) / (br * 0.8) + (bx - px) / (br * 2.4) + (r() - 0.5) * 0.6 - 0.05));
       }
       spots.push([bx + (r() - 0.5) * br, by + br * 0.25]);
     }
   }
+  if (kind < 2) {
+    // A tree, not a smooth ball of fluff: its underside lies in deep shade and sprays of leaf break the outline
+    for (let n = 0; n < 30 * share; n++) { const [px, py] = within(Math.PI * (0.12 + r() * 0.76), 0.78 + r() * 0.24); leaf(px, py, (1 + r() * 0.8) * s, D[Math.floor(r() * 2)]); }
+    for (let n = 0; n < 40 * share; n++) { const a = Math.PI * (0.9 + r() * 1.2), [px, py] = within(a, 0.93 + r() * 0.2); leaf(px, py, (1 + r() * 0.7) * s, tone(sun(px, py) + 0.15 + (r() - 0.5) * 0.5)); }
+  }
   return spots;
+}
+// A hollow in a trunk w wide, between lo and hi above the ground: dark, with a worn rim that catches the light on its lower lip.
+// xAt gives the trunk's middle at a height, for one that leans.
+function trunkHollow(c, xAt, y, s, r, w, lo, hi) {
+  const h = lo + r() * (hi - lo), rx = w * (0.085 + r() * 0.03) * s, ry = rx * (1.3 + r() * 0.5),   // with its rim, never more than about a third of the trunk's width where it sits
+        hx = xAt(h) + (r() - 0.5) * w * 0.14 * s, hy = y - h * s;
+  ellipse(c, hx, hy, rx, ry, "#1b0f0a", "rgba(0,0,0,0.35)", 0.3 * s);
+  line(c, hx - rx * 0.8, hy + ry * 0.4, hx - rx * 0.15, hy + ry * 0.95, "rgba(255,255,255,0.16)", 0.4 * s);
+}
+// How often each kind of tree has one: old broadleaves and bare trees most, a pine hardly ever (half the dead oaks have their own)
+const HOLLOW_CHANCE = { broadleaf: 0.16, autumn: 0.2, cherry: 0.1, birch: 0.07, bare: 0.25, pine: 0.03 };
+// No two trunks alike: stout or slim, short or tall under the crown, straight, leaning or bowed, wide-rooted or not, in one of several
+// barks, and now and then with the stub of a lost limb. Returns where the crown should sit: over the trunk's top, however it leans.
+const BARKS = ["#6d4c41", "#5d4037", "#795548", "#5a463c", "#75604f", "#4e3a30", "#665347"];
+function leafyTrunk(c, x, y, s, r, barks = BARKS, hollow = HOLLOW_CHANCE.broadleaf) {
+  const bark = barks[Math.floor(r() * barks.length)], w = r() < 0.5 ? 3.6 + r() * 1.2 : 4.8 + r() * 1.8, lift = r() < 0.55 ? r() * 1.5 : 1.5 + r() * 3, lean = (r() - 0.5) * (r() < 0.3 ? 4.4 : 1.6), bow = (r() - 0.5) * (r() < 0.35 ? 2.6 : 0.8);
+  treeTrunk(c, x, y, s, w, bark, { height: 18 + lift, taper: 0.66 + r() * 0.24, flare: 1.3 + r() * 0.45, lean, bow });
+  const at = (h) => x + (lean * h / (18 + lift) + bow * Math.sin(Math.PI * h / (18 + lift))) * s;   // the trunk's middle, h above the ground
+  if (r() < 0.6) { const side = r() < 0.5 ? -1 : 1, h = 7 + lift + r() * 2; line(c, at(h) + side * 0.6 * s, y - h * s, at(h) + side * (4 + r() * 2) * s, y - (h + 5 + r() * 2) * s, bark, (1.7 + r() * 1.1) * s); }   // a limb leaving the trunk under the crown
+  if (r() < 0.25) { const side = r() < 0.5 ? -1 : 1, h = 4 + r() * (3 + lift), bx = at(h) + side * w * 0.4 * s; line(c, bx, y - h * s, bx + side * 2.2 * s, y - (h + 1.2) * s, bark, 1.5 * s); ellipse(c, bx + side * 2.5 * s, y - (h + 1.3) * s, 0.75 * s, 0.6 * s, "#c9ad8c"); }   // the stub of a lost limb, pale where it broke
+  if (r() < hollow) trunkHollow(c, at, y, s, r, w, 3, 5.5 + lift);
+  return { bark, cx: at(18 + lift), cy: y - lift * s, size: 0.8 + 0.4 * (w - 3.6) / 3 };   // the crown in keeping with the trunk: 0.8 of the usual size on the slimmest, 1.2 on the stoutest
 }
 // A broadleaf tree's leaves: three greens (fresh, olive, deep), each as its shaded, plain and sunlit tones
 const LEAF_GREENS = [
@@ -1471,6 +1518,7 @@ const LEAF_GREENS = [
   [["#3a5522", "#42602a", "#4a6b2a"], ["#56782f", "#5f8236", "#6c8a42"], ["#789a48", "#86a652", "#93b25e"]],
   [["#1f4a24", "#25532a", "#2b5c2e"], ["#346b36", "#3a743c", "#3f7a43"], ["#4a8a4c", "#579856", "#64a562"]],
 ];
+const AUTUMN_BARKS = ["#5d4037", "#4e342e", "#6d4c41", "#584338", "#463128", "#6a5446"];
 // An autumn tree's leaves: orange, gold, russet and a mix, each as its shaded, plain and sunlit tones
 const AUTUMN_LEAVES = [
   [["#a0481c", "#b25522", "#c26126"], ["#cf6424", "#d67a30", "#dd8f3c"], ["#deae4c", "#e5b95c", "#ecc56c"]],
@@ -1485,16 +1533,15 @@ const DRAW_DECO = {
     else s *= 1.08;                                                          // the leafless trees, a little larger than their given size like the rest
     standingShadow(c, x, y + 4 * s, 12 * s, 40 * s);                         // a tree stands about 12 either side of its trunk and 40 tall, times its scale
     if (v === 0) {                                                           // broadleaf: a knobbly canopy of blobs
-      const trunk = ["#6d4c41", "#5d4037", "#795548"][Math.floor(r() * 3)];
-      treeTrunk(c, x, y, s, 6, trunk);                                                                   // runs up into the canopy
-      line(c, x - 1 * s, y - 8 * s, x - 5 * s, y - 14 * s, trunk, 2.5 * s);
-      const spots = leafyCrown(c, x, y, s, r, LEAF_GREENS[Math.floor(r() * 3)], trunk);                     // where fruit could hang: in among the leaves
+      const { bark: trunk, cx, cy, size } = leafyTrunk(c, x, y, s, r);                                         // runs up into the canopy
+      const spots = leafyCrown(c, cx, cy, s, r, LEAF_GREENS[Math.floor(r() * 3)], trunk, undefined, 1, size);                     // where fruit could hang: in among the leaves
       if (r() < 0.3) for (let n = 0, most = 2 + Math.floor(r() * 3); n < most && spots.length; n++) {     // now and then a few fruits among the leaves
         const [fx, fy] = spots.splice(Math.floor(r() * spots.length), 1)[0], ripe = r() < 0.5 ? "#d8402f" : "#f0a51e";
         circle(c, fx + 0.3 * s, fy + 0.4 * s, 1.25 * s, "rgba(18,46,16,0.5)"); circle(c, fx, fy, 1.15 * s, ripe); circle(c, fx - 0.35 * s, fy - 0.35 * s, 0.4 * s, "rgba(255,255,255,0.45)");
       }
     } else if (v === 1) {                                                    // pine: stacked triangles
       treeTrunk(c, x, y, s, 5, "#5d4037", { height: 8, taper: 0.95 });
+      if (r() < HOLLOW_CHANCE.pine) trunkHollow(c, () => x, y, s, r, 4.2, 2, 3.2);
       const tiers = 3 + Math.floor(r() * 2), g1 = ["#1b5e20", "#2e7d32", "#245a1a"][Math.floor(r() * 3)];
       for (let i = 0; i < tiers; i++) {
         const w = (14 - i * 3) * s, ty = y - 6 * s - i * 9 * s;
@@ -1505,28 +1552,52 @@ const DRAW_DECO = {
         if (r() < 0.35) line(c, x + (r() < 0.5 ? -1 : 1) * lw * 0.9, ty - 1 * s, x + (r() < 0.5 ? -1 : 1) * (lw + 3 * s), ty + 1 * s, "rgba(13,61,18,0.45)", 1.2);   // a stray branch, as soft as the outline
       }
       if (r() < 0.3) for (let i = 0; i < 3; i++) circle(c, x + (r() - 0.5) * 10 * s, y - 12 * s - r() * 14 * s, 1.1 * s, "#8d6e63");   // cones
-    } else if (v === 3) {                                                    // cherry: dark trunk, a cloud of blossom in its own shade of pink
-      treeTrunk(c, x, y, s, 5, "#4e342e");
-      line(c, x - 1 * s, y - 9 * s, x - 6 * s, y - 15 * s, "#4e342e", 2 * s); line(c, x + 1 * s, y - 10 * s, x + 6 * s, y - 15 * s, "#4e342e", 2 * s);
-      const { hue, sat, lit } = cherryTone(r);                                                             // its own shade: peach-pink to magenta, or nearly white
-      const pink = (dl, ds = 0) => `hsl(${hue},${sat + ds}%,${Math.min(97, lit + dl)}%)`;
-      circle(c, x, y - 16 * s, 7 * s, pink(-6));                                                         // the crown always sits on the trunk
-      const blobs = 5 + Math.floor(r() * 3);
-      for (let i = 0; i < blobs; i++) { const a = r() * Math.PI * 2, d = r() * 8 * s; circle(c, x + Math.cos(a) * d, y - 18 * s + Math.sin(a) * d * 0.7, (6 + r() * 4) * s, pink(r() < 0.5 ? -6 : 2)); }
-      circle(c, x + (r() - 0.5) * 4 * s, y - 22 * s, (7 + r() * 3) * s, pink(12, -15));
-      for (let i = 0; i < 5; i++) circle(c, x + (r() - 0.5) * 20 * s, y - 16 * s + (r() - 0.5) * 12 * s, 1.1 * s, pink(-20, 10));   // deeper blossoms
-      for (let i = 0; i < 3; i++) circle(c, x + (r() - 0.5) * 26 * s, y - 2 * s + r() * 3, 1 * s, pink(4));                        // fallen petals
+    } else if (v === 3) {                                                    // cherry: dark trunk and spreading limbs, clusters of blossom in its own shade of pink
+      // A cherry in bloom: a short dark trunk, banded across like real cherry bark, forking low into limbs that spread up and out; a rounded
+      // crown with no leaves yet, only blossom in round clusters along the outer half of every limb, so the dark wood shows beneath and between.
+      const { hue, sat, lit } = cherryTone(r);                                                             // its own shade: peach-pink to magenta, or nearly white (the first numbers drawn: the falling petals in draw.js take theirs the same way)
+      const pink = (dl, ds = 0) => `hsl(${hue},${sat + ds}%,${Math.max(40, Math.min(98, lit + dl))}%)`, BARK = "#43302b";
+      const lean = (r() - 0.5) * 2.6, bow = (r() - 0.5) * 1.4, tw = r() < 0.5 ? 2.8 + r() * 0.7 : 3.5 + r() * 0.9, th = 8 + r() * 3.5, fx = x + lean * s, fork = y - (th - 1) * s, size = 0.82 + 0.36 * (tw - 2.8) / 1.6;   // the crown in keeping with the trunk   // no two trunks alike; the limbs leave from wherever its top stands
+      treeTrunk(c, x, y, s, tw, BARK, { height: th, taper: 0.8, flare: 1.3 + r() * 0.3, lean, bow });
+      for (let i = 0; i < 3; i++) { const u = (2.2 + i * 2.5 + r() * 0.8) / th, bx = x + (lean * u + bow * Math.sin(Math.PI * u)) * s, by = y - u * th * s, bw = tw * (0.36 - i * 0.04) * s; line(c, bx - bw, by, bx + bw * (0.3 + r() * 0.7), by - 0.3 * s, "rgba(214,188,170,0.34)", 0.55 * s); }   // the bark's pale bands
+      if (r() < HOLLOW_CHANCE.cherry) trunkHollow(c, (h) => x + (lean * h / th + bow * Math.sin(Math.PI * h / th)) * s, y, s, r, tw, 2.6, th - 3.5);
+      const limbs = 4 + Math.floor(r() * 3), buds = [];
+      c.strokeStyle = BARK; c.lineCap = "round";
+      for (let i = 0; i < limbs; i++) {
+        const u = (i + 0.5 + (r() - 0.5) * 0.6) / limbs, a = -Math.PI * (0.84 - 0.68 * u), len = (11.5 + r() * 5) * size * s * (0.85 + 0.25 * Math.abs(Math.sin(a)));   // fanned up and out, no two the same length: an uneven crown, never a wide flat one
+        const ex = fx + Math.cos(a) * len * 0.72, ey = fork + Math.sin(a) * len - 2.5 * s, mx = fx + Math.cos(a) * len * 0.5, my = fork + Math.sin(a) * len * 0.35 - 1 * s;   // each bows outward first, then lifts
+        const at = (t) => [(1 - t) * (1 - t) * fx + 2 * t * (1 - t) * mx + t * t * ex, (1 - t) * (1 - t) * fork + 2 * t * (1 - t) * my + t * t * ey];
+        for (let k = 0; k < 6; k++) { const [ax, ay] = at(k / 6), [bx, by] = at((k + 1) / 6); c.lineWidth = Math.min(2.5, tw * 0.55) * (1 - k * 0.13) * s; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); }   // thick at the fork, fine at the tip
+        for (let t = 0.48 + r() * 0.08; t <= 1.001; t += 0.12 + r() * 0.05) { const [bx, by] = at(Math.min(1, t)); buds.push([bx + (r() - 0.5) * 3 * s, by - 0.6 * s + (r() - 0.5) * 2.6 * s, (2.1 + r() * 1.3) * (0.5 + 0.5 * size) * s]); }   // blossom strung along its outer half
+        for (const t of [0.46 + r() * 0.1, 0.64 + r() * 0.1, 0.84 + r() * 0.08]) {                        // side twigs, each with a spray at its tip
+          const [tx, ty] = at(t), ta = a + (r() < 0.5 ? -1 : 1) * (0.5 + r() * 0.5), tl = (4 + r() * 3.5) * s, sx = tx + Math.cos(ta) * tl * 0.8, sy = ty + Math.sin(ta) * tl - 0.8 * s;
+          line(c, tx, ty, sx, sy, BARK, 0.8 * s);
+          buds.push([sx, sy - 0.4 * s, (2 + r() * 1.2) * s]);
+        }
+      }
+      buds.sort((a, b) => b[1] - a[1]);                                                                   // the lowest first: each spray lies over the one below it
+      const span = 11 * s, top = fork - 15 * s;
+      for (const [bx, by, br] of buds) {
+        const sun = (top - by) / (10 * s) + (fx - bx) / (2.4 * span) + 0.6;                               // lit from the upper left: about 0 in the shade, 1 in full sun
+        circle(c, bx + 0.4 * s, by + 0.9 * s, br * 0.9, `hsla(${hue},${Math.max(12, sat - 8)}%,${Math.max(34, lit - 34)}%,0.42)`);   // its shade on the blossom and wood beneath
+        circle(c, bx, by, br * 0.8, pink(-9 + 8 * Math.max(0, Math.min(1, sun))));
+        for (let n = 0; n < 9; n++) {                                                                     // the blossoms themselves: small, pale above, deeper below
+          const a = r() * 6.283, d = Math.sqrt(r()) * br * 1.35, px = bx + Math.cos(a) * d, py = by + Math.sin(a) * d * 0.9, up = (by - py) / br + sun - 0.5 + (r() - 0.5) * 0.6;
+          circle(c, px, py, (0.7 + r() * 0.5) * s, up > 0.5 ? pink(13, -14) : up > 0 ? pink(5, -6) : pink(-7, 4));
+          if (n % 4 === 0) circle(c, px, py, 0.32 * s, pink(-26, 12));                                    // a few show their deep pink hearts
+        }
+      }
+      for (let i = 0; i < 7; i++) ellipse(c, x + (r() - 0.5) * 30 * s, y - 1 * s + r() * 4.5 * s, 0.95 * s, 0.55 * s, pink(r() < 0.5 ? 6 : 12, -8));   // fallen petals
     } else if (v === 4) {                                                    // autumn: a canopy turned gold, orange or red, leaves on the ground
-      const trunk = ["#5d4037", "#4e342e", "#6d4c41"][Math.floor(r() * 3)];
-      treeTrunk(c, x, y, s, 6, trunk);
-      line(c, x + 1 * s, y - 8 * s, x + 5 * s, y - 14 * s, trunk, 2.5 * s);
+      const { bark: trunk, cx, cy, size } = leafyTrunk(c, x, y, s, r, AUTUMN_BARKS, HOLLOW_CHANCE.autumn);
       const pal = AUTUMN_LEAVES[Math.floor(r() * AUTUMN_LEAVES.length)], drop = r(), share = drop < 0.45 ? 1 : drop < 0.75 ? 0.58 : drop < 0.9 ? 0.36 : 0.2;   // over half have begun to drop their leaves: some half of them, some most, a few nearly all
-      for (let i = 0, n = Math.round((1 - share) * 8); i < n; i++) line(c, x, y - 14 * s, x + (r() - 0.5) * 18 * s, y - 25 * s - r() * 5 * s, trunk, 1.2 * s);   // bare twigs, showing where the leaves have gone
-      leafyCrown(c, x, y, s, r, pal, trunk, "52,24,10", share);
+      for (let i = 0, n = share > 0.45 ? Math.round((1 - share) * 8) : 0; i < n; i++) line(c, cx, cy - 14 * s, cx + (r() - 0.5) * 16 * s, cy - 25 * s - r() * 5 * s, trunk, 1.2 * s);   // bare twigs, showing where the leaves have gone
+      leafyCrown(c, cx, cy, s, r, pal, trunk, "52,24,10", share, size);
       for (let i = 0, n = Math.round(6 + (1 - share) * 12); i < n; i++) { c.fillStyle = pal[1 + Math.floor(r() * 2)][Math.floor(r() * 3)]; c.beginPath(); c.ellipse(x + (r() - 0.5) * 30 * s, y - 1 * s + r() * 4, 1.3 * s, 0.6 * s, r() * 3.14, 0, 6.3); c.fill(); }   // fallen leaves
     } else if (v === 5) {                                                    // bare: a leafless tree, a tapering trunk that forks into bending boughs and fine twigs
       const trunk = ["#5d4037", "#4e342e", "#6d4c41"][Math.floor(r() * 3)];
       treeTrunk(c, x, y, s, 5.6, trunk, { height: 15, taper: 0.55 });                                  // slender, thinning toward the fork
+      if (r() < HOLLOW_CHANCE.bare) trunkHollow(c, () => x, y, s, r, 4.6, 3, 6.5);
       const bough = (bx, by, ang, len, wd, depth) => {
         let px = bx, py = by, a = ang;                                         // each bough bends as it rises and thins toward its tip
         for (let i = 0; i < 3; i++) {
@@ -1577,12 +1648,13 @@ const DRAW_DECO = {
       limb(x - 1.1 * s, y - 11 * s, -Math.PI / 2 - 0.5 - r() * 0.2, 10.5 * s, 3.9 * s, 2);                // the trunk forks in two heavy limbs
       limb(x + 1.2 * s, y - 11 * s, -Math.PI / 2 + 0.4 + r() * 0.25, 10 * s, 3.7 * s, 2);
       if (r() < 0.5) {                                                                                 // half of them have a hollow
-      ellipse(c, x - flip * 0.6 * s, y - 4.6 * s, 1.9 * s, 2.7 * s, "#1b0f0a", "rgba(0,0,0,0.35)", 0.7 * s);   // the hollow: dark, with a worn rim ...
-      line(c, x - flip * 0.6 * s - 1.5 * s, y - 3.4 * s, x - flip * 0.6 * s - 0.3 * s, y - 2.1 * s, "rgba(255,255,255,0.16)", 0.6 * s);   // ... that catches the light on its lower lip
+      ellipse(c, x - flip * 0.6 * s, y - 4.6 * s, 1.1 * s, 1.9 * s, "#1b0f0a", "rgba(0,0,0,0.35)", 0.4 * s);   // the hollow: dark, with a worn rim ...
+      line(c, x - flip * 0.6 * s - 0.9 * s, y - 3.8 * s, x - flip * 0.6 * s - 0.2 * s, y - 2.8 * s, "rgba(255,255,255,0.16)", 0.6 * s);   // ... that catches the light on its lower lip
       }
       for (let i = 0; i < 4; i++) ellipse(c, x + (r() - 0.5) * 26 * s, y + r() * 4 * s, 1.3 * s, 0.75 * s, r() < 0.5 ? "#8d6e63" : "#9c6b3f");   // dry leaves on the ground
     } else {                                                                 // birch: pale trunk with bands, airy light canopy
       treeTrunk(c, x, y, s, 5, "#eceff1", { height: 24, taper: 0.78, flare: 1.3, edge: "#9e9e9e" });
+      if (r() < HOLLOW_CHANCE.birch) trunkHollow(c, () => x, y, s, r, 4.6, 4, 9);
       for (let i = 0; i < 4; i++) line(c, x - 2.2 * s, y - 12 * s + i * 4 * s + r() * 2, x + 2.2 * s, y - 11 * s + i * 4 * s, "#424242", 1);
       circle(c, x, y - 21 * s, 6.5 * s, "#93b86a");                                                      // the crown always sits on the trunk
       const blobs = 5 + Math.floor(r() * 3);
