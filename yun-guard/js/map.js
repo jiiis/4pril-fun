@@ -939,13 +939,13 @@ function scatterDeco(rand) {
     stand("tree", far, count, bare ? 30 : (kind === 1 && !mixed ? 22 : 31) + (1 - thick) * 14,   /* round crowns are wide: even a close wood leaves them room, while pines can stand tighter */ () => 0.95 + rand() * 0.4, () => mixed ? stranger(0) : rand() < 0.92 ? kind : stranger(kind), 0.5 + rand() * 0.45);
   }
   if (rand() < 0.4) { const kind = Math.floor(rand() * 3); const far = 55 + rand() * 35; stand("bush", far, Math.min(32, Math.round(far * far * (0.0028 + rand() * 0.0012))), 17, () => 0.75 + rand() * 0.4, () => rand() < 0.8 ? kind : Math.floor(rand() * 3)); }
-  for (let i = 0; i < 700 * ground && placed < 48 * ground; i++) {
+  for (let i = 0; i < 800 * ground && placed < 54 * ground; i++) {
     const p = { x: 20 + rand() * (W - 40), y: 20 + rand() * (H - 40) };
     if (!clear(p, { deco: 40 })) continue;
     placed++;
     const startLen = out.length;
     const roll = rand();
-    const type = roll < 0.38 ? "tree" : roll < 0.52 ? "bush" : roll < 0.61 ? "rock" : roll < 0.7 ? "pebbles" : roll < 0.87 ? "flower" : roll < 0.94 ? "mushroom" : "stump";
+    const type = roll < 0.338 ? "tree" : roll < 0.462 ? "bush" : roll < 0.542 ? "rock" : roll < 0.622 ? "pebbles" : roll < 0.884 ? "flower" : roll < 0.947 ? "mushroom" : "stump";   // (more places than before, all the extra ones flowers)
     // Every piece of scenery gets its own look: a variant, a size and a seed for its small random details
     const size = type === "flower" ? 0.5 + rand() * 0.15 : type === "pebbles" ? 0.7 + rand() * 0.5 : type === "mushroom" ? 0.42 + rand() * 0.2 : type === "stump" ? 0.6 + rand() * 0.2 : type === "tree" ? 1.0 + rand() * 0.4 : 0.8 + rand() * 0.5;   // small things stay small, trees stand tall
     const item = { type, x: p.x, y: p.y, s: size, variant: type === "tree" ? treeVariant() : Math.floor(rand() * 3), seed: Math.floor(rand() * 1e6) };
@@ -976,7 +976,7 @@ function scatterDeco(rand) {
     }
   }
   // Tufts and weeds scattered over the grass: some standing alone, some in loose patches
-  for (let i = 0, count = 0; i < 1400 * ground && count < 190 * ground; i++) {
+  for (let i = 0, count = 0; i < 2100 * ground && count < 285 * ground; i++) {
     const p = { x: 14 + rand() * (W - 28), y: 14 + rand() * (H - 28) };
     if (!clear(p, { deco: 12 })) continue;
     const type = rand() < 0.62 ? "tuft" : "weed", kinds = 4, v = Math.floor(rand() * kinds), alone = rand() < 0.45, bigPatch = rand() < 0.1;
