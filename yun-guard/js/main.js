@@ -72,8 +72,8 @@ function enterRound(legend) {
 // rebuild the world, reset everything that changes while playing, then choose a legend or jump straight in.
 async function startLevel({ level: L, seed, legend, debounce = false }) {
   cancelLevelWait?.(); cancelLevelWait = null;
-  if (!loadingMap && !mapFailed && legend && legend !== "pick" && seed === map.seed && clampLevel(L) === state.level && map.paths.length) {
-    legendPick.classList.add("again");                             // this very map, straight back in: play never alters a map, so only the round starts over
+  if (!loadingMap && !mapFailed && seed === map.seed && clampLevel(L) === state.level && map.paths.length) {
+    legendPick.classList.add("again");                             // this very map, straight back in or home to choose again: play never alters a map, so only the round starts over
     resetRound();
     enterRound(legend);
     return;
