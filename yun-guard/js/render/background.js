@@ -1537,12 +1537,12 @@ function leafyTrunk(c, x, y, s, r, barks = BARKS, hollow = HOLLOW_CHANCE.broadle
   if (r() < hollow) trunkHollow(c, at, y, s, r, w, 3, 5.5 + lift);
   return { bark, cx: at(18 + lift), cy: y - lift * s, size: 0.87 + 0.33 * (w - 3.6) / 3 };   // the crown in keeping with the trunk: 0.87 of the usual size on the slimmest, 1.2 on the stoutest
 }
-// A birch's small leaves: pale, yellowish greens, as their shaded, plain and sunlit tones
 // A conifer's needles, two kinds (a blue-green and a yellower one): in shade, plain, and in the sun
 const PINE_GREENS = [
   [["#163c26", "#1a442a", "#1e4b2e"], ["#27603a", "#2c6a3f", "#327244"], ["#4a8a57", "#559561", "#619f6b"]],
   [["#1f4220", "#254a22", "#2a5225"], ["#35682c", "#3c7231", "#447a35"], ["#5e9344", "#6a9d4c", "#76a755"]],
 ];
+// A birch's small leaves: pale, yellowish greens, as their shaded, plain and sunlit tones
 const BIRCH_GREENS = [["#5f8a3c", "#6a9644", "#74a04c"], ["#86b25a", "#93b86a", "#9cc070"], ["#a6c484", "#b4d08f", "#c3db9e"]];
 // A broadleaf tree's leaves: three greens (fresh, olive, deep), each as its shaded, plain and sunlit tones
 const LEAF_GREENS = [
