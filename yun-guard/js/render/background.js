@@ -1423,13 +1423,16 @@ function treeTrunk(c, x, y, s, w, color, { height = 18, taper = 0.8, flare = 1.6
   ellipse(c, x - hw * 0.1 + (at(7) - 0.5) * hw * 0.5, y - (2.5 + at(8) * Math.min(5, height * 0.4)) * s, 0.9 * s, 1.3 * s, "rgba(0,0,0,0.26)");                 // a knot
 }
 
+// One small leaf, l long and `slim` times as wide, lying at the angle `turn`
+function leafDab(c, px, py, l, col, turn, slim = 0.45) { c.fillStyle = col; c.beginPath(); c.ellipse(px, py, l, l * slim, turn, 0, 6.3); c.fill(); }
+
 // Three kinds of crown, all made of small leaves like the grass they stand on: one full and rounded, one of many small clumps with shade
 // under each, one of separate boughs with the branches showing between them. Lit from the upper left. `share`: how much of its leaves the crown still has (1: all of them).
 function leafyCrown(c, x, y, s, r, [D, M, L], trunk, shade = "18,46,16", share = 1, size = 1) {   // size: how big the crown grows (a stout trunk carries a big one, a slim trunk a small one)
   const small = share < 1 ? 0.72 + 0.28 * share : 1, solid = share > 0.45;   // the leaves a thinning crown still has are its smaller ones; a sparse one has no solid heart, so its twigs show
   if (solid && share < 1) { size *= 0.9; share = 0.9; }               // a crown that has dropped half its leaves is a smaller, slightly looser one, not one with holes in it: its bare twigs stand out beyond it
   const kind = Math.floor(r() * 3), RX = (10.3 + r() * 1.5) * size * s, RY = (11.5 + r() * 2) * size * s, cy = y - 8 * s - RY, lean = 0.6 + 0.4 * share;   // an upright oval, never wider than tall, coming down over the top of the trunk; lean: a thinned crown's masses shrink a little too
-  const leaf = (px, py, l, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(px, py, l * small, l * small * 0.45, r() * 3.14, 0, 6.3); c.fill(); };
+  const leaf = (px, py, l, col) => leafDab(c, px, py, l * small, col, r() * 3.14);
   const tone = (lit) => (lit > 0.45 ? L : lit > -0.05 ? M : D)[Math.floor(r() * 3)];
   const narrow = r() < 0.7 ? 0.15 + r() * 0.23 : r() * 0.1;              // most crowns narrow toward the top, some a good deal; a few stay full
   const slim = (py) => 1 - narrow * Math.max(0, Math.min(1, (cy - py) / RY));   // how wide the crown is at a height, against its widest
@@ -1717,7 +1720,7 @@ const DRAW_DECO = {
         c.lineWidth = (0.9 - i * 0.06) * s; c.beginPath(); c.moveTo(bx, by); c.quadraticCurveTo(bx + Math.cos(a) * len * 0.6, by + Math.sin(a) * len * 0.45, bx + Math.cos(a) * len, by + Math.sin(a) * len); c.stroke();
       }
       c.fillStyle = "rgba(92,134,62,0.5)"; c.beginPath(); for (let n = 0; n < 28; n++) { const [px, py] = inside(n / 28 * 6.283, 0.86); n ? c.lineTo(px, py) : c.moveTo(px, py); } c.fill();   // the crown's own shade, thin enough for the branches to show through
-      const leaf = (px, py, l, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(px, py, l, l * 0.6, r() * 3.14, 0, 6.3); c.fill(); };
+      const leaf = (px, py, l, col) => leafDab(c, px, py, l, col, r() * 3.14, 0.6);
       const sprays = Array.from({ length: Math.round((30 + r() * 10) * size * size) }, (_, n) => [...inside(r() * 6.283, n < 2 ? 0.2 : Math.sqrt(r()) * 0.95), (2 + r() * 1.3) * s]);   // the first two sit over the trunk's top
       sprays.sort((a, b) => b[1] - a[1]);                                                                 // the lowest first
       for (const [kx, ky, kr] of sprays) {
@@ -1778,25 +1781,32 @@ const DRAW_DECO = {
     }
   },
   bush(c, x, y, s, v, r) {
+    // A low mound of small leaves like the trees': two to four humps run together, thin stems at its foot, the leaves in clumps with shade
+    // under each. Some bushes have turned russet; some carry berries or blossom in among the leaves
+    s *= 1.6;                                                                // in scale with the trees: its leaves are the size of theirs
     shadow(c, x, y + 6 * s, 12 * s, 4 * s);
-    const greens = r() < 0.22 ? [["#8d4a1e", "#c0652a"], ["#a0521f", "#d98c3a"], ["#7a3e1a", "#b8641f"]][v]      // some bushes have turned russet
-      : [["#33691e", "#558b2f"], ["#2e7d32", "#43a047"], ["#4e6b1f", "#6b8e23"]][v];
-    const n = 2 + Math.floor(r() * 3), rim = r() < 0.22 ? "#4a2a12" : "#1f4a1c";
-    const lobes = [];
-    for (let i = 0; i < n; i++) lobes.push([x + (i - (n - 1) / 2) * 6 * s + (r() - 0.5) * 3, y + (r() - 0.5) * 3, (6 + r() * 3) * s, greens[0]]);
-    lobes.push([x + (r() - 0.5) * 4, y - 5 * s, (6 + r() * 3) * s, greens[1]]);
-    // No drawn outlines: the edge is a ragged crown of small leaf clusters, with a deeper shade tucked under each lobe
-    for (const [lx, ly, lr] of lobes) {
-      circle(c, lx + 0.4 * s, ly + 1.2 * s, lr, rim, null);                                                      // the shade beneath
-      for (let k = 0, m = 7 + Math.floor(r() * 4); k < m; k++) { const a = r() * Math.PI * 2, d = lr * (0.82 + r() * 0.3); circle(c, lx + Math.cos(a) * d, ly + Math.sin(a) * d * 0.9, (1.4 + r() * 1.6) * s, r() < 0.5 ? greens[0] : rim); }   // leaf clusters breaking the outline
+    const russet = r() < 0.22, [D, M, L] = (russet ? AUTUMN_LEAVES : LEAF_GREENS)[v], shade = russet ? "52,24,10" : "18,46,16", pick = (pal) => pal[Math.floor(r() * 3)];
+    const RX = (10 + r() * 4) * s, H = (13 + r() * 4) * s, base = y + 5 * s, count = 2 + Math.floor(r() * 3);
+    const humps = Array.from({ length: count }, (_, i) => [(i + 0.5) / count - 0.5 + (r() - 0.5) * 0.15, 0.45 + r() * 0.15, 0.6 + r() * 0.4]);   // each: its middle, half its width, its height
+    const top = (t) => base - H * Math.max(0.4 * Math.sqrt(Math.max(0, 1 - t * t)), ...humps.map(([mid, half, high]) => high * Math.sqrt(Math.max(0, 1 - ((t - mid) / half) ** 2))));   // the mound's outline, t from -1 at its left edge to 1 at its right
+    c.fillStyle = D[0]; c.beginPath(); c.moveTo(x - RX, base); for (let n = 0; n <= 24; n++) c.lineTo(x + (n / 12 - 1) * RX, top(n / 12 - 1)); c.fill();   // the whole mound first, in shade
+    for (let i = 0; i < 4; i++) line(c, x + (i - 1.5) * 1.3 * s, base + 0.6 * s, x + (i - 1.5 + r() - 0.5) * RX * 0.3, base - H * 0.35, "#4a3626", 0.7 * s);   // stems
+    const clumps = Array.from({ length: Math.round((22 + r() * 8) * RX * H / (190 * s * s)) }, () => { const t = r() * 2 - 1; return [x + t * RX, base - (0.15 + r() * 0.75) * (base - top(t)), (2.3 + r() * 1.5) * s]; });
+    clumps.sort((a, b) => b[1] - a[1]);                                                                // the lowest first: each clump lies over the one below it
+    for (const [kx, ky, kr] of clumps) {
+      const lit = (base - ky) / H * 1.4 - 0.5 + (x - kx) / (RX * 2.6), pal = lit > 0.35 ? L : lit > -0.2 ? M : D, under = pal === L ? M : D;   // lit from the upper left
+      circle(c, kx + 0.4 * s, ky + 1.1 * s, kr, `rgba(${shade},0.5)`);                                  // its shade on the leaves beneath
+      for (let n = 0; n < 10; n++) { const a = r() * 6.283, d = Math.sqrt(r()) * kr * 1.15, py = ky + Math.sin(a) * d * 0.85; leafDab(c, kx + Math.cos(a) * d, py, (1.3 + r()) * s, pick(py < ky ? pal : under), r() * 3.14); }
     }
-    for (const [lx, ly, lr, col] of lobes) circle(c, lx, ly, lr * 0.96, col);
-    for (const [lx, ly, lr] of lobes) for (let k = 0; k < 5; k++) { const a = Math.PI * (1.1 + r() * 0.8), d = lr * (0.3 + r() * 0.5); circle(c, lx + Math.cos(a) * d, ly + Math.sin(a) * d, (0.9 + r() * 1.3) * s, greens[1]); }   // lit leaves on top
-    circle(c, x - 2 * s, y - 8 * s, 2.5 * s, "rgba(255,255,255,0.12)");
-    const berry = r();
-    if (berry < 0.35) for (let i = 0; i < 4; i++) circle(c, x + (r() - 0.5) * 14 * s, y - 2 * s + (r() - 0.5) * 8 * s, 1.4 * s, "#e53935");           // red berries
-    else if (berry < 0.55) for (let i = 0; i < 4; i++) circle(c, x + (r() - 0.5) * 14 * s, y - 2 * s + (r() - 0.5) * 8 * s, 1.4 * s, "#3949ab");      // blueberries
-    else if (berry < 0.75) for (let i = 0; i < 5; i++) { const fx = x + (r() - 0.5) * 14 * s, fy = y - 3 * s + (r() - 0.5) * 8 * s; for (let k = 0; k < 4; k++) circle(c, fx + Math.cos(k * 1.57) * 1.4 * s, fy + Math.sin(k * 1.57) * 1.4 * s, 1 * s, "#fff"); circle(c, fx, fy, 0.8 * s, "#ffeb3b"); }   // white blossom
+    const fruit = r(), spot = () => clumps[Math.floor(r() * clumps.length)];
+    if (fruit < 0.55) for (let i = 0, ripe = fruit < 0.35 ? "#d8402f" : "#3f4fa8"; i < 4; i++) {         // red berries, or blue ones
+      const [fx, fy] = spot();
+      circle(c, fx + 0.3 * s, fy + 0.4 * s, 1.05 * s, `rgba(${shade},0.5)`); circle(c, fx, fy, 0.95 * s, ripe); circle(c, fx - 0.3 * s, fy - 0.3 * s, 0.33 * s, "rgba(255,255,255,0.45)");
+    } else if (fruit < 0.75) for (let i = 0; i < 5; i++) {                                               // or small white blossom
+      const [fx, fy] = spot();
+      for (let k = 0; k < 5; k++) circle(c, fx + Math.cos(k * 1.257) * 0.85 * s, fy + Math.sin(k * 1.257) * 0.85 * s, 0.62 * s, "#fbf5ee");
+      circle(c, fx, fy, 0.45 * s, "#f2c230");
+    }
   },
   flower(c, x, y, s, v, r) {
     beginSmallPlant(c, x, y);
