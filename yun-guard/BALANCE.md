@@ -257,6 +257,10 @@ Future control mechanics require resistance, cooldowns, and stacking limits; sum
 
 ## Change record
 
+### 2026-12-19 — Larger wolves
+
+- Wolves are drawn larger again (size 17 → 21), which makes them very slightly easier for line shots to clip. Their health, speed, armor, gold and numbers are unchanged; no other monster changes.
+
 ### 2026-12-19 — Slower wolves again
 
 - Wolves move about 12% slower again (speed 34 → 30), so each spends about 13% longer in every tower's reach. Their health, armor, gold and numbers are unchanged; no other monster changes.
