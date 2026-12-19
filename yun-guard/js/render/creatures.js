@@ -43,7 +43,7 @@ import { rng } from "../util.js";
 // Monsters are drawn with shapes and animated by their walking "phase".
 // Each drawing faces right; we flip the canvas when a monster walks left.
 // How high each kind's head (or whatever it carries highest) stands above its feet, or above its middle if it flies: its health bar floats that far up, and a little more
-const HEAD = { goblin: 13.6, wolf: 7.5, bat: 6.5, orc: 20, skeleton: 13, shaman: 17.3, golem: 16.5, troll: 27, slime: 8, slimeling: 5, thief: 13.6, necromancer: 21, wyvern: 23 }, BAR_GAP = 3;
+const HEAD = { goblin: 11.8, wolf: 7.5, bat: 6.5, orc: 20, skeleton: 13, shaman: 17.3, golem: 16.5, troll: 27, slime: 8, slimeling: 5, thief: 13.6, necromancer: 21, wyvern: 23 }, BAR_GAP = 3;
 export function drawEnemy(e) {
   const flying = !!e.def.flying;
   const lift = flying ? 18 + Math.sin(e.phase * 0.7) * 3 : 0;   // flyers hover above the road
@@ -339,6 +339,7 @@ const GOBLIN = (() => {
   const ear = [[-3.6, -12], [-8.4, -16.4], [-14.6, -18.8], [-11.4, -13.8], [-7.6, -9.8], [-4.4, -7.2]], fold = [[-5.4, -10.8], [-9, -14.8], [-12.4, -16.9], [-9.6, -12.8], [-5.8, -8.8]], crease = [[-5.6, -9.4], [-9.6, -13.4], [-12.6, -17]];
   const vest = [[-5.5, -2.4], [-4.2, -4.6], [0.6, -5.3], [1.6, -1], [1.4, 3.4], [0.4, 7], [-0.2, 9.6], [-1.6, 8.3], [-3, 9.6], [-4.6, 8.3], [-5.6, 9.2], [-6, 6.4], [-6.1, 2.4]];
   return {
+    shoe: [[-2.6, -1.4], [-0.4, -1.8], [1.4, -0.8], [2.7, -0.7], [3.9, -1.7], [4.1, 0.3], [3.1, 1.6], [0.6, 1.8], [-2.2, 1.2], [-3, 0.2]],   // turned with the rest of it: shortened, its curled toe toward us
     ear, fold, crease, farEar: mirrored(ear, 5.4), farFold: mirrored(fold, 5.4), farCrease: mirrored(crease, 5.4),
     notched: [[-3.6, -12], [-8.4, -16.4], [-10.6, -17.2], [-10.2, -15.4], [-12, -16.2], [-14.6, -18.8], [-11.4, -13.8], [-7.6, -9.8], [-4.4, -7.2]],
     torso: [[-4.2, -4.6], [0.2, -5.6], [4.4, -4.4], [6.9, -0.6], [7.7, 4.6], [6, 8.8], [0.4, 10.2], [-4.8, 8.9], [-6, 4], [-5.4, -0.8]],
@@ -363,22 +364,22 @@ const GOBLIN = (() => {
 // strides to one turn of its legs. A monster's phase gains 1 for every 8 px it walks (update.js), which sets how fast the legs turn
 // (size: how much smaller than the other monsters it is drawn).
 const gaitOf = (stride, size = 1) => 2 * Math.PI * 8 / (4 * stride * ENEMY_SCALE * size);
-// One foot at a point in the gait, `lead` of a turn ahead of the others: [how far ahead of its place across the screen, how high off the road,
-// how far below its place on the screen]. Planted and left behind as the body passes over it, whichever way the monster is going (e.run, e.climb:
-// how much of its way lies across the screen and down it), then lifted and swung forward. sideOn: a monster drawn from the side, whose
-// legs can only swing along its body: they never reach up or down the screen, and keep at least a short step when it walks up or down the road.
+// One foot at a point in the gait, `lead` of a turn ahead of the others: [how far ahead of its place across the screen, how high off the road].
+// Planted and left behind as the body passes over it, then lifted and swung forward. These monsters are drawn turned to one side, so their legs
+// swing only along the body, never up or down the screen, and keep at least a short step when the road runs up or down it (e.run: how much of
+// its way lies across the screen).
 const spell = (t, every, lasts) => Math.sin(Math.min(1, t % every / lasts) * Math.PI);   // something done now and then: rising from 0 to 1 and back over `lasts`, once every `every`
-function footfall(gait, lead, stride, lift, e, sideOn = false) {
-  const u = (gait / (2 * Math.PI) + lead) % 1, ahead = stride * (u < 0.5 ? 1 - 4 * u : 4 * u - 3), run = e.run ?? 1;
-  return [ahead * (sideOn ? Math.max(0.5, run) : run), u < 0.5 ? 0 : -Math.sin((u - 0.5) * 2 * Math.PI) * lift, sideOn ? 0 : ahead * (e.climb ?? 0)];
+function footfall(gait, lead, stride, lift, e) {
+  const u = (gait / (2 * Math.PI) + lead) % 1, ahead = stride * (u < 0.5 ? 1 - 4 * u : 4 * u - 3);
+  return [ahead * Math.max(0.5, e.run ?? 1), u < 0.5 ? 0 : -Math.sin((u - 0.5) * 2 * Math.PI) * lift];
 }
-const GOBLIN_STRIDE = 3.7, GOBLIN_GAIT = gaitOf(GOBLIN_STRIDE);
+const GOBLIN_SIZE = 0.92, GOBLIN_GROUND = 16.4, GOBLIN_STRIDE = 3.7, GOBLIN_GAIT = gaitOf(GOBLIN_STRIDE, GOBLIN_SIZE);   // ground: how far below its middle its soles stand
 const WOLF_SIZE = 1.08, WOLF_HEAD = 0.96, WOLF_GROUND = 8.4, WOLF_STRIDE = 5, WOLF_SLOPE = 0.12, WOLF_GIRTH = 4.6;   // slope: how far its back falls from the shoulders to the rump, as a real wolf's does (its forelegs are the longer). girth: how wide it is across the body. ground: how far below its middle its paws stand
 // It is seen from the side, turned 45 degrees toward us: its length is that much shortened (narrow), and its front and its near side stand lower on
 // the screen than its rump and its far side (turn: the sine of the angle. depth: how much of the ground's depth shows as height). pitch: how far
 // its back climbs on the screen from rump to shoulders, which is its slope less the fall of its nearer front
 const WOLF_TURN = 0.71, WOLF_NARROW = 0.71, WOLF_DEPTH = 0.4, WOLF_PITCH = WOLF_SLOPE - WOLF_TURN * WOLF_DEPTH, WOLF_GAIT = gaitOf(WOLF_STRIDE, WOLF_SIZE * WOLF_NARROW);
-const OWN_GAIT = new Set(["goblin", "wolf"]);                     // monsters whose drawing rises and falls with its own steps, not with the shared bob
+const OWN_GAIT = new Set(["goblin", "wolf", "orc"]);                     // monsters whose drawing rises and falls with its own steps, not with the shared bob
 // What one monster looks like among its kind, drawn once from its own number, so its corpse keeps the same look
 const looks = new WeakMap();
 function lookOf(e, make) {
@@ -392,6 +393,72 @@ const goblinLook = (r, pick) => {
     skin: pick(GOBLIN_SKINS), vest: pick(CREW_DRESSES), band: pick(CREW_DRESSES), weapon: pick(GOBLIN_WEAPONS), load: load < 0.5 ? "sack" : load < 0.7 ? "shield" : null,
     top: top < 0.35 ? "tufts" : top < 0.55 ? "cap" : top < 0.75 ? "band" : null, hair: r() < 0.5 ? ["#3a4a26", "#232e15"] : ["#5a4326", "#33240f"],
     notch: r() < 0.25, scar: r() < 0.2, ring: r() < 0.2, tongue: r() < 0.4, snaggle: r() < 0.25, warts: r() < 0.6, patch: r() < 0.3,
+  };
+};
+
+// Orcs differ in skin, weapon, hair and outfit: a spiked iron pauldron, a fur mantle or a bare shoulder; one studded strap, two crossed through a ring, or a
+// jerkin; a ragged cloth at the hips, some with leather strips over it. Its cloth is dyed in the towers' palette (CREW_DRESSES). A few have an ear ring, a notched ear, a scar,
+// a chipped tusk or a skull on a cord.
+const FUR = ["#7a6652", "#94806a", "#5e4e3e", "#43362a"];
+const ORC_SKINS = [["#6f8f4e", "#8aa968", "#56733a", "#33491f"], ["#7b8c58", "#96a674", "#5f7042", "#3a4626"], ["#648a5a", "#80a676", "#4c6e44", "#2c4628"], ["#768a4a", "#92a664", "#5a6e36", "#38461e"]];
+// What an orc fights with: the angle it is held at, and its drawing along +x from the grip
+const ORC_WEAPONS = [
+  [-1, () => {                                                    // a great club: thick at the head, grained, spiked, bound at the grip
+    piece([[-4.5, -1], [6, -1.4], [12, -3], [17, -3.8], [19.6, -2.2], [19.9, 2], [17, 3.8], [12, 3], [6, 1.4], [-4.5, 1]], WOOD, WOOD_EDGE, 0.7); piece([[6, -1.4], [12, -3], [17, -3.8], [18, -2.2], [12, -1.5], [6, -0.4]], WOOD_LIT);
+    trace([[8, 0.6], [13, 1.2], [18, 0.8]], WOOD_EDGE, 0.35); trace([[9, -0.6], [15, -1.2]], WOOD_EDGE, 0.35);
+    for (const [x, y, out] of [[12.6, -3], [16.4, -3.6], [13.6, 3.2], [17.2, 3.6]].map(([x, y]) => [x, y, Math.sign(y)])) piece([[x - 0.9, y], [x + 0.9, y], [x + 0.2, y + out * 2.6]], IRON_LIT, IRON_EDGE, 0.35);
+    piece([[19.5, -1], [22.2, 0], [19.6, 1]], IRON_LIT, IRON_EDGE, 0.35);
+    for (const [x, y] of [[14.6, -0.4], [17.4, 0.6], [11.4, 0.8]]) circle0(ctx, x, y, 0.55, IRON_LIT);
+    for (const x of [0.4, 1.6, 2.8]) trace([[x, -1.2], [x + 0.6, 1.2]], HIDE_EDGE, 0.5);
+  }],
+  [-1.14, () => {                                                 // a war axe with a bearded head and a spike behind it
+    piece([[-5, -0.9], [20, -0.85], [20, 0.85], [-5, 0.9]], WOOD, WOOD_EDGE, 0.6); trace([[-4, -0.25], [18, -0.25]], WOOD_LIT, 0.4);
+    piece([[13.4, -1.2], [18, -1.3], [18.4, 1], [20.2, 7.4], [15.8, 9], [11.6, 7.2], [13.6, 3.6], [13.2, 1]], IRON, IRON_EDGE, 0.6); trace([[20, 7.2], [15.8, 8.7], [12, 7.1]], IRON_LIT, 0.6);
+    piece([[14, -1], [17.4, -1], [15.8, -4]], IRON, IRON_EDGE, 0.45); trace([[13.4, 1], [18.3, 1]], IRON_EDGE, 0.4);
+    for (const x of [0.4, 1.6, 2.8]) trace([[x, -1.1], [x + 0.6, 1.1]], HIDE_EDGE, 0.5);
+  }],
+  [-0.94, () => {                                                 // a maul: an iron-bound block of wood on a long haft
+    piece([[-5, -0.9], [16, -0.85], [16, 0.85], [-5, 0.9]], WOOD, WOOD_EDGE, 0.6); trace([[-4, -0.25], [14, -0.25]], WOOD_LIT, 0.4);
+    piece([[14, -4.4], [20.6, -4.6], [21, 4.4], [14.2, 4.6]], WOOD, WOOD_EDGE, 0.7); piece([[14, -4.4], [20.6, -4.6], [20.7, -2.8], [14, -2.6]], WOOD_LIT);
+    for (const x of [14.6, 19]) { piece([[x, -4.7], [x + 1.6, -4.7], [x + 1.7, 4.7], [x + 0.1, 4.7]], IRON, IRON_EDGE, 0.4); trace([[x + 0.5, -4], [x + 0.6, 4]], IRON_LIT, 0.4); }
+    for (const x of [0.4, 1.6, 2.8]) trace([[x, -1.1], [x + 0.6, 1.1]], HIDE_EDGE, 0.5);
+  }],
+];
+// The parts of an orc that never move
+const ORC = {
+  boot: [[-3, -2.2], [1.6, -2.4], [2.7, -1], [4.1, -0.2], [4.7, 1.5], [3.5, 2.8], [0.6, 2.9], [-2.6, 1.9], [-3.6, 0.4]], toeCap: [[1.5, 0.3], [3, -0.3], [4.3, 0.4], [4.7, 1.5], [3.5, 2.8], [1.6, 2.9]],   // turned with the rest of it: the toe is shortened and points down the screen toward us
+  ear: [[-3.2, -17.4], [-6.6, -19.8], [-9, -22.4], [-7.6, -18], [-5.6, -15], [-3.8, -13.6]], notched: [[-3.2, -17.4], [-6.6, -19.8], [-7.6, -20.2], [-7.2, -18.8], [-9, -22.4], [-7.6, -18], [-5.6, -15], [-3.8, -13.6]], crease: [[-4.4, -15.8], [-6.4, -18.2], [-8, -21]],
+  torso: [[-7, -8], [-1, -10.2], [6, -8.6], [10.2, -3], [11.2, 4], [9.2, 10], [1, 12.2], [-7, 10.4], [-9.2, 4], [-8.8, -3]],
+  torsoShade: [[9, -6], [13, 3], [10.4, 12], [1, 14], [6.4, 8], [8, 1]], torsoLit: [[-7.4, -6.6], [-2, -9], [0.6, -5], [-2.6, 0.6], [-7.4, 0]],
+  flap: [[-6.4, 11], [1, 12.4], [8.6, 11], [8, 15.4], [5.6, 14.4], [3.6, 16.4], [0.6, 15], [-2, 16.8], [-4, 15.2], [-6, 16]], flapLit: [[-6, 11.4], [-2.4, 12], [-3, 14.8], [-5.6, 15.2]],
+  jerkinLit: [[-8.6, -3], [-6.8, -8], [-3.4, -9.2], [-2.6, -4], [-3.6, 1.6], [-8.4, 2]],
+  jerkin: [[-9.4, -3], [-7.4, -8.6], [-1.2, -10.6], [1.6, -4], [1.4, 2], [0.4, 9.4], [-8, 9.4], [-9.8, 4]], farJerkin: [[6, -9.2], [10.6, -3.4], [11.8, 4], [10, 9.4], [7.4, 9.4], [7.8, 3], [7, -2.6]],
+  crossStrap: [[5.6, -8.8], [8.4, -6.4], [-7.4, 8.6], [-8.8, 5.6]], ring: [0.2, -1],   // (ring: where the two straps cross)
+  tufts: [[[-12.4, -4.6], [-11.6, -1.6], [-10, -4]], [[-9.8, -3.8], [-8.6, -0.8], [-7.2, -4.2]], [[-6.8, -4.4], [-5.2, -1.8], [-4.2, -5.4]], [[-3.8, -6], [-2, -4.2], [-2.6, -7.4]]],   // the shaggy lower edge of a fur mantle
+  strap: [[-7.8, -5.6], [-5.2, -8.2], [10.4, 6], [9.6, 9]], studs: [[-4.4, -4.8], [-0.2, -0.8], [4, 3.2], [8, 6.6]],
+  belt: [[-8, 8.6], [1, 10], [10, 8.4], [9.8, 11.6], [1, 13.2], [-7.6, 11.6]], buckle: [[3.2, 9.2], [6.8, 9], [6.9, 12.8], [3.2, 13]],
+  skull: [[1.6, -5.8], [3.2, -6.6], [4.8, -5.8], [4.8, -4.2], [4, -3], [2.4, -3], [1.6, -4.2]],
+  nearArm: limb([[-8, -5], [-10.6, 0], [-12.2, 4.6], [-12.8, 8.8]], [3.4, 3, 2.5, 2.1]), nearHand: [[-15, 9], [-12.6, 8.4], [-10.6, 9.6], [-10.6, 11.9], [-12.6, 13.2], [-15, 12.1]],
+  bracer: [[-15, 4.8], [-9.8, 5.5], [-10.3, 8.4], [-15.2, 7.7]],
+  pauldron: [[-12.8, -5], [-11.8, -9.4], [-7.4, -11.4], [-3.2, -9.8], [-2.8, -6.2], [-6.6, -4.2], [-10.6, -3.4]], pauldronLit: [[-12, -8], [-9, -10.6], [-6.4, -10.4], [-8.6, -8], [-11.4, -6]], pauldronShade: [[-2.4, -8.6], [-2.4, -5], [-7, -3.4], [-11.6, -2.6], [-7.4, -5.2], [-4.2, -6.6]],
+  spikes: [[[-12, -8.4], [-13.8, -12.6], [-10, -10]], [[-8.8, -10.8], [-8, -15.2], [-5.8, -10.8]], [[-4.6, -10], [-2.2, -13.4], [-2.8, -8.4]]],
+  head: [[-4.4, -17.6], [-3, -21.2], [0.8, -23], [5, -22.6], [8.8, -20.6], [10.8, -18], [11.2, -15.4], [11.6, -12.6], [11, -9.8], [8.6, -7.6], [4.8, -6.4], [0.8, -7.4], [-2.8, -10], [-4.8, -13.6]],
+  headLit: [[-3.8, -16.6], [-2.4, -20.6], [1.2, -22.4], [4, -21.6], [1.2, -19.4], [-1.4, -16], [-3.4, -13.6]], jaw: [[11, -9.8], [8.6, -7.6], [4.8, -6.4], [0.8, -7.4], [-2.8, -10], [-1, -11], [2.6, -9], [6, -9], [9.2, -10.8]],
+  bun: [[-0.8, -22.4], [0.4, -24.8], [3, -25], [4.4, -22.8], [2, -21.8]], tail: [[0.6, -24.4], [2.8, -24.6], [3.6, -27.8], [1.2, -29.6], [-1.6, -28], [0.4, -27]],
+  strip: [[7.9, -20.8], [7.6, -24.6], [5.8, -23.6], [5, -26.8], [3.2, -25.4], [2, -27.6], [0.4, -25.8], [-1.2, -26.8], [-2.2, -24.2], [-3.8, -23.8], [-3.6, -20.2], [0.8, -22.6], [5, -22.2]],   // a strip of hair standing high down the middle of a shaved head
+  brow: [[-0.4, -19], [4, -19.4], [7.8, -17.8], [7.3, -16.5], [3.8, -17.8], [0, -17.5]], farBrow: [[8.3, -17.6], [10, -18.6], [11.2, -18], [10.6, -17.1], [9.2, -16.8]],
+  eye: [[1.6, -15.6], [3, -17], [5.2, -16.8], [6.2, -15.6], [4.8, -14.4], [2.6, -14.4]], farEye: [[8.5, -15.8], [9.1, -16.8], [10.1, -16.7], [10.7, -15.7], [10, -14.8], [8.9, -14.8]],
+  nose: [[7.6, -15], [9, -14.6], [11, -12.8], [10.8, -11.4], [9.2, -11.2], [7.8, -12.2]],
+  // The tusks stand either side of the middle of its face, which is turned away with the nose: the near one well this side of it, the far one small and half behind it
+  tusk: [[4.1, -9.8], [6.4, -9.3], [6.3, -11.8], [5.4, -14], [4.7, -11.8]], chippedTusk: [[4.1, -9.8], [6.4, -9.3], [6.3, -11.6], [5.6, -11.2], [4.7, -11.8]], farTusk: [[9.9, -10.1], [11.3, -10.6], [11.5, -11.9], [11.2, -13], [10.5, -11.7]],
+};
+const ORC_STRIDE = 4.4, ORC_GAIT = gaitOf(ORC_STRIDE);
+const orcLook = (r, pick) => {
+  const top = r(), wear = r(), gear = r();
+  return {
+    skin: pick(ORC_SKINS), cloth: pick(CREW_DRESSES), weapon: pick(ORC_WEAPONS), top: top < 0.3 ? "knot" : top < 0.55 ? "strip" : top < 0.8 ? "crest" : null, hair: r() < 0.6 ? ["#2c2f2e", "#151716"] : ["#4a3320", "#2a1c10"],
+    notch: r() < 0.25, scar: r() < 0.35, ring: r() < 0.4, chipped: r() < 0.25, skull: r() < 0.5,
+    shoulder: wear < 0.5 ? "iron" : wear < 0.8 ? "fur" : null, chest: gear < 0.4 ? "strap" : gear < 0.7 ? "cross" : "jerkin", strips: r() < 0.4,
   };
 };
 
@@ -435,15 +502,15 @@ const CREATURES = {
   // A sneaky green goblin in a ragged vest, turned 45 degrees toward us as the wolf is (its belly leads, its near side shows broad and its far side as a sliver): a big-eared head with a heavy brow and tusks, a pot belly, curled shoes. No two are quite alike (see goblinLook).
   goblin(phase, still, e) {
     const gait = still ? 0 : phase * GOBLIN_GAIT, arm = still ? Math.sin(phase * 2) * 2 : Math.sin(gait) * 1.2;   // fidgets when held in place
-    const step = (lead) => (still ? [0, 0, 0] : footfall(gait, lead, GOBLIN_STRIDE, 1.8, e));
+    const step = (lead) => (still ? [0, 0] : footfall(gait, lead, GOBLIN_STRIDE, 1.8, e));
     const look = lookOf(e, goblinLook), G = GOBLIN, [skin, lit, shaded, rim] = look.skin, [cloth, clothLit] = look.vest, clothRim = DRESS_EDGE.get(cloth);
+    ctx.save(); ctx.translate(0, GOBLIN_GROUND * (1 - GOBLIN_SIZE)); ctx.scale(GOBLIN_SIZE, GOBLIN_SIZE);       // its soles on the road, whatever its size
     for (const [x, hip, lead, deep] of [[3.4, 2.5, 0.5, -0.8], [-1.8, -2.7, 0, 0.8]]) {                                // legs, each ending in a curled-toe shoe: the far one first, standing a little higher on the screen than the near one (deep)
       ctx.save(); ctx.translate(0, deep);
-      const [d, lift, sink] = step(lead), up = lift + sink, fx = x + d;
-      const knee = d * 0.5 - lift * 0.9;                                                                         // the knee leads a lifted foot
+      const [d, up] = step(lead), fx = x + d, knee = d * 0.5 - up * 0.9;                                                                  // the knee leads a lifted foot
       piece([[hip - 1.5, 8.6], [hip + 1.5, 8.6], [hip + 1.3 + knee, 11 + up * 0.4], [fx + 0.6, 13.6 + up], [fx - 1.6, 13.6 + up], [hip - 1.7 + knee, 11.2 + up * 0.4]], shaded, rim);
-      blob([[-3.2, -1.4], [-0.6, -1.8], [1.6, -0.7], [3.4, -1.2], [4.4, -2.6], [4.7, -0.5], [2.8, 1], [-2.4, 1.2], [-3.7, 0.2]].map(([a, b]) => [fx + a, 14.7 + up + b]), HIDE, HIDE_EDGE, 0.5);
-      bend([fx - 3, 13.6 + up], [fx - 0.8, 14.2 + up], [fx + 1, 13.6 + up], "#7a5a40", 0.4);
+      blob(G.shoe.map(([a, b]) => [fx + a, 14.7 + up + b]), HIDE, HIDE_EDGE, 0.5);
+      bend([fx - 2.6, 13.6 + up], [fx - 0.6, 14.2 + up], [fx + 1, 13.6 + up], "#7a5a40", 0.4);
       ctx.restore();
     }
     ctx.save(); ctx.translate(0, 9 - Math.sin(gait) ** 2 * 0.8);                                                // the body rises over each planted foot and sinks between steps, ...
@@ -487,7 +554,7 @@ const CREATURES = {
     bend([0.4, -5.6], [4.4, -3.8], [9, -5.4], rim, 0.85);                                                     // grin, with tusks
     piece(G.fang, TOOTH, "#8c8672", 0.4); if (!look.snaggle) piece(G.farFang, TOOTH, "#8c8672", 0.4);
     if (look.tongue) blob(G.tongue, "#c9736a", "#8e4a44", 0.3);
-    ctx.restore();
+    ctx.restore(); ctx.restore();
   },
 
   // A lean wolf: a dark saddle along its back, a bushy tail, a yellow eye under its dark crown, fangs bared. It walks simply, its legs
@@ -496,7 +563,7 @@ const CREATURES = {
     const look = lookOf(e, wolfLook), W = WOLF, [coat, dark, pale, rim] = look.coat, t = phase + look.beat;
     const gait = still ? 0 : phase * WOLF_GAIT, open = 0.2 + spell(t, 26, 7) * (0.6 + 0.4 * Math.sin(t * 2)), wag = spell(t + 11, 19, 6) * Math.sin(t * 2.6);   // now and then it pants, and now and then wags its tail ...
     const leg = (hip, lead, thigh, haunch, far) => {                                                       // thigh: how thick it is where it leaves the body. haunch: how far a hind leg's thigh curves forward below that, and its hock back
-      const [d, lift, sink] = still ? [0, 0, 0] : footfall(gait, lead, WOLF_STRIDE, 1.6, e, true), up = lift + sink, fx = hip + d;
+      const [d, up] = still ? [0, 0] : footfall(gait, lead, WOLF_STRIDE, 1.6, e), fx = hip + d;
       const fur = far ? dark : coat, paw = far ? dark : look.socks ? pale : coat, ground = WOLF_GROUND + (hip * WOLF_TURN - (far ? WOLF_GIRTH : 0)) * WOLF_DEPTH, fy = ground + up;
       const top = -0.5 - hip * WOLF_PITCH, drop = ground - top;
       const shape = limb([[hip, top], [hip + haunch + d * 0.3, top + drop * 0.3], [hip - haunch * 0.8 + d * 0.62, top + drop * 0.62 + up * 0.5], [fx, fy + 0.8]], [thigh, thigh * 0.92, 1 + thigh * 0.3, 1.35]);
@@ -670,40 +737,71 @@ const CREATURES = {
     for (const [mx, my] of [[-9, -9], [8, 5], [-6, 10]]) { circle(ctx, mx, my, 2, "#558b2f"); circle(ctx, mx + 1, my - 1, 1.2, "#7cb342"); }   // moss
   },
 
-  // A brute of an orc with spiked armour and a studded club
-  orc(phase, still) {
-    const sw = still ? 0 : Math.sin(phase) * 5;
-    const sway = still ? 0 : Math.sin(phase) * 1.5;                 // shoulders roll as it stomps
-    const heave = Math.sin(phase * 0.7) * 0.5;
-    line(ctx, -5, 9, -5 + sw, 19, "#33691e", 5);                    // legs
-    line(ctx, 5, 9, 5 - sw, 19, "#33691e", 5);
-    rect(ctx, -8 + sw, 17, 7, 4, "#616161", "#37474f", 1);          // iron boots
-    rect(ctx, 2 - sw, 17, 7, 4, "#616161", "#37474f", 1);
-    body(sway * 0.3, 2, 11, 12 + heave, "#8bc34a", "#33691e", "#33691e", true);   // body
-    line(ctx, -8, -6, 6, 10, "#4e342e", 3);                         // chest strap
-    for (const [bx, by] of [[-5, -2.5], [-1, 2], [3, 6.5]]) circle(ctx, bx, by, 1, "#bdbdbd");
-    rect(ctx, -11, 8, 22, 4, "#4e342e");                            // belt
-    rect(ctx, -2, 7.5, 4, 5, "#9e9e9e", "#424242", 1);
-    body(-8 + sway, -8, 7, 5, "#b0bec5", "#546e7a", "#37474f", true);     // spiked pauldron
-    for (const [px, py] of [[-12, -11], [-8, -13], [-4, -11]]) poly(ctx, [[px + sway - 1.5, py], [px + sway + 1.5, py], [px + sway, py - 4]], "#b0bec5", "#37474f", 0.5);
-    line(ctx, -6, -1, -13, 6, "#558b2f", 4);                        // back arm
-    circle(ctx, -13, 7, 2.5, "#558b2f");
-    circle(ctx, 2, -5, 2.2, "#eeeeee", "#9e9e9e", 0.8);             // skull necklace
-    circle(ctx, 1.4, -5.5, 0.6, "#424242"); circle(ctx, 2.8, -5.5, 0.6, "#424242");
-    line(ctx, 4, -2, 14, 6 + sw * 0.3, "#558b2f", 4);               // club arm
-    circle(ctx, 14, 6 + sw * 0.3, 2.5, "#558b2f");
-    line(ctx, 14, 6 + sw * 0.3, 24, -8, "#5d4037", 5);
-    body(25, -10, 5, 5, "#6d4c41", "#3e2723", "#3e2723");
-    for (const [kx, ky] of [[22, -13], [27, -14], [29, -9], [25, -6]]) circle(ctx, kx, ky, 1.1, "#bdbdbd");
-    body(3, -15, 8, 8, "#9ccc65", "#558b2f", "#33691e");            // head
-    ellipse(ctx, 4, -11, 6, 3.5, "#7cb342");                        // jaw
-    line(ctx, -1, -10, 9, -10, "#33691e", 1.5);
-    fang(0, -10, 4); fang(7.5, -10, 4);
-    eye(0.5, -17, 1.8, "#ff1744", phase, "#3e0000"); eye(6.5, -17, 1.8, "#ff1744", phase, "#3e0000");
-    line(ctx, -2, -20, 9, -20, "#33691e", 2.2);                     // brow
-    circle(ctx, -5, -14, 1.6, null, "#ffd54f", 1);                   // ear ring
-    circle(ctx, 2, -22.5, 2.2, "#263238"); line(ctx, 2, -23, 2, -28, "#263238", 2.5);   // topknot
-    line(ctx, 7, -15, 9.5, -12, "#33691e", 1);                       // scar
+  // A brute of an orc, turned 45 degrees toward us as the goblin is: a barrel chest under a studded strap, a spiked iron pauldron on its near shoulder,
+  // iron boots, a heavy underbitten jaw with tusks, and a great weapon in its far hand. No two are quite alike (see orcLook).
+  orc(phase, still, e) {
+    const gait = still ? 0 : phase * ORC_GAIT, arm = still ? Math.sin(phase * 2) * 1.2 : Math.sin(gait) * 1.6;
+    const step = (lead) => (still ? [0, 0] : footfall(gait, lead, ORC_STRIDE, 2.2, e));
+    const look = lookOf(e, orcLook), O = ORC, [skin, lit, shaded, rim] = look.skin, [cloth, clothLit] = look.cloth, clothRim = DRESS_EDGE.get(cloth);
+    for (const [x, hip, lead, deep] of [[5.4, 3.8, 0.5, -1], [-3, -4.2, 0, 1]]) {                                  // legs in iron boots: the far one first, standing a little higher on the screen than the near one (deep)
+      ctx.save(); ctx.translate(0, deep);
+      const [d, up] = step(lead), fx = x + d, knee = d * 0.5 - up * 0.9;             // the knee leads a lifted foot
+      piece([[hip - 2.7, 10], [hip + 2.7, 10], [hip + 2.4 + knee, 14 + up * 0.4], [fx + 1.9, 17.6 + up], [fx - 2.3, 17.6 + up], [hip - 2.9 + knee, 14.2 + up * 0.4]], shaded, rim);
+      const boot = O.boot.map(([a, b]) => [fx + a, 19.4 + up + b]);
+      blob(boot, IRON); within(boot, () => blob(O.toeCap.map(([a, b]) => [fx + a, 19.4 + up + b]), IRON_LIT, IRON_EDGE, 0.4)); blob(boot, null, IRON_EDGE, 0.6);
+      bend([fx - 2.8, 17.6 + up], [fx - 0.4, 18.4 + up], [fx + 2.2, 17.7 + up], IRON_LIT, 0.6); bend([fx - 3, 21 + up], [fx + 0.4, 22.2 + up], [fx + 3.6, 22 + up], IRON_EDGE, 0.5);
+      ctx.restore();
+    }
+    ctx.save(); ctx.translate(0, 12 - Math.sin(gait) ** 2 * 1);                                                 // the body rises over each planted foot and sinks between steps, ...
+    if (!still) ctx.rotate(0.03 + Math.sin(gait) * 0.022); ctx.translate(0, -12);                                 // ... leaning into its walk and rolling from the hips
+    piece(look.notch ? O.notched : O.ear, skin, rim, 0.7); trace(O.crease, shaded, 0.45);                        // its near ear, behind the head
+    if (look.ring) { ctx.beginPath(); ctx.ellipse(-6.4, -15.6, 1, 1.4, 0, 0, 6.2832); ctx.strokeStyle = "#b89a4a"; ctx.lineWidth = 0.5; ctx.stroke(); }
+    const hx = 15.6, hy = 3 + arm;                                                                              // the far arm and its weapon, reaching out from behind the chest
+    const farArm = limb([[7, -6], [10.6, -2 + arm * 0.2], [13.2, 1.4 + arm * 0.6], [hx, hy]], [3.3, 2.9, 2.4, 2]);
+    blob(farArm, shaded); edged(farArm, 0, 7, rim, 0.7);
+    held(hx, hy, look.weapon[0], look.weapon[1]);
+    blob([[hx - 2.2, hy - 2.6], [hx + 1.4, hy - 2.9], [hx + 3, hy - 1], [hx + 2.6, hy + 1.8], [hx + 0.2, hy + 2.9], [hx - 2.4, hy + 1.6]], skin, rim, 0.6);   // its fist
+    for (const dx of [-0.6, 0.6, 1.7]) trace([[hx + dx, hy - 2.3], [hx + dx - 0.4, hy + 2.2]], rim, 0.28);
+    blob(O.torso, skin); within(O.torso, () => { blob(O.torsoShade, shaded); blob(O.torsoLit, lit); }); blob(O.torso, null, rim, 0.8);   // a barrel chest
+    bend([-3.4, -3.6], [0.4, -1.8], [4.6, -3.4], shaded, 0.5); bend([1, 4.4], [3.4, 6.2], [6.2, 4.8], shaded, 0.5);   // the fold under its chest, and its belly
+    if (look.chest === "jerkin") within(O.torso, () => { piece(O.jerkin, cloth, clothRim, 0.7); piece(O.farJerkin, cloth, clothRim, 0.7); piece(O.jerkinLit, clothLit); for (let i = 0; i < 5; i++) trace([[1.2 - i * 0.1, -3 + i * 2.6], [0.2 - i * 0.1, -2.6 + i * 2.6]], clothRim, 0.4); });   // an open jerkin of the same cloth as at its hips, stitched down its edge
+    piece(O.flap, cloth, clothRim, 0.6); piece(O.flapLit, clothLit);                                            // a ragged cloth at its hips, ...
+    if (look.strips) for (const x of [-5.4, -2.4, 0.8, 4, 7]) { piece([[x - 1.3, 11], [x + 1.3, 11], [x + 1.1, 15.4], [x, 16.4], [x - 1.1, 15.2]], HIDE, HIDE_EDGE, 0.45); circle0(ctx, x, 14.4, 0.45, IRON_LIT); }   // ... some with leather strips over it
+    if (look.chest === "cross") piece(O.crossStrap, HIDE, HIDE_EDGE, 0.5);
+    if (look.chest !== "jerkin") { piece(O.strap, HIDE, HIDE_EDGE, 0.5); for (const [x, y] of O.studs) blob([[x - 0.7, y - 0.6], [x + 0.6, y - 0.7], [x + 0.7, y + 0.6], [x - 0.6, y + 0.7]], IRON_LIT, IRON_EDGE, 0.3); }
+    if (look.chest === "cross") { ctx.beginPath(); ctx.arc(...O.ring, 1.7, 0, 6.2832); ctx.strokeStyle = IRON_EDGE; ctx.lineWidth = 1.3; ctx.stroke(); ctx.strokeStyle = IRON_LIT; ctx.lineWidth = 0.6; ctx.stroke(); }
+    piece(O.belt, "#4a3424", "#2c1e14", 0.55); piece(O.buckle, IRON, IRON_EDGE, 0.5); trace([[4.2, 10.4], [5.8, 10.3]], IRON_LIT, 0.5);
+    if (look.skull) { bend([-2.6, -8.6], [3, -3.6], [8.4, -7.4], HIDE_EDGE, 0.45); blob(O.skull, TOOTH, "#8c8672", 0.45); for (const x of [2.4, 4]) circle0(ctx, x, -4.9, 0.5, "#3a342a"); trace([[2.8, -3.4], [3.6, -3.4]], "#8c8672", 0.3); }   // a small skull on a cord
+    blob(O.nearArm, skin); edged(O.nearArm, 7, 14, rim, 0.7);                                                   // the near arm, hanging (no line across the inner side of the shoulder)
+    bend([-11.4, -1], [-12.6, 1.6], [-12.4, 4], shaded, 0.45);
+    piece(O.bracer, IRON, IRON_EDGE, 0.5); trace([[-14.4, 5.9], [-10.4, 6.4]], IRON_LIT, 0.5);
+    blob(O.nearHand, skin, rim, 0.6); for (const dx of [-1, 0.1, 1.1]) trace([[-12.8 + dx, 11.2], [-12.9 + dx, 12.5]], rim, 0.28);
+    if (look.shoulder === "iron") {                                                                             // a spiked pauldron, ...
+      for (const spike of O.spikes) piece(spike, IRON_LIT, IRON_EDGE, 0.4);
+      blob(O.pauldron, IRON); within(O.pauldron, () => { blob(O.pauldronShade, "#868c8a"); blob(O.pauldronLit, IRON_LIT); }); blob(O.pauldron, null, IRON_EDGE, 0.7);
+      bend([-11.6, -5], [-7, -6.4], [-3.4, -7.4], IRON_EDGE, 0.4); for (const [x, y] of [[-10.2, -5.6], [-7, -6.6], [-4.4, -7.5]]) circle0(ctx, x, y - 0.9, 0.42, IRON_EDGE);
+    } else if (look.shoulder === "fur") {                                                                       // ... or a shaggy fur mantle
+      for (const tuft of O.tufts) piece(tuft, FUR[2], FUR[3], 0.4);
+      toned(O.pauldron, FUR, O.pauldronLit, O.pauldronShade, 0.7); for (const [x, y] of [[-10.6, -7.4], [-8.2, -9], [-5.6, -8.6], [-8.6, -6], [-5.4, -6.2]]) trace([[x, y], [x - 0.5, y + 1.3]], FUR[3], 0.35);
+    }
+    blob(O.head, skin); blob(O.jaw, shaded); blob(O.headLit, lit); edged(O.head, 12, 25, rim, 0.8);             // head: a low brow over small eyes, a flat nose, and a jaw that juts past the lip (no line where it sits on the shoulders)
+    if (look.top === "knot") { blob(O.bun, look.hair[0], look.hair[1], 0.4); piece(O.tail, look.hair[0], look.hair[1], 0.4); trace([[0.2, -24.2], [3.2, -24.4]], "#8a5a3a", 0.6); }
+    else if (look.top === "strip") { piece(O.strip, look.hair[0], look.hair[1], 0.4); for (const [x, y] of [[6.4, -22], [3.8, -22.6], [1.2, -22.8], [-1.6, -21.8]]) trace([[x, y], [x - 0.5, y - 2.6]], look.hair[1], 0.3); }
+    else if (look.top === "crest") for (const [x, y] of [[-1.8, -21.6], [1.2, -22.8], [4.4, -22.6], [7.2, -21.4]]) piece([[x - 1, y], [x + 1, y + 0.1], [x + 0.2, y - 2.4], [x - 1.4, y - 4.2], [x - 0.9, y - 2]], look.hair[0], look.hair[1], 0.3);
+    if (look.scar) { trace([[0.6, -19.4], [2.6, -12.2]], rim, 0.45); for (const y of [-17.8, -15.2, -13.4]) trace([[0.5 + (y + 19.4) * 0.28, y + 0.3], [1.6 + (y + 19.4) * 0.28, y - 0.2]], rim, 0.3); }
+    piece(O.brow, rim); piece(O.farBrow, rim);
+    if (phase % 9 < 0.35) { bend([1.6, -15.6], [3.8, -14.8], [6.2, -15.6], rim, 0.7); bend([8.5, -15.7], [9.5, -15.1], [10.5, -15.7], rim, 0.6); }   // a blink
+    else {
+      blob(O.eye, TOOTH); circle0(ctx, 4.2, -15.7, 1.1, "#b8402c"); circle0(ctx, 4.4, -15.7, 0.5, "#2a0f0c"); circle0(ctx, 3.8, -16.3, 0.28, "#fff"); blob(O.eye, null, rim, 0.5);
+      blob(O.farEye, TOOTH); circle0(ctx, 9.6, -15.8, 0.75, "#b8402c"); circle0(ctx, 9.8, -15.8, 0.36, "#2a0f0c"); blob(O.farEye, null, rim, 0.45);
+    }
+    piece(O.farTusk, TOOTH, "#8c8672", 0.45);                                                                // the far tusk, behind the nose
+    blob(O.nose, skin); edged(O.nose, 1, 5, rim, 0.5);                                                          // the nose, open at the top where it runs up between the eyes
+    bend([8.9, -12.3], [9.6, -11.8], [10.3, -12.3], rim, 0.4); bend([8, -14.6], [9.2, -14], [10.2, -12.8], lit, 0.45);
+    bend([0.4, -10.6], [5, -8.6], [10.2, -10.4], rim, 0.9);                                                   // its mouth, and the near tusk standing up out of the lower jaw
+    piece(look.chipped ? O.chippedTusk : O.tusk, TOOTH, "#8c8672", 0.45);
+    bend([3.4, -7.6], [5.4, -7], [7.6, -7.8], shaded, 0.4);
+    ctx.restore();
   },
 
   // A hulking troll, chest heaving, club dragging
