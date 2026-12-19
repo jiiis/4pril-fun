@@ -335,11 +335,27 @@ function padLook(s, i) {
         const a = r() * 6.28, kink = (r() - 0.5) * 0.9;
         return [at(a, R * (0.2 + r() * 0.25)), at(a + kink, R * (0.45 + r() * 0.2)), at(a + kink * 0.3, R * (0.68 + r() * 0.22))];
       }),
-      tufts: some(8 + Math.floor(r() * 5), () => { const [px, py] = at(r() * 6.28, R * 1.03); return [px, py + 4 * Math.min(1, Math.max(0, py / (R * 0.3))), 2.5 + r() * 2.5]; }),   // rooted in the ground round the slab: those in front stand below its front edge
+      tufts: some(7 + Math.floor(r() * 4), () => {                                   // [x, y, size, kind, seed], on the ground as seen: rooted round the slab, those in front below its front edge
+        const [px, py] = at(r() * 6.28, R * 1.04);
+        return [px, py * SPOT_SQUASH + 2.6 * Math.max(0, py / R), 0.5 + r() * 0.3, Math.floor(r() * 4), Math.floor(r() * 1e6)];
+      }).sort((a, b) => a[1] - b[1]),
     });
   }
   return padLooks.get(s);
 }
+// The tufts growing round a pad, drawn once into a small picture of their own (they are far too detailed to redraw every frame)
+const PAD_GRASS = 4;                                               // its pixels per map pixel: sharp at the closest zoom
+function padGrass(look) {
+  if (!look.grass) {
+    const w = SPOT_RADIUS * 2 + 28, up = SPOT_RADIUS * SPOT_SQUASH + 16, h = up + SPOT_RADIUS * SPOT_SQUASH + 12, image = document.createElement("canvas");
+    image.width = w * PAD_GRASS; image.height = h * PAD_GRASS;
+    const c = image.getContext("2d"); c.scale(PAD_GRASS, PAD_GRASS); c.translate(w / 2, up);
+    for (const [x, y, size, variant, seed] of look.tufts) drawDecoItem(c, { type: "tuft", x, y, s: size, variant, seed });
+    look.grass = { image, w, h, up };
+  }
+  return look.grass;
+}
+
 // The pad's uneven outline as a path, scaled by k about its centre
 function padPath(x, y, rim, k = 1) {
   const n = rim.length, mid = (j) => [x + (rim[j % n][0] + rim[(j + 1) % n][0]) / 2 * k, y + (rim[j % n][1] + rim[(j + 1) % n][1]) / 2 * k];
@@ -380,7 +396,8 @@ function drawSpot(s, i, occupied, hovered) {
     ctx.stroke();
   });
   // Grass growing against the slab
-  for (const [px, py, h] of look.tufts) for (let j = -1; j <= 1; j++) line(ctx, x + px, y + py, x + px + j * 2, y + py - h, "#3f7a2a", 1.3);
+  const grass = padGrass(look);
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, 1 / SPOT_SQUASH); ctx.drawImage(grass.image, -grass.w / 2, -grass.up, grass.w, grass.h); ctx.restore();   // upright: only the slab is foreshortened
   // Small engraved plus; a soft gold ring only when hovered
   const m = R * 0.22;
   if (hovered) circle(ctx, x, y, R * 0.65, null, "#ffd54f", 1.3);

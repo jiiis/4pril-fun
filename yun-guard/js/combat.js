@@ -49,7 +49,7 @@ export function hurt(e, dmg, type, flash = true, source = null) {
     addBurst(e.x, e.y, e.def.size * 0.7, "rgba(255,255,255,0.7)");
     // Every corpse falls differently: random direction, pose, and a unique scatter of bones
     const r = Math.random;
-    if (!e.def.noCorpse) state.corpses.push(makeCorpse(e.x, e.y, e.type, e.def, e.dir, e.phase));
+    if (!e.def.noCorpse) state.corpses.push(makeCorpse(e.x, e.y, e.type, e.def, e.dir, e.phase, { look: e.look }));
     // A few drops of blood on the ground, and sometimes a death cry (trolls always roar)
     addBlood(e.x, e.y, e.def.size);
     const cry = { goblin: "dieGoblin", wolf: "dieWolf", orc: "dieOrc", troll: "dieTroll", bat: "dieBat", skeleton: "dieSkeleton", shaman: "dieShaman", golem: "dieGolem",

@@ -1,5 +1,5 @@
 import { ctx, withCtx, rect as rect0, circle as circle0, ellipse as ellipse0, poly as poly0, line, shadow, airShadow } from "./gfx.js";
-import { drawArmorRend } from "./archer.js";
+import { drawArmorRend, CREW_DRESSES, DRESS_EDGE } from "./archer.js";
 
 // Tinting (hit flash, frost, fresh corpses) used ctx.filter, which drops the whole canvas onto a slow software
 // path and made the game stutter every time an arrow landed. Instead the creature is drawn into a small scratch
@@ -38,6 +38,7 @@ const poly = (c, pts, fill, stroke, lw = 2) => poly0(c, pts, fill, soft(stroke),
 import { state } from "../state.js";
 import { addLight } from "./lights.js";
 import { ENEMY_SCALE, FISH_DECAY } from "../config.js";
+import { rng } from "../util.js";
 
 // Monsters are drawn with shapes and animated by their walking "phase".
 // Each drawing faces right; we flip the canvas when a monster walks left.
@@ -54,7 +55,7 @@ export function drawEnemy(e) {
   if (!e.wasBlocked && !flying) dust(e.phase, e.def.size);   // little puffs of dust behind the feet while walking
   ctx.translate(0, bob);
   ctx.scale(ENEMY_SCALE, ENEMY_SCALE);                                        // smaller monsters, same artwork
-  const body = () => CREATURES[e.type](e.phase, e.wasBlocked);
+  const body = () => CREATURES[e.type](e.phase, e.wasBlocked, e);
   if (e.hitFlash > 0) drawTinted(e.def.size, "rgba(255,255,255,0.5)", body);
   else if (e.frost) drawTinted(e.def.size, "rgba(150,210,240,0.5)", body);   // chilled: a pale, bluish tint
   else body();
@@ -100,7 +101,7 @@ export function drawCorpse(c) {
     ctx.rotate(-Math.PI / 2);
     ctx.translate(-c.def.size * 0.2, 0);
     ctx.scale(ENEMY_SCALE, ENEMY_SCALE);
-    drawTinted(c.def.size, "rgba(70,60,60,0.55)", () => CREATURES[c.type](c.phase, true));   // drained and greyed
+    drawTinted(c.def.size, "rgba(70,60,60,0.55)", () => CREATURES[c.type](c.phase, true, c));   // drained and greyed
   } else {
     // Skeleton: a crooked spine, a random number of ribs, the skull to one side, loose bones scattered about
     ctx.globalAlpha = Math.min(1, c.life / 1.5) * 0.95;
@@ -248,43 +249,163 @@ function dust(phase, size) {
   ctx.globalAlpha = 1;
 }
 
+// Shapes for the redrawn monsters: closed outlines through a few points, hard-cornered (`piece`) or rounded (`blob`), filled flat and
+// edged in a darker shade of their own colour. The edge colours are named outright, so these skip the softened outlines above.
+const EDGE = 0.72;                                                // how heavy the outlines are, against the widths named below
+function paint(fill, stroke, lw) {
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw * EDGE; ctx.lineJoin = "round"; ctx.stroke(); }
+}
+function piece(pts, fill, stroke, lw = 0.6) {
+  ctx.beginPath();
+  for (let i = 0; i < pts.length; i++) i ? ctx.lineTo(pts[i][0], pts[i][1]) : ctx.moveTo(pts[i][0], pts[i][1]);
+  ctx.closePath(); paint(fill, stroke, lw);
+}
+function blob(pts, fill, stroke, lw = 0.6) {                      // the outline curves through the middle of each side
+  const n = pts.length;
+  ctx.beginPath(); ctx.moveTo((pts[n - 1][0] + pts[0][0]) / 2, (pts[n - 1][1] + pts[0][1]) / 2);
+  for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
+  ctx.closePath(); paint(fill, stroke, lw);
+}
+// A rounded shape in three flat tones: its own colour, a lit patch and a shaded one (both drawn inside it), then its edge
+function toned(pts, [base, lit, shade, edge], light, dark, lw = 0.7) { blob(pts, base); if (dark) blob(dark, shade); if (light) blob(light, lit); blob(pts, null, edge, lw); }
+function trace(pts, color, lw) {                                  // an open line through the points
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.beginPath(); for (let i = 0; i < pts.length; i++) i ? ctx.lineTo(pts[i][0], pts[i][1]) : ctx.moveTo(pts[i][0], pts[i][1]); ctx.stroke();
+}
+function bend(a, b, d, color, lw) {                               // a curve from a to d, pulled toward b
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(b[0], b[1], d[0], d[1]); ctx.stroke();
+}
+function limb(pts, widths) {                                      // the outline of an arm or leg: a line of joints, each with its own half thickness
+  const near = [], far = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const nx = -(b[1] - a[1]) / l * widths[i], ny = (b[0] - a[0]) / l * widths[i];
+    near.push([pts[i][0] + nx, pts[i][1] + ny]); far.unshift([pts[i][0] - nx, pts[i][1] - ny]);
+  }
+  return near.concat(far);
+}
+function held(x, y, angle, draw) { ctx.save(); ctx.translate(x, y); ctx.rotate(angle); draw(); ctx.restore(); }   // something in a hand: drawn along +x from the grip
+const mirrored = (pts, axis) => pts.map(([x, y]) => [axis - x, y]);
+
+// Goblins differ: each has its own skin, vest, weapon, load and headgear, and a few marks of its own. Their cloth is dyed in the
+// towers' palette (CREW_DRESSES). Skin colours are [plain, lit, shaded, edge].
+const GOBLIN_SKINS = [["#7fae62", "#9cc67e", "#62904a", "#3d6630"], ["#86a85a", "#a2c074", "#688a44", "#445e2c"], ["#74a468", "#90be84", "#59884e", "#386034"], ["#8fb062", "#aac67c", "#70914a", "#4a6430"], ["#7aa85e", "#96c07a", "#5e8a46", "#3c622e"]];
+const WOOD = "#8a6240", WOOD_LIT = "#a27a54", WOOD_EDGE = "#573a24", IRON = "#aab0ae", IRON_LIT = "#d2d7d5", IRON_EDGE = "#666c6a", HIDE = "#5a3d2a", HIDE_EDGE = "#33201a", TOOTH = "#f2ecd6";
+const SACK = ["#b39a72", "#c8b088", "#93794f", "#6e5a3c"], PLANKS = [WOOD, WOOD_LIT, "#70502f", IRON_EDGE], CAP = ["#7a5a40", "#94704f", "#5e4430", "#3e2a1c"];
+// What a goblin fights with: the angle it is held at, and its drawing along +x from the grip
+const GOBLIN_WEAPONS = [
+  [-0.72, () => {                                                 // a dagger: pommel, grip, guard and a nicked blade
+    blob([[-3.6, 0], [-2.8, -0.9], [-2, 0], [-2.8, 0.9]], IRON_EDGE, "#4c5250", 0.4); piece([[-2.2, -0.6], [1, -0.7], [1, 0.7], [-2.2, 0.6]], HIDE, HIDE_EDGE, 0.4);
+    piece([[1.6, -1], [5, -1.5], [6.2, -1.1], [6.6, -1.5], [9.6, -0.9], [11.8, 0.1], [9.4, 0.9], [5, 1.3], [1.6, 1]], IRON, IRON_EDGE, 0.5); trace([[2.2, -0.2], [9.4, -0.1]], IRON_LIT, 0.45);
+    piece([[0.7, -2.4], [1.7, -2.1], [1.9, 2.1], [0.9, 2.5], [0.4, 1.2], [0.4, -1.2]], "#8c7a46", "#5a4c26", 0.4);
+  }],
+  [-0.9, () => {                                                  // a club: thick at the head, grained, studded, bound at the grip
+    piece([[-3, -0.7], [4, -1], [8, -2], [11, -2.4], [12.7, -1.4], [12.9, 1.2], [11, 2.4], [8, 2], [4, 1], [-3, 0.7]], WOOD, WOOD_EDGE, 0.6); piece([[4, -1], [8, -2], [11, -2.4], [11.6, -1.4], [8, -1], [4, -0.3]], WOOD_LIT);
+    trace([[5, 0.4], [9, 0.8], [11.6, 0.6]], WOOD_EDGE, 0.3); trace([[6, -0.4], [10, -0.8]], WOOD_EDGE, 0.3);
+    for (const [x, y] of [[9, -1.6], [11.2, 0.2], [9.6, 1.2], [11.8, -1.2]]) piece([[x - 0.5, y + 0.3], [x, y - 0.6], [x + 0.5, y + 0.3]], IRON_LIT, IRON_EDGE, 0.3);
+    trace([[0.4, -0.9], [0.9, 0.9]], HIDE_EDGE, 0.45); trace([[1.4, -0.9], [1.9, 0.9]], HIDE_EDGE, 0.45);
+  }],
+  [-1.12, () => {                                                 // a hatchet with a bearded head
+    piece([[-3.4, -0.6], [3, -0.8], [11.6, -0.7], [11.6, 0.7], [3, 0.8], [-3.4, 0.7]], WOOD, WOOD_EDGE, 0.5); trace([[-2.6, -0.2], [9, -0.2]], WOOD_LIT, 0.35);
+    piece([[8.3, -1], [11.2, -1.1], [11.5, 0.9], [12.6, 4.8], [10, 5.8], [7.5, 4.7], [8.7, 2.4], [8.4, 0.9]], IRON, IRON_EDGE, 0.5); trace([[12.4, 4.6], [10, 5.5], [7.8, 4.6]], IRON_LIT, 0.5); trace([[8.6, 0.9], [11.4, 0.9]], IRON_EDGE, 0.35);
+  }],
+  [-1.3, () => {                                                  // a short spear: a leaf-shaped head bound to the shaft
+    piece([[-9, -0.55], [13, -0.5], [13, 0.5], [-9, 0.55]], WOOD, WOOD_EDGE, 0.5); trace([[-8, -0.1], [12, -0.1]], WOOD_LIT, 0.3);
+    piece([[12.6, -0.9], [14.8, -1.7], [19.2, 0], [14.8, 1.7], [12.6, 0.9]], IRON, IRON_EDGE, 0.5); trace([[13, 0], [18.4, 0]], IRON_LIT, 0.4);
+    for (const x of [11, 11.7, 12.4]) trace([[x, -0.7], [x + 0.2, 0.7]], HIDE_EDGE, 0.4);
+  }],
+  [-0.86, () => {                                                 // a cleaver, with a hole to hang it by
+    piece([[-2.8, -0.7], [1.6, -0.8], [1.6, 0.8], [-2.8, 0.7]], HIDE, HIDE_EDGE, 0.4);
+    piece([[1.6, -0.9], [10.8, -1.3], [11.3, 3.6], [9.8, 4.5], [6.4, 4.2], [3, 4.1], [2.2, 1.2]], IRON, IRON_EDGE, 0.5); trace([[11.2, 3.5], [9.8, 4.3], [3.2, 3.9]], IRON_LIT, 0.5);
+    blob([[9.2, -0.4], [10, -0.4], [10, 0.4], [9.2, 0.4]], IRON_EDGE); trace([[4, 0.6], [8, 0.4]], IRON_EDGE, 0.25);
+  }],
+];
+// The parts of a goblin that never move
+const GOBLIN = (() => {
+  const ear = [[-3.6, -12], [-8.4, -16.4], [-14.6, -18.8], [-11.4, -13.8], [-7.6, -9.8], [-4.4, -7.2]], fold = [[-5.4, -10.8], [-9, -14.8], [-12.4, -16.9], [-9.6, -12.8], [-5.8, -8.8]], crease = [[-5.6, -9.4], [-9.6, -13.4], [-12.6, -17]];
+  const vest = [[-6.3, -2.4], [-4.6, -4.6], [-2.8, -4.9], [-1.8, -1], [-2.2, 3.4], [-3.4, 7], [-3.9, 9.6], [-5, 8.3], [-5.8, 9.4], [-6.9, 6.6], [-7.2, 2.4]];
+  return {
+    ear, fold, crease, farEar: mirrored(ear, 4), farFold: mirrored(fold, 4), farCrease: mirrored(crease, 4),
+    notched: [[-3.6, -12], [-8.4, -16.4], [-10.6, -17.2], [-10.2, -15.4], [-12, -16.2], [-14.6, -18.8], [-11.4, -13.8], [-7.6, -9.8], [-4.4, -7.2]],
+    torso: [[-4.6, -4.6], [0, -5.6], [4.4, -4.4], [6.6, -0.6], [7.2, 4.4], [5.6, 8.8], [0, 10.2], [-5.6, 8.9], [-7, 4], [-6.2, -0.8]],
+    vest, farVest: mirrored(vest, 0), vestLit: [[-4.6, -4.6], [-3.2, -4.8], [-2.6, -1.4], [-3.2, 3], [-4.4, 3.4], [-4, -1]],
+    belt: [[-6.2, 7.6], [0, 8.5], [6.2, 7.6], [6, 10], [0, 11], [-6, 10]], buckle: [[-1.4, 8.2], [1.4, 8.2], [1.5, 11], [-1.5, 11]], strap: [[2.4, 10.6], [4.2, 10.3], [3.6, 12.6], [2.6, 12.2]],
+    farArm: limb([[-5.6, -2.6], [-6.9, 0.4], [-8.5, 2.9], [-10.6, 4.6]], [2, 1.7, 1.3, 1]), farHand: [[-11.4, 3.6], [-9.8, 3.4], [-9, 4.6], [-9.6, 6], [-11.2, 6.2], [-12, 4.9]],
+    sackNeck: [[-12.4, 5.2], [-13, 3], [-11.4, 3.9], [-9.6, 2.8], [-9.6, 5.2]], sack: [[-11.8, 5], [-10.2, 5], [-8.4, 6.6], [-7.4, 9.2], [-8.4, 11.8], [-11, 12.6], [-13.8, 11.5], [-14.7, 8.8], [-13.4, 6.4]],
+    sackLit: [[-13.8, 7], [-12, 5.8], [-11.4, 7.6], [-13.4, 9.6]], sackShade: [[-7.4, 9.2], [-8.4, 11.8], [-11, 12.6], [-13.8, 11.5], [-12, 11.2], [-9.6, 10.6], [-8.6, 8.6]],
+    shield: [[-10.6, 0.4], [-8, 1], [-6.4, 3.4], [-6.2, 6.4], [-7.6, 9.4], [-10.4, 10.6], [-13.2, 9.6], [-14.8, 7], [-14.8, 3.8], [-13.2, 1.4]],
+    shieldLit: [[-13.8, 3], [-11.4, 1.2], [-10, 3], [-12.6, 5.6]], shieldShade: [[-6.2, 6.4], [-7.6, 9.4], [-10.4, 10.6], [-13.2, 9.6], [-10.6, 9.2], [-8.4, 8], [-7.2, 5.6]], boss: [[-11.4, 4.4], [-9.6, 4.4], [-9, 5.8], [-10, 7], [-11.6, 6.6], [-12, 5.4]],
+    head: [[-4.6, -11.5], [-3.2, -14.8], [0.5, -16.2], [4.5, -15.8], [7.6, -13.8], [8.9, -11.2], [8.4, -9.4], [10.9, -7.7], [8.8, -6.5], [8.7, -5.2], [7.4, -3.1], [4.6, -1.7], [1, -2.3], [-2.6, -4.6], [-4.8, -8]],
+    headLit: [[-4, -10.6], [-2.6, -14.4], [1, -15.6], [3.6, -15], [1, -13], [-1.6, -10], [-3.6, -8]], jaw: [[8.7, -5.2], [7.4, -3.1], [4.6, -1.7], [1, -2.3], [-2.6, -4.6], [-1, -5.4], [2.4, -3.7], [5.6, -3.7], [7.6, -5.4]],
+    cap: [[-5.1, -10.6], [-3.9, -14.8], [0.4, -17], [4.8, -16.6], [8, -14.3], [8.9, -12.7], [11.6, -11.5], [8.4, -11.3], [2, -12.6], [-2, -12]], capLit: [[-4, -14], [0, -16.6], [3, -16.2], [-1, -13.6]], capShade: [[4, -12.4], [8.6, -11.7], [10.6, -11.7], [8, -13]],
+    band: [[-4.9, -11.2], [-4.2, -13.3], [2, -14.8], [8, -13.6], [9, -11.6], [2, -12.9]], bandLit: [[-4.2, -13.3], [2, -14.8], [4, -14.4], [-2, -12.9], [-4.6, -12.2]], knot: [[-4.8, -12.6], [-8.4, -13.4], [-7.4, -11.6], [-9.6, -9.6], [-6.4, -10.2], [-4.6, -11]],
+    brow: [[1.4, -13.5], [5, -13.4], [8.3, -12], [7.8, -11], [4.8, -12.2], [1.7, -12.3]], eye: [[2.7, -10], [4.2, -11.7], [6.4, -11.5], [7.5, -10], [6, -8.6], [3.8, -8.5]],
+    fang: [[1.6, -5], [3.4, -4.4], [3.1, -3.2], [2.6, -2.2], [2.2, -3.4]], farFang: [[4.9, -4.2], [6.5, -4.6], [5.9, -3.4], [5.5, -2.6]], tongue: [[3.2, -3.9], [4.6, -3.9], [4.9, -3.1], [4, -2.6], [3.2, -3]],
+  };
+})();
+const goblinLooks = new WeakMap();
+function goblinLook(e) {                                          // drawn once per goblin from its own number, so its corpse keeps the same gear
+  let look = goblinLooks.get(e);
+  if (!look) {
+    const r = rng(Math.floor((e.look || 0) * 1e6) + 1), pick = (list) => list[Math.floor(r() * list.length)], load = r(), top = r();
+    look = {
+      skin: pick(GOBLIN_SKINS), vest: pick(CREW_DRESSES), band: pick(CREW_DRESSES), weapon: pick(GOBLIN_WEAPONS), load: load < 0.5 ? "sack" : load < 0.7 ? "shield" : null,
+      top: top < 0.35 ? "tufts" : top < 0.55 ? "cap" : top < 0.75 ? "band" : null, hair: r() < 0.5 ? ["#3a4a26", "#232e15"] : ["#5a4326", "#33240f"],
+      notch: r() < 0.25, scar: r() < 0.2, ring: r() < 0.2, tongue: r() < 0.4, snaggle: r() < 0.25, warts: r() < 0.6, patch: r() < 0.3,
+    };
+    goblinLooks.set(e, look);
+  }
+  return look;
+}
+
 const CREATURES = {
-  // A sneaky green goblin in a ragged vest with a rusty dagger
-  goblin(phase, still) {
-    const sw = still ? 0 : Math.sin(phase) * 4;
-    const arm = still ? Math.sin(phase * 2) * 2 : sw * 0.4;        // fidgets when held in place
-    const breathe = Math.sin(phase * 0.8) * 0.4;
-    line(ctx, -3, 6, -3 + sw, 14, "#2e7d32", 3);                   // legs
-    line(ctx, 3, 6, 3 - sw, 14, "#2e7d32", 3);
-    ellipse(ctx, -1 + sw, 14.5, 3.5, 1.6, "#4e342e");              // pointy shoes
-    ellipse(ctx, 5 - sw, 14.5, 3.5, 1.6, "#4e342e");
-    body(0, 2, 7, 8 + breathe, "#81c784", "#2e7d32", "#1b5e20", true);   // body
-    poly(ctx, [[-6.5, -3], [-3, -5], [-2, 3], [-4, 9], [-6.5, 7]], "#6d4c41", "#3e2723", 1);   // vest
-    poly(ctx, [[6.5, -3], [3, -5], [2, 3], [4, 9], [6.5, 7]], "#6d4c41", "#3e2723", 1);
-    line(ctx, -5, -1, -4, 7, "#8d6e63", 0.8); line(ctx, 5, -1, 4, 7, "#8d6e63", 0.8);   // stitching
-    rect(ctx, -6, 8, 12, 2.5, "#3e2723");                          // belt
-    circle(ctx, 0, 9.2, 1.2, "#ffd54f");
-    line(ctx, -4, 0, -10, 5, "#43a047", 2.5);                      // back arm with loot sack
-    body(-11, 8, 3.5, 3.5, "#a1887f", "#5d4037", "#4e342e");
-    line(ctx, -11, 4.5, -11, 3, "#4e342e", 1.5);
-    line(ctx, 2, 0, 9, 3 + arm, "#43a047", 3);                     // front arm with rusty dagger
-    circle(ctx, 9, 3 + arm, 1.8, "#43a047");
-    line(ctx, 9, 3 + arm, 17, -4 + arm, "#b0bec5", 2.2);
-    line(ctx, 11.5, 1.5 + arm, 14, -1 + arm, "#8d6e63", 1);
-    line(ctx, 8, 0 + arm, 11, 4 + arm, "#5d4037", 2);
-    poly(ctx, [[-5, -10], [-14, -18], [-4, -5]], "#66bb6a", "#1b5e20", 1);   // ears
-    poly(ctx, [[-6, -10], [-11, -15], [-5, -7]], "#a5d6a7");
-    poly(ctx, [[8, -10], [17, -18], [8, -5]], "#66bb6a", "#1b5e20", 1);
-    poly(ctx, [[9, -10], [14, -15], [8, -7]], "#a5d6a7");
-    body(2, -9, 7, 7, "#a5d6a7", "#43a047", "#1b5e20");            // head
-    circle(ctx, -2, -13, 1.2, "#43a047"); circle(ctx, 6, -14, 0.9, "#43a047");   // warts
-    line(ctx, 2, -13, 7, -12.5, "#1b5e20", 1.5);                    // brow
-    eye(5, -10, 2.2, "#ffeb3b", phase, "#b71c1c");
-    circle(ctx, 8.5, -8, 1.1, "#388e3c");                           // nose
-    line(ctx, 0, -5, 7, -5, "#1b5e20", 1.5);                        // grin
-    fang(2.5, -5, 2.5, false); fang(5.5, -5, 2, false);
-    ellipse(ctx, 4, -3.5, 1.5, 1, "#e57373");                       // tongue
-    for (const [hx, hy] of [[-2, -16], [1, -17], [4, -16.5]]) line(ctx, hx, hy, hx - 1, hy - 3, "#1b5e20", 1.5);
+  // A sneaky green goblin in a ragged vest: a big-eared head with a heavy brow and tusks, a pot belly, curled shoes. No two are quite alike (see goblinLook).
+  goblin(phase, still, e) {
+    const stride = still ? 0 : Math.sin(phase) * 2.8, arm = still ? Math.sin(phase * 2) * 2 : stride * 0.5;   // fidgets when held in place
+    const look = goblinLook(e), G = GOBLIN, [skin, lit, shaded, rim] = look.skin, [cloth, clothLit] = look.vest, clothRim = DRESS_EDGE.get(cloth);
+    for (const [x, d, hip] of [[-2.2, stride, -3.1], [3.8, -stride, 3.1]]) {                                    // legs, each ending in a curled-toe shoe
+      piece([[hip - 1.5, 8.6], [hip + 1.5, 8.6], [hip + 1.3 + d * 0.5, 11], [x + 0.6 + d, 13.6], [x - 1.6 + d, 13.6], [hip - 1.7 + d * 0.5, 11.2]], shaded, rim);
+      blob([[-3.2, -1.4], [-0.6, -1.8], [1.6, -0.7], [3.4, -1.2], [4.4, -2.6], [4.7, -0.5], [2.8, 1], [-2.4, 1.2], [-3.7, 0.2]].map(([a, b]) => [x + d + a, 14.7 + b]), HIDE, HIDE_EDGE, 0.5);
+      bend([x + d - 3, 13.6], [x + d - 0.8, 14.2], [x + d + 1, 13.6], "#7a5a40", 0.4);
+    }
+    piece(look.notch ? G.notched : G.ear, skin, rim, 0.7); piece(G.fold, lit); trace(G.crease, shaded, 0.4);    // ears, behind the head
+    piece(G.farEar, skin, rim, 0.7); piece(G.farFold, lit); trace(G.farCrease, shaded, 0.4);
+    if (look.ring) { ctx.beginPath(); ctx.ellipse(12.4, -11.2, 0.9, 1.2, 0, 0, 6.2832); ctx.strokeStyle = "#b89a4a"; ctx.lineWidth = 0.45; ctx.stroke(); }
+    blob(G.torso, skin, rim, 0.7); bend([-1.6, 5], [0, 6.2], [1.8, 5.2], shaded, 0.45);                         // pot belly
+    piece(G.vest, cloth, clothRim, 0.7); piece(G.farVest, cloth, clothRim, 0.7); piece(G.vestLit, clothLit);   // ragged vest, stitched down its edges
+    for (let i = 0; i < 4; i++) { const x = 2.6 + i * 0.2, y = -3 + i * 2.6; trace([[-x, y], [-x - 0.8, y + 0.4]], clothRim, 0.35); trace([[x, y], [x + 0.8, y + 0.4]], clothRim, 0.35); }
+    if (look.patch) { piece([[-5.6, 4.6], [-3.8, 4.2], [-3.6, 6.4], [-5.4, 6.8]], "#7f6a4c", clothRim, 0.4); trace([[-5.2, 5.1], [-4.6, 4.9]], "#d9cfae", 0.3); trace([[-4.6, 6.2], [-4, 6]], "#d9cfae", 0.3); }
+    piece(G.belt, "#4a3424", "#2c1e14", 0.5); piece(G.buckle, null, "#cbb260", 0.75); trace([[0, 9.6], [1.5, 9.6]], "#cbb260", 0.45); piece(G.strap, "#4a3424", "#2c1e14", 0.4);
+    blob(G.farArm, shaded, rim);                                                                                // the far arm and what it carries
+    if (look.load === "sack") {
+      piece(G.sackNeck, SACK[0], SACK[3], 0.5); toned(G.sack, SACK, G.sackLit, G.sackShade, 0.6); trace([[-12.2, 5], [-9.8, 5]], "#4a3424", 0.7); bend([-10.6, 6.2], [-9.4, 8.6], [-10, 11], SACK[3], 0.35);
+    } else if (look.load === "shield") {
+      toned(G.shield, PLANKS, G.shieldLit, G.shieldShade, 1); trace([[-12.6, 1.6], [-12, 9.8]], WOOD_EDGE, 0.35); trace([[-9.4, 0.8], [-8.8, 10]], WOOD_EDGE, 0.35); blob(G.boss, IRON, IRON_EDGE, 0.5);
+    }
+    if (look.load !== "shield") blob(G.farHand, shaded, rim, 0.5);
+    const hx = 11, hy = 1 + arm;                                                                                // the near arm and its weapon
+    blob(limb([[5.6, -2.6], [6.7, 0.5 + arm * 0.2], [8.2, 2.6 + arm * 0.6], [hx, hy]], [2, 1.7, 1.4, 1.1]), skin, rim);
+    held(hx, hy, look.weapon[0], look.weapon[1]);
+    blob([[hx - 1.3, hy - 1.6], [hx + 0.9, hy - 1.8], [hx + 1.9, hy - 0.6], [hx + 1.6, hy + 1.1], [hx + 0.1, hy + 1.8], [hx - 1.5, hy + 1]], lit, rim, 0.5);   // its fist
+    trace([[hx - 0.2, hy - 1.4], [hx - 0.5, hy + 1.4]], rim, 0.25); trace([[hx + 0.8, hy - 1.4], [hx + 0.5, hy + 1.4]], rim, 0.25);
+    toned(G.head, look.skin, G.headLit, G.jaw);                                                                 // head: brow ridge, nose, lip and chin
+    if (look.top === "tufts") for (const [x, y] of [[-1.6, -15.2], [1.4, -16], [4.4, -15.6]]) piece([[x - 0.8, y], [x + 0.8, y + 0.1], [x - 0.1, y - 2.2], [x - 1.6, y - 3.8], [x - 1, y - 1.9]], look.hair[0], look.hair[1], 0.3);
+    else if (look.top === "cap") { toned(G.cap, CAP, G.capLit, G.capShade); bend([0.4, -16.8], [1.4, -14.6], [2, -12.7], CAP[3], 0.35); }
+    else if (look.top === "band") { const [dye, dyeLit] = look.band, dyeRim = DRESS_EDGE.get(dye); piece(G.knot, dye, dyeRim, 0.5); piece(G.band, dye, dyeRim, 0.6); piece(G.bandLit, dyeLit); }
+    if (look.warts && look.top !== "cap" && look.top !== "band") { blob([[-2.8, -13.4], [-1.6, -13.8], [-1.2, -12.6], [-2.4, -12.2]], shaded); blob([[5.6, -14.6], [6.6, -14.4], [6.4, -13.6], [5.6, -13.8]], shaded); }
+    if (look.scar) { trace([[0, -8], [1.6, -5.6]], rim, 0.4); trace([[0.4, -6.6], [1.2, -7]], rim, 0.3); trace([[0.9, -5.9], [1.7, -6.3]], rim, 0.3); }
+    piece(G.brow, rim);
+    if (phase % 9 < 0.35) bend([2.7, -10], [5, -9], [7.5, -10], rim, 0.7);                                       // a blink
+    else {
+      blob(G.eye, TOOTH); circle0(ctx, 5.5, -10, 1.3, "#dcc24a"); circle0(ctx, 5.75, -10, 0.62, "#5a1c16"); circle0(ctx, 5.1, -10.7, 0.32, "#fff"); blob(G.eye, null, rim, 0.5);
+    }
+    bend([3.2, -8.2], [5, -7.6], [6.6, -8.2], shaded, 0.4);
+    bend([8.9, -7.4], [9.6, -6.9], [10.2, -7.3], rim, 0.35); bend([8.6, -10], [9.6, -9.2], [10.6, -8], lit, 0.45);   // nostril, and the light down the nose
+    bend([0.4, -5.6], [4.2, -3.8], [8.3, -5.4], rim, 0.85);                                                     // grin, with tusks
+    piece(G.fang, TOOTH, "#8c8672", 0.4); if (!look.snaggle) piece(G.farFang, TOOTH, "#8c8672", 0.4);
+    if (look.tongue) blob(G.tongue, "#c9736a", "#8e4a44", 0.3);
   },
 
   // A lean grey wolf, body stretching with every bound

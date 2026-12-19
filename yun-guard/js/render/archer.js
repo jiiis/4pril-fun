@@ -825,7 +825,7 @@ const HAIR_STYLES = [
 ];
 // The crew dress in their tower's own colour: one set of dresses for each roof, in the same order (a tower's roof roll picks both), and so does its pennant.
 // Each set is the roof's tile colour and a slightly lighter and a slightly darker shade of it, one for each archer.
-const CREW_DRESSES = [
+export const CREW_DRESSES = [
   ["#c9503a", "#d35d47", "#b24531"],   // terracotta
   ["#5f7f9c", "#6b8aa6", "#537089"],   // slate blue
   ["#4f7a52", "#5a865d", "#446b47"],   // pine green
@@ -835,7 +835,7 @@ const CREW_DRESSES = [
   ["#e6dcc3", "#f1e9d2", "#d6caa9"],   // ivory
 ];
 // Every dress is outlined in a darker shade of its own colour, as the tower's materials are.
-const DRESS_EDGE = new Map(CREW_DRESSES.flat().map((color) => [color, "#" + [1, 3, 5].map((i) => Math.round(parseInt(color.slice(i, i + 2), 16) * 0.6).toString(16).padStart(2, "0")).join("")]));
+export const DRESS_EDGE = new Map(CREW_DRESSES.flat().map((color) => [color, "#" + [1, 3, 5].map((i) => Math.round(parseInt(color.slice(i, i + 2), 16) * 0.6).toString(16).padStart(2, "0")).join("")]));
 
 const CREW_SCALE = 1.07;   // the archers stand about 20 world pixels tall, nearer the other towers' crews, on a tower drawn at ARCHER_ART_SCALE
 // A small archer girl standing with her feet at (px, py). anim > 0 = just fired. A falconer also holds up a gloved arm.
