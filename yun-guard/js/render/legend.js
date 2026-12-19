@@ -79,7 +79,7 @@ export function drawOrderMark(h) {
   const { x, y } = h.ordered, t = (state.time - h.ordered.at) / ORDER_MARK, tint = orderTint(h);
   // Four curved arrows sweep in on the spot from all sides: each is drawn along an arc (up, over and down), its
   // head leading and its tail following and thinning out, until the whole of it has run into the ground there
-  const ARC = 11, FAR = 24, NEAR = 4, FLIGHT = 0.62, TRAIL = 0.3, STEPS = 12;   // how high they arc, where they start and land, the share of the time the head and then the tail are behind it
+  const ARC = 11, FAR = 24, NEAR = 1.5, FLIGHT = 0.62, TRAIL = 0.3, STEPS = 12;   // how high they arc, where they start and land, the share of the time the head and then the tail are behind it
   const ease = (u) => { u = Math.max(0, Math.min(1, u)); return 1 - (1 - u) ** 3; };   // fast off the mark, easing into the ground
   const head = ease(t / FLIGHT), tail = ease((t - TRAIL) / FLIGHT);
   const fade = Math.min(1, t * 8) * Math.min(1, (1 - t) * 4);
@@ -96,14 +96,14 @@ export function drawOrderMark(h) {
       const u0 = i / STEPS, u1 = (i + 1) / STEPS, p0 = at(tail + (head - tail) * u0), p1 = at(tail + (head - tail) * u1);
       const g0 = at(tail + (head - tail) * u0, true), g1 = at(tail + (head - tail) * u1, true);
       ctx.globalAlpha = fade * 0.16 * u1;
-      line(ctx, g0[0], g0[1] + 1, g1[0], g1[1] + 1, "#0a0f08", 2.1);                          // its shadow on the ground
+      line(ctx, g0[0], g0[1] + 1, g1[0], g1[1] + 1, "#0a0f08", 1.5);                          // its shadow on the ground
       ctx.globalAlpha = fade * (0.15 + 0.85 * u1);
-      line(ctx, p0[0], p0[1], p1[0], p1[1], tint, 1 + 1.8 * u1);
+      line(ctx, p0[0], p0[1], p1[0], p1[1], tint, 0.7 + 1.1 * u1);
     }
     if (head - tail > 0.04) {                                                                // the head, turned along the curve
       const [hx, hy] = at(head), [bx, by] = at(head - 0.02), l = Math.hypot(hx - bx, hy - by) || 1, vx = (hx - bx) / l, vy = (hy - by) / l;
       ctx.globalAlpha = fade;
-      poly(ctx, [[hx + vx * 3.4, hy + vy * 3.4], [hx - vx * 4 - vy * 3.7, hy - vy * 4 + vx * 3.7], [hx - vx * 4 + vy * 3.7, hy - vy * 4 - vx * 3.7]], tint);
+      poly(ctx, [[hx + vx * 3.4, hy + vy * 3.4], [hx - vx * 4 - vy * 2.7, hy - vy * 4 + vx * 2.7], [hx - vx * 4 + vy * 2.7, hy - vy * 4 - vx * 2.7]], tint);
     }
   }
   ctx.globalAlpha = 1;

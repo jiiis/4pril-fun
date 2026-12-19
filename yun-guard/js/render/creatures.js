@@ -382,7 +382,7 @@ const CREATURES = {
       bend([fx - 3, 13.6 + up], [fx - 0.8, 14.2 + up], [fx + 1, 13.6 + up], "#7a5a40", 0.4);
     }
     ctx.save(); ctx.translate(0, 9 - Math.sin(gait) ** 2 * 0.8);                                                // the body rises over each planted foot and sinks between steps, ...
-    if (!still) ctx.rotate(0.05 + Math.sin(gait) * 0.03); ctx.translate(0, -9);                                 // ... leaning into its walk and rolling a little from the hips
+    if (!still) ctx.rotate(0.035 + Math.sin(gait) * 0.018); ctx.translate(0, -9);                                 // ... leaning into its walk and rolling a little from the hips
     piece(look.notch ? G.notched : G.ear, skin, rim, 0.7); piece(G.fold, lit); trace(G.crease, shaded, 0.4);    // ears, behind the head
     piece(G.farEar, skin, rim, 0.7); piece(G.farFold, lit); trace(G.farCrease, shaded, 0.4);
     if (look.ring) { ctx.beginPath(); ctx.ellipse(12.4, -11.2, 0.9, 1.2, 0, 0, 6.2832); ctx.strokeStyle = "#b89a4a"; ctx.lineWidth = 0.45; ctx.stroke(); }

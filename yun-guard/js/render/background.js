@@ -1052,10 +1052,12 @@ function riverShape(r) {
   };
   const fineL = fine(sd + 4), fineR = fine(sd + 5);
   // Add to the current path the band between the two banks, scaled to a fraction of the local width, shifted sideways if asked
-  const trace = (c, scale, extra = 0, shift = 0, mud = 0) => {
+  // (`near` thins what lies beyond the water's edge on the bank nearer the viewer: that bank is seen from behind, so less of its face shows)
+  const trace = (c, scale, extra = 0, shift = 0, mud = 0, near = 1) => {
     const sc = (i) => (typeof scale === "function" ? scale(i) : scale);
-    const offL = (i) => mouth[i] * (pts[i].w * sc(i) / 2 + extra + shift + nzL[i] * 5 * Math.min(1, sc(i) + 0.3) + (mud ? mud * (1 + mudL[i]) : 0));
-    const offR = (i) => -mouth[i] * (pts[i].w * sc(i) / 2 + extra - shift + nzR[i] * 5 * Math.min(1, sc(i) + 0.3) + (mud ? mud * (1 + mudR[i]) : 0));
+    const rim = (i, wander, side) => (extra + (mud ? mud * (1 + wander[i]) : 0)) * (1 - (1 - near) * Math.max(0, side * normals[i].y));
+    const offL = (i) => mouth[i] * (pts[i].w * sc(i) / 2 + shift + nzL[i] * 5 * Math.min(1, sc(i) + 0.3) + rim(i, mudL, 1));
+    const offR = (i) => -mouth[i] * (pts[i].w * sc(i) / 2 - shift + nzR[i] * 5 * Math.min(1, sc(i) + 0.3) + rim(i, mudR, -1));
     // Each bank is a curve through its points, not straight runs between them, so no corner shows however sharply
     // the river turns. The points are far apart, so the curve is followed in short steps and each step is nudged in
     // or out by the bank's own fine roughness: little bites and lumps on top of the long coves and points.
@@ -1092,17 +1094,18 @@ const SHALLOWS = [
   { width: 0.46, sway: 0.08, wave: 1.1, shift: 2.5, color: "#5497c2" },
   { width: 0.22, sway: 0.06, wave: 1.4, shift: 2.5, color: "#6facd2" },
 ];
+const NEAR_MUD = 0.6;                                            // the nearer bank shows this much of the far bank's mud
 const RIVER_PASSES = 3 + SHALLOWS.length + 1;                     // banks, wet rim, deep water, each layer of the shallows, then the details
 
 // One river, one pass at a time (see RIVER_PASSES): every river gets a pass before any gets the next, so the banks
 // lie under all the water and each layer of water runs unbroken from a tributary into its river
 function drawRiver(c, r, rand, pass) {
   const { pts, normals, nzL, nzR, sd, trace } = riverShape(r);
-  const band = (scale, color, extra, shift, mud) => { c.fillStyle = color; c.beginPath(); trace(c, scale, extra, shift, mud); c.fill(); };
+  const band = (scale, color, extra, shift, mud, near) => { c.fillStyle = color; c.beginPath(); trace(c, scale, extra, shift, mud, near); c.fill(); };
   if (pass === 0) {
     band(1, "rgba(60,90,35,0.5)", 6, 0, 4.5);                           // damp bank, wider in places
-    band(1, "rgba(70,58,38,0.7)", 2.2, 0, 1.8);                           // wet soil
-    band(1, "#5c4a33", 1, 0, 1.5);                                      // muddy bank, a shelf that comes and goes
+    band(1, "rgba(70,58,38,0.7)", 2.2, 0, 1.8, NEAR_MUD);                 // wet soil
+    band(1, "#5c4a33", 1, 0, 1.5, NEAR_MUD);                            // muddy bank, a shelf that comes and goes
     for (let i = 0; i < pts.length - 1; i++) {                       // muddy slumps, sandy spits and wet stones strewn along both banks
       for (const side of [1, -1]) {
         if (rand() < 0.45) continue;
@@ -1114,7 +1117,7 @@ function drawRiver(c, r, rand, pass) {
     }
     return;
   }
-  if (pass === 1) { band(1, "rgba(25,45,40,0.4)", 1.8, 0, 0.8); return; }   // a dark wet rim hugging the water's edge
+  if (pass === 1) { band(1, "rgba(25,45,40,0.4)", 1.8, 0, 0.8, NEAR_MUD); return; }   // a dark wet rim hugging the water's edge
   if (pass === 2) { band(1, "#2f6a93"); return; }                          // deep water
   if (pass < 3 + SHALLOWS.length) {
     const k = pass - 3, layer = SHALLOWS[k], ph = rng(sd + 7)() * 6;       // each river's layers waver to its own rhythm
