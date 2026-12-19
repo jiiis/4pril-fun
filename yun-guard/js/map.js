@@ -898,6 +898,13 @@ function scatterDeco(rand) {
   // The odd different tree in a group. Among trees in leaf a leafless one is rarer still: three in four of them
   // turn out to be one of the group's own kind after all.
   const stranger = (kind) => { const v = treeVariant(); return kind < 5 && v >= 5 && rand() < 0.75 ? kind : v; };
+  // The kinds of tree in one wood or forest. Most are a single kind; 15 in 100 are not: some let in a few trees of one other kind, and a rare mixed wood is three kinds in equal parts
+  const GUESTS = 0.12, KINDRED = 0.9, MIXED = 0.03;                      // how many woods let another kind in, how much of such a wood is still its own kind, how many woods are mixed
+  const woodOf = (kind, mixed) => {
+    const kinds = [kind], most = mixed ? 3 : rand() < GUESTS ? 2 : 1; let grown = 0;
+    for (let i = 0; i < 6 && kinds.length < most; i++) { const v = stranger(kind); if (!kinds.includes(v)) kinds.push(v); }
+    return () => kinds[!grown++ ? kinds.length - 1 : mixed || rand() >= KINDRED ? Math.floor(rand() * kinds.length) : 0];   // (the first to grow is another kind, where the wood has one, so that even a small one shows it)
+  };
   const ground = worldArea();                                            // a bigger world gets scenery in proportion, so it is no barer than a small one
   // Forests and big thickets first, while the ground is still free: each takes the roomiest open grass it can find
   // and fills it out to its own edge, so some maps get a real forest and others none. A forest is one kind of tree
@@ -932,11 +939,11 @@ function scatterDeco(rand) {
     }
   };
   for (let n = Math.round((rand() < 0.25 ? 0 : 1 + rand() * 1.4) * ground); n > 0; n--) {
-    const mixed = rand() < 0.15; let kind = treeVariant(); if (kind === 3) kind = 0;   // (no cherry forests: they stay a treat)
+    const mixed = rand() < MIXED, keen = rand(); let kind = keen < 0.25 ? 1 : keen < 0.45 ? 2 : treeVariant(); if (kind === 3 || mixed && kind >= 5) kind = 0;   // (pines and birches take to forests more than the rest; no cherry forests: they stay a treat)
     const bare = !mixed && kind >= 5, far = bare ? 50 + rand() * 25 : 130 + rand() * 110;   // leafless trees never make a forest: a handful at most
     // Every forest has its own density: an open, airy wood or a close, dark one, even all through or crowded at its heart
     const thick = rand(), count = bare ? 3 + Math.floor(rand() * 3) : Math.min(60, Math.round(far * far * (0.0004 + thick * 0.0009)));
-    stand("tree", far, count, bare ? 30 : (kind === 1 && !mixed ? 22 : 31) + (1 - thick) * 14,   /* round crowns are wide: even a close wood leaves them room, while pines can stand tighter */ () => 0.95 + rand() * 0.4, () => mixed ? stranger(0) : rand() < 0.92 ? kind : stranger(kind), 0.5 + rand() * 0.45);
+    stand("tree", far, count, bare ? 30 : (kind === 1 && !mixed ? 22 : 31) + (1 - thick) * 14,   /* round crowns are wide: even a close wood leaves them room, while pines can stand tighter */ () => 0.95 + rand() * 0.4, woodOf(kind, mixed), 0.5 + rand() * 0.45);
   }
   if (rand() < 0.4) { const kind = Math.floor(rand() * 3); const far = 55 + rand() * 35; stand("bush", far, Math.min(32, Math.round(far * far * (0.0028 + rand() * 0.0012))), 17, () => 0.75 + rand() * 0.4, () => rand() < 0.8 ? kind : Math.floor(rand() * 3)); }
   for (let i = 0; i < 800 * ground && placed < 54 * ground; i++) {
@@ -963,14 +970,14 @@ function scatterDeco(rand) {
     if (group && map.areas.some((g) => dist(p, g) < g.r + group.far + 34)) { out.length = startLen; placed--; continue; }   // would run into another group: not here
     if (group) {
       const area = { x: p.x, y: p.y, r: group.far + 8 }; map.areas.push(area);
-      const bushAt = type === "bush" ? thicket(p, group.far) : null;
+      const bushAt = type === "bush" ? thicket(p, group.far) : null, treeOf = type === "tree" ? woodOf(item.variant, rand() < MIXED) : null;
       for (let k = 0, tries = 0; k < group.n && tries < 24 + group.n * 5; tries++) {
         const a = rand() * Math.PI * 2, d = group.near + (group.far - group.near) * rand();
         const q = bushAt ? bushAt() : { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d * 0.7 };
         if (q.x < 20 || q.x > W - 20 || q.y < 20 || q.y > H - 20 || !clear(q, { deco: q.gap || group.gap, own: area })) continue;
         // Trees in a wood mostly match their neighbours (a birch grove, a pine stand); the odd different one slips in
         const alike = type === "bush" && rand() < 0.8;                    // shrubs in a thicket are mostly the same kind and colour as the first, `kin` naming it
-        const variant = type === "tree" ? (rand() < 0.9 ? item.variant : stranger(item.variant)) : alike ? item.variant : Math.floor(rand() * 3);
+        const variant = treeOf ? treeOf() : alike ? item.variant : Math.floor(rand() * 3);
         out.push({ type, x: q.x, y: q.y, s: group.s(), variant, seed: Math.floor(rand() * 1e6), ...(alike && { kin: item.seed }) });
         k++;
       }

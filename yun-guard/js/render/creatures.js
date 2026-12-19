@@ -401,7 +401,7 @@ const wolfLook = (r, pick) => ({ coat: pick(WOLF_COATS), paleTip: r() < 0.5, tor
 // Bats differ in coat, and a few in a torn wing or a nicked ear. Coats are [fur, lit, shaded, edge, wing, far wing].
 const BAT_COATS = [["#6a5289", "#8870a6", "#4f3c6c", "#33254a", "#5b4680", "#49386a"], ["#74606f", "#927d8c", "#574553", "#392b36", "#66535f", "#52424d"], ["#5c5a76", "#7a7894", "#45435b", "#2c2a3d", "#525069", "#413f56"]];
 const batLook = (r, pick) => ({ coat: pick(BAT_COATS), torn: r() < 0.25, nick: r() < 0.25 });
-const BAT_SIZE = 0.8, BAT_NEAR_WING = 0.9, BAT_FAR_WING = 0.44;  // it flies turned 45 degrees to the side, as the wolf and the goblin stand: both wings are shortened, the far one much more, and its snout, chest and near ear lie toward the side it is heading
+const BAT_SIZE = 0.8, BAT_NEAR_WING = 0.9, BAT_FAR_WING = 0.44, BAT_BEAT = 1.5, BAT_FOLD = 0.34;  // it flies turned 45 degrees to the side, as the wolf and the goblin stand: both wings are shortened, the far one much more, and its snout, chest and near ear lie toward the side it is heading. beat: how deep its wings sweep. fold: how far they draw in toward the body at the bottom of the stroke, as a real bat's do before it lifts them
 // The parts of a bat that never change shape (its wings beat)
 const BAT = {
   tailWeb: [[-2.4, 7], [0, 6.2], [2.4, 7], [2.2, 9.2], [0, 10.6], [-2.2, 9.2]], tufts: [[-3.5, 0.4, -1], [-3.2, 3.4, -1], [4.4, 0.6, 1], [4.1, 3.6, 1]],   // tufts: where each roots, just inside the body's edge, and which way out
@@ -538,11 +538,11 @@ const CREATURES = {
   // A dusky cave bat, turned to the side it is heading: its far wing, ear and eye are the smaller and darker. Each wing is an arm (shoulder, elbow,
   // wrist) with a thumb and four long fingers, its skin stretched between them and down to the ankle, scalloped from tip to tip
   bat(phase, still, e) {
-    const look = lookOf(e, batLook), B = BAT, [fur, lit, shaded, rim, skin, farSkin] = look.coat, f = Math.sin(phase * 1.6), reach = Math.abs(f);   // f: the wings' beat, 1 at the top. reach: the tips pull in at the top and bottom of it
+    const look = lookOf(e, batLook), B = BAT, [fur, lit, shaded, rim, skin, farSkin] = look.coat, reach = Math.abs(Math.sin(phase * 1.6)), f = Math.sin(phase * 1.6) * BAT_BEAT, span = 1 - Math.max(0, -Math.sin(phase * 1.6)) * BAT_FOLD;   // f: the wings' beat, highest at the top. span: how wide they are spread. reach: the tips pull in at the top and bottom of it
     const wing = (side, width, tone, torn) => {
-      const at = (x, y) => [side * x * width, y], toward = (a, b, to, pull) => [(a[0] + b[0]) / 2 * (1 - pull) + to[0] * pull, (a[1] + b[1]) / 2 * (1 - pull) + to[1] * pull];
+      const at = (x, y) => [side * x * width * span, y], toward = (a, b, to, pull) => [(a[0] + b[0]) / 2 * (1 - pull) + to[0] * pull, (a[1] + b[1]) / 2 * (1 - pull) + to[1] * pull];
       const shoulder = at(2.4, -3.2), upper = at(4.4, -5.2 - f), elbow = at(6.6, -4.4 - f * 1.8), fore = at(8, -7.6 - f * 2.8), wrist = at(10.4, -8.8 - f * 3.8);
-      const edge = [at(19.6 - reach * 1.2, -6.4 - f * 9), at(18.2 - reach * 0.8, 0.6 - f * 6.4), at(14.2, 4.4 - f * 3.8), at(9.2, 5.8 - f * 1.8), at(2.4, 8.4)];   // the four finger tips, then the ankle
+      const edge = [at(19.6 - reach * 5, -6.4 - f * 9), at(18.2 - reach * 3, 0.6 - f * 6.4), at(14.2, 4.4 - f * 3.8), at(9.2, 5.8 - f * 1.8), at(2.4, 8.4)];   // the four finger tips, then the ankle
       const web = new Path2D();
       web.moveTo(...shoulder); web.quadraticCurveTo(...upper, ...elbow); web.quadraticCurveTo(...fore, ...wrist); web.quadraticCurveTo(...at(15, -10.4 - f * 6.6), ...edge[0]);
       for (let i = 1; i < edge.length; i++) {
