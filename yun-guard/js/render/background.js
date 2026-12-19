@@ -599,6 +599,17 @@ function strokePoly(c, pts, width, color) {
 
 // A stream whose width changes along its length: muddy banks, deep water, a paler current,
 // a sunlit centre, with pebbles, reeds and lily pads along the way.
+// A lily pad floating on the water, foreshortened like everything on the ground: an uneven round leaf with a notch cut to its heart,
+// veins fanning out from there, a darker edge and now and then a nibbled hole. Each pad differs, by numbers drawn from its own place.
+const PAD_GREENS = ["#5faa4a", "#549c44", "#6aae4e", "#4e9440"];
+function lilyPad(c, x, y, rad) {
+  const r = rng(Math.floor(x * 31 + y * 17)), notch = r() * Math.PI * 2, gap = 0.25 + r() * 0.3, col = pick(PAD_GREENS, r);
+  const at = (a, d) => [x + Math.cos(a) * rad * d, y + Math.sin(a) * rad * d * 0.62], heart = at(notch, 0.12);
+  const edge = Array.from({ length: 15 }, (_, i) => at(notch + gap / 2 + (i / 14) * (Math.PI * 2 - gap), 0.88 + r() * 0.18));
+  poly(c, [heart, ...edge], col, tone(col, -0.16), 0.45);
+  for (let i = 1; i < 15; i += 2) line(c, ...heart, heart[0] + (edge[i][0] - heart[0]) * 0.8, heart[1] + (edge[i][1] - heart[1]) * 0.8, tone(col, i < 7 ? -0.2 : 0.14), 0.4);
+  if (r() < 0.5) circle(c, ...at(notch + 1.5 + r() * 3, 0.45 + r() * 0.25), 0.5 + r() * 0.4, tone(col, -0.4));
+}
 // A small still pond: an irregular blob of water with a damp bank, lily pads, reeds and pebbles
 export function pondOutline(p, scale = 1, extra = 0) {
   const n = p.wobble.length, pts = [];
@@ -694,8 +705,7 @@ function drawPond(c, p) {
     tongueTufts(c, spots, ds, cr);
   }
   pondPads(p, rand).forEach(({ x: lx, y: ly, r: lr }, i) => {           // lily pads, one with a flower
-    ellipse(c, lx, ly, lr, lr * 0.62, "#5faa4a", "rgba(50,110,40,0.5)", 0.7);                         // foreshortened like everything on the ground
-    line(c, lx, ly, lx + lr, ly - lr * 0.25, "#3c7a2a", 1);
+    lilyPad(c, lx, ly, lr);
     if (i === 0) { for (let k = 0; k < 5; k++) { const fa = k * 1.26; ellipse(c, lx + Math.cos(fa) * 1.8, ly - 1 + Math.sin(fa) * 1.2, 1.6, 0.9, "#f8bbd0"); } circle(c, lx, ly - 1, 0.9, "#ffeb3b"); }
   });
   for (let i = 0; i < 5; i++) {                                         // reeds around the edge
@@ -740,12 +750,11 @@ const tone = (hex, k) => {                                   // a darker (k < 0)
 };
 const HEAD_SQUASH = 0.62;                                    // how flat a flower's disc looks from this viewpoint
 const plantShade = (c, x, y, rx) => ellipse(c, x + rx * 0.3, y + 0.5, rx * 1.12, Math.max(1, rx * 0.42), `rgba(${SHADOW_STYLE.color},${SHADOW_STYLE.ring.opacity})`);   // a small plant's shadow: one tone, the outer one of the two-tone shadows
-function blade(c, x, y, tx, ty, w, col) {                    // a tapering blade that bends on its way up, its right-hand edge in shade
+function blade(c, x, y, tx, ty, w, col) {                    // a tapering blade that bends on its way up, edged in a darker shade of its own green
   const mx = x + (tx - x) * 0.3, my = y + (ty - y) * 0.62;
   c.beginPath(); c.moveTo(x - w / 2, y); c.quadraticCurveTo(mx - w * 0.35, my, tx, ty); c.quadraticCurveTo(mx + w * 0.35, my, x + w / 2, y); c.closePath();
   c.fillStyle = col; c.fill();
-  c.strokeStyle = tone(col, -0.3); c.lineWidth = Math.min(0.6, w * 0.4); c.lineCap = "round";
-  c.beginPath(); c.moveTo(x + w / 2, y); c.quadraticCurveTo(mx + w * 0.35, my, tx, ty); c.stroke();
+  c.strokeStyle = tone(col, -0.28); c.lineWidth = Math.min(0.45, w * 0.28); c.lineJoin = "round"; c.stroke();
 }
 function leaf(c, ax, ay, bx, by, wid, col) {                 // a leaf from its stalk a to its tip b: the half turned up is lit, the half turned down is dark
   const l = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / l * wid, ny = (bx - ax) / l * wid, mx = (ax + bx) / 2, my = (ay + by) / 2;
@@ -771,7 +780,7 @@ function drawTuft(c, x, y, s, v, r) {
     for (const near of [0, 1]) for (let q = 0; q < blades; q++) {                    // the far blades first, darker and a little taller
       if ((q % 2 === 0) !== !near) continue;
       const lean = (q - (blades - 1) / 2) * (1.4 + r() * 0.8) * s + (r() - 0.5) * 2;
-      blade(c, x + lean * 0.25, y + (near ? 0.7 : -0.8), x + lean, y - h * (0.65 + r() * 0.5) - (near ? 0 : 0.8), 1.7 * s, tone(col, near ? 0.1 : -0.2));
+      blade(c, x + lean * 0.25, y + (near ? 0.7 : -0.8), x + lean, y - h * (0.65 + r() * 0.5) - (near ? 0 : 0.8), 1.7 * s, tone(col, near ? 0.16 : -0.08));
     }
   } else if (v === 1) {
     const n = 3 + Math.floor(r() * 3);
@@ -787,11 +796,11 @@ function drawTuft(c, x, y, s, v, r) {
   } else if (v === 2) {
     const n = 8 + Math.floor(r() * 6);
     plantShade(c, x, y, 4.6 * s);
-    ellipse(c, x, y - 0.6 * s, 3.6 * s, 1.7 * s, tone(col, -0.3));                                                                   // the dark heart of the clump
+    ellipse(c, x, y - 0.6 * s, 3.6 * s, 1.7 * s, tone(col, -0.12));                                                                   // the dark heart of the clump
     for (const near of [0, 1]) for (let q = 0; q < n; q++) {
       const a = -Math.PI / 2 + (r() - 0.5) * 2.2, h = (3 + r() * 4) * s, bx = x + (r() - 0.5) * 5 * s;
       if ((q % 2 === 0) !== !near) continue;
-      blade(c, bx, y + (near ? 0.8 : -0.7), x + Math.cos(a) * h * 1.2, y + Math.sin(a) * h - (near ? 0 : 0.7), 1.5 * s, tone(pick(GREENS, r), near ? 0.1 : -0.22));
+      blade(c, bx, y + (near ? 0.8 : -0.7), x + Math.cos(a) * h * 1.2, y + Math.sin(a) * h - (near ? 0 : 0.7), 1.5 * s, tone(pick(GREENS, r), near ? 0.22 : -0.04));
     }
   } else {
     const n = 3 + Math.floor(r() * 4), leaves = [];
@@ -803,7 +812,7 @@ function drawTuft(c, x, y, s, v, r) {
       for (let k = 0; k < 3; k++) {                                                                                                // three leaflets held flat, their undersides showing below
         const a = -Math.PI / 2 + (k - 1) * 0.9, lx = px + Math.cos(a) * 1.7 * s, ly = py - 3 * s + Math.sin(a) * 1.7 * s * 0.75;
         ellipse(c, lx, ly + 0.6 * s, 1.5 * s, 1.15 * s, "#3d7a2c");
-        ellipse(c, lx, ly, 1.5 * s, 1.1 * s, k === 1 ? "#6aa845" : "#58a03c");
+        ellipse(c, lx, ly, 1.5 * s, 1.1 * s, k === 1 ? "#6aa845" : "#58a03c", "#2f6324", 0.35 * s);
         ellipse(c, lx - 0.4 * s, ly - 0.3 * s, 0.6 * s, 0.4 * s, "#8cc462");
       }
     }
@@ -1131,7 +1140,7 @@ function drawRiver(c, r, rand, pass) {
       }
       if (w > 22 && rand() < 0.1) {                                   // lily pads only on the wide pools
         const o = (rand() - 0.5) * w * 0.7;
-        { const lr = 6 + rand() * 2.5; ellipse(c, x + n.x * o, y + n.y * o, lr, lr * 0.62, "#5faa4a", "rgba(50,110,40,0.5)", 0.7); }
+        lilyPad(c, x + n.x * o, y + n.y * o, 4.5 + rand() * 4.5);
       }
       if (w < 18 && rand() < 0.12) {                                  // white water in the narrow runs
         const o = (rand() - 0.5) * w * 0.6;
@@ -1502,7 +1511,7 @@ const PLANTS = [                                                         // each
   function clump(k, x, y, s, r, pal, shade) {                            // broad leaves arching from one heart, the outer ones lying low; now and then in flower
     for (const lean of fanOf(r, 10 + Math.floor(r() * 3), 2.6)) {
       const len = (8.5 + r() * 3.5 - Math.abs(lean) * 1.4) * s, at = bend(x, y + Math.abs(lean) * 1.1 * s, lean, len);
-      broadLeaf(k, ...at(0.5), len * 0.5, lean - Math.PI / 2, litSide(lean, pal, r), shade, s, 0.36, 0.32);   // many leaves overlap here, so a light shade: a deep one outlines every leaf
+      broadLeaf(k, ...at(0.5), len * 0.5, lean - Math.PI / 2, litSide(lean, pal, r), shade, s, 0.36, 0.18);   // many leaves overlap here, so a light shade: a deep one outlines every leaf
       line(k, x, y - 0.5 * s, ...at(0.95), RIB, 0.35 * s);
     }
     if (r() < 0.4) for (const dx of [-3.5, 1, 5]) {                      // slim stalks of pale bells standing above the leaves
@@ -1941,8 +1950,8 @@ const DRAW_DECO = {
       grassFringe(c, x, foot + 1 * s + sink, 3.4 * s, r, 0.4);
       return;
     }
-    shadow(c, x, y + 5 * s, 11 * s, 3.6 * s);
-    const RX = (8 + r() * 3) * s, H = (11.5 + r() * 3) * s, base = y + 5 * s, count = 1 + Math.floor(r() * 3);
+    shadow(c, x, y + 5 * s, 13.5 * s, 4.4 * s);
+    const RX = (10 + r() * 3.5) * s, H = (14 + r() * 3.5) * s, base = y + 5 * s, count = 1 + Math.floor(r() * 3);
     const humps = Array.from({ length: count }, (_, i) => [(i + 0.5) / count - 0.5 + (r() - 0.5) * 0.15, 0.5 + r() * 0.15, 0.75 + r() * 0.25]);   // each: its middle, half its width, its height
     const top = (t) => base - H * Math.max(0.6 * Math.sqrt(Math.max(0, 1 - t * t)), ...humps.map(([mid, half, high]) => high * Math.sqrt(Math.max(0, 1 - ((t - mid) / half) ** 2))));   // the mound's outline, t from -1 at its left edge to 1 at its right
     const sprays = rimmed(c, [x - RX - 8 * s, base - H - 8 * s, x + RX + 8 * s, base + 6 * s], rim, 0.22 * s, (k) => {

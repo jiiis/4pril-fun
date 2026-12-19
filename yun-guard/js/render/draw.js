@@ -354,13 +354,11 @@ function drawSpot(s, i, occupied, hovered) {
   if (occupied) return;
   const { x, y } = s, R = SPOT_RADIUS, look = padLook(s, i);
   ctx.save();
-  const breath = Math.sin(state.time * 1.6 + i * 1.3);                     // each pad breathes gently at its own moment
   const ds = depthScale(y); ctx.translate(x, y); ctx.scale(ds, ds); ctx.translate(-x, -y);
-  const alpha = hovered ? 1 : 0.6 + breath * 0.12;
   // Seen from the front and above: the pad is a foreshortened slab with a visible front edge
   ctx.translate(x, y); ctx.scale(1, SPOT_SQUASH); ctx.translate(-x, -y);
-  ctx.globalAlpha = alpha * 0.5; padPath(x, y + 3, look.rim, 1 + 1 / R); ctx.fillStyle = "#2e4a1c"; ctx.fill();
-  ctx.globalAlpha = alpha;
+  ctx.globalAlpha = 0.5; padPath(x, y + 3, look.rim, 1 + 1 / R); ctx.fillStyle = "#2e4a1c"; ctx.fill();
+  ctx.globalAlpha = 1;
   padPath(x, y + 3, look.rim); ctx.fillStyle = "#6f7a62"; ctx.fill();   // the slab's front edge, showing below the top face
   const g = ctx.createRadialGradient(x - R * 0.3, y - R * 0.4, 2, x, y, R + 1);
   g.addColorStop(0, hovered ? "#d0cabf" : "#b0b2a0");                  // greener, duller stone when idle
