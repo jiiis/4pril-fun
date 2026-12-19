@@ -1120,7 +1120,6 @@ function drawRiver(c, r, rand, pass) {
   const { pts, normals, nzL, nzR, sd, trace } = riverShape(r);
   const band = (scale, color, extra, shift, mud, near) => { c.fillStyle = color; c.beginPath(); trace(c, scale, extra, shift, mud, near); c.fill(); };
   if (pass === 0) {
-    band(1, "rgba(60,90,35,0.5)", 6, 0, 4.5);                           // damp bank, wider in places
     band(1, "rgba(70,58,38,0.7)", 2.2, 0, 1.8, NEAR_MUD);                 // wet soil
     band(1, "#5c4a33", 1, 0, 1.5, NEAR_MUD);                            // muddy bank, a shelf that comes and goes
     for (let i = 0; i < pts.length - 1; i++) {                       // muddy slumps, sandy spits and wet stones strewn along both banks
