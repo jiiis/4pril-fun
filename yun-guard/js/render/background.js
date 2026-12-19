@@ -1512,7 +1512,7 @@ const flatTones = (pal) => pal.map((tones) => Array(3).fill(tones[1]));
 // leaves, with no silhouette to rim.
 function leafyCrown(c, x, y, s, r, pal, trunk, shade, share = 1, size = 1) {
   const crown = (k) => crownLeaves(k, x, y, s, r, flatTones(pal), trunk, shade, share, size);
-  return share > 0.45 ? rimmed(c, [x - 24 * s, y - 50 * s, x + 24 * s, y + 2 * s], tone(pal[1][1], -0.3), 0.24 * s, crown) : crown(c);
+  return share > 0.45 ? rimmed(c, [x - 24 * s, y - 50 * s, x + 24 * s, y + 2 * s], tone(pal[1][1], -0.45), 0.24 * s, crown) : crown(c);
 }
 
 // Small plants that grow where a shrub might: each is painted from its heart on the ground at (x, y), its leaves fanning out to either
