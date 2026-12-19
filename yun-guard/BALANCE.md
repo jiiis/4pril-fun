@@ -65,7 +65,7 @@ Stats are constant across levels. Waves change counts and composition; gold rewa
 | Monster | Armor class | Armor amount | HP | Speed | Base kill gold | Defining trait / counterplay |
 |---|---|---:|---:|---:|---:|---|
 | Goblin | Light | 0% | 362 | 21 | 10 | Basic ground enemy; piercing and group damage |
-| Wolf | Light | 0% | 273 | 40 | 13 | Fast; interception, rapid fire, and control |
+| Wolf | Light | 0% | 273 | 34 | 13 | Fast; interception, rapid fire, and control |
 | Bat | Light | 0% | 254 | 33 | 13 | Flying; anti-air required, cannot be blocked |
 | Orc | Plated | 40% | 1269 | 16 | 26 | Armor; Arcane counter |
 | Skeleton | Plated | 60% | 815 | 18 | 23 | Heavy armor and frost immunity; Arcane counter |
@@ -256,6 +256,10 @@ The three Archer and three Barracks designs are now playable as specified above.
 Future control mechanics require resistance, cooldowns, and stacking limits; summons require population caps. Skills must reinforce identities without removing every weakness. Candidate combinations: Colossus + Faultline; Rift + Ember Orchard; Skyhook + Prism. Eight new monster designs are a later workstream; none are added by this pass.
 
 ## Change record
+
+### 2026-12-19 — Slower, smaller wolves
+
+- Wolves move 15% slower (speed 40 → 34), so each spends about 18% longer in every tower's reach; they are still the fastest ground monster. They are also drawn smaller (size 20 → 17), which makes them very slightly harder for line shots to clip. Their health, armor, gold and numbers are unchanged; no other monster changes.
 
 ### 2026-12-19 — Slower goblins
 
