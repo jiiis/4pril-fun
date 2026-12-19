@@ -959,7 +959,7 @@ function scatterDeco(rand) {
     const big = rand() < 0.13 && !(type === "tree" && item.variant >= 5);   // (leafless trees keep to small groups)
     const group = type === "tree" && (big || rand() < 0.55) ? (big ? { n: 7 + Math.floor(rand() * 7), near: 34, far: 125, gap: 31, s: () => 0.95 + rand() * 0.4 } : { n: 2 + Math.floor(rand() * 3), near: 34, far: 70, gap: 31, s: () => 0.95 + rand() * 0.4 })
       : type === "flower" && (big || rand() < 0.75) ? (big ? { n: 14 + Math.floor(rand() * 12), near: 10, far: 80, gap: 8, s: () => 0.45 + rand() * 0.2 } : { n: 3 + Math.floor(rand() * 5), near: 10, far: 34, gap: 8, s: () => 0.45 + rand() * 0.2 })
-      : type === "bush" && (big ? true : rand() < 0.3) ? (big ? { n: 6 + Math.floor(rand() * 5), near: 10, far: 52, gap: 17, s: () => 0.75 + rand() * 0.4 } : { n: 2 + Math.floor(rand() * 4), near: 10, far: 32, gap: 16, s: () => 0.7 + rand() * 0.4 }) : null;   // thickets grow close: neighbours just touch
+      : type === "bush" && (big ? true : rand() < 0.45) ? (big ? { n: 6 + Math.floor(rand() * 5), near: 10, far: 52, gap: 17, s: () => 0.75 + rand() * 0.4 } : { n: 2 + Math.floor(rand() * 4), near: 10, far: 32, gap: 16, s: () => 0.7 + rand() * 0.4 }) : null;   // thickets grow close: neighbours just touch
     if (group && map.areas.some((g) => dist(p, g) < g.r + group.far + 34)) { out.length = startLen; placed--; continue; }   // would run into another group: not here
     if (group) {
       const area = { x: p.x, y: p.y, r: group.far + 8 }; map.areas.push(area);
@@ -969,8 +969,9 @@ function scatterDeco(rand) {
         const q = bushAt ? bushAt() : { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d * 0.7 };
         if (q.x < 20 || q.x > W - 20 || q.y < 20 || q.y > H - 20 || !clear(q, { deco: q.gap || group.gap, own: area })) continue;
         // Trees in a wood mostly match their neighbours (a birch grove, a pine stand); the odd different one slips in
-        const variant = type === "tree" ? (rand() < 0.9 ? item.variant : stranger(item.variant)) : type === "bush" && rand() < 0.8 ? item.variant : Math.floor(rand() * 3);
-        out.push({ type, x: q.x, y: q.y, s: group.s(), variant, seed: Math.floor(rand() * 1e6) });
+        const alike = type === "bush" && rand() < 0.8;                    // shrubs in a thicket are mostly the same kind and colour as the first, `kin` naming it
+        const variant = type === "tree" ? (rand() < 0.9 ? item.variant : stranger(item.variant)) : alike ? item.variant : Math.floor(rand() * 3);
+        out.push({ type, x: q.x, y: q.y, s: group.s(), variant, seed: Math.floor(rand() * 1e6), ...(alike && { kin: item.seed }) });
         k++;
       }
     }

@@ -1,7 +1,7 @@
 import { W, H, worldArea, ROAD_WIDTH, SLANT, DEPTH_NEAR, depthScale } from "../config.js";
 import { rng, pointsAlongPath, closestPointOnPath, pointAtArc } from "../util.js";
 import { map, pondPads, postPair, gateSpan } from "../map.js";
-import { createCanvas, rect, circle, ellipse, poly, line, shadow, standingShadow } from "./gfx.js";
+import { createCanvas, rect, circle, ellipse, poly, line, shadow, standingShadow, SHADOW_STYLE } from "./gfx.js";
 import { addLight } from "./lights.js";
 import { state } from "../state.js";
 
@@ -739,7 +739,7 @@ const tone = (hex, k) => {                                   // a darker (k < 0)
   return "#" + [0, 2, 4].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - a) + to * a).toString(16).padStart(2, "0")).join("");
 };
 const HEAD_SQUASH = 0.62;                                    // how flat a flower's disc looks from this viewpoint
-const plantShade = (c, x, y, rx) => ellipse(c, x + rx * 0.3, y + 0.5, rx * 1.12, Math.max(1, rx * 0.42), "rgba(12,36,10,0.44)");
+const plantShade = (c, x, y, rx) => ellipse(c, x + rx * 0.3, y + 0.5, rx * 1.12, Math.max(1, rx * 0.42), `rgba(${SHADOW_STYLE.color},${SHADOW_STYLE.ring.opacity})`);   // a small plant's shadow: one tone, the outer one of the two-tone shadows
 function blade(c, x, y, tx, ty, w, col) {                    // a tapering blade that bends on its way up, its right-hand edge in shade
   const mx = x + (tx - x) * 0.3, my = y + (ty - y) * 0.62;
   c.beginPath(); c.moveTo(x - w / 2, y); c.quadraticCurveTo(mx - w * 0.35, my, tx, ty); c.quadraticCurveTo(mx + w * 0.35, my, x + w / 2, y); c.closePath();
@@ -1296,7 +1296,7 @@ function drawBridge(c, b) {
 // Every function gets a size, a variant (0-2) and its own random generator, so no two pieces look alike.
 export function drawDecoItem(c, d) {
   const s = d.s || 1;
-  DRAW_DECO[d.type](c, d.x, d.y, s, d.variant || 0, rng(d.seed || 1));
+  DRAW_DECO[d.type](c, d.x, d.y, s, d.variant || 0, rng(d.seed || 1), rng(d.kin || d.seed || 1));   // the last: what kind of thing it is, drawn from its own seed or from that of the one it grows beside
 }
 // Age marks on a wall region: a hairline crack or two, a damp stain, a few chipped flecks and moss at the foot
 function wearOut(c, r, regions) {
@@ -1482,6 +1482,21 @@ const trail = (c, at, color, lw) => { for (let i = 0; i < 7; i++) line(c, ...at(
 const onLeaves = (c, paint) => { c.globalCompositeOperation = "source-atop"; paint(); c.globalCompositeOperation = "source-over"; };   // paints only over what the plant already has: shade that falls on its own leaves, never on the grass round it
 const broadLeaf = (c, x, y, half, turn, col, shade, s, slim = 0.36, depth = 0.7) => { onLeaves(c, () => leafDab(c, x + 0.4 * s, y + 0.9 * s, half, `rgba(${shade},${depth})`, turn, slim + 0.02)); leafDab(c, x, y, half, col, turn, slim); };   // a large leaf, and its shade on the leaves beneath it
 const RIB = "rgba(255,255,255,0.22)";                                    // a leaf's midrib, catching the light
+// The plants made of fine stems: a rim round every stem, or shade laid over them, would run together into a haze, so these are drawn plain
+const FINE_PLANTS = [
+  function tussock(k, x, y, s, r, pal) {                                 // a tuft of long arching grass with a few seed plumes standing above it
+    for (const lean of fanOf(r, 26, 2.7)) trail(k, bend(x, y, lean, (7 + r() * 3.5) * s, (1.2 + Math.abs(lean) * 3.5) * s), litSide(lean + (r() - 0.5) * 0.6, pal, r), 0.65 * s);
+    for (const lean of [-0.5, -0.1, 0.35, 0.7]) { const at = bend(x, y, lean, (11 + r() * 2) * s, 1.2 * s); trail(k, at, "#8a9a55", 0.4 * s); leafDab(k, ...at(1), 1.7 * s, "#e6d9a8", lean - Math.PI / 2, 0.3); }
+  },
+  function lavender(k, x, y, s, r) {                                     // a grey-green mound of fine stems, thin stalks rising out of it to purple spikes
+    for (const lean of fanOf(r, 34, 2.4)) line(k, x + lean * 1.5 * s, y, ...bend(x, y, lean, (8 + r() * 4) * s, 1.5 * s)(1), ["#6f9a78", "#7fa888", "#5d8a69"][Math.floor(r() * 3)], 0.7 * s);
+    for (const lean of fanOf(r, 15, 2)) {
+      const len = (13 + r() * 5) * s, neck = bend(x, y, lean, len - 4.5 * s, s)(1);
+      line(k, x + lean * s, y - 2 * s, ...neck, "#7fa888", 0.4 * s);
+      line(k, ...neck, ...bend(x, y, lean, len, s)(1), ["#8e6fc7", "#7b5cb8", "#a488d6"][Math.floor(r() * 3)], 1.3 * s);
+    }
+  },
+];
 const PLANTS = [                                                         // each returns how far below its foot its lowest leaves hang, if they do
   function clump(k, x, y, s, r, pal, shade) {                            // broad leaves arching from one heart, the outer ones lying low; now and then in flower
     for (const lean of fanOf(r, 10 + Math.floor(r() * 3), 2.6)) {
@@ -1515,24 +1530,12 @@ const PLANTS = [                                                         // each
     }
     return 1.2 * s;
   },
-  function tussock(k, x, y, s, r, pal) {                                 // a tuft of long arching grass with a few seed plumes standing above it
-    for (const lean of fanOf(r, 26, 2.7)) trail(k, bend(x, y, lean, (12 + r() * 6) * s, (2 + Math.abs(lean) * 6) * s), litSide(lean + (r() - 0.5) * 0.6, pal, r), 0.75 * s);
-    for (const lean of [-0.5, -0.1, 0.35, 0.7]) { const at = bend(x, y, lean, (19 + r() * 3) * s, 2 * s); trail(k, at, "#8a9a55", 0.45 * s); leafDab(k, ...at(1), 2.6 * s, "#e6d9a8", lean - Math.PI / 2, 0.3); }
-  },
   function burdock(k, x, y, s, r, pal, shade) {                          // a few very large rounded leaves, each on its own stalk
     for (const [lean, len] of [[-1.15, 9], [1.1, 9.5], [-0.55, 11], [0.6, 10.5], [0, 9]]) {
       const tilt = lean + (r() - 0.5) * 0.2, at = bend(x, y, tilt, (len + r() * 1.5) * s, Math.abs(lean) * 3 * s), turn = tilt - Math.PI / 2 + 0.2, [lx, ly] = at(0.75), [vx, vy] = at(0.45);
       line(k, x, y, ...at(0.6), "#6d8a45", 0.9 * s);
       broadLeaf(k, lx, ly, 5.5 * s, turn, litSide(lean, pal, r), shade, s, 0.7);
       for (const da of [-0.5, 0, 0.5]) line(k, vx, vy, lx + Math.cos(turn + da) * 4.6 * s, ly + Math.sin(turn + da) * 3.7 * s, RIB, 0.3 * s);   // its veins
-    }
-  },
-  function lavender(k, x, y, s, r) {                                     // a grey-green mound of fine stems, thin stalks rising out of it to purple spikes
-    for (const lean of fanOf(r, 34, 2.4)) line(k, x + lean * 1.5 * s, y, ...bend(x, y, lean, (8 + r() * 4) * s, 1.5 * s)(1), ["#6f9a78", "#7fa888", "#5d8a69"][Math.floor(r() * 3)], 0.7 * s);
-    for (const lean of fanOf(r, 15, 2)) {
-      const len = (13 + r() * 5) * s, neck = bend(x, y, lean, len - 4.5 * s, s)(1);
-      line(k, x + lean * s, y - 2 * s, ...neck, "#7fa888", 0.4 * s);
-      line(k, ...neck, ...bend(x, y, lean, len, s)(1), ["#8e6fc7", "#7b5cb8", "#a488d6"][Math.floor(r() * 3)], 1.3 * s);
     }
   },
   function paddles(k, x, y, s, r, pal, shade) {                          // tall broad leaves standing nearly upright, as on a canna
@@ -1549,6 +1552,7 @@ const PLANTS = [                                                         // each
       broadLeaf(k, x + ca * len * 0.55 * s, y + (sa * len * 0.275 - 3.2 - ring * 0.9) * s, len * 0.5 * s, Math.atan2(sa * 0.5, ca), (ca < -0.2 || sa < -0.5 ? L : sa > 0.4 ? D : M)[Math.floor(r() * 3)], shade, s, 0.32);
     }
   },
+  ...FINE_PLANTS,
 ];
 
 // Three kinds of crown, all made of leaves a little larger than life, so they read as shapes: one full and rounded, one of many small clumps with shade
@@ -1688,7 +1692,7 @@ const AUTUMN_LEAVES = [
 ];
 const DRAW_DECO = {
   tree(c, x, y, s, v, r) {
-    if (v === 1) s *= 1.46;                                                  // pines grow tall
+    if (v === 1) s = Math.max(s, 1.05) * 1.46;                               // pines grow tall, and never stay small
     else if (v <= 4) s = 1.43 + (s - 0.95) * 0.36;                            // the leafy trees on a trunk (broadleaf, birch, cherry, autumn) stand in scale with the towers and animals, and close to one another in size: 0.95 to 1.4 becomes 1.43 to 1.59
     else s *= 1.08;                                                          // the leafless trees, a little larger than their given size like the rest
     standingShadow(c, x, y + 4 * s, 12 * s, 40 * s);                         // a tree stands about 12 either side of its trunk and 40 tall, times its scale
@@ -1703,7 +1707,7 @@ const DRAW_DECO = {
       // A conifer: a slim straight trunk, bare at the foot; whorls of boughs that droop low down and lift toward the top, each a dark spray
       // with needles lit along its upper side; a narrow ragged cone ending in a leader
       const w = 3 + r() * 1.4, H = 36 + r() * 8, lean = (r() - 0.5) * 2, size = 0.88 + 0.24 * (w - 3) / 1.4, at = (h) => x + lean * h / H * s;
-      const [D, M, L] = PINE_GREENS[Math.floor(r() * PINE_GREENS.length)], pick = (pal) => pal[Math.floor(r() * 3)];
+      const [D, M, L] = flatTones(PINE_GREENS[Math.floor(r() * PINE_GREENS.length)]), pick = (pal) => pal[Math.floor(r() * 3)];
       treeTrunk(c, x, y, s, w, BARKS[Math.floor(r() * BARKS.length)], { height: H - 2, taper: 0.3, flare: 1.3, lean: lean * (H - 2) / H });
       if (r() < HOLLOW_CHANCE.pine) trunkHollow(c, at, y, s, r, w, 2.5, 5.5);
       const tips = [];                                                         // where a cone could hang
@@ -1756,14 +1760,14 @@ const DRAW_DECO = {
       buds.sort((a, b) => b[1] - a[1]);                                                                   // the lowest first: each spray lies over the one below it
       const span = 11 * s, top = fork - 15 * s;
       rimmed(c, [fx - 30 * s, fork - 38 * s, fx + 30 * s, fork + 8 * s], `hsl(${hue},${Math.max(12, sat - 8)}%,${Math.max(34, lit - 16)}%)`, 0.24 * s, (k) => {   // its blossom, rimmed in a deeper shade of its own pink
-        for (const [bx, by, br] of buds) {
+        for (const [i, [bx, by, br]] of buds.entries()) {
           const sun = (top - by) / (10 * s) + (fx - bx) / (2.4 * span) + 0.6;                               // lit from the upper left: about 0 in the shade, 1 in full sun
           circle(k, bx + 0.4 * s, by + 0.9 * s, br * 0.9, `hsla(${hue},${Math.max(12, sat - 8)}%,${Math.max(34, lit - 34)}%,0.42)`);   // its shade on the blossom and wood beneath
-          circle(k, bx, by, br * 0.8, pink(-9 + 8 * Math.max(0, Math.min(1, sun))));
+          circle(k, bx, by, br * 0.8, pink(-7, 4));                                                    // three flat tones, as the other crowns are painted: this the shaded one
           for (let n = 0; n < 9; n++) {                                                                     // the blossoms themselves: small, pale above, deeper below
-            const a = r() * 6.283, d = Math.sqrt(r()) * br * 1.35, px = bx + Math.cos(a) * d, py = by + Math.sin(a) * d * 0.9, up = (by - py) / br + sun - 0.5 + (r() - 0.5) * 0.6;
+            const a = r() * 6.283, d = Math.sqrt(r()) * br * 1.35, px = bx + Math.cos(a) * d, py = by + Math.sin(a) * d * 0.9, up = (by - py) / br + sun - 0.5 + (r() - 0.5) * 0.2;
             circle(k, px, py, (0.7 + r() * 0.5) * s, up > 0.5 ? pink(13, -14) : up > 0 ? pink(5, -6) : pink(-7, 4));
-            if (n % 4 === 0) circle(k, px, py, 0.32 * s, pink(-26, 12));                                    // a few show their deep pink hearts
+            if (n === 4 && i % 3 === 0) circle(k, px, py, 0.32 * s, pink(-26, 12));                         // here and there one shows its deep pink heart
           }
         }
       });
@@ -1844,7 +1848,7 @@ const DRAW_DECO = {
         if (r() < 0.3) { const sx = at(h + 1.2) + half * (r() - 0.5) * 0.9, sy = y - (h + 1.2) * s; poly(c, [[sx - 0.9 * s, sy + 0.5 * s], [sx, sy - 0.6 * s], [sx + 0.9 * s, sy + 0.5 * s]], "#33312f"); }
       }
       if (r() < HOLLOW_CHANCE.birch) trunkHollow(c, at, y, s, r, w, 4, 9);
-      const [D, M, L] = BIRCH_GREENS, RX = (7.4 + r() * 1.6) * size * s, RY = (12 + r() * 2.2) * size * s, cx = at(H), cy = y - 11 * s - RY;
+      const [D, M, L] = flatTones(BIRCH_GREENS), RX = (7.4 + r() * 1.6) * size * s, RY = (12 + r() * 2.2) * size * s, cx = at(H), cy = y - 11 * s - RY;
       const inside = (a, d) => { const py = cy + Math.sin(a) * d * RY; return [cx + Math.cos(a) * d * RX * (1 - 0.3 * Math.max(0, (cy - py) / RY)), py]; };   // narrowing a little toward the top
       c.strokeStyle = "#544a42"; c.lineCap = "round";
       for (let i = 0, n = 5 + Math.floor(r() * 3); i < n; i++) {                                           // thin branches, each leaving the trunk steeply upward
@@ -1916,18 +1920,18 @@ const DRAW_DECO = {
     }
     grassFringe(c, x, y + ry * 0.55 + 1.2 * s, rx * 0.95, r, 0.7);
   },
-  bush(c, x, y, s, v, r) {
+  bush(c, x, y, s, v, r, kin) {
     // A shrub: a plump dome of one to three humps sitting on the ground, clothed in tufts of three rounded leaves that fan out from its
     // heart and scallop its outline. Some shrubs have turned russet; some carry berries or blossom among the leaves. Most of the
     // time one of the small plants above grows in its place
     s *= 1.2;                                                                // in scale with the trees: its leaves are the size of theirs
-    const russet = r() < 0.22, [D, M, L] = flatTones((russet ? AUTUMN_LEAVES : LEAF_GREENS)[v]), shade = russet ? "98,44,18" : "18,46,16";
-    const rim = tone(D[0], -0.02);                                           // its outline: barely darker than its own shaded leaves, or it looks cut out and laid on the grass
-    if (r() < 0.72) {
-      const plant = pick(PLANTS, r), foot = y + 4 * s;
+    const russet = kin() < 0.22, [D, M, L] = flatTones((russet ? AUTUMN_LEAVES : LEAF_GREENS)[v]), shade = russet ? "98,44,18" : "18,46,16";
+    const rim = tone(D[0], russet ? -0.25 : -0.02);                          // its outline: barely darker than its own shaded leaves, or it looks cut out and laid on the grass (turned leaves are pale and go soft without a deeper one)
+    if (kin() < 0.72) {
+      const plant = pick(PLANTS, kin), foot = y + 4 * s;
       shadow(c, x + 1.5 * s, foot + 0.6 * s, 7.5 * s, 2.4 * s);
       ellipse(c, x, foot + 0.3 * s, 4.5 * s, 1.3 * s, "rgba(12,30,6,0.3)");                               // dark where it meets the ground
-      const sink = rimmed(c, [x - 22 * s, y - 24 * s, x + 22 * s, y + 10 * s], rim, 0.22 * s, (k) => {
+      const sink = FINE_PLANTS.includes(plant) ? plant(c, x, foot, s, r, [D, M, L], shade) || 0 : rimmed(c, [x - 22 * s, y - 24 * s, x + 22 * s, y + 10 * s], rim, 0.22 * s, (k) => {
         const low = plant(k, x, foot, s, r, [D, M, L], shade) || 0;      // how far below its foot its lowest leaves hang
         const dusk = k.createLinearGradient(0, foot - 6 * s, 0, foot + 1 * s); dusk.addColorStop(0, `rgba(${shade},0)`); dusk.addColorStop(1, `rgba(${shade},0.55)`);
         onLeaves(k, () => { k.fillStyle = dusk; k.fillRect(x - 22 * s, foot - 6 * s, 44 * s, 12 * s); });       // darker toward its foot, down in the grass
