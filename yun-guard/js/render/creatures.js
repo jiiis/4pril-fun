@@ -61,12 +61,14 @@ export function drawEnemy(e) {
   else body();
   ctx.restore();
 
+  ctx.save(); ctx.translate(0, -lift);                                        // what clings to its body rides up with a flyer, off the ground
   if (e.frost) drawIce(e);
   if (e.poison) drawPoison(e);
-  if (e.cursed > 0) drawCurse(e);
   if (e.staticSlow > 0) drawStatic(e);
-  if (e.rooted > 0) drawVines(e);
   if (e.burn) drawFlames(e);
+  ctx.restore();
+  if (e.cursed > 0) drawCurse(e);                                             // (these two place themselves, and vines grow from the ground)
+  if (e.rooted > 0) drawVines(e);
   drawArmorRend(e);
 
   // Health bar
