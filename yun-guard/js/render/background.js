@@ -238,11 +238,14 @@ function liftGrass(c) {
   const M = mk(S.width, S.height), mctx = M.getContext("2d");                                // the mask, edges smoothed
   drawBlurredMask(mctx, S, 1.4 * res);
   S.width = S.height = 0;                                                                    // the first mask has done its work: free it before the next canvas is made (see buildBackground)
-  const roots = [];                                                                           // along the south edges, where the grass lies in front of the road or bank
+  const blades = [new Path2D()];                                                              // along the south edges, where the grass lies in front of the road or bank
   { const q = mctx.getImageData(0, 0, M.width, M.height), qd = q.data, g = rng(41);          // blur then cut at half: a smooth outline with a crisp, anti-aliased edge
     for (let i = 3; i < qd.length; i += 4) qd[i] = Math.max(0, Math.min(255, (qd[i] - 128) * 6 + 128));
     mctx.putImageData(q, 0, 0);
-    for (let px = 0; px < w; px += Math.max(1, Math.round((0.3 + g() * 0.5) * res))) for (let i = px * 4 + 3, end = qd.length - w * 4; i < end; i += w * 4) if (qd[i] > 128 && qd[i + w * 4] <= 128) roots.push([px / res, (i / 4 - px) / w / res + 1 / res]);
+    for (let x = 0, col = 0; x < w / res; x += 0.3 + g() * 0.5, col++) {                       // columns placed on the map, not on the canvas, each with numbers of its own: the same blades at every sharpness
+      const px = Math.floor(x * res);                                                         // (every edge a column crosses gets that column's blades, so one edge found or missed changes no other)
+      for (let i = px * 4 + 3, end = qd.length - w * 4; i < end; i += w * 4) if (qd[i] > 128 && qd[i + w * 4] <= 128) edgeBlades([[x, (i / 4 - px) / w / res + 1 / res]], rng(4300 + col), 1, blades);
+    }
   }
   const K = mk(cv.width, cv.height), kc = K.getContext("2d");
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
@@ -259,7 +262,7 @@ function liftGrass(c) {
   lay(0, WALL, "#4d3524");                                                                      // the soil wall
   lay(0, WALL * 0.45, "#7d5c3b");                                                               // its sunlit upper part
   lay(-1.6, 0, "rgba(205,242,135,0.6)");                                                        // a bright crest of grass above it
-  c.setTransform(res, 0, 0, res, 0, 0); c.clip(edgeBlades(roots, rng(43))[0]);                   // and along the south edges the grass in front stands over them:
+  c.setTransform(res, 0, 0, res, 0, 0); c.clip(blades[0]);                   // and along the south edges the grass in front stands over them:
   c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cv, 0, -Math.round(EDGE_REACH * res));           // each blade is the ground's own grass from just in front of it, so it has that grass's every shade
   c.restore();
   K.width = K.height = M.width = M.height = 0;
@@ -1518,10 +1521,9 @@ const FOOT_GREENS = ["rgba(31,74,22,0.85)", "rgba(37,83,26,0.85)", "rgba(44,92,3
 const bladePath = (k, px, py, len, lean, w) => { k.moveTo(px - w, py); k.quadraticCurveTo(px - w + lean * 0.2, py - len * 0.6, px + lean, py - len); k.quadraticCurveTo(px + w + lean * 0.3, py - len * 0.55, px + w, py); };   // one blade rooted at px, py, on a canvas or a path
 // The grass standing along the near edge of bare ground (a road, a bank, worn earth): the blades of the turf in front rise over the edge, so
 // the grass ends in standing blades and not in a line cut out of a carpet. roots: points along that edge; the blades come back shared out
-// among `split` paths, each to be filled at once.
+// among `split` paths (or added to `paths`), each to be filled at once.
 const EDGE_REACH = 6.8;                                             // no blade's tip stands farther than this above the foot of the lowest
-function edgeBlades(roots, r, split = 1) {
-  const paths = Array.from({ length: split }, () => new Path2D());
+function edgeBlades(roots, r, split = 1, paths = Array.from({ length: split }, () => new Path2D())) {
   for (const [x, y] of roots) for (let n = r() < 0.6 ? 2 : 1; n > 0; n--) { const len = 2.2 + r() * 3; bladePath(pick(paths, r), x + (r() - 0.5) * 0.6, y + 0.2 + r() * 2.4, len, len * (r() - 0.5) * 0.9, 0.5 + r() * 0.22); }
   return paths;
 }
@@ -1537,9 +1539,9 @@ function grassFringe(c, x, y, half, r, tall = 1) {
   for (let row = 0; row <= 2; row++) for (let dx = -half; dx <= half; dx += 0.38 + r() * 0.38) {   // from the far row to the near one, close enough to leave no gap at the foot
     if (r() > 2 * (1 - Math.abs(dx / half))) continue;
     const len = (1.9 + r() * 2.4) * tall, lean = len * (r() - 0.5) * 0.9, w = 0.6 + r() * 0.22, px = x + dx, foot = typeof y === "function" ? y(px) : y;
+    const down = (row * 0.8 + r() * 0.6) * tall, green = pick(FOOT_GREENS, r);   // (every blade takes its numbers whether or not it is drawn, so one left out changes no other)
     if (foot === null) continue;                                           // nothing stands above this spot
-    const py = foot + (row * 0.8 + r() * 0.6) * tall;
-    c.fillStyle = pick(FOOT_GREENS, r); c.beginPath(); bladePath(c, px, py, len, lean, w); c.fill();
+    c.fillStyle = green; c.beginPath(); bladePath(c, px, foot + down, len, lean, w); c.fill();
   }
 }
 
