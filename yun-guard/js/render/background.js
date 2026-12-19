@@ -646,9 +646,10 @@ const PAD_GREENS = ["#5faa4a", "#549c44", "#6aae4e", "#4e9440"];
 function lilyPad(c, x, y, rad) {
   const r = rng(Math.floor(x * 31 + y * 17)), notch = r() * Math.PI * 2, gap = 0.25 + r() * 0.3, col = pick(PAD_GREENS, r);
   const at = (a, d) => [x + Math.cos(a) * rad * d, y + Math.sin(a) * rad * d * 0.62], heart = at(notch, 0.12);
-  const edge = Array.from({ length: 15 }, (_, i) => at(notch + gap / 2 + (i / 14) * (Math.PI * 2 - gap), 0.88 + r() * 0.18));
+  const sway = r() * 6.28, lobes = r() * 6.28;                              // its rim wanders in long, slow waves, with only a little raggedness: round, not cornered
+  const edge = Array.from({ length: 26 }, (_, i) => { const a = notch + gap / 2 + (i / 25) * (Math.PI * 2 - gap); return at(a, 0.94 + Math.sin(a * 2 + sway) * 0.05 + Math.sin(a * 3 + lobes) * 0.035 + r() * 0.025); });
   poly(c, [heart, ...edge], col, tone(col, -0.16), 0.45);
-  for (let i = 1; i < 15; i += 2) line(c, ...heart, heart[0] + (edge[i][0] - heart[0]) * 0.8, heart[1] + (edge[i][1] - heart[1]) * 0.8, tone(col, i < 7 ? -0.2 : 0.14), 0.4);
+  for (let i = 2; i < 26; i += 4) line(c, ...heart, heart[0] + (edge[i][0] - heart[0]) * 0.8, heart[1] + (edge[i][1] - heart[1]) * 0.8, tone(col, i < 13 ? -0.2 : 0.14), 0.4);
   if (r() < 0.5) circle(c, ...at(notch + 1.5 + r() * 3, 0.45 + r() * 0.25), 0.5 + r() * 0.4, tone(col, -0.4));
 }
 // A small still pond: an irregular blob of water with a damp bank, lily pads, reeds and pebbles
