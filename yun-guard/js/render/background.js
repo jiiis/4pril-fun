@@ -1448,6 +1448,20 @@ function rimmed(c, [x0, y0, x1, y1], edge, weight, paint) {
   return result;
 }
 
+// The grass standing in front of something's foot: the turf's own blades, as thin and in the same greens but shorter, `half`
+// either side of x and rooted about y, thinning out toward both ends. Over the turf they vanish into it; over the thing's foot they hide
+// it as real grass would, so it grows out of the grass and the grass reads as standing blades, not as a pattern on a floor.
+// tall: how long the blades are against the turf's (less in front of something small, which they would hide).
+const FOOT_GREENS = ["rgba(31,74,22,0.85)", "rgba(37,83,26,0.85)", "rgba(44,92,30,0.85)", "rgba(52,102,35,0.85)"];   // the greens the turf's see-through blades add up to in a foot's shade, near solid so little shows through
+function grassFringe(c, x, y, half, r, tall = 1) {
+  for (let row = 0; row <= 2; row++) for (let dx = -half; dx <= half; dx += 0.38 + r() * 0.38) {   // from the far row to the near one, close enough to leave no gap at the foot
+    if (r() > 2 * (1 - Math.abs(dx / half))) continue;
+    const len = (1.9 + r() * 2.4) * tall, lean = len * (r() - 0.5) * 0.9, w = 0.6 + r() * 0.22, px = x + dx, py = y + (row * 0.8 + r() - 0.5) * tall;
+    c.fillStyle = pick(FOOT_GREENS, r); c.beginPath(); c.moveTo(px - w, py);
+    c.quadraticCurveTo(px - w + lean * 0.2, py - len * 0.6, px + lean, py - len); c.quadraticCurveTo(px + w + lean * 0.3, py - len * 0.55, px + w, py); c.fill();
+  }
+}
+
 // A palette cut down to three flat tones, one shaded, one plain and one sunlit, as the buildings are painted: no speckle of near shades
 const flatTones = (pal) => pal.map((tones) => Array(3).fill(tones[1]));
 
@@ -1466,13 +1480,13 @@ const litSide = (lean, [D, M, L], r) => (lean < -0.3 ? L : lean < 0.4 ? M : D)[M
 const bend = (x, y, lean, len, droop = 0) => (t) => [x + Math.sin(lean) * len * t, y - Math.cos(lean) * len * t + droop * t * t];   // the point t of the way along a leaf or stalk, which arches over as it goes
 const trail = (c, at, color, lw) => { for (let i = 0; i < 7; i++) line(c, ...at(i / 7), ...at((i + 1) / 7), color, lw); };             // a thin blade or stalk drawn along such a bend
 const onLeaves = (c, paint) => { c.globalCompositeOperation = "source-atop"; paint(); c.globalCompositeOperation = "source-over"; };   // paints only over what the plant already has: shade that falls on its own leaves, never on the grass round it
-const broadLeaf = (c, x, y, half, turn, col, shade, s, slim = 0.36) => { onLeaves(c, () => leafDab(c, x + 0.4 * s, y + 0.9 * s, half, `rgba(${shade},0.7)`, turn, slim + 0.02)); leafDab(c, x, y, half, col, turn, slim); };   // a large leaf, and its shade on the leaves beneath it
+const broadLeaf = (c, x, y, half, turn, col, shade, s, slim = 0.36, depth = 0.7) => { onLeaves(c, () => leafDab(c, x + 0.4 * s, y + 0.9 * s, half, `rgba(${shade},${depth})`, turn, slim + 0.02)); leafDab(c, x, y, half, col, turn, slim); };   // a large leaf, and its shade on the leaves beneath it
 const RIB = "rgba(255,255,255,0.22)";                                    // a leaf's midrib, catching the light
-const PLANTS = [
+const PLANTS = [                                                         // each returns how far below its foot its lowest leaves hang, if they do
   function clump(k, x, y, s, r, pal, shade) {                            // broad leaves arching from one heart, the outer ones lying low; now and then in flower
     for (const lean of fanOf(r, 10 + Math.floor(r() * 3), 2.6)) {
       const len = (8.5 + r() * 3.5 - Math.abs(lean) * 1.4) * s, at = bend(x, y + Math.abs(lean) * 1.1 * s, lean, len);
-      broadLeaf(k, ...at(0.5), len * 0.5, lean - Math.PI / 2, litSide(lean, pal, r), shade, s);
+      broadLeaf(k, ...at(0.5), len * 0.5, lean - Math.PI / 2, litSide(lean, pal, r), shade, s, 0.36, 0.32);   // many leaves overlap here, so a light shade: a deep one outlines every leaf
       line(k, x, y - 0.5 * s, ...at(0.95), RIB, 0.35 * s);
     }
     if (r() < 0.4) for (const dx of [-3.5, 1, 5]) {                      // slim stalks of pale bells standing above the leaves
@@ -1480,6 +1494,7 @@ const PLANTS = [
       line(k, x + dx * 0.3 * s, y - 4 * s, x + dx * s, top, "#5b7a3a", 0.5 * s);
       for (let i = 0; i < 6; i++) ellipse(k, x + (dx + (i % 2 ? 0.8 : -0.8)) * s, top + i * 1.2 * s, 0.8 * s, 0.65 * s, ["#e9e2f6", "#d6c8f0", "#f4f0fb"][i % 3]);
     }
+    return 2.2 * s;
   },
   function fern(k, x, y, s, r, pal) {                                    // arching fronds, each a rib with small leaflets down both sides, shorter toward its tip
     for (const lean of fanOf(r, 9, 2.5)) {
@@ -1498,6 +1513,7 @@ const PLANTS = [
       k.fillStyle = litSide(lean, pal, r); k.beginPath(); k.moveTo(x - nx, y - ny); k.quadraticCurveTo(mx - nx * 1.2, my - ny * 1.2, tx, ty); k.quadraticCurveTo(mx + nx * 1.2, my + ny * 1.2, x + nx, y + ny); k.fill();
       line(k, x, y, tx, ty, RIB, 0.3 * s);
     }
+    return 1.2 * s;
   },
   function tussock(k, x, y, s, r, pal) {                                 // a tuft of long arching grass with a few seed plumes standing above it
     for (const lean of fanOf(r, 26, 2.7)) trail(k, bend(x, y, lean, (12 + r() * 6) * s, (2 + Math.abs(lean) * 6) * s), litSide(lean + (r() - 0.5) * 0.6, pal, r), 0.75 * s);
@@ -1851,6 +1867,7 @@ const DRAW_DECO = {
         }
       });
     }
+    grassFringe(c, x, y + 3.6 * s, 5.5 * s, r);
   },
   leaves(c, x, y, s, v, r) {                                                 // a drift of fallen leaves lying flat on the grass
     const pal = [["#cf6424", "#dd8f3c", "#ad4a22", "#deae4c"], ["#d1a235", "#dcbd55", "#d2742c", "#b56a35"], ["#ab3f3a", "#c35f33", "#d6835a", "#d1a235"]][v];
@@ -1897,6 +1914,7 @@ const DRAW_DECO = {
       poly(c, [[sx + 0.4 * s, sy - 0.4 * s], small[2], small[3], small[4]], dark);
       poly(c, small, null, "rgba(45,45,45,0.4)", 0.7);
     }
+    grassFringe(c, x, y + ry * 0.55 + 1.2 * s, rx * 0.95, r, 0.7);
   },
   bush(c, x, y, s, v, r) {
     // A shrub: a plump dome of one to three humps sitting on the ground, clothed in tufts of three rounded leaves that fan out from its
@@ -1909,12 +1927,13 @@ const DRAW_DECO = {
       const plant = pick(PLANTS, r), foot = y + 4 * s;
       shadow(c, x + 1.5 * s, foot + 0.6 * s, 7.5 * s, 2.4 * s);
       ellipse(c, x, foot + 0.3 * s, 4.5 * s, 1.3 * s, "rgba(12,30,6,0.3)");                               // dark where it meets the ground
-      rimmed(c, [x - 22 * s, y - 24 * s, x + 22 * s, y + 10 * s], rim, 0.22 * s, (k) => {
-        plant(k, x, foot, s, r, [D, M, L], shade);
+      const sink = rimmed(c, [x - 22 * s, y - 24 * s, x + 22 * s, y + 10 * s], rim, 0.22 * s, (k) => {
+        const low = plant(k, x, foot, s, r, [D, M, L], shade) || 0;      // how far below its foot its lowest leaves hang
         const dusk = k.createLinearGradient(0, foot - 6 * s, 0, foot + 1 * s); dusk.addColorStop(0, `rgba(${shade},0)`); dusk.addColorStop(1, `rgba(${shade},0.55)`);
         onLeaves(k, () => { k.fillStyle = dusk; k.fillRect(x - 22 * s, foot - 6 * s, 44 * s, 12 * s); });       // darker toward its foot, down in the grass
+        return low;
       });
-      for (let i = -4; i <= 4; i++) line(c, x + i * 1.3 * s, foot + 1.2 * s, x + (i * 1.6 + r() - 0.5) * s, foot - (1.6 + r() * 2.6) * s, pick(GREENS, r), 0.6 * s);   // the grass it grows out of, standing in front of its foot
+      grassFringe(c, x, foot + 1 * s + sink, 3.4 * s, r, 0.4);
       return;
     }
     shadow(c, x, y + 5 * s, 11 * s, 3.6 * s);
@@ -1941,6 +1960,7 @@ const DRAW_DECO = {
       for (let k = 0; k < 5; k++) circle(c, fx + Math.cos(k * 1.257) * 0.85 * s, fy + Math.sin(k * 1.257) * 0.85 * s, 0.62 * s, "#fbf5ee");
       circle(c, fx, fy, 0.45 * s, "#f2c230");
     }
+    grassFringe(c, x, base + 0.8 * s, RX * 0.6, r, 0.4);
   },
   flower(c, x, y, s, v, r) {
     beginSmallPlant(c, x, y);
@@ -1974,6 +1994,7 @@ const DRAW_DECO = {
       c.fillStyle = cap; c.fill(); c.strokeStyle = edge; c.lineWidth = 0.28 * s; c.stroke();
       ellipse(c, tx - cw * 0.34, ty - ch * 0.58, cw * 0.3, ch * 0.16, "rgba(255,255,255,0.28)");          // light on its crown
       if (flecked) for (let i = 0; i < 4; i++) { const up = 0.2 + r() * 0.6; circle(c, tx + (r() - 0.5) * 1.5 * cw * Math.sqrt(1 - up * up), ty - up * ch, (0.28 + r() * 0.2) * m, "#fbf3e4"); }
+      grassFringe(c, mx, my + 0.8 * m, 2.4 * m, r, 0.4);
     }
   },
   stump(c, x, y, s, v, r) {
@@ -2002,6 +2023,7 @@ const DRAW_DECO = {
       line(c, sx, y + 2 * s, tip[0], tip[1], "#5a7a34", 0.5 * s);
       for (let n = 1; n <= 3; n++) leafDab(c, sx + (tip[0] - sx) * n / 3 + (n % 2 ? 1 : -1) * 1.1 * s, y + 2 * s + (tip[1] - y - 2 * s) * n / 3, 1.5 * s, ["#6a9c3c", "#7fae49", "#8fbc55"][n - 1], (n % 2 ? -0.6 : 0.6) - 1.57);
     }
+    grassFringe(c, x, y + 3.6 * s, (w / 2 + 3) * s, r);
   },
 };
 
