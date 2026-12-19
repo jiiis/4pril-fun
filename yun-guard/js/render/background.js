@@ -663,7 +663,7 @@ function lilyPad(c, x, y, rad) {
   for (let i = 2; i < 26; i += 4) line(c, ...heart, heart[0] + (edge[i][0] - heart[0]) * 0.8, heart[1] + (edge[i][1] - heart[1]) * 0.8, tone(col, i < 13 ? -0.2 : 0.14), 0.4);
   if (r() < 0.5) circle(c, ...at(notch + 1.5 + r() * 3, 0.45 + r() * 0.25), 0.5 + r() * 0.4, tone(col, -0.4));
 }
-// A small still pond: an irregular blob of water with a damp bank, lily pads, reeds and pebbles
+// A small still pond: an irregular blob of water with a muddy bank, lily pads, reeds and pebbles
 export function pondOutline(p, scale = 1, extra = 0) {
   const n = p.wobble.length, pts = [];
   for (let i = 0; i < n; i++) {
@@ -723,7 +723,7 @@ function drawPond(c, p) {
   {                                                                     // the banks: uneven all the way round, never an even ring
     const br = rng(p.seed + 23);
     const wave = () => { const t = [2, 3, 5, 8, 13].map((k) => [k, br() * 6.3, (0.5 + br()) / Math.sqrt(k)]), sum = t.reduce((v, x) => v + x[2], 0); return (a) => t.reduce((v, [k, ph, amp]) => v + Math.sin(a * k + ph) * amp, 0) / sum * 1.8; };   // about -1 to 1, the same at 0 and a full turn
-    const damp = wave(), mud = wave(), base = pondOutline(p, 1, 0), n = base.length, SUB = 6;
+    const mud = wave(), base = pondOutline(p, 1, 0), n = base.length, SUB = 6;
     const ring = (reach) => {                                           // the water's own smooth edge, pushed out from the middle by reach(angle)
       const out = [];
       for (let i = 0; i < n; i++) {
@@ -736,7 +736,6 @@ function drawPond(c, p) {
       }
       return out;
     };
-    poly(c, ring((a) => 6.5 + 3.5 * damp(a) + (br() - 0.5) * 0.8), "rgba(60,90,35,0.55)");                  // damp bank, wider in places
     poly(c, ring((a) => Math.max(1.5, Math.min(6, 3.75 + 2.25 * mud(a))) + (br() - 0.5) * 0.5), "rgba(92,74,51,0.75)");     // mud edge: a shelf that comes and goes
   }
   const tint = rng(p.seed + 91), hue = 205 - 15 * tint() + 7 * tint(), sat = 52 + (tint() - 0.5) * 14, lit = 37 + (tint() - 0.5) * 5 - Math.max(0, 205 - hue) * 0.3;   // (a greener water is darkened a little: teal looks brighter than blue at the same lightness)   // each pond's water is its own shade, from a greener teal to a deeper blue (rolled apart from the rest, so nothing else about the pond changes)
