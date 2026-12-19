@@ -1704,13 +1704,13 @@ const HOLLOW_CHANCE = { broadleaf: 0.16, autumn: 0.2, cherry: 0.1, birch: 0.07, 
 // barks, and now and then with the stub of a lost limb. Returns where the crown should sit: over the trunk's top, however it leans.
 const BARKS = ["#6d4c41", "#5d4037", "#795548", "#5a463c", "#75604f", "#4e3a30", "#665347"];
 function leafyTrunk(c, x, y, s, r, barks = BARKS, hollow = HOLLOW_CHANCE.broadleaf) {
-  const bark = barks[Math.floor(r() * barks.length)], w = r() < 0.5 ? 3.6 + r() * 1.2 : 4.8 + r() * 1.8, lift = r() < 0.55 ? r() * 1.5 : 1.5 + r() * 3, lean = (r() - 0.5) * (r() < 0.3 ? 4.4 : 1.6), bow = (r() - 0.5) * (r() < 0.35 ? 2.6 : 0.8);
+  const bark = barks[Math.floor(r() * barks.length)], w = r() < 0.5 ? 3.2 + r() * 1 : 4.2 + r() * 1.2, lift = r() < 0.55 ? r() * 1.5 : 1.5 + r() * 3, lean = (r() - 0.5) * (r() < 0.3 ? 4.4 : 1.6), bow = (r() - 0.5) * (r() < 0.35 ? 2.6 : 0.8);
   treeTrunk(c, x, y, s, w, bark, { height: 18 + lift, taper: 0.66 + r() * 0.24, flare: 1.3 + r() * 0.45, lean, bow });
   const at = (h) => x + (lean * h / (18 + lift) + bow * Math.sin(Math.PI * h / (18 + lift))) * s;   // the trunk's middle, h above the ground
   if (r() < 0.6) { const side = r() < 0.5 ? -1 : 1, h = 7 + lift + r() * 2; line(c, at(h) + side * 0.6 * s, y - h * s, at(h) + side * (4 + r() * 2) * s, y - (h + 5 + r() * 2) * s, bark, (1.7 + r() * 1.1) * s); }   // a limb leaving the trunk under the crown
   if (r() < 0.25) { const side = r() < 0.5 ? -1 : 1, h = 4 + r() * (3 + lift), bx = at(h) + side * w * 0.4 * s; line(c, bx, y - h * s, bx + side * 2.2 * s, y - (h + 1.2) * s, bark, 1.5 * s); ellipse(c, bx + side * 2.5 * s, y - (h + 1.3) * s, 0.75 * s, 0.6 * s, "#c9ad8c"); }   // the stub of a lost limb, pale where it broke
   if (r() < hollow) trunkHollow(c, at, y, s, r, w, 3, 5.5 + lift);
-  return { bark, cx: at(18 + lift), cy: y - lift * s, size: 0.87 + 0.33 * (w - 3.6) / 3 };   // the crown in keeping with the trunk: 0.87 of the usual size on the slimmest, 1.2 on the stoutest
+  return { bark, cx: at(18 + lift), cy: y - lift * s, size: 0.87 + 0.33 * (w - 3.2) / 2.2 };   // the crown in keeping with the trunk: 0.87 of the usual size on the slimmest, 1.2 on the stoutest
 }
 // A conifer's needles, two kinds (a blue-green and a yellower one): in shade, plain, and in the sun
 const PINE_GREENS = [
