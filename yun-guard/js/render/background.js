@@ -1101,8 +1101,8 @@ function drawRiver(c, r, rand, pass) {
   const band = (scale, color, extra, shift, mud) => { c.fillStyle = color; c.beginPath(); trace(c, scale, extra, shift, mud); c.fill(); };
   if (pass === 0) {
     band(1, "rgba(60,90,35,0.5)", 6, 0, 4.5);                           // damp bank, wider in places
-    band(1, "rgba(70,58,38,0.7)", 3, 0, 2.4);                           // wet soil
-    band(1, "#5c4a33", 1.5, 0, 2);                                      // muddy bank, a shelf that comes and goes
+    band(1, "rgba(70,58,38,0.7)", 2.2, 0, 1.8);                           // wet soil
+    band(1, "#5c4a33", 1, 0, 1.5);                                      // muddy bank, a shelf that comes and goes
     for (let i = 0; i < pts.length - 1; i++) {                       // muddy slumps, sandy spits and wet stones strewn along both banks
       for (const side of [1, -1]) {
         if (rand() < 0.45) continue;
@@ -1670,16 +1670,18 @@ function crownLeaves(c, x, y, s, r, [D, M, L], trunk, shade = "18,46,16", share 
     for (const [px, py, pw] of pads) { c.lineWidth = (0.9 + pw / s * 0.07) * s; c.beginPath(); c.moveTo(x, cy + RY * 0.85); c.quadraticCurveTo(x + (px - x) * 0.25, py + 3 * s, px, py + 1 * s); c.stroke(); }   // the bough under each
     for (const [px, py, pw, ph, tilt] of pads) {                                                       // from the lowest up: each layer lies over the one below
       const on = (a, d) => { const dx = Math.cos(a) * d * pw, dy = Math.sin(a) * d * ph; return [px + dx * Math.cos(tilt) - dy * Math.sin(tilt), py + dx * Math.sin(tilt) + dy * Math.cos(tilt)]; };
+      const k = Math.floor(r() * 3);                                                                   // one shade of each tone for the whole layer, so it reads as three plain bands: dark underside, body, sunlit top
       c.save(); c.translate(px, py); c.rotate(tilt);
       clumpShade(c, 0, 0, pw * 0.96, ph * 0.9, ph * 0.75, s, shade);
       ellipse(c, 0, 0, pw * 0.94, ph * 0.9, M[0]);
       c.restore();
-      for (let n = 0; n < 9 * size; n++) { const [lx, ly] = on(Math.PI * (0.08 + r() * 0.84), 0.7 + r() * 0.4); leaf(lx, ly, (1 + r() * 0.7) * s, D[Math.floor(r() * 3)]); }          // its underside, in shade, a few leaves hanging below
+      for (let n = 0; n < 9 * size; n++) { const [lx, ly] = on(Math.PI * (0.08 + r() * 0.84), 0.7 + r() * 0.4); leaf(lx, ly, (1 + r() * 0.7) * s, D[k]); }          // its underside, in shade, a few leaves hanging below
       for (let n = 0; n < 24 * share * size; n++) {
         const a = r() * 6.283, d = Math.sqrt(r()) * 1.05, [lx, ly] = on(a, d);
-        leaf(lx, ly, (1 + r() * 0.8) * s, tone(sun(px, py) * 0.6 - Math.sin(a) * d * 0.75 + (px - lx) / (pw * 3) + (r() - 0.5) * 0.2));
+        const lit = sun(px, py) * 0.6 - Math.sin(a) * d * 0.75 + (px - lx) / (pw * 3);
+        leaf(lx, ly, (1 + r() * 0.8) * s, (lit > 0.45 ? L : lit > -0.05 ? M : D)[k]);
       }
-      for (let n = 0; n < 7 * size; n++) { const [lx, ly] = on(Math.PI * (1.1 + r() * 0.8), 0.75 + r() * 0.35); leaf(lx, ly, (0.9 + r() * 0.7) * s, L[Math.floor(r() * 3)]); }      // sunlit leaves along its top
+      for (let n = 0; n < 7 * size; n++) { const [lx, ly] = on(Math.PI * (1.1 + r() * 0.8), 0.75 + r() * 0.35); leaf(lx, ly, (0.9 + r() * 0.7) * s, L[k]); }      // sunlit leaves along its top
       spots.push([px + (r() - 0.5) * pw, py + ph * 0.5]);
     }
   }
@@ -1747,7 +1749,7 @@ const DRAW_DECO = {
       const spots = leafyCrown(c, cx, cy, s, r, LEAF_GREENS[Math.floor(r() * 3)], trunk, undefined, 1, size);                     // where fruit could hang: in among the leaves
       if (r() < 0.3) for (let n = 0, most = 2 + Math.floor(r() * 3); n < most && spots.length; n++) {     // now and then a few fruits among the leaves
         const [fx, fy] = spots.splice(Math.floor(r() * spots.length), 1)[0], ripe = r() < 0.5 ? "#d8402f" : "#f0a51e";
-        circle(c, fx + 0.3 * s, fy + 0.4 * s, 1.25 * s, "rgba(18,46,16,0.5)"); circle(c, fx, fy, 1.15 * s, ripe); circle(c, fx - 0.35 * s, fy - 0.35 * s, 0.4 * s, "rgba(255,255,255,0.45)");
+        circle(c, fx + 0.2 * s, fy + 0.25 * s, 0.8 * s, "rgba(18,46,16,0.5)"); circle(c, fx, fy, 0.72 * s, ripe); circle(c, fx - 0.22 * s, fy - 0.22 * s, 0.25 * s, "rgba(255,255,255,0.45)");
       }
     } else if (v === 1) {                                                    // pine: a tall straight trunk under whorls of needled boughs
       // A conifer: a slim straight trunk, bare at the foot; whorls of boughs that droop low down and lift toward the top, each a dark spray
@@ -1826,8 +1828,8 @@ const DRAW_DECO = {
       for (let i = 0, n = Math.round(6 + (1 - share) * 12); i < n; i++) { c.fillStyle = pal[1 + Math.floor(r() * 2)][Math.floor(r() * 3)]; c.beginPath(); c.ellipse(x + (r() - 0.5) * 30 * s, y - 1 * s + r() * 4, 1.3 * s, 0.6 * s, r() * 3.14, 0, 6.3); c.fill(); }   // fallen leaves
     } else if (v === 5) {                                                    // bare: a leafless tree, a tapering trunk that forks into bending boughs and fine twigs
       const trunk = ["#5d4037", "#4e342e", "#6d4c41"][Math.floor(r() * 3)];
-      treeTrunk(c, x, y, s, 5.6, trunk, { height: 15, taper: 0.55 });                                  // slender, thinning toward the fork
-      if (r() < HOLLOW_CHANCE.bare) trunkHollow(c, () => x, y, s, r, 4.6, 3, 6.5);
+      treeTrunk(c, x, y, s, 4.9, trunk, { height: 15, taper: 0.55 });                                  // slender, thinning toward the fork
+      if (r() < HOLLOW_CHANCE.bare) trunkHollow(c, () => x, y, s, r, 4, 3, 6.5);
       const bough = (bx, by, ang, len, wd, depth) => {
         let px = bx, py = by, a = ang;                                         // each bough bends as it rises and thins toward its tip
         for (let i = 0; i < 3; i++) {
@@ -1874,9 +1876,9 @@ const DRAW_DECO = {
         poly(c, [[bx, by - 1.5 * s], [ex, ey - 1.1 * s], [ex + flip * 0.5 * s, ey + 1 * s], [bx, by + 1.7 * s]], bark);
         line(c, bx, by + 1.2 * s, ex, ey + 0.7 * s, "rgba(0,0,0,0.2)", 0.9 * s);
         ellipse(c, ex + flip * 0.2 * s, ey, 0.7 * s, 1.15 * s, "#b39a7c", "#6f5a44", 0.4 * s); }
-      treeTrunk(c, x, y, s, 7.6, bark, { height: 13, taper: 0.8, flare: 1.8 });                           // stout, spreading at the roots
-      limb(x - 1.1 * s, y - 11 * s, -Math.PI / 2 - 0.5 - r() * 0.2, 10.5 * s, 3.9 * s, 2);                // the trunk forks in two heavy limbs
-      limb(x + 1.2 * s, y - 11 * s, -Math.PI / 2 + 0.4 + r() * 0.25, 10 * s, 3.7 * s, 2);
+      treeTrunk(c, x, y, s, 6.6, bark, { height: 13, taper: 0.8, flare: 1.8 });                           // stout, spreading at the roots
+      limb(x - 1.1 * s, y - 11 * s, -Math.PI / 2 - 0.5 - r() * 0.2, 10.5 * s, 3.5 * s, 2);                // the trunk forks in two heavy limbs
+      limb(x + 1.2 * s, y - 11 * s, -Math.PI / 2 + 0.4 + r() * 0.25, 10 * s, 3.3 * s, 2);
       if (r() < 0.5) {                                                                                 // half of them have a hollow
       ellipse(c, x - flip * 0.6 * s, y - 4.6 * s, 1.1 * s, 1.9 * s, "#1b0f0a", "rgba(0,0,0,0.35)", 0.4 * s);   // the hollow: dark, with a worn rim ...
       line(c, x - flip * 0.6 * s - 0.9 * s, y - 3.8 * s, x - flip * 0.6 * s - 0.2 * s, y - 2.8 * s, "rgba(255,255,255,0.16)", 0.6 * s);   // ... that catches the light on its lower lip
@@ -2264,13 +2266,14 @@ function drawPaifang(c, g) {
   for (const p of [a, b]) {
     postScale(c, p);
     postShadow(c, p.x, p.y + 4, 8, 28);
-    const stone = c.createLinearGradient(p.x - 7, 0, p.x + 7, 0); stone.addColorStop(0, "#9a9892"); stone.addColorStop(1, "#6f6d68");
-    rect(c, p.x - 7, p.y - 1, 14, 6, stone, "#56544f", 0.8);                                             // stone base: two rough blocks, chipped and mossy, ...
-    { const sx = 4.5 * SLANT; poly(c, [[p.x + 7, p.y - 1], [p.x + 7 + sx, p.y - 5.5], [p.x + 7 + sx, p.y + 0.5], [p.x + 7, p.y + 5]], "#55514b", "#56544f", 0.8); poly(c, [[p.x - 7 + sx, p.y - 5.5], [p.x + 7 + sx, p.y - 5.5], [p.x + 7, p.y - 1], [p.x - 7, p.y - 1]], "#b9b7b0", "#56544f", 0.8); }   // from the right: the top runs back to the right, and the right-hand side shows in shade
-    line(c, p.x - 1 + r() * 2, p.y - 1, p.x - 1 + r() * 2, p.y + 5, "rgba(60,58,54,0.7)", 0.6);
-    poly(c, [[p.x - 7.4, p.y - 1.2], [p.x - 5 - r() * 1.5, p.y - 1.2], [p.x - 7.4, p.y + 0.8 + r()]], "rgba(60,58,54,0.55)");
+    const sx = 4.5 * SLANT, bx = p.x - sx / 2;                                    // the base stands so that its top, which runs back to the right, is centred under the post
+    const stone = c.createLinearGradient(bx - 7, 0, bx + 7, 0); stone.addColorStop(0, "#9a9892"); stone.addColorStop(1, "#6f6d68");
+    rect(c, bx - 7, p.y - 1, 14, 6, stone, "#56544f", 0.8);                                             // stone base: two rough blocks, chipped and mossy, ...
+    poly(c, [[bx + 7, p.y - 1], [bx + 7 + sx, p.y - 5.5], [bx + 7 + sx, p.y + 0.5], [bx + 7, p.y + 5]], "#55514b", "#56544f", 0.8); poly(c, [[bx - 7 + sx, p.y - 5.5], [bx + 7 + sx, p.y - 5.5], [bx + 7, p.y - 1], [bx - 7, p.y - 1]], "#b9b7b0", "#56544f", 0.8);   // from the right: the top runs back to the right, and the right-hand side shows in shade
+    line(c, bx - 1 + r() * 2, p.y - 1, bx - 1 + r() * 2, p.y + 5, "rgba(60,58,54,0.7)", 0.6);
+    poly(c, [[bx - 7.4, p.y - 1.2], [bx - 5 - r() * 1.5, p.y - 1.2], [bx - 7.4, p.y + 0.8 + r()]], "rgba(60,58,54,0.55)");
     ellipse(c, p.x + 0.8, p.y - 2.8, 5.6, 1.5, "rgba(0,0,0,0.3)");                                       // the post's shadow on it
-    ellipse(c, p.x + (r() - 0.5) * 8, p.y + 3.6, 2 + r() * 2, 1.2, "rgba(84,130,54,0.5)");
+    ellipse(c, bx + (r() - 0.5) * 8, p.y + 3.6, 2 + r() * 2, 1.2, "rgba(84,130,54,0.5)");
     const grad = c.createLinearGradient(p.x - 5, 0, p.x + 5, 0);
     grad.addColorStop(0, "#c4544a"); grad.addColorStop(0.5, "#a8382f"); grad.addColorStop(1, "#7a2420");
     c.beginPath(); c.moveTo(p.x - 5, p.y - 40); c.lineTo(p.x + 5, p.y - 40); c.ellipse(p.x, p.y - 3.4, 5, 1.6, 0, 0, Math.PI); c.closePath();
