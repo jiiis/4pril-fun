@@ -359,11 +359,12 @@ const GOBLIN = (() => {
 const gaitOf = (stride, size = 1) => 2 * Math.PI * 8 / (4 * stride * ENEMY_SCALE * size);
 // One foot at a point in the gait, `lead` of a turn ahead of the others: [how far ahead of its place across the screen, how high off the road,
 // how far below its place on the screen]. Planted and left behind as the body passes over it, whichever way the monster is going (e.run, e.climb:
-// how much of its way lies across the screen and down it), then lifted and swung forward. narrow: how much shortened the monster is drawn.
+// how much of its way lies across the screen and down it), then lifted and swung forward. sideOn: a monster drawn from the side, whose
+// legs can only swing along its body: they never reach up or down the screen, and keep at least a short step when it walks up or down the road.
 const spell = (t, every, lasts) => Math.sin(Math.min(1, t % every / lasts) * Math.PI);   // something done now and then: rising from 0 to 1 and back over `lasts`, once every `every`
-function footfall(gait, lead, stride, lift, e, narrow = 1) {
-  const u = (gait / (2 * Math.PI) + lead) % 1, ahead = stride * (u < 0.5 ? 1 - 4 * u : 4 * u - 3);
-  return [ahead * (e.run ?? 1), u < 0.5 ? 0 : -Math.sin((u - 0.5) * 2 * Math.PI) * lift, ahead * (e.climb ?? 0) * narrow];
+function footfall(gait, lead, stride, lift, e, sideOn = false) {
+  const u = (gait / (2 * Math.PI) + lead) % 1, ahead = stride * (u < 0.5 ? 1 - 4 * u : 4 * u - 3), run = e.run ?? 1;
+  return [ahead * (sideOn ? Math.max(0.5, run) : run), u < 0.5 ? 0 : -Math.sin((u - 0.5) * 2 * Math.PI) * lift, sideOn ? 0 : ahead * (e.climb ?? 0)];
 }
 const GOBLIN_STRIDE = 3.7, GOBLIN_GAIT = gaitOf(GOBLIN_STRIDE);
 const WOLF_SIZE = 1.08, WOLF_HEAD = 0.9, WOLF_GROUND = 8.4, WOLF_STRIDE = 5, WOLF_SLOPE = 0.12, WOLF_GIRTH = 4.6;   // slope: how far its back falls from the shoulders to the rump, as a real wolf's does (its forelegs are the longer). girth: how wide it is across the body. ground: how far below its middle its paws stand
@@ -468,7 +469,7 @@ const CREATURES = {
     const look = lookOf(e, wolfLook), W = WOLF, [coat, dark, pale, rim] = look.coat, t = phase + look.beat;
     const gait = still ? 0 : phase * WOLF_GAIT, open = 0.2 + spell(t, 26, 7) * (0.6 + 0.4 * Math.sin(t * 2)), wag = spell(t + 11, 19, 6) * Math.sin(t * 4.5);   // now and then it pants, and now and then wags its tail ...
     const leg = (hip, lead, thigh, haunch, far) => {                                                       // thigh: how thick it is where it leaves the body. haunch: how far a hind leg's thigh curves forward below that, and its hock back
-      const [d, lift, sink] = still ? [0, 0, 0] : footfall(gait, lead, WOLF_STRIDE, 1.6, e, WOLF_NARROW), up = lift + sink, fx = hip + d;
+      const [d, lift, sink] = still ? [0, 0, 0] : footfall(gait, lead, WOLF_STRIDE, 1.6, e, true), up = lift + sink, fx = hip + d;
       const fur = far ? dark : coat, paw = far ? dark : look.socks ? pale : coat, ground = WOLF_GROUND + (hip * WOLF_TURN - (far ? WOLF_GIRTH : 0)) * WOLF_DEPTH, fy = ground + up;
       const top = -0.5 - hip * WOLF_PITCH, drop = ground - top;
       const shape = limb([[hip, top], [hip + haunch + d * 0.3, top + drop * 0.3], [hip - haunch * 0.8 + d * 0.62, top + drop * 0.62 + up * 0.5], [fx, fy + 0.8]], [thigh, thigh * 0.92, 1 + thigh * 0.3, 1.35]);
