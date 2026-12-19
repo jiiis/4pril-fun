@@ -271,7 +271,7 @@ function blob(pts, fill, stroke, lw = 0.6) {                      // the outline
 function edged(pts, from, to, stroke, lw) {                       // part of a blob's outline only: from the side after point `from` round to the side after point `to`, leaving the rest open where it joins another part
   const n = pts.length, mid = (i) => [(pts[i % n][0] + pts[(i + 1) % n][0]) / 2, (pts[i % n][1] + pts[(i + 1) % n][1]) / 2];
   ctx.beginPath(); ctx.moveTo(...mid(from));
-  for (let i = from + 1; i <= to; i++) ctx.quadraticCurveTo(pts[i][0], pts[i][1], ...mid(i));
+  for (let i = from + 1; i <= to; i++) ctx.quadraticCurveTo(pts[i % n][0], pts[i % n][1], ...mid(i));   // (`to` may run past the last point, back round to the first ones)
   ctx.lineCap = "round"; paint(null, stroke, lw);
 }
 function toned(pts, [base, lit, shade, edge], light, dark, lw = 0.7) { blob(pts, base); if (dark) blob(dark, shade); if (light) blob(light, lit); blob(pts, null, edge, lw); }
@@ -420,7 +420,7 @@ const CREATURES = {
     for (let i = 0; i < 4; i++) { const x = 2.6 + i * 0.2, y = -3 + i * 2.6; trace([[-x, y], [-x - 0.8, y + 0.4]], clothRim, 0.35); trace([[x, y], [x + 0.8, y + 0.4]], clothRim, 0.35); }
     if (look.patch) { piece([[-5.6, 4.6], [-3.8, 4.2], [-3.6, 6.4], [-5.4, 6.8]], "#7f6a4c", clothRim, 0.4); trace([[-5.2, 5.1], [-4.6, 4.9]], "#d9cfae", 0.3); trace([[-4.6, 6.2], [-4, 6]], "#d9cfae", 0.3); }
     piece(G.belt, "#4a3424", "#2c1e14", 0.5); piece(G.buckle, null, "#cbb260", 0.75); trace([[0, 9.6], [1.5, 9.6]], "#cbb260", 0.45); piece(G.strap, "#4a3424", "#2c1e14", 0.4);
-    blob(G.farArm, shaded, rim);                                                                                // the far arm and what it carries
+    blob(G.farArm, shaded); edged(G.farArm, 7, 14, rim, 0.6);                                                   // the far arm and what it carries (no line across the inner side of a shoulder: the arms grow out of the body)
     if (look.load === "sack") {
       piece(G.sackNeck, SACK[0], SACK[3], 0.5); toned(G.sack, SACK, G.sackLit, G.sackShade, 0.6); trace([[-12.2, 5], [-9.8, 5]], "#4a3424", 0.7); bend([-10.6, 6.2], [-9.4, 8.6], [-10, 11], SACK[3], 0.35);
     } else if (look.load === "shield") {
@@ -428,11 +428,12 @@ const CREATURES = {
     }
     if (look.load !== "shield") blob(G.farHand, shaded, rim, 0.5);
     const hx = 11, hy = 1 + arm;                                                                                // the near arm and its weapon
-    blob(limb([[5.6, -2.6], [6.7, 0.5 + arm * 0.2], [8.2, 2.6 + arm * 0.6], [hx, hy]], [2, 1.7, 1.4, 1.1]), skin, rim);
+    const nearArm = limb([[5.6, -2.6], [6.7, 0.5 + arm * 0.2], [8.2, 2.6 + arm * 0.6], [hx, hy]], [2, 1.7, 1.4, 1.1]);
+    blob(nearArm, skin); edged(nearArm, 0, 7, rim, 0.6);
     held(hx, hy, look.weapon[0], look.weapon[1]);
     blob([[hx - 1.3, hy - 1.6], [hx + 0.9, hy - 1.8], [hx + 1.9, hy - 0.6], [hx + 1.6, hy + 1.1], [hx + 0.1, hy + 1.8], [hx - 1.5, hy + 1]], lit, rim, 0.5);   // its fist
     trace([[hx - 0.2, hy - 1.4], [hx - 0.5, hy + 1.4]], rim, 0.25); trace([[hx + 0.8, hy - 1.4], [hx + 0.5, hy + 1.4]], rim, 0.25);
-    toned(G.head, look.skin, G.headLit, G.jaw);                                                                 // head: brow ridge, nose, lip and chin
+    blob(G.head, skin); blob(G.jaw, shaded); blob(G.headLit, lit); edged(G.head, 13, 27, rim, 0.7);             // head: brow ridge, nose, lip and chin (no line where it sits on the shoulders)
     if (look.top === "tufts") for (const [x, y] of [[-1.6, -15.2], [1.4, -16], [4.4, -15.6]]) piece([[x - 0.8, y], [x + 0.8, y + 0.1], [x - 0.1, y - 2.2], [x - 1.6, y - 3.8], [x - 1, y - 1.9]], look.hair[0], look.hair[1], 0.3);
     else if (look.top === "cap") { toned(G.cap, CAP, G.capLit, G.capShade); bend([0.4, -16.8], [1.4, -14.6], [2, -12.7], CAP[3], 0.35); }
     else if (look.top === "band") { const [dye, dyeLit] = look.band, dyeRim = DRESS_EDGE.get(dye); piece(G.knot, dye, dyeRim, 0.5); piece(G.band, dye, dyeRim, 0.6); piece(G.bandLit, dyeLit); }

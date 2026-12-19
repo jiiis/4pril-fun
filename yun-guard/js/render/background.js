@@ -1511,7 +1511,7 @@ function rimmed(c, [x0, y0, x1, y1], edge, weight, paint) {
 }
 
 // The grass standing in front of something's foot: the turf's own blades, as thin and in the same greens but shorter, `half`
-// either side of x and rooted about y, thinning out toward both ends. Over the turf they vanish into it; over the thing's foot they hide
+// either side of x and rooted at y or just in front of it, never above (y: a height, or the foot's height at each x, see paintedFoot), thinning out toward both ends. Over the turf they vanish into it; over the thing's foot they hide
 // it as real grass would, so it grows out of the grass and the grass reads as standing blades, not as a pattern on a floor.
 // tall: how long the blades are against the turf's (less in front of something small, which they would hide).
 const FOOT_GREENS = ["rgba(31,74,22,0.85)", "rgba(37,83,26,0.85)", "rgba(44,92,30,0.85)", "rgba(52,102,35,0.85)"];   // the greens the turf's see-through blades add up to in a foot's shade, near solid so little shows through
@@ -1525,10 +1525,20 @@ function edgeBlades(roots, r, split = 1) {
   for (const [x, y] of roots) for (let n = r() < 0.6 ? 2 : 1; n > 0; n--) { const len = 2.2 + r() * 3; bladePath(pick(paths, r), x + (r() - 0.5) * 0.6, y + 0.2 + r() * 2.4, len, len * (r() - 0.5) * 0.9, 0.5 + r() * 0.22); }
   return paths;
 }
+// How low what has been painted on the layer k reaches at each x between x0 and x1 (looking between the heights y0 and y1), `pad` lower for
+// a rim still to come: the true foot of a plant made of many leaves, whose lowest ones hang where they will. Null where nothing is painted.
+function paintedFoot(k, x0, x1, y0, y1, pad = 0) {
+  const m = k.getTransform(), left = Math.floor(m.a * x0 + m.e), top = Math.floor(m.d * y0 + m.f), w = Math.ceil(m.a * (x1 - x0)) + 1, h = Math.ceil(m.d * (y1 - y0)) + 1;
+  const px = k.getImageData(left, top, w, h).data, lows = new Int32Array(w).fill(-1);
+  for (let col = 0; col < w; col++) for (let row = h - 1; row >= 0; row--) if (px[(row * w + col) * 4 + 3] > 128) { lows[col] = row; break; }
+  return (x) => { const low = lows[Math.round(m.a * x + m.e) - left]; return low >= 0 ? (top + low + 1 - m.f) / m.d + pad : null; };
+}
 function grassFringe(c, x, y, half, r, tall = 1) {
   for (let row = 0; row <= 2; row++) for (let dx = -half; dx <= half; dx += 0.38 + r() * 0.38) {   // from the far row to the near one, close enough to leave no gap at the foot
     if (r() > 2 * (1 - Math.abs(dx / half))) continue;
-    const len = (1.9 + r() * 2.4) * tall, lean = len * (r() - 0.5) * 0.9, w = 0.6 + r() * 0.22, px = x + dx, py = y + (row * 0.8 + r() - 0.5) * tall;
+    const len = (1.9 + r() * 2.4) * tall, lean = len * (r() - 0.5) * 0.9, w = 0.6 + r() * 0.22, px = x + dx, foot = typeof y === "function" ? y(px) : y;
+    if (foot === null) continue;                                           // nothing stands above this spot
+    const py = foot + (row * 0.8 + r() * 0.6) * tall;
     c.fillStyle = pick(FOOT_GREENS, r); c.beginPath(); bladePath(c, px, py, len, lean, w); c.fill();
   }
 }
@@ -1571,7 +1581,7 @@ const FINE_PLANTS = [
     }
   },
 ];
-const PLANTS = [                                                         // each returns how far below its foot its lowest leaves hang, if they do
+const PLANTS = [
   function clump(k, x, y, s, r, pal, shade) {                            // broad leaves arching from one heart, the outer ones lying low; now and then in flower
     for (const lean of fanOf(r, 10 + Math.floor(r() * 3), 2.6)) {
       const len = (8.5 + r() * 3.5 - Math.abs(lean) * 1.4) * s, at = bend(x, y + Math.abs(lean) * 1.1 * s, lean, len);
@@ -1583,7 +1593,6 @@ const PLANTS = [                                                         // each
       line(k, x + dx * 0.3 * s, y - 4 * s, x + dx * s, top, "#5b7a3a", 0.5 * s);
       for (let i = 0; i < 6; i++) ellipse(k, x + (dx + (i % 2 ? 0.8 : -0.8)) * s, top + i * 1.2 * s, 0.8 * s, 0.65 * s, ["#e9e2f6", "#d6c8f0", "#f4f0fb"][i % 3]);
     }
-    return 2.2 * s;
   },
   function fern(k, x, y, s, r, pal) {                                    // arching fronds, each a rib with small leaflets down both sides, shorter toward its tip
     for (const lean of fanOf(r, 9, 2.5)) {
@@ -1602,7 +1611,6 @@ const PLANTS = [                                                         // each
       k.fillStyle = litSide(lean, pal, r); k.beginPath(); k.moveTo(x - nx, y - ny); k.quadraticCurveTo(mx - nx * 1.2, my - ny * 1.2, tx, ty); k.quadraticCurveTo(mx + nx * 1.2, my + ny * 1.2, x + nx, y + ny); k.fill();
       line(k, x, y, tx, ty, RIB, 0.3 * s);
     }
-    return 1.2 * s;
   },
   function burdock(k, x, y, s, r, pal, shade) {                          // a few very large rounded leaves, each on its own stalk
     for (const [lean, len] of [[-1.15, 9], [1.1, 9.5], [-0.55, 11], [0.6, 10.5], [0, 9]]) {
@@ -2031,20 +2039,20 @@ const DRAW_DECO = {
       const plant = pick(PLANTS, kin), foot = y + 4 * s;
       shadow(c, x + 1.5 * s, foot + 0.6 * s, 7.5 * s, 2.4 * s);
       ellipse(c, x, foot + 0.3 * s, 4.5 * s, 1.3 * s, "rgba(12,30,6,0.3)");                               // dark where it meets the ground
-      const sink = FINE_PLANTS.includes(plant) ? plant(c, x, foot, s, r, [D, M, L], shade) || 0 : rimmed(c, [x - 22 * s, y - 24 * s, x + 22 * s, y + 10 * s], rim, 0.22 * s, (k) => {
-        const low = plant(k, x, foot, s, r, [D, M, L], shade) || 0;      // how far below its foot its lowest leaves hang
+      const front = FINE_PLANTS.includes(plant) ? foot + 1 * s + (plant(c, x, foot, s, r, [D, M, L], shade) || 0) : rimmed(c, [x - 22 * s, y - 24 * s, x + 22 * s, y + 10 * s], rim, 0.22 * s, (k) => {
+        plant(k, x, foot, s, r, [D, M, L], shade);
         const dusk = k.createLinearGradient(0, foot - 6 * s, 0, foot + 1 * s); dusk.addColorStop(0, `rgba(${shade},0)`); dusk.addColorStop(1, `rgba(${shade},0.55)`);
         onLeaves(k, () => { k.fillStyle = dusk; k.fillRect(x - 22 * s, foot - 6 * s, 44 * s, 12 * s); });       // darker toward its foot, down in the grass
-        return low;
+        return paintedFoot(k, x - 3.4 * s, x + 3.4 * s, y - 24 * s, y + 10 * s, 0.22 * s);
       });
-      grassFringe(c, x, foot + 1 * s + sink, 3.4 * s, r, 0.4);
+      grassFringe(c, x, front, 3.4 * s, r, 0.4);                           // rooted where its lowest leaves really reach, so no grass floats above them
       return;
     }
     shadow(c, x, y + 5 * s, 13.5 * s, 4.4 * s);
     const RX = (10 + r() * 3.5) * s, H = (14 + r() * 3.5) * s, base = y + 5 * s, count = 1 + Math.floor(r() * 3);
     const humps = Array.from({ length: count }, (_, i) => [(i + 0.5) / count - 0.5 + (r() - 0.5) * 0.15, 0.5 + r() * 0.15, 0.75 + r() * 0.25]);   // each: its middle, half its width, its height
     const top = (t) => base - H * Math.max(0.6 * Math.sqrt(Math.max(0, 1 - t * t)), ...humps.map(([mid, half, high]) => high * Math.sqrt(Math.max(0, 1 - ((t - mid) / half) ** 2))));   // the mound's outline, t from -1 at its left edge to 1 at its right
-    const sprays = rimmed(c, [x - RX - 8 * s, base - H - 8 * s, x + RX + 8 * s, base + 6 * s], rim, 0.22 * s, (k) => {
+    const { sprays, front } = rimmed(c, [x - RX - 8 * s, base - H - 8 * s, x + RX + 8 * s, base + 6 * s], rim, 0.22 * s, (k) => {
       k.fillStyle = D[0]; k.beginPath(); k.moveTo(x - RX * 0.9, base); for (let n = 0; n <= 24; n++) k.lineTo(x + (n / 12 - 1) * RX * 0.9, top(n / 12 - 1) + 1.5 * s); k.fill();   // its shaded heart
       const sprays = Array.from({ length: Math.round((26 + r() * 6) * RX * H / (130 * s * s)) }, () => { const t = r() * 2 - 1; return [x + t * RX * 0.92, base - (0.1 + r() * 0.82) * (base - top(t))]; });
       sprays.sort((a, b) => b[1] - a[1]);                                                              // the lowest first: each tuft lies over the one below it
@@ -2053,7 +2061,7 @@ const DRAW_DECO = {
         for (const [tones, drop] of [[pal === D ? [`rgb(${shade})`] : D, 0.9 * s], [pal, 0]])          // each tuft's own shade under it, then its leaves
           for (let n = -1; n <= 1; n++) { const a = out + n * 0.65 + (r() - 0.5) * 0.25, l = (2.1 + r() * 0.8) * s; leafDab(k, kx + Math.cos(a) * l * 0.7, ky + Math.sin(a) * l * 0.7 + drop, l, tones[Math.floor(r() * tones.length)], a, 0.58); }
       }
-      return sprays;
+      return { sprays, front: paintedFoot(k, x - RX * 0.6, x + RX * 0.6, base - H - 8 * s, base + 6 * s, 0.22 * s) };
     });
     const fruit = r(), spot = () => sprays[Math.floor(r() * sprays.length)];
     if (fruit < 0.55) for (let i = 0, ripe = fruit < 0.35 ? "#d8402f" : "#3f4fa8"; i < 4; i++) {         // red berries, or blue ones
@@ -2064,7 +2072,7 @@ const DRAW_DECO = {
       for (let k = 0; k < 5; k++) circle(c, fx + Math.cos(k * 1.257) * 0.85 * s, fy + Math.sin(k * 1.257) * 0.85 * s, 0.62 * s, "#fbf5ee");
       circle(c, fx, fy, 0.45 * s, "#f2c230");
     }
-    grassFringe(c, x, base + 0.8 * s, RX * 0.6, r, 0.4);
+    grassFringe(c, x, front, RX * 0.6, r, 0.4);
   },
   flower(c, x, y, s, v, r) {
     beginSmallPlant(c, x, y);
