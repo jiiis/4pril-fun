@@ -12,6 +12,7 @@ const HALO = { april: ["#9fa8ff", 1.2], avril: ["#f06292", 1], adrien: ["#ffd54f
 const BAR = { april: "#5c6bc0", avril: "#f06292", ember: "#ff7043", willow: "#8bc34a", meilin: "#4dd0e1", adrien: "#ffca28" };
 const ORDER_MARK = 0.5;                                            // seconds the mark of a fresh move order shows
 const LEGEND_SCALE = 0.58;                                         // legends and their companions: a legend stands about 21 world pixels to the top of the head, as the towers' crews do
+const STRIDE = 6, PLANTED = 0.3;                                 // a running legend's foot reaches this far ahead and behind, and is on the ground for this share of its turn
 const legendScale = (h) => h.kind === "adrien" ? 0.66 : LEGEND_SCALE;   // Adrien, the paladin, is a little bigger than the rest
 const COMPANION_SCALE = { lion: 0.66, dragon: 0.72, bear: 0.8, loong: 0.8 };   // the big beasts keep their bulk beside the smaller legends; the dog and the eagle are sized with theirs
 const companionScale = (g) => COMPANION_SCALE[g.def.kind] ?? LEGEND_SCALE;
@@ -165,10 +166,18 @@ export function drawLegend(h) {
   if (arriving) returnGlow(h, glowTall, glowStrength, false);
   scaleLegendAt(h.x, h.y + 12, legendScale(h));
   const run = Math.min(1, h.speedNow / h.def.speed);
+  // A run: each foot in turn is set down ahead, stays where it is planted while the body passes over it, then lifts and swings forward,
+  // with both off the ground between. The stride is as long as the way lies across the screen: heading up or down it, the feet step in place.
+  const reach = STRIDE * run * (h.speedNow > 1 ? Math.abs(h.vx) / h.speedNow : 0);
+  const foot = (lead) => {
+    const u = (((h.phase / (2 * Math.PI) + lead) % 1) + 1) % 1, t = (u - PLANTED) / (1 - PLANTED);
+    return u < PLANTED ? [reach * (1 - 2 * u / PLANTED), 0] : [-reach * Math.cos(Math.PI * t), -Math.sin(Math.PI * t) * 3 * run];
+  };
   const anim = {
     run,
     sw: Math.sin(h.phase) * 3.5 * run,
-    bob: Math.abs(Math.sin(h.phase)) * 1.8 * run,
+    feet: [foot(0), foot(0.5)],
+    bob: (1 - Math.cos(2 * h.phase - PLANTED * 2 * Math.PI)) * 0.9 * run,      // lowest over a planted foot, highest in the air between steps
     lean: run * 0.14,
     breathe: (1 - run) * Math.sin(state.time * 2.2) * 0.4,
     lunge: h.swing > 0 ? Math.sin((h.swing / 0.25) * Math.PI) * 3 : 0,
@@ -214,7 +223,7 @@ function aimAngle(h) {
 
 // ---------- April: knight in silver armour with sword and shield ----------
 function drawApril(h, a) {
-  const { run, sw, breathe } = a;
+  const { run, sw, breathe, feet: [L, R] } = a;
   const T = state.time;
   const navy = "#1a237e", sapphire = "#3949ab", silver = "#cfd8dc", silverDark = "#78909c", leather = "#4e342e", hair = "#6d2f1f", hairLight = "#9c4a2e", skin = "#ffe0b2";
   // A short sapphire half-cape over the left shoulder, streaming out when she runs
@@ -222,9 +231,9 @@ function drawApril(h, a) {
   poly(ctx, [[-6, -13 - breathe], [-1, -13 - breathe], [-3 - flow, 2 + run * 2], [-11 - flow, -1 + run * 3]], sapphire, navy, 0.8);
   line(ctx, -3 - flow, 2 + run * 2, -11 - flow, -1 + run * 3, silver, 1);                                  // silver hem
   // Long legs in fitted dark breeches and tall riding boots
-  line(ctx, -3, 3, -3 + sw, 11, navy, 3.2); line(ctx, 3, 3, 3 - sw, 11, navy, 3.2);
-  rect(ctx, -5.5 + sw, 7, 5, 6, leather); rect(ctx, 0.5 - sw, 7, 5, 6, leather);
-  line(ctx, -5.5 + sw, 7, -0.5 + sw, 7, silverDark, 1); line(ctx, 0.5 - sw, 7, 5.5 - sw, 7, silverDark, 1);   // boot cuffs
+  line(ctx, -3, 3, -3 + L[0], 11 + L[1], navy, 3.2); line(ctx, 3, 3, 3 + R[0], 11 + R[1], navy, 3.2);
+  rect(ctx, -5.5 + L[0], 7 + L[1], 5, 6, leather); rect(ctx, 0.5 + R[0], 7 + R[1], 5, 6, leather);
+  line(ctx, -5.5 + L[0], 7 + L[1], -0.5 + L[0], 7 + L[1], silverDark, 1); line(ctx, 0.5 + R[0], 7 + R[1], 5.5 + R[0], 7 + R[1], silverDark, 1);   // boot cuffs
   // Fitted midnight coat with a high collar and silver frogging; a laced leather corset-belt at the waist
   poly(ctx, [[-5.5, -12 - breathe], [5.5, -12 - breathe], [5, 4], [-5, 4]], navy, "#0d1545", 0.8);
   for (const fy of [-9, -6, -3]) { line(ctx, -2.5, fy - breathe * 0.5, 2.5, fy - breathe * 0.5, silver, 0.9); circle(ctx, -2.8, fy - breathe * 0.5, 0.7, silver); circle(ctx, 2.8, fy - breathe * 0.5, 0.7, silver); }
@@ -265,7 +274,7 @@ function drawApril(h, a) {
 
 // ---------- Avril: archer in a rose gown with a longbow ----------
 function drawAvril(h, a) {
-  const { run, sw, breathe } = a;
+  const { run, sw, breathe, feet: [L, R] } = a;
   const hem = Math.sin(h.phase) * 2 * run;
   const T = state.time;
   if (!h.aim) {
@@ -283,8 +292,8 @@ function drawAvril(h, a) {
     line(ctx, cxB + r, -3, cxB + r, 3, "#f06292", 2.4);
     ctx.restore();
   }
-  ellipse(ctx, -3 + sw, 11, 3, 1.5, "#ad1457");
-  ellipse(ctx, 3 - sw, 11, 3, 1.5, "#ad1457");
+  ellipse(ctx, -3 + L[0], 11 + L[1], 3, 1.5, "#ad1457");
+  ellipse(ctx, 3 + R[0], 11 + R[1], 3, 1.5, "#ad1457");
   poly(ctx, [[-3, -2], [3, -2], [8 + hem, 12], [-8 - hem, 12]], "#fce4ec", "#f48fb1", 0.8);
   for (const px of [-5, 0, 5]) line(ctx, px * 0.6, -1, px * 1.5 + hem * (px / 5), 11.5, "#f8bbd0", 0.8);
   const sheen = ctx.createLinearGradient(-9, 0, 9, 0);
@@ -348,12 +357,12 @@ function drawAvril(h, a) {
 
 // ---------- Candice: young fire mage in a crimson robe with a flame-tipped staff ----------
 function drawEmber(h, a) {
-  const { run, sw, breathe } = a;
+  const { run, sw, breathe, feet: [L, R] } = a;
   const T = state.time, hem = Math.sin(h.phase) * 2 * run;
   const casting = h.shoot > 0, aiming = !!h.aim;
   // Boots
-  ellipse(ctx, -3 + sw, 11, 3, 1.6, "#4e342e");
-  ellipse(ctx, 3 - sw, 11, 3, 1.6, "#4e342e");
+  ellipse(ctx, -3 + L[0], 11 + L[1], 3, 1.6, "#4e342e");
+  ellipse(ctx, 3 + R[0], 11 + R[1], 3, 1.6, "#4e342e");
   // Robe: crimson with an orange hem that seems to glow, gold trim and sash
   const robe = ctx.createLinearGradient(0, -12, 0, 12);
   robe.addColorStop(0, "#b71c1c"); robe.addColorStop(0.7, "#d84315"); robe.addColorStop(1, "#ff8f00");
@@ -404,12 +413,12 @@ function drawEmber(h, a) {
 
 // ---------- Willow: forest druid in a green hooded cloak with a living staff ----------
 function drawWillow(h, a) {
-  const { run, sw, breathe } = a;
+  const { run, sw, breathe, feet: [L, R] } = a;
   const T = state.time, hem = Math.sin(h.phase) * 2 * run;
   const casting = h.cast > 0;
   // Bare feet with leaf anklets
-  ellipse(ctx, -3 + sw, 11, 2.8, 1.5, "#d7905a");
-  ellipse(ctx, 3 - sw, 11, 2.8, 1.5, "#d7905a");
+  ellipse(ctx, -3 + L[0], 11 + L[1], 2.8, 1.5, "#d7905a");
+  ellipse(ctx, 3 + R[0], 11 + R[1], 2.8, 1.5, "#d7905a");
   // Earthy tunic and a long moss-green cloak that sways
   const flow = 1 + run * 5 + Math.sin(h.phase * 0.5) * run;
   poly(ctx, [[-4, -14], [4, -14], [6 + flow * 0.4, 11], [-3 - flow, 9 + run * 2], [-8 - flow, 6 + run * 3]], "#33691e", "#1b5e20", 1);
@@ -455,7 +464,7 @@ function drawWillow(h, a) {
 
 // ---------- 寒 Hán: a cool, elegant warrior in frost-white hanfu with a silver spear ----------
 function drawMeiLin(h, a) {
-  const { run, sw, breathe } = a;
+  const { run, sw, breathe, feet: [L, R] } = a;
   const T = state.time, hem = Math.sin(h.phase) * 2 * run;
   const thrust = h.swing > 0 ? Math.sin((h.swing / 0.25) * Math.PI) : 0;
   const wind = Math.sin(T * 1.6) * 1.5 + run * 6;                      // ribbons and hair stream in the wind, more when she runs
@@ -467,8 +476,8 @@ function drawMeiLin(h, a) {
   ctx.beginPath(); ctx.moveTo(-3, -11); ctx.bezierCurveTo(-9 - wind, -8 + Math.sin(T * 2.4) * 3, -13 - wind * 1.4, 4 + Math.sin(T * 1.9) * 4, -20 - wind * 2, 10 + Math.sin(T * 2.1) * 4); ctx.stroke();
   ctx.globalAlpha = 1;
   // Silver boots
-  ellipse(ctx, -3 + sw, 11, 3, 1.6, "#546e7a"); ellipse(ctx, 3 - sw, 11, 3, 1.6, "#546e7a");
-  line(ctx, -5 + sw, 10, -1 + sw, 10, "#eceff1", 1); line(ctx, 1 - sw, 10, 5 - sw, 10, "#eceff1", 1);
+  ellipse(ctx, -3 + L[0], 11 + L[1], 3, 1.6, "#546e7a"); ellipse(ctx, 3 + R[0], 11 + R[1], 3, 1.6, "#546e7a");
+  line(ctx, -5 + L[0], 10 + L[1], -1 + L[0], 10 + L[1], "#eceff1", 1); line(ctx, 1 + R[0], 10 + R[1], 5 + R[0], 10 + R[1], "#eceff1", 1);
   // Hanfu in silver silk: a long shimmering skirt, a brighter satin outer layer, frost-blue trim and snowflake embroidery
   const silver = ctx.createLinearGradient(-9, 0, 9, 0);
   silver.addColorStop(0, "#90a4ae"); silver.addColorStop(0.35, "#cfd8dc"); silver.addColorStop(0.55, "#f5f7f8"); silver.addColorStop(0.8, "#b0bec5"); silver.addColorStop(1, "#78909c");
@@ -546,7 +555,7 @@ function drawMeiLin(h, a) {
 
 // ---------- Adrien: a gallant paladin in white and gold plate, crimson cape, lance and kite shield ----------
 function drawAdrien(h, a) {
-  const { run, sw, breathe } = a;
+  const { run, sw, breathe, feet: [L, R] } = a;
   const T = state.time, charging = !!h.charge;
   const gold = "#e9c55a", goldDark = "#b8902a", plate = "#eceff1", plateDark = "#90a4ae", blue = "#1e3a8a", blueLight = "#3b5bb5", crimson = "#b71c1c", crimsonDark = "#7f0000";
   // Cape: crimson with a gold hem, streaming out behind when he moves (and whipping flat in a charge)
@@ -554,8 +563,8 @@ function drawAdrien(h, a) {
   poly(ctx, [[-4, -14], [4, -14], [-1 - flow, 7 + run * 2 - (charging ? 6 : 0)], [-10 - flow, 4 + run * 3 - (charging ? 8 : 0)]], crimson, crimsonDark, 1);
   line(ctx, -1 - flow, 7 + run * 2 - (charging ? 6 : 0), -10 - flow, 4 + run * 3 - (charging ? 8 : 0), gold, 1.2);
   // Legs: steel greaves and dark boots
-  line(ctx, -3, 4, -3 + sw, 11, plateDark, 3.5); line(ctx, 3, 4, 3 - sw, 11, plateDark, 3.5);
-  rect(ctx, -5 + sw, 10, 5, 3, "#37474f"); rect(ctx, 1 - sw, 10, 5, 3, "#37474f");
+  line(ctx, -3, 4, -3 + L[0], 11 + L[1], plateDark, 3.5); line(ctx, 3, 4, 3 + R[0], 11 + R[1], plateDark, 3.5);
+  rect(ctx, -5 + L[0], 10 + L[1], 5, 3, "#37474f"); rect(ctx, 1 + R[0], 10 + R[1], 5, 3, "#37474f");
   // Breastplate with a royal-blue tabard and a gold sun
   poly(ctx, [[-7, -12 - breathe], [7, -12 - breathe], [6, 5], [-6, 5]], plate, plateDark, 1);
   rect(ctx, -3.5, -11 - breathe, 7, 15 + breathe, blue);

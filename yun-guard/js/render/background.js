@@ -1850,7 +1850,7 @@ const DRAW_DECO = {
       const pal = AUTUMN_LEAVES[Math.floor(r() * AUTUMN_LEAVES.length)], drop = r(), share = drop < 0.45 ? 1 : drop < 0.75 ? 0.58 : drop < 0.9 ? 0.36 : 0.2;   // over half have begun to drop their leaves: some half of them, some most, a few nearly all
       for (let i = 0, n = share > 0.45 ? Math.round((1 - share) * 8) : 0; i < n; i++) line(c, cx, cy - 14 * s, cx + (r() - 0.5) * 16 * s, cy - 25 * s - r() * 5 * s, trunk, 1.2 * s);   // bare twigs, showing where the leaves have gone
       leafyCrown(c, cx, cy, s, r, pal, trunk, "98,44,18", share, size);
-      for (let i = 0, n = Math.round(6 + (1 - share) * 12); i < n; i++) { c.fillStyle = pal[1 + Math.floor(r() * 2)][Math.floor(r() * 3)]; c.beginPath(); c.ellipse(x + (r() - 0.5) * 30 * s, y - 1 * s + r() * 4, 1.3 * s, 0.6 * s, r() * 3.14, 0, 6.3); c.fill(); }   // fallen leaves
+      for (let i = 0, n = Math.round(6 + (1 - share) * 12); i < n; i++) { c.fillStyle = pal[1 + Math.floor(r() * 2)][Math.floor(r() * 3)]; c.beginPath(); c.ellipse(x + (r() - 0.5) * 30 * s, y - 1 * s + r() * 4, 1.7, 0.8, r() * 3.14, 0, 6.3); c.fill(); }   // fallen leaves, the size of the ones still falling (see drawTreeFall), whatever the tree's
     } else if (v === 5) {                                                    // bare: a leafless tree, a tapering trunk that forks into bending boughs and fine twigs
       const trunk = ["#5d4037", "#4e342e", "#6d4c41"][Math.floor(r() * 3)];
       treeTrunk(c, x, y, s, 4.9, trunk, { height: 15, taper: 0.55 });                                  // slender, thinning toward the fork

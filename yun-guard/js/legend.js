@@ -219,7 +219,7 @@ function updateOne(h, dt) {
   h.speedNow = Math.hypot(h.vx, h.vy);
   h.moving = h.speedNow > 8;
   if (Math.abs(h.vx) > 10) h.dir = Math.sign(h.vx);
-  h.phase += dt * 13 * (h.speedNow / def.speed);
+  h.phase += dt * 22 * (h.speedNow / def.speed);   // the legs turn fast enough that a planted foot nearly keeps its place on the ground
 
   // Melee when next to the target and not under orders
   if (!h.moveTo && h.target && dist(h, h.target) <= stopAt + 2) {
