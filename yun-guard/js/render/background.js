@@ -1528,7 +1528,7 @@ const bladePath = (k, px, py, len, lean, w) => { k.moveTo(px - w, py); k.quadrat
 // path (added to `path`, if given), to be filled or clipped to at once.
 const EDGE_REACH = 6.8;                                             // no blade's tip stands farther than this above the foot of the lowest
 function edgeBlades(roots, r, path = new Path2D()) {
-  for (const [x, y] of roots) for (let n = r() < 0.6 ? 2 : 1; n > 0; n--) { const len = 2.2 + r() * 3; bladePath(path, x + (r() - 0.5) * 0.6, y + 0.2 + r() * 2.4, len, len * (r() - 0.5) * 0.9, 0.5 + r() * 0.22); }
+  for (const [x, y] of roots) for (let n = r() < 0.6 ? 2 : 1; n > 0; n--) { const len = 2.6 + r() * 3.6; bladePath(path, x + (r() - 0.5) * 0.6, y + 0.2 + r() * 2.4, len, len * (r() - 0.5) * 0.9, 0.5 + r() * 0.22); }
   return path;
 }
 // How low what has been painted on the layer k reaches at each x between x0 and x1 (looking between the heights y0 and y1), `pad` lower for
