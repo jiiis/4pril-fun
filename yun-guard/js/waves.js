@@ -51,7 +51,7 @@ export function spawnEnemy(type) {
   state.enemies.push({
     type, def, hp: maxHp, maxHp, path,
     x: path[0].x, y: path[0].y, cx: path[0].x, cy: path[0].y, next: 1, travelled: 0,
-    lane, laneTo: lane, laneT: 1 + Math.random() * 4, pace: 0.94 + Math.random() * 0.12,   // and its own easy pace
+    lane, laneTo: lane, laneT: 1 + Math.random() * 4, pace: 0.9 + Math.random() * 0.2,   // and its own easy pace
     phase: Math.random() * 6, dir: 1, hitFlash: 0, look: Math.random(),   // look: which of its kind's variations it wears
   });
 }
@@ -65,7 +65,7 @@ export function spawnEnemyAt(type, from, hpFactor = 1, at = from) {
   state.enemies.push({
     type, def, hp: maxHp, maxHp, path: from.path,
     x: at.x, y: at.y, cx: from.cx ?? at.x, cy: from.cy ?? at.y, next: from.next, travelled: from.travelled,
-    lane, laneTo: lane, laneT: 1 + Math.random() * 4, pace: 0.94 + Math.random() * 0.12,
+    lane, laneTo: lane, laneT: 1 + Math.random() * 4, pace: 0.9 + Math.random() * 0.2,
     phase: Math.random() * 6, dir: from.dir || 1, hitFlash: 0, look: Math.random(),
   });
 }

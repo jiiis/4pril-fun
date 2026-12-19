@@ -257,6 +257,14 @@ Future control mechanics require resistance, cooldowns, and stacking limits; sum
 
 ## Change record
 
+### 2026-12-20 — Larger skeletons
+
+- Skeletons are drawn larger (size 20 → 23), which makes them very slightly easier for line shots to clip. Their health, speed, armor, gold and numbers are unchanged; no other monster changes.
+
+### 2026-12-20 — Wider spread of pace among monsters
+
+- Each monster's own pace now falls between 90% and 110% of its kind's speed (was 94% to 106%), so a group strings out more along the road. The average speed of every kind is unchanged; no other monster changes.
+
 ### 2026-12-19 — Larger wolves
 
 - Wolves are drawn larger again (size 17 → 21), which makes them very slightly easier for line shots to clip. Their health, speed, armor, gold and numbers are unchanged; no other monster changes.
