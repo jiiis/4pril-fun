@@ -1453,7 +1453,7 @@ export const cherryToneOf = (seed) => cherryTone(rng(seed || 1));
 // A tree's trunk, w wide at the waist and `height` tall: it flares into roots at the foot (`flare` times as wide) and narrows toward
 // the top (to `taper` of its width). Old wood, coarse and worn: a lumpy edge, a shaded side, a lit edge, fissures and paler
 // weathered ridges in the bark, a crack and a knot. Each trunk's marks sit where its own place puts them.
-function treeTrunk(c, x, y, s, w, color, { height = 18, taper = 0.8, flare = 1.6, edge = tone(color, -0.2), lean = 0, bow = 0 } = {}) {   // edge: its outline, a darker shade of its own bark; lean: how far its top stands to one side of its foot; bow: how far its middle bends out
+function treeTrunk(c, x, y, s, w, color, { height = 18, taper = 0.8, flare = 1.6, edge = tone(color, -0.34), lean = 0, bow = 0 } = {}) {   // edge: its outline, a darker shade of its own bark; lean: how far its top stands to one side of its foot; bow: how far its middle bends out
   const sway = (u) => (lean * u + bow * Math.sin(Math.PI * Math.max(0, Math.min(1, u)))) * s;
   const hw = w / 2 * s, foot = y + 1.4 * s, top = y - height * s, at = (n) => ((Math.abs(x * 7 + y * 3) + n * 2.7) % 5) / 5;   // 0..1, fixed for this tree
   const half = (u, n) => hw * (1.08 + (taper - 1.08) * u) * (u > 0 && u < 1 ? 0.9 + at(n) * 0.2 : 1), steps = Math.max(3, Math.round(height / 4));
@@ -1528,10 +1528,10 @@ function grassFringe(c, x, y, half, r, tall = 1) {
 const flatTones = (pal) => pal.map((tones) => Array(3).fill(tones[1]));
 
 // A tree's crown of leaves, rimmed in a darker shade of its own leaves like the buildings' parts. A nearly bare one is all twigs and single
-// leaves, with no silhouette to rim.
+// leaves: each of those is rimmed, more finely, so they stand as crisply as a full crown does.
 function leafyCrown(c, x, y, s, r, pal, trunk, shade, share = 1, size = 1) {
   const crown = (k) => crownLeaves(k, x, y, s, r, flatTones(pal), trunk, shade, share, size);
-  return share > 0.45 ? rimmed(c, [x - 24 * s, y - 50 * s, x + 24 * s, y + 2 * s], tone(pal[1][1], -0.45), 0.24 * s, crown) : crown(c);
+  return rimmed(c, [x - 24 * s, y - 50 * s, x + 24 * s, y + 2 * s], tone(pal[1][1], -0.45), (share > 0.45 ? 0.24 : 0.17) * s, crown);
 }
 
 // Small plants that grow where a shrub might: each is painted from its heart on the ground at (x, y), its leaves fanning out to either
@@ -1737,10 +1737,13 @@ function leafyTrunk(c, x, y, s, r, barks = BARKS, hollow = HOLLOW_CHANCE.broadle
 const PINE_GREENS = [
   [["#163c26", "#1a442a", "#1e4b2e"], ["#27603a", "#2c6a3f", "#327244"], ["#4a8a57", "#559561", "#619f6b"]],
   [["#1f4220", "#254a22", "#2a5225"], ["#35682c", "#3c7231", "#447a35"], ["#5e9344", "#6a9d4c", "#76a755"]],
+  [["#10301c", "#133620", "#173c24"], ["#1e4e2e", "#225632", "#275e37"], ["#3a7648", "#44804f", "#4e8a58"]],   // deep forest green
+  [["#284a2a", "#2d522e", "#325a32"], ["#44763f", "#4b7e44", "#52864a"], ["#72a264", "#7dac6e", "#88b678"]],   // a lighter, softer green
 ];
 // A birch's small leaves: pale, yellowish greens, as their shaded, plain and sunlit tones
 const BIRCH_GREENS = [["#5f8a3c", "#6a9644", "#74a04c"], ["#86b25a", "#93b86a", "#9cc070"], ["#a6c484", "#b4d08f", "#c3db9e"]];
-// A broadleaf tree's leaves: three greens (fresh, olive, deep), each as its shaded, plain and sunlit tones
+// A broadleaf tree's leaves: five greens (fresh, olive, deep, then the trees' own two, greyish and yellowish), each as its shaded, plain and sunlit tones.
+// The plants that share them take the first three.
 // Green foliage reads crisp when its tones stand well apart: a palette with its shaded tones deepened and its sunlit ones lifted
 // (not the autumn palettes: deepened, their reds turn to maroon and their golds to olive)
 const crisp = ([D, M, L]) => [D.map((h) => tone(h, -0.24)), M, L.map((h) => tone(h, 0.14))];
@@ -1748,6 +1751,8 @@ const LEAF_GREENS = [
   [["#2b5c2e", "#32692f", "#397a3c"], ["#44772d", "#4b8a3c", "#528834"], ["#5b903b", "#6aa24a", "#7ab357"]],
   [["#3a5522", "#42602a", "#4a6b2a"], ["#56782f", "#5f8236", "#6c8a42"], ["#789a48", "#86a652", "#93b25e"]],
   [["#1f4a24", "#25532a", "#2b5c2e"], ["#346b36", "#3a743c", "#3f7a43"], ["#4a8a4c", "#579856", "#64a562"]],
+  [["#2a5234", "#2f5a38", "#35623d"], ["#447c4b", "#4a8450", "#528c57"], ["#6aa068", "#74aa72", "#80b47c"]],
+  [["#3c6422", "#436c26", "#4a742a"], ["#5a8a2c", "#629230", "#6a9a36"], ["#86b448", "#92bc54", "#9ec460"]],
 ].map(crisp);
 const AUTUMN_BARKS = ["#5d4037", "#4e342e", "#6d4c41", "#584338", "#463128", "#6a5446"];
 // An autumn tree's leaves: orange, gold, russet and a mix, each as its shaded, plain and sunlit tones
@@ -1765,7 +1770,7 @@ const DRAW_DECO = {
     standingShadow(c, x, y + 4 * s, 12 * s, 40 * s);                         // a tree stands about 12 either side of its trunk and 40 tall, times its scale
     if (v === 0) {                                                           // broadleaf: a knobbly canopy of blobs
       const { bark: trunk, cx, cy, size } = leafyTrunk(c, x, y, s, r);                                         // runs up into the canopy
-      const spots = leafyCrown(c, cx, cy, s, r, LEAF_GREENS[Math.floor(r() * 3)], trunk, undefined, 1, size);                     // where fruit could hang: in among the leaves
+      const spots = leafyCrown(c, cx, cy, s, r, LEAF_GREENS[Math.floor(r() * LEAF_GREENS.length)], trunk, undefined, 1, size);                     // where fruit could hang: in among the leaves
       if (r() < 0.3) for (let n = 0, most = 2 + Math.floor(r() * 3); n < most && spots.length; n++) {     // now and then a few fruits among the leaves
         const [fx, fy] = spots.splice(Math.floor(r() * spots.length), 1)[0], ripe = r() < 0.5 ? "#d8402f" : "#f0a51e";
         circle(c, fx + 0.2 * s, fy + 0.25 * s, 0.8 * s, "rgba(18,46,16,0.5)"); circle(c, fx, fy, 0.72 * s, ripe); circle(c, fx - 0.22 * s, fy - 0.22 * s, 0.25 * s, "rgba(255,255,255,0.45)");
@@ -1922,7 +1927,7 @@ const DRAW_DECO = {
         const h = 11 + (i + r()) * 12 / n, side = i % 2 ? 1 : -1, a = -Math.PI / 2 + side * (0.4 + r() * 0.35), len = (5 + r() * 5) * size * s, bx = at(h), by = y - h * s;
         c.lineWidth = (0.9 - i * 0.06) * s; c.beginPath(); c.moveTo(bx, by); c.quadraticCurveTo(bx + Math.cos(a) * len * 0.6, by + Math.sin(a) * len * 0.45, bx + Math.cos(a) * len, by + Math.sin(a) * len); c.stroke();
       }
-      rimmed(c, [cx - 18 * s, cy - RY - 8 * s, cx + 18 * s, cy + RY + 12 * s], tone(D[0], -0.32), 0.42 * s, (k) => {   // its crown, rimmed in a darker shade of its own leaves
+      rimmed(c, [cx - 18 * s, cy - RY - 8 * s, cx + 18 * s, cy + RY + 12 * s], tone(D[0], -0.5), 0.42 * s, (k) => {   // its crown, rimmed in a darker shade of its own leaves
         k.fillStyle = "rgba(92,134,62,0.5)"; k.beginPath(); for (let n = 0; n < 28; n++) { const [px, py] = inside(n / 28 * 6.283, 0.86); n ? k.lineTo(px, py) : k.moveTo(px, py); } k.fill();   // the crown's own shade, thin enough for the branches to show through
         const leaf = (px, py, l, col) => leafDab(k, px, py, l, col, r() * 3.14, 0.6);
         const sprays = Array.from({ length: Math.round((30 + r() * 10) * size * size) }, (_, n) => [...inside(r() * 6.283, n < 2 ? 0.2 : Math.sqrt(r()) * 0.95), (2 + r() * 1.3) * s]);   // the first two sit over the trunk's top
