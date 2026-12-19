@@ -404,7 +404,7 @@ const batLook = (r, pick) => ({ coat: pick(BAT_COATS), torn: r() < 0.25, nick: r
 const BAT_SIZE = 0.8, BAT_NEAR_WING = 0.9, BAT_FAR_WING = 0.44;  // it flies turned 45 degrees to the side, as the wolf and the goblin stand: both wings are shortened, the far one much more, and its snout, chest and near ear lie toward the side it is heading
 // The parts of a bat that never change shape (its wings beat)
 const BAT = {
-  tailWeb: [[-2.4, 7], [0, 6.2], [2.4, 7], [2.2, 9.2], [0, 10.6], [-2.2, 9.2]], tufts: [[-4.4, 0.4, -1], [-4, 3.4, -1], [4.4, 0.6, 1], [4, 3.6, 1]],   // tufts: where, and which way out
+  tailWeb: [[-2.4, 7], [0, 6.2], [2.4, 7], [2.2, 9.2], [0, 10.6], [-2.2, 9.2]], tufts: [[-3.5, 0.4, -1], [-3.2, 3.4, -1], [4.4, 0.6, 1], [4.1, 3.6, 1]],   // tufts: where each roots, just inside the body's edge, and which way out
   body: [[0.3, -5.8], [3.4, -5], [4.9, -0.8], [4.5, 4.4], [2, 7.6], [-1.4, 7.6], [-3.5, 4.4], [-4, -0.8], [-2.8, -5]],
   bodyShade: [[4.2, -5.4], [5.8, -2.4], [5.4, 4.6], [3.8, 8.6], [4.5, 1.4]], chest: [[-0.8, -4.2], [2.2, -2.6], [3.4, 1.2], [1.8, 4.6], [-0.8, 2.4], [-1.4, -1]],
   locks: [[-0.4, -2.2], [1.2, -1.4], [2.7, -2], [0.2, 0.4], [2, 1.2], [1, 3]],
@@ -562,13 +562,14 @@ const CREATURES = {
     wing(1, BAT_FAR_WING, farSkin); wing(-1, BAT_NEAR_WING, skin, look.torn);
     blob(B.tailWeb, farSkin, rim, 0.6);                                                                         // the skin between its legs
     for (const side of [-1, 1]) { trace([[side * 1.5, 6.8], [side * 2.3, 8.6]], shaded, 1); for (const toe of [-0.6, 0, 0.6]) trace([[side * 2.3, 8.6], [side * 2.3 + toe, 9.7]], rim, 0.3); }
-    for (const [x, y, out] of B.tufts) piece([[x, y - 0.7], [x + out * 0.8, y + 0.5], [x, y + 0.7]], out < 0 ? fur : shaded, rim, 0.45);   // fur standing off its sides
     blob(B.body, fur); within(B.body, () => { blob(B.bodyShade, shaded); blob(B.chest, lit); }); blob(B.body, null, rim, 0.9);
+    for (const [x, y, out] of B.tufts) { const tuft = [[x, y - 0.7], [x + out * 1.3, y + 0.5], [x, y + 0.7]]; piece(tuft, out < 0 ? fur : shaded); trace(tuft, rim, 0.45 * EDGE); }   // fur standing off its sides, growing out of it with no line between
     for (const [x, y] of B.locks) trace([[x, y], [x - 0.25, y + 1]], fur, 0.3);
     blob(B.farEar, shaded, rim, 0.7); blob(B.farHeart, "#8f6c78");
-    blob(B.head, fur); within(B.head, () => { blob(B.headShade, shaded); blob(B.brow, lit); }); blob(B.head, null, rim, 0.9);
-    blob(look.nick ? B.nickedEar : B.ear, fur, rim, 0.7); blob(B.earHeart, "#b08692");
-    blob(B.muzzle, lit); edged(B.muzzle, 0, 3, rim, 0.7); blob(B.nose, rim);   // (its snout stands out past the head, so that much of it is edged) bend(...B.mouth, rim, 0.35);
+    blob(B.head, fur); within(B.head, () => { blob(B.headShade, shaded); blob(B.brow, lit); }); edged(B.head, 4, 11, rim, 0.9);   // (open underneath, where it sits on the body)
+    const ear = look.nick ? B.nickedEar : B.ear;
+    blob(ear, fur); edged(ear, 0, ear.length - 2, rim, 0.7); blob(B.earHeart, "#b08692");                      // (open at its root)
+    blob(B.muzzle, lit); edged(B.muzzle, 0, 3, rim, 0.7); blob(B.nose, rim); bend(...B.mouth, rim, 0.35);       // (its snout stands out past the head, so that much of it is edged)
     for (const x of B.fangs) piece([[x - 0.35, -6], [x + 0.35, -6], [x + 0.05, -4.7]], TOOTH, rim, 0.3);       // fangs
     for (const [x, y, w] of B.eyes) {
       if (phase % 9 < 0.35) { bend([x - w, y], [x, y + w * 0.6], [x + w, y], rim, 0.4); continue; }               // a blink
