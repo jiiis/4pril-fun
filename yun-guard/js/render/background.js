@@ -1448,10 +1448,13 @@ function rimmed(c, [x0, y0, x1, y1], edge, weight, paint) {
   return result;
 }
 
+// A palette cut down to three flat tones, one shaded, one plain and one sunlit, as the buildings are painted: no speckle of near shades
+const flatTones = (pal) => pal.map((tones) => Array(3).fill(tones[1]));
+
 // A tree's crown of leaves, rimmed in a darker shade of its own leaves like the buildings' parts. A nearly bare one is all twigs and single
 // leaves, with no silhouette to rim.
 function leafyCrown(c, x, y, s, r, pal, trunk, shade, share = 1, size = 1) {
-  const crown = (k) => crownLeaves(k, x, y, s, r, pal, trunk, shade, share, size);
+  const crown = (k) => crownLeaves(k, x, y, s, r, flatTones(pal), trunk, shade, share, size);
   return share > 0.45 ? rimmed(c, [x - 24 * s, y - 50 * s, x + 24 * s, y + 2 * s], tone(pal[0][0], -0.08), 0.3 * s, crown) : crown(c);
 }
 
@@ -1563,7 +1566,7 @@ function crownLeaves(c, x, y, s, r, [D, M, L], trunk, shade = "18,46,16", share 
   }
   if (kind < 2) {                                                        // the whole crown first, in shade and loosely leaved, so that no side of it can come out empty however its masses fall
     c.fillStyle = D[0]; c.beginPath(); for (let n = 0; n < 28; n++) { const [px, py] = within(n / 28 * 6.283, 0.9); n ? c.lineTo(px, py) : c.moveTo(px, py); } c.fill();
-    for (let n = 0; n < 70 * share * size * size; n++) { const [px, py] = within(r() * 6.283, Math.sqrt(r()) * 0.97); leaf(px, py, (1.1 + r() * 0.9) * s, tone(sun(px, py) - 0.25 + (r() - 0.5) * 0.6)); }
+    for (let n = 0; n < 70 * share * size * size; n++) { const [px, py] = within(r() * 6.283, Math.sqrt(r()) * 0.97); leaf(px, py, (1.1 + r() * 0.9) * s, tone(sun(px, py) - 0.25 + (r() - 0.5) * 0.2)); }
   }
   if (kind === 0) {
     const blobs = [[x, cy + RY * 0.35, 6.5 * size * s]];                                                    // the crown always sits on the trunk
@@ -1572,7 +1575,7 @@ function crownLeaves(c, x, y, s, r, [D, M, L], trunk, shade = "18,46,16", share 
     for (const [bx, by, br] of blobs) circle(c, bx, by, br * 0.94 * lean, D[0]);
     for (let i = 0; i < 130 * share * size * size; i++) {
       const [bx, by, br] = blobs[Math.floor(r() * blobs.length)], a = r() * 6.283, d = Math.sqrt(r()) * br * 1.06, px = bx + Math.cos(a) * d, py = by + Math.sin(a) * d;
-      leaf(px, py, (1.1 + r() * 0.9) * s, tone(sun(px, py) + (r() - 0.5) * 0.7));
+      leaf(px, py, (1.1 + r() * 0.9) * s, tone(sun(px, py) + (r() - 0.5) * 0.2));
       if (i % 18 === 0) spots.push([px, py]);
     }
   } else if (kind === 1) {
@@ -1608,7 +1611,7 @@ function crownLeaves(c, x, y, s, r, [D, M, L], trunk, shade = "18,46,16", share 
       for (let n = 0; n < 9 * size; n++) { const [lx, ly] = on(Math.PI * (0.08 + r() * 0.84), 0.7 + r() * 0.4); leaf(lx, ly, (1 + r() * 0.7) * s, D[Math.floor(r() * 3)]); }          // its underside, in shade, a few leaves hanging below
       for (let n = 0; n < 24 * share * size; n++) {
         const a = r() * 6.283, d = Math.sqrt(r()) * 1.05, [lx, ly] = on(a, d);
-        leaf(lx, ly, (1 + r() * 0.8) * s, tone(sun(px, py) * 0.6 - Math.sin(a) * d * 0.75 + (px - lx) / (pw * 3) + (r() - 0.5) * 0.5));
+        leaf(lx, ly, (1 + r() * 0.8) * s, tone(sun(px, py) * 0.6 - Math.sin(a) * d * 0.75 + (px - lx) / (pw * 3) + (r() - 0.5) * 0.2));
       }
       for (let n = 0; n < 7 * size; n++) { const [lx, ly] = on(Math.PI * (1.1 + r() * 0.8), 0.75 + r() * 0.35); leaf(lx, ly, (0.9 + r() * 0.7) * s, L[Math.floor(r() * 3)]); }      // sunlit leaves along its top
       spots.push([px + (r() - 0.5) * pw, py + ph * 0.5]);
@@ -1617,7 +1620,7 @@ function crownLeaves(c, x, y, s, r, [D, M, L], trunk, shade = "18,46,16", share 
   if (kind < 2) {
     // A tree, not a smooth ball of fluff: its underside lies in deep shade and sprays of leaf break the outline
     for (let n = 0; n < 16 * share; n++) { const [px, py] = within(Math.PI * (0.12 + r() * 0.76), 0.78 + r() * 0.24); leaf(px, py, (1 + r() * 0.8) * s, D[Math.floor(r() * 2)]); }
-    for (let n = 0; n < 22 * share; n++) { const a = Math.PI * (0.9 + r() * 1.2), [px, py] = within(a, 0.93 + r() * 0.2); leaf(px, py, (1 + r() * 0.7) * s, tone(sun(px, py) + 0.15 + (r() - 0.5) * 0.5)); }
+    for (let n = 0; n < 22 * share; n++) { const a = Math.PI * (0.9 + r() * 1.2), [px, py] = within(a, 0.93 + r() * 0.2); leaf(px, py, (1 + r() * 0.7) * s, tone(sun(px, py) + 0.15 + (r() - 0.5) * 0.2)); }
   }
   return spots;
 }
@@ -1900,7 +1903,7 @@ const DRAW_DECO = {
     // heart and scallop its outline. Some shrubs have turned russet; some carry berries or blossom among the leaves. Most of the
     // time one of the small plants above grows in its place
     s *= 1.2;                                                                // in scale with the trees: its leaves are the size of theirs
-    const russet = r() < 0.22, [D, M, L] = (russet ? AUTUMN_LEAVES : LEAF_GREENS)[v], shade = russet ? "98,44,18" : "18,46,16";
+    const russet = r() < 0.22, [D, M, L] = flatTones((russet ? AUTUMN_LEAVES : LEAF_GREENS)[v]), shade = russet ? "98,44,18" : "18,46,16";
     const rim = tone(D[0], -0.02);                                           // its outline: barely darker than its own shaded leaves, or it looks cut out and laid on the grass
     if (r() < 0.72) {
       const plant = pick(PLANTS, r), foot = y + 4 * s;
