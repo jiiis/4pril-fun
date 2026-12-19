@@ -333,7 +333,7 @@ const GOBLIN = (() => {
   const ear = [[-3.6, -12], [-8.4, -16.4], [-14.6, -18.8], [-11.4, -13.8], [-7.6, -9.8], [-4.4, -7.2]], fold = [[-5.4, -10.8], [-9, -14.8], [-12.4, -16.9], [-9.6, -12.8], [-5.8, -8.8]], crease = [[-5.6, -9.4], [-9.6, -13.4], [-12.6, -17]];
   const vest = [[-6.3, -2.4], [-4.6, -4.6], [-2.8, -4.9], [-1.8, -1], [-2.2, 3.4], [-3.4, 7], [-3.9, 9.6], [-5, 8.3], [-5.8, 9.4], [-6.9, 6.6], [-7.2, 2.4]];
   return {
-    ear, fold, crease, farEar: mirrored(ear, 4), farFold: mirrored(fold, 4), farCrease: mirrored(crease, 4),
+    ear, fold, crease, farEar: mirrored(ear, 5.4), farFold: mirrored(fold, 5.4), farCrease: mirrored(crease, 5.4),
     notched: [[-3.6, -12], [-8.4, -16.4], [-10.6, -17.2], [-10.2, -15.4], [-12, -16.2], [-14.6, -18.8], [-11.4, -13.8], [-7.6, -9.8], [-4.4, -7.2]],
     torso: [[-4.6, -4.6], [0, -5.6], [4.4, -4.4], [6.6, -0.6], [7.2, 4.4], [5.6, 8.8], [0, 10.2], [-5.6, 8.9], [-7, 4], [-6.2, -0.8]],
     vest, farVest: mirrored(vest, 0), vestLit: [[-4.6, -4.6], [-3.2, -4.8], [-2.6, -1.4], [-3.2, 3], [-4.4, 3.4], [-4, -1]],
@@ -343,11 +343,13 @@ const GOBLIN = (() => {
     sackLit: [[-13.8, 7], [-12, 5.8], [-11.4, 7.6], [-13.4, 9.6]], sackShade: [[-7.4, 9.2], [-8.4, 11.8], [-11, 12.6], [-13.8, 11.5], [-12, 11.2], [-9.6, 10.6], [-8.6, 8.6]],
     shield: [[-10.6, 0.4], [-8, 1], [-6.4, 3.4], [-6.2, 6.4], [-7.6, 9.4], [-10.4, 10.6], [-13.2, 9.6], [-14.8, 7], [-14.8, 3.8], [-13.2, 1.4]],
     shieldLit: [[-13.8, 3], [-11.4, 1.2], [-10, 3], [-12.6, 5.6]], shieldShade: [[-6.2, 6.4], [-7.6, 9.4], [-10.4, 10.6], [-13.2, 9.6], [-10.6, 9.2], [-8.4, 8], [-7.2, 5.6]], boss: [[-11.4, 4.4], [-9.6, 4.4], [-9, 5.8], [-10, 7], [-11.6, 6.6], [-12, 5.4]],
-    head: [[-4.6, -11.5], [-3.2, -14.8], [0.5, -16.2], [4.5, -15.8], [7.6, -13.8], [8.9, -11.2], [8.4, -9.4], [10.9, -7.7], [8.8, -6.5], [8.7, -5.2], [7.4, -3.1], [4.6, -1.7], [1, -2.3], [-2.6, -4.6], [-4.8, -8]],
-    headLit: [[-4, -10.6], [-2.6, -14.4], [1, -15.6], [3.6, -15], [1, -13], [-1.6, -10], [-3.6, -8]], jaw: [[8.7, -5.2], [7.4, -3.1], [4.6, -1.7], [1, -2.3], [-2.6, -4.6], [-1, -5.4], [2.4, -3.7], [5.6, -3.7], [7.6, -5.4]],
-    cap: [[-5.1, -10.6], [-3.9, -14.8], [0.4, -17], [4.8, -16.6], [8, -14.3], [8.9, -12.7], [11.6, -11.5], [8.4, -11.3], [2, -12.6], [-2, -12]], capLit: [[-4, -14], [0, -16.6], [3, -16.2], [-1, -13.6]], capShade: [[4, -12.4], [8.6, -11.7], [10.6, -11.7], [8, -13]],
-    band: [[-4.9, -11.2], [-4.2, -13.3], [2, -14.8], [8, -13.6], [9, -11.6], [2, -12.9]], bandLit: [[-4.2, -13.3], [2, -14.8], [4, -14.4], [-2, -12.9], [-4.6, -12.2]], knot: [[-4.8, -12.6], [-8.4, -13.4], [-7.4, -11.6], [-9.6, -9.6], [-6.4, -10.2], [-4.6, -11]],
-    brow: [[1.4, -13.5], [5, -13.4], [8.3, -12], [7.8, -11], [4.8, -12.2], [1.7, -12.3]], eye: [[2.7, -10], [4.2, -11.7], [6.4, -11.5], [7.5, -10], [6, -8.6], [3.8, -8.5]],
+    head: [[-4.6, -11.5], [-3.2, -14.8], [0.5, -16.2], [4.5, -15.8], [8.2, -14], [10.2, -11.6], [10.6, -9], [10.4, -6.8], [9.4, -5.2], [7.6, -3.1], [4.6, -1.7], [1, -2.3], [-2.6, -4.6], [-4.8, -8]],   // (turned a little toward us: both eyes show, the far one past the nose)
+    headLit: [[-4, -10.6], [-2.6, -14.4], [1, -15.6], [3.6, -15], [1, -13], [-1.6, -10], [-3.6, -8]], jaw: [[9.4, -5.2], [7.6, -3.1], [4.6, -1.7], [1, -2.3], [-2.6, -4.6], [-1, -5.4], [2.4, -3.7], [5.6, -3.7], [8.2, -5.4]],
+    cap: [[-5.1, -10.6], [-3.9, -14.8], [0.4, -17], [4.8, -16.6], [8.6, -14.5], [10.2, -12.7], [12.6, -11.5], [9.6, -11.2], [2, -12.6], [-2, -12]], capLit: [[-4, -14], [0, -16.6], [3, -16.2], [-1, -13.6]], capShade: [[4, -12.4], [9.6, -11.6], [11.8, -11.7], [9, -13]],
+    band: [[-4.9, -11.2], [-4.2, -13.3], [2, -14.8], [8.8, -13.7], [10.4, -11.8], [2, -12.9]], bandLit: [[-4.2, -13.3], [2, -14.8], [4, -14.4], [-2, -12.9], [-4.6, -12.2]], knot: [[-4.8, -12.6], [-8.4, -13.4], [-7.4, -11.6], [-9.6, -9.6], [-6.4, -10.2], [-4.6, -11]],
+    brow: [[0.2, -13.4], [3.8, -13.4], [7, -12.1], [6.6, -11.1], [3.6, -12.2], [0.5, -12.2]], farBrow: [[7.6, -12], [9.2, -12.9], [10.3, -12.5], [9.7, -11.8], [8.4, -11.3]],
+    eye: [[1.5, -10], [3, -11.7], [5.2, -11.5], [6.3, -10], [4.8, -8.6], [2.6, -8.5]], farEye: [[7.8, -10.1], [8.4, -11.3], [9.4, -11.2], [10, -10], [9.3, -8.9], [8.2, -8.9]],
+    nose: [[7.4, -9.8], [8.6, -9.4], [10.2, -7.6], [10, -6.3], [8.6, -6.1], [7.4, -7]],
     fang: [[1.6, -5], [3.4, -4.4], [3.1, -3.2], [2.6, -2.2], [2.2, -3.4]], farFang: [[4.9, -4.2], [6.5, -4.6], [5.9, -3.4], [5.5, -2.6]], tongue: [[3.2, -3.9], [4.6, -3.9], [4.9, -3.1], [4, -2.6], [3.2, -3]],
   };
 })();
@@ -363,7 +365,8 @@ function footfall(gait, lead, reach, lift) {
   return u < 0.5 ? [reach * (1 - 4 * u), 0] : [reach * (4 * u - 3), -Math.sin((u - 0.5) * 2 * Math.PI) * lift];
 }
 const GOBLIN_STRIDE = 3.7, GOBLIN_GAIT = gaitOf(GOBLIN_STRIDE);
-const WOLF_SIZE = 0.85, WOLF_STRIDE = 5.5, WOLF_GAIT = gaitOf(WOLF_STRIDE, WOLF_SIZE), WOLF_SLOPE = 0.12;   // slope: how far its back falls from the shoulders to the rump, as a real wolf's does (its forelegs are the longer)
+const WOLF_SIZE = 0.85, WOLF_STRIDE = 5.5, WOLF_GAIT = gaitOf(WOLF_STRIDE, WOLF_SIZE), WOLF_SLOPE = 0.12, WOLF_TURN = 0.26, WOLF_GIRTH = 4.6;   // slope: how far its back falls from the shoulders to the rump, as a real wolf's does (its forelegs are the longer)
+// (turn: it is seen from the side, turned 15 degrees toward us (this is the sine of that), so its front and its near side stand lower on the screen than its rump and its far side. girth: how wide it is across the body)
 const OWN_GAIT = new Set(["goblin", "wolf"]);                     // monsters whose drawing rises and falls with its own steps, not with the shared bob
 // What one monster looks like among its kind, drawn once from its own number, so its corpse keeps the same look
 const looks = new WeakMap();
@@ -388,12 +391,12 @@ const wolfLook = (r, pick) => ({ coat: pick(WOLF_COATS), paleTip: r() < 0.5, tor
 const WOLF = {
   tail: [[-9.6, -4.6], [-14, -5.2], [-19.4, -3.4], [-23.8, 0.8], [-25.8, 5], [-23.6, 7.2], [-18, 5], [-12.6, 2], [-10, 0.8]], tip: [[-21.4, 2.2], [-23.8, 0.8], [-25.8, 5], [-23.6, 7.2], [-20.2, 5.8]],
   body: [[-11.2, -0.8], [-10.9, -3.4], [-9.8, -5], [-3.5, -7.2], [4.5, -7.6], [11.8, -6.8], [14.4, -2.4], [11.8, 3.2], [5, 4.8], [-3, 3.2], [-9.6, 1.8]],
-  back: [[-10.8, -2.8], [-10.2, -4.8], [-3.5, -7.2], [4.5, -7.6], [11.4, -6.8], [8.6, -3.8], [-1, -3.4], [-7, -3]], belly: [[-7.4, 1.2], [-3, 0.6], [4, 1.4], [10.6, 1.4], [10.2, 3.2], [5, 4.8], [-3, 3.2]],
+  back: [[-10.8, -2.8], [-10.2, -4.8], [-3.5, -7.2], [4.5, -7.6], [11.4, -6.8], [8.6, -3.8], [-1, -3.4], [-7, -3]], belly: [[-7.4, 1.2], [-3, 0.6], [4, 1.4], [10.2, 1], [12.8, -1.8], [13.8, 0.4], [11.6, 3.2], [5, 4.8], [-3, 3.2]],   // (the pale underside, running up the front of the chest)
   ear: [[8.6, -8.4], [8.6, -11.6], [9.9, -14], [11.6, -11.6], [12.8, -9.4]], tornEar: [[8.6, -8.4], [8.6, -11.2], [9.2, -12.4], [10.2, -11.2], [10.9, -12.8], [12, -11], [12.8, -9.4]],
-  farEar: [[11.8, -7.8], [11.8, -11.2], [13, -13.6], [14.8, -11.2], [16, -9]], earHeart: [[9.7, -9.4], [9.6, -11.4], [10.1, -12.4], [11, -11], [11.6, -9.8]],
+  farEar: [[13, -7.8], [13, -11.2], [14.3, -13.6], [16.1, -11.2], [17.2, -9]], farHeart: [[14.2, -10.4], [14.5, -12.2], [15.5, -10.8]], earHeart: [[9.7, -9.4], [9.6, -11.4], [10.1, -12.4], [11, -11], [11.6, -9.8]],
   head: [[7.8, -4.6], [8.8, -9.4], [13.4, -10.6], [17.8, -8.8], [19.6, -5.2], [18.2, -0.4], [13.4, 1.8], [9.4, 0.4]], crown: [[7.9, -4.6], [8.8, -9.4], [13.4, -10.6], [17.4, -9], [18, -7.2], [16.2, -6.9], [13.2, -7.5], [10.8, -6.6], [9.8, -4.4]],   // (the dark fur comes down to just over the eye, and down the nape to the dark of the back)
-  snout: [[16, -5.2], [19.6, -5.8], [23.4, -4.4], [24.4, -2.2], [22.6, -0.4], [18.6, 0.2], [15.6, -1.2]], chin: [[15.6, -1.2], [18.6, 0.2], [22.6, -0.4], [23.8, -1.8], [19.6, -2.4], [16, -2.6]],
-  nose: [[22.2, -4.6], [24.4, -4.4], [24.8, -2.6], [22.8, -2.2]], eye: [[13.2, -5], [14.2, -6.1], [15.8, -6.3], [17.2, -5.6], [16.6, -4], [14.4, -3.7]],
+  snout: [[16, -5.2], [19.2, -5.8], [22.7, -4.5], [23.6, -2.2], [21.9, -0.4], [18.3, 0.2], [15.6, -1.2]], chin: [[15.6, -1.2], [18.3, 0.2], [21.9, -0.4], [23, -1.8], [19.2, -2.4], [16, -2.6]],   // (the muzzle is a little shortened, the head being turned toward us with the body)
+  nose: [[21.3, -4.7], [23.6, -4.6], [24.1, -2.6], [22, -2.1]], eye: [[13.2, -5], [14.2, -6.1], [15.8, -6.3], [17.2, -5.6], [16.6, -4], [14.4, -3.7]],
 };
 
 const CREATURES = {
@@ -413,7 +416,7 @@ const CREATURES = {
     if (!still) ctx.rotate(0.035 + Math.sin(gait) * 0.018); ctx.translate(0, -9);                                 // ... leaning into its walk and rolling a little from the hips
     piece(look.notch ? G.notched : G.ear, skin, rim, 0.7); piece(G.fold, lit); trace(G.crease, shaded, 0.4);    // ears, behind the head
     piece(G.farEar, skin, rim, 0.7); piece(G.farFold, lit); trace(G.farCrease, shaded, 0.4);
-    if (look.ring) { ctx.beginPath(); ctx.ellipse(12.4, -11.2, 0.9, 1.2, 0, 0, 6.2832); ctx.strokeStyle = "#b89a4a"; ctx.lineWidth = 0.45; ctx.stroke(); }
+    if (look.ring) { ctx.beginPath(); ctx.ellipse(13.8, -11.2, 0.9, 1.2, 0, 0, 6.2832); ctx.strokeStyle = "#b89a4a"; ctx.lineWidth = 0.45; ctx.stroke(); }
     blob(G.torso, skin, rim, 0.7); bend([-1.6, 5], [0, 6.2], [1.8, 5.2], shaded, 0.45);                         // pot belly
     piece(G.vest, cloth, clothRim, 0.7); piece(G.farVest, cloth, clothRim, 0.7); piece(G.vestLit, clothLit);   // ragged vest, stitched down its edges
     for (let i = 0; i < 4; i++) { const x = 2.6 + i * 0.2, y = -3 + i * 2.6; trace([[-x, y], [-x - 0.8, y + 0.4]], clothRim, 0.35); trace([[x, y], [x + 0.8, y + 0.4]], clothRim, 0.35); }
@@ -432,20 +435,22 @@ const CREATURES = {
     held(hx, hy, look.weapon[0], look.weapon[1]);
     blob([[hx - 1.3, hy - 1.6], [hx + 0.9, hy - 1.8], [hx + 1.9, hy - 0.6], [hx + 1.6, hy + 1.1], [hx + 0.1, hy + 1.8], [hx - 1.5, hy + 1]], lit, rim, 0.5);   // its fist
     trace([[hx - 0.2, hy - 1.4], [hx - 0.5, hy + 1.4]], rim, 0.25); trace([[hx + 0.8, hy - 1.4], [hx + 0.5, hy + 1.4]], rim, 0.25);
-    blob(G.head, skin); blob(G.jaw, shaded); blob(G.headLit, lit); edged(G.head, 13, 27, rim, 0.7);             // head: brow ridge, nose, lip and chin (no line where it sits on the shoulders)
+    blob(G.head, skin); blob(G.jaw, shaded); blob(G.headLit, lit); edged(G.head, 12, 25, rim, 0.7);             // head: brow ridge, nose, lip and chin (no line where it sits on the shoulders)
     if (look.top === "tufts") for (const [x, y] of [[-1.6, -15.2], [1.4, -16], [4.4, -15.6]]) piece([[x - 0.8, y], [x + 0.8, y + 0.1], [x - 0.1, y - 2.2], [x - 1.6, y - 3.8], [x - 1, y - 1.9]], look.hair[0], look.hair[1], 0.3);
     else if (look.top === "cap") { toned(G.cap, CAP, G.capLit, G.capShade); bend([0.4, -16.8], [1.4, -14.6], [2, -12.7], CAP[3], 0.35); }
     else if (look.top === "band") { const [dye, dyeLit] = look.band, dyeRim = DRESS_EDGE.get(dye); piece(G.knot, dye, dyeRim, 0.5); piece(G.band, dye, dyeRim, 0.6); piece(G.bandLit, dyeLit); }
     if (look.warts && look.top !== "cap" && look.top !== "band") { blob([[-2.8, -13.4], [-1.6, -13.8], [-1.2, -12.6], [-2.4, -12.2]], shaded); blob([[5.6, -14.6], [6.6, -14.4], [6.4, -13.6], [5.6, -13.8]], shaded); }
     if (look.scar) { trace([[0, -8], [1.6, -5.6]], rim, 0.4); trace([[0.4, -6.6], [1.2, -7]], rim, 0.3); trace([[0.9, -5.9], [1.7, -6.3]], rim, 0.3); }
-    piece(G.brow, rim);
-    if (phase % 9 < 0.35) bend([2.7, -10], [5, -9], [7.5, -10], rim, 0.7);                                       // a blink
+    piece(G.brow, rim); piece(G.farBrow, rim);
+    if (phase % 9 < 0.35) { bend([1.5, -10], [3.8, -9], [6.3, -10], rim, 0.7); bend([7.9, -10], [9, -9.3], [10, -10], rim, 0.6); }   // a blink
     else {
-      blob(G.eye, TOOTH); circle0(ctx, 5.5, -10, 1.3, "#dcc24a"); circle0(ctx, 5.75, -10, 0.62, "#5a1c16"); circle0(ctx, 5.1, -10.7, 0.32, "#fff"); blob(G.eye, null, rim, 0.5);
+      blob(G.eye, TOOTH); circle0(ctx, 4.3, -10, 1.3, "#dcc24a"); circle0(ctx, 4.55, -10, 0.62, "#5a1c16"); circle0(ctx, 3.9, -10.7, 0.32, "#fff"); blob(G.eye, null, rim, 0.5);
+      blob(G.farEye, TOOTH); circle0(ctx, 9.1, -10, 0.9, "#dcc24a"); circle0(ctx, 9.3, -10, 0.45, "#5a1c16"); blob(G.farEye, null, rim, 0.45);
     }
-    bend([3.2, -8.2], [5, -7.6], [6.6, -8.2], shaded, 0.4);
-    bend([8.9, -7.4], [9.6, -6.9], [10.2, -7.3], rim, 0.35); bend([8.6, -10], [9.6, -9.2], [10.6, -8], lit, 0.45);   // nostril, and the light down the nose
-    bend([0.4, -5.6], [4.2, -3.8], [8.3, -5.4], rim, 0.85);                                                     // grin, with tusks
+    bend([2, -8.2], [3.8, -7.6], [5.4, -8.2], shaded, 0.4);
+    blob(G.nose, skin); edged(G.nose, 1, 5, rim, 0.5);                                                          // the nose, open at the top where it runs up between the eyes
+    bend([8.5, -7], [9.1, -6.6], [9.7, -7], rim, 0.35); bend([7.8, -9.4], [8.8, -8.8], [9.5, -7.6], lit, 0.45);  // nostril, and the light down the nose
+    bend([0.4, -5.6], [4.4, -3.8], [9, -5.4], rim, 0.85);                                                     // grin, with tusks
     piece(G.fang, TOOTH, "#8c8672", 0.4); if (!look.snaggle) piece(G.farFang, TOOTH, "#8c8672", 0.4);
     if (look.tongue) blob(G.tongue, "#c9736a", "#8e4a44", 0.3);
     ctx.restore();
@@ -456,16 +461,17 @@ const CREATURES = {
   wolf(phase, still, e) {
     const look = lookOf(e, wolfLook), W = WOLF, [coat, dark, pale, rim] = look.coat, t = phase + look.beat;
     const gait = still ? 0 : phase * WOLF_GAIT, open = 0.2 + spell(t, 26, 7) * (0.6 + 0.4 * Math.sin(t * 2)), wag = spell(t + 11, 19, 6) * Math.sin(t * 4.5);   // now and then it pants, and now and then wags its tail ...
-    const leg = (hip, lead, thigh, haunch, fur, paw) => {                                                       // thigh: how thick it is where it leaves the body. haunch: how far a hind leg's thigh curves forward below that, and its hock back
-      const [d, up] = still ? [0, 0] : footfall(gait, lead, WOLF_STRIDE * (e.run ?? 1), 1.6), fx = hip + d, fy = 11.4 + up;
-      const top = -0.5 - hip * WOLF_SLOPE, drop = 11.4 - top;
+    const leg = (hip, lead, thigh, haunch, far) => {                                                       // thigh: how thick it is where it leaves the body. haunch: how far a hind leg's thigh curves forward below that, and its hock back
+      const [d, up] = still ? [0, 0] : footfall(gait, lead, WOLF_STRIDE * (e.run ?? 1), 1.6), fx = hip + d;
+      const fur = far ? dark : coat, paw = far ? dark : look.socks ? pale : coat, ground = 11.4 + (hip * WOLF_TURN - (far ? WOLF_GIRTH : 0)) * 0.4, fy = ground + up;   // (0.4: how much of the ground's depth shows as height)
+      const top = -0.5 - hip * WOLF_SLOPE, drop = ground - top;
       const shape = limb([[hip, top], [hip + haunch + d * 0.3, top + drop * 0.3], [hip - haunch * 0.8 + d * 0.62, top + drop * 0.62 + up * 0.5], [fx, fy + 0.8]], [thigh, thigh * 0.92, 1 + thigh * 0.3, 1.35]);
       blob(shape, fur); edged(shape, 0, 6, rim, 0.7);                                                           // no line across its top: it grows out of the body (its lower end lies under the paw)
       const foot = [[fx - 1.7, fy + 1.5], [fx - 1.4, fy - 0.6], [fx + 0.6, fy - 0.9], [fx + 2.8, fy + 0.2], [fx + 2.8, fy + 1.5]];
       blob(foot, paw); edged(foot, 2, 5, rim, 0.6);                                                             // nor across the top of its paw
     };
     ctx.save(); ctx.scale(WOLF_SIZE, WOLF_SIZE); ctx.translate(0, 13 * (1 / WOLF_SIZE - 1));                     // smaller than the other monsters, its paws still on the road
-    leg(-3.8, 0, 4.2, 1.3, dark, dark); leg(10.4, 0.5, 2.2, 0, dark, dark);                                     // each foreleg steps with the hind leg of the other side
+    leg(-5.4, 0, 4.2, 1.3, true); leg(9, 0.5, 2.2, 0, true);                                                    // each foreleg steps with the hind leg of the other side
     ctx.save(); ctx.rotate(-WOLF_SLOPE);
     ctx.save(); ctx.translate(-10, -2);                                                                         // ... up and down one time, from side to side (seen as the tail shortening) another
     if (Math.sin(Math.floor((t + 11) / 19) * 12.9898 + look.beat) > 0) ctx.rotate(wag * 0.16); else ctx.scale(1 - Math.abs(wag) * 0.24, 1);
@@ -476,15 +482,15 @@ const CREATURES = {
     for (const [x, y] of [[6, -6.4], [-0.4, -6.2]]) bend([x, y], [x - 1.4, y - 0.4], [x - 2.4, y + 0.9], rim, 0.3);   // a couple of locks lying back
     if (look.scar) { trace([[-3.4, -2.6], [0.6, 0.2]], rim, 0.6); trace([[-3.2, -0.1], [0.2, -2.4]], rim, 0.6); }
     ctx.restore();
-    leg(-7.4, 0.5, 4.2, 1.3, coat, look.socks ? pale : coat); leg(7, 0, 2.2, 0, coat, look.socks ? pale : coat);
+    leg(-7.4, 0.5, 4.2, 1.3); leg(7, 0, 2.2, 0);
     ctx.translate(2, -1.6 - 13 * WOLF_SLOPE);                                                                   // the head, carried forward on the neck
-    blob(W.farEar, dark, rim, 0.65);
+    blob(W.farEar, dark, rim, 0.65); blob(W.farHeart, "#8a6d68");
     blob(W.head, coat); blob(W.crown, dark); edged(W.head, 0, 7, rim, 0.85);                                    // (open at the back, where it joins the neck)
     bend([9.8, -1.6], [9, 0.4], [11, 1], rim, 0.4);                                                             // the fold of the cheek
-    blob([[16.8, -0.9], [20, -0.9 + open * 0.6], [22.6, -0.6 + open], [22, 1.1 + open], [17.2, 1.6]], coat, rim, 0.6);   // the jaw drops when it pants
-    if (open > 0.7) blob([[18.6, 0.2 + open * 0.3], [21, -0.1 + open], [21, 2.4 + open], [19.4, 2.6 + open], [18.8, 1.4 + open * 0.6]], "#d9767a", "#8e3b40", 0.4);   // its tongue hanging out
+    blob([[16.4, -0.9], [18.8, -0.9 + open * 0.6], [20.7, -0.6 + open], [20.3, 1.1 + open], [16.8, 1.6]], coat, rim, 0.6);   // the jaw drops when it pants
+    if (open > 0.7) blob([[17.6, 0.2 + open * 0.3], [19.7, -0.1 + open], [19.7, 2.4 + open], [18.3, 2.6 + open], [17.8, 1.4 + open * 0.6]], "#d9767a", "#8e3b40", 0.4);   // its tongue hanging out
     blob(W.snout, coat); blob(W.chin, pale); edged(W.snout, 0, 5, rim, 0.7);
-    for (const x of [18.6, 20.9]) piece([[x - 0.8, -0.2], [x, 2], [x + 0.8, -0.2]], TOOTH, rim, 0.35);            // fangs
+    for (const x of [18.4, 20.4]) piece([[x - 0.8, -0.2], [x, 2], [x + 0.8, -0.2]], TOOTH, rim, 0.35);            // fangs
     blob(W.nose, "#1c1b1a");
     const ear = look.torn ? W.tornEar : W.ear;
     blob(ear, coat); edged(ear, 0, ear.length - 2, rim, 0.65); blob(W.earHeart, "#b9968c");
