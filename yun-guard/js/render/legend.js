@@ -168,21 +168,23 @@ export function drawLegend(h) {
   const run = Math.min(1, h.speedNow / h.def.speed);
   // A run: each foot in turn is set down ahead, stays where it is planted while the body passes over it, then lifts and swings forward,
   // with both off the ground between. The stride is as long as the way lies across the screen: heading up or down it, the feet step in place.
-  const reach = STRIDE * run * (h.speedNow > 1 ? Math.abs(h.vx) / h.speedNow : 0);
+  // Slowing down she takes slower steps, not shorter ones, so her feet keep their hold on the ground until she is all but still.
+  const floats = h.def.floats;                                                // one who glides a little above the ground, leaning into her way, her feet and her clothes trailing
+  const stride = Math.min(1, run * 4), reach = STRIDE * stride * (h.speedNow > 1 ? Math.abs(h.vx) / h.speedNow : 0);
   const foot = (lead) => {
     const u = (((h.phase / (2 * Math.PI) + lead) % 1) + 1) % 1, t = (u - PLANTED) / (1 - PLANTED);
-    return u < PLANTED ? [reach * (1 - 2 * u / PLANTED), 0] : [-reach * Math.cos(Math.PI * t), -Math.sin(Math.PI * t) * 3 * run];
+    return u < PLANTED ? [reach * (1 - 2 * u / PLANTED), 0] : [-reach * Math.cos(Math.PI * t), -Math.sin(Math.PI * t) * 3 * stride];
   };
   const anim = {
     run,
-    sw: Math.sin(h.phase) * 3.5 * run,
-    feet: [foot(0), foot(0.5)],
-    bob: (1 - Math.cos(2 * h.phase - PLANTED * 2 * Math.PI)) * 0.9 * run,      // lowest over a planted foot, highest in the air between steps
-    lean: run * 0.14,
+    sw: Math.sin(h.phase) * (floats ? 1.2 : 3.5) * run,
+    feet: floats ? [[-1.5 * run, 0], [-2.6 * run, -0.7 * run]] : [foot(0), foot(0.5)],
+    bob: floats ? 3 + Math.sin(state.time * 2.4) * 0.8 : (1 - Math.cos(2 * h.phase - PLANTED * 2 * Math.PI)) * 0.9 * stride,   // a runner is lowest over a planted foot, highest in the air between steps
+    lean: run * (floats ? 0.19 : 0.14),
     breathe: (1 - run) * Math.sin(state.time * 2.2) * 0.4,
     lunge: h.swing > 0 ? Math.sin((h.swing / 0.25) * Math.PI) * 3 : 0,
   };
-  if (run > 0.3) {
+  if (run > 0.3 && !floats) {                                                 // dust kicked up behind a runner
     const k = (h.phase / Math.PI) % 1;
     ctx.globalAlpha = 0.2 * (1 - k) * run;
     circle(ctx, h.x - h.face * (6 + k * 10), h.y + 12, 2 + k * 4, "#d7ccc8");
@@ -366,8 +368,9 @@ function drawEmber(h, a) {
   // Robe: crimson with an orange hem that seems to glow, gold trim and sash
   const robe = ctx.createLinearGradient(0, -12, 0, 12);
   robe.addColorStop(0, "#b71c1c"); robe.addColorStop(0.7, "#d84315"); robe.addColorStop(1, "#ff8f00");
-  poly(ctx, [[-4, -11 - breathe], [4, -11 - breathe], [8 + hem, 12], [-8 - hem, 12]], robe, "#7f0000", 1);
-  for (const [fx, fy] of [[-5, 9], [0, 11], [5, 9]]) poly(ctx, [[fx - 2, 12], [fx, fy - 3 + Math.sin(T * 9 + fx) * 1.2], [fx + 2, 12]], "#ffb300");   // flame pattern on the hem
+  const trail = -2.5 * run;                                                   // the hem streams out behind her as she glides
+  poly(ctx, [[-4, -11 - breathe], [4, -11 - breathe], [8 + hem + trail, 12], [-8 - hem + trail, 12]], robe, "#7f0000", 1);
+  for (const [fx, fy] of [[-5, 9], [0, 11], [5, 9]]) poly(ctx, [[fx - 2 + trail, 12], [fx + trail * 0.8, fy - 3 + Math.sin(T * 9 + fx) * 1.2], [fx + 2 + trail, 12]], "#ffb300");   // flame pattern on the hem
   rect(ctx, -4.5, -2, 9, 2.2, "#ffd54f");
   circle(ctx, 0, -1, 1.3, "#ff6f00");
   line(ctx, 0, -10 - breathe, 0, -3, "#ffd54f", 0.8);

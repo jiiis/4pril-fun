@@ -173,6 +173,7 @@ export const EAGLE = {
 // Candice: a young fire mage. Fragile, but her fireballs splash and set monsters ablaze. Her baby dragon breathes fire from above.
 export const EMBER = {
   name: "Candice",
+  floats: true,                                                  // she glides just above the ground where the others run
   hp: 210, damage: 9, rate: 1.0,
   speed: 100, armor: 0.05,
   engage: 36,

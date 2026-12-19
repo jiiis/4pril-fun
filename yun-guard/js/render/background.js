@@ -910,8 +910,8 @@ function drawWeed(c, x, y, s, v, r) {
 }
 
 // ---------- Footing ----------
-// How a building meets the ground: it stands on a patch of worn earth with a dark line where it touches, and grass,
-// leaves and small stones gather round its foot. The foot runs from x - half to x + half at height y, and on a
+// How a building meets the ground: it stands on a patch of worn earth with a dark line where it touches, and grass
+// and small stones gather round its foot. The foot runs from x - half to x + half at height y, and on a
 // round building bows toward the viewer by `bow` in the middle; the look is fixed by the spot it stands on.
 // footingUnder is drawn before the building and footingOver after it.
 const TRODDEN = "rgba(52,92,30,0.157)", TRODDEN_GREENS = ["#396e25", "#417829", "#4b812f", "#578b36"];   // the trampled grass round worn earth: a wash laid three deep over the turf, and the greens of the blades standing in it
@@ -979,7 +979,7 @@ export function footingOverKept(c, x, y, half, bow = 0, gap = 0, thin = 1, size 
   let pic = keptGrass.get(key);
   if (!pic) {
     if (keptGrass.size > 500) keptGrass.clear();
-    const side = half + 22, up = 30, down = 18 + half * 0.08 + bow, canvas = createCanvas(Math.ceil(side * 2 * S), Math.ceil((up + down) * S)), k = canvas.getContext("2d");   // room for the tallest seeding grass and the widest clump
+    const side = half + 22, up = 30, down = 18 + half * 0.08 + bow, canvas = createCanvas(Math.ceil(side * 2 * S), Math.ceil((up + down) * S)), k = canvas.getContext("2d");   // room for the tallest seeding grass
     k.setTransform(S, 0, 0, S, (side - x) * S, (up - y) * S);
     footingOver(k, x, y, half, bow, gap, thin, size);
     keptGrass.set(key, pic = { canvas, side, up, w: canvas.width / S, h: canvas.height / S });
@@ -987,7 +987,7 @@ export function footingOverKept(c, x, y, half, bow = 0, gap = 0, thin = 1, size 
   c.drawImage(pic.canvas, x - pic.side, y - pic.up, pic.w, pic.h);
 }
 // gap: half the width of a doorway in the middle of the foot, left clear
-export function footingOver(c, x, y, half, bow = 0, gap = 0, thin = 1, size = 1) {   // thin < 1: less grass and fewer, smaller leaves, where the foot itself should show
+export function footingOver(c, x, y, half, bow = 0, gap = 0, thin = 1, size = 1) {   // thin < 1: less and smaller grass, where the foot itself should show
   const r = rng(footSeed(x, y) + 5), front = (dx) => y + bow * Math.sqrt(Math.max(0, 1 - Math.min(1, Math.abs(dx) / half) ** 2));
   const depth = 3 + half * 0.08, spread = () => (r() - 0.5) * 2 * (half + 7);
   for (let n = 0; n < 4 + half / 5; n++) { const dx = spread(); ellipse(c, x + dx, front(dx) + 1.5 + r() * depth, 0.7 + r() * 1.3, 0.5 + r() * 0.7, pick(["#8d8a82", "#b5b0a6", "#6f6b64"], r)); }   // small stones on the earth
@@ -995,12 +995,6 @@ export function footingOver(c, x, y, half, bow = 0, gap = 0, thin = 1, size = 1)
   for (let n = 0; n < few(2 + half / 4, thin); n++) {                               // grass against the foot, in clumps with bare gaps between
     const dx = (r() - 0.5) * 2 * (half + 3), s = (0.7 + r() * 0.6) * (thin < 1 ? 0.8 : 1) * size, v = r() < 0.75 ? (r() < 0.5 ? 0 : 2) : (r() < 0.5 ? 1 : 3);
     if (Math.abs(dx) >= gap) drawTuft(c, x + dx, front(dx) + 0.5 + r() * 1.5, s, v, r);
-  }
-  for (let n = 0; n < few(1 + r() * 3 + half / 25, thin); n++) {                    // low clumps of leaves, mostly toward the corners
-    const dx = (r() < 0.5 ? -1 : 1) * half * (0.55 + r() * 0.5), s = (0.6 + r() * 0.6) * (thin < 1 ? 0.75 : 1) * size, fy = front(dx);
-    if (Math.abs(dx) < gap) continue;
-    ellipse(c, x + dx, fy - 0.5, 3.6 * s, 2.8 * s, pick(["#3f7a2c", "#487a30"], r));
-    ellipse(c, x + dx + (r() - 0.3) * 2 * s, fy - 1.8 * s, 2.4 * s, 2 * s, pick(["#5c9a3f", "#6aa845"], r));
   }
 }
 
