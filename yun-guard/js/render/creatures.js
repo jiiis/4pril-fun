@@ -398,20 +398,21 @@ const wolfLook = (r, pick) => ({ coat: pick(WOLF_COATS), paleTip: r() < 0.5, tor
 // Bats differ in coat, and a few in a torn wing or a nicked ear. Coats are [fur, lit, shaded, edge, wing, far wing].
 const BAT_COATS = [["#6a5289", "#8870a6", "#4f3c6c", "#33254a", "#5b4680", "#49386a"], ["#74606f", "#927d8c", "#574553", "#392b36", "#66535f", "#52424d"], ["#5c5a76", "#7a7894", "#45435b", "#2c2a3d", "#525069", "#413f56"]];
 const batLook = (r, pick) => ({ coat: pick(BAT_COATS), torn: r() < 0.25, nick: r() < 0.25 });
-const BAT_SIZE = 0.8;
+const BAT_SIZE = 0.8, BAT_FAR_WING = 0.62;                       // it flies turned some 30 degrees to the side: its far wing is that much shortened, and its face, chest and near ear lie toward the side it is heading
 // The parts of a bat that never change shape (its wings beat)
 const BAT = {
   tailWeb: [[-2.4, 7], [0, 6.2], [2.4, 7], [2.2, 9.2], [0, 10.6], [-2.2, 9.2]], tufts: [[-4.4, 0.4, -1], [-4, 3.4, -1], [4.4, 0.6, 1], [4, 3.6, 1]],   // tufts: where, and which way out
   body: [[0, -5.8], [3.2, -5], [4.5, -0.8], [4, 4.4], [1.7, 7.6], [-1.7, 7.6], [-4, 4.4], [-4.5, -0.8], [-3.2, -5]],
-  bodyShade: [[2.4, -5.4], [5.6, -2.4], [5.2, 4.6], [2.2, 8.6], [2.8, 1.4]], chest: [[-2.6, -4.2], [0.4, -2.6], [1.6, 1.2], [0, 4.6], [-2.6, 2.4], [-3.2, -1]],
-  locks: [[-2.2, -2.2], [-0.6, -1.4], [0.9, -2], [-1.6, 0.4], [0.2, 1.2], [-0.8, 3]],
-  farEar: [[2.8, -12.2], [4, -14.4], [5.6, -15.6], [5.9, -13.2], [5, -10.8]], farHeart: [[3.6, -12.2], [4.5, -13.8], [5.2, -14.4], [5.2, -12.8], [4.6, -11.6]],
-  head: [[0.4, -13], [3.4, -12.3], [4.9, -9.4], [3.9, -6.2], [0.8, -4.8], [-2.6, -6], [-3.9, -9.2], [-2.7, -12.2]],
-  headShade: [[3, -12.8], [6, -9.6], [4.6, -5.2], [2.4, -4.4], [3.6, -8.6]], brow: [[-3.4, -11.6], [-0.6, -12.6], [0.2, -10.6], [-2, -9.4], [-3.8, -9.8]],
-  ear: [[-3.5, -10.8], [-4.7, -13.4], [-4.3, -16.4], [-2.1, -14.6], [-0.9, -12.2]], nickedEar: [[-3.5, -10.8], [-4.7, -13.4], [-4.5, -15.2], [-3.6, -14.4], [-3.3, -15.6], [-2, -14.4], [-0.9, -12.2]],
-  earHeart: [[-3.2, -11.6], [-3.9, -13.4], [-3.7, -14.9], [-2.5, -13.9], [-1.8, -12.4]],
-  muzzle: [[1.2, -8.4], [3.1, -7.9], [3.3, -6.2], [1.4, -5.2], [-0.7, -6], [-0.7, -7.7]], nose: [[1.4, -8.3], [2.3, -7.8], [1.5, -7.1], [0.6, -7.7]],
-  eyes: [[-1.3, -9.5, 0.75], [3, -9.7, 0.6]],                                                    // [x, y, size]: the near one, then the far
+  bodyShade: [[3.4, -5.4], [5.6, -2.4], [5.2, 4.6], [3, 8.6], [3.8, 1.4]], chest: [[-1.6, -4.2], [1.4, -2.6], [2.6, 1.2], [1, 4.6], [-1.6, 2.4], [-2.2, -1]],
+  locks: [[-1.2, -2.2], [0.4, -1.4], [1.9, -2], [-0.6, 0.4], [1.2, 1.2], [0.2, 3]],
+  farEar: [[3.9, -12.2], [4.8, -14.2], [6, -15.2], [6.3, -13.2], [5.7, -11]], farHeart: [[4.6, -12.2], [5.2, -13.6], [5.8, -14.1], [5.8, -12.8], [5.3, -11.7]],
+  head: [[1.3, -13], [4.3, -12.3], [5.6, -9.4], [4.7, -6.2], [1.8, -4.8], [-1.8, -6], [-3.1, -9.2], [-1.9, -12.2]],
+  headShade: [[4.6, -12.8], [7, -9.6], [5.6, -5.2], [4, -4.4], [5, -8.6]], brow: [[-2.7, -11.6], [0.1, -12.6], [0.9, -10.6], [-1.3, -9.4], [-3.1, -9.8]],
+  ear: [[-2.2, -10.8], [-3.4, -13.4], [-3, -16.4], [-0.8, -14.6], [0.4, -12.2]], nickedEar: [[-2.2, -10.8], [-3.4, -13.4], [-3.2, -15.2], [-2.3, -14.4], [-2, -15.6], [-0.7, -14.4], [0.4, -12.2]],
+  earHeart: [[-1.9, -11.6], [-2.6, -13.4], [-2.4, -14.9], [-1.2, -13.9], [-0.5, -12.4]],
+  muzzle: [[2.7, -8.4], [4.5, -8], [4.9, -6.5], [3.2, -5.2], [0.9, -6], [0.9, -7.7]], nose: [[3.3, -8.3], [4.2, -7.8], [3.4, -7.1], [2.5, -7.7]],
+  mouth: [[1.4, -6.1], [3, -5.7], [4.4, -6.3]], fangs: [2.1, 3.6],                             // (fangs: where each hangs along the mouth)
+  eyes: [[0, -9.6, 0.75], [4.3, -9.8, 0.5]],                                                     // [x, y, size]: the near one, then the far
 };
 // The parts of a wolf that never change shape
 const WOLF = {
@@ -529,7 +530,7 @@ const CREATURES = {
     ctx.restore();
   },
 
-  // A dusky cave bat, turned a little toward us: its far wing, ear and eye are the smaller and darker. Each wing is an arm (shoulder, elbow,
+  // A dusky cave bat, turned to the side it is heading: its far wing, ear and eye are the smaller and darker. Each wing is an arm (shoulder, elbow,
   // wrist) with a thumb and four long fingers, its skin stretched between them and down to the ankle, scalloped from tip to tip
   bat(phase, still, e) {
     const look = lookOf(e, batLook), B = BAT, [fur, lit, shaded, rim, skin, farSkin] = look.coat, f = Math.sin(phase * 1.6), reach = Math.abs(f);   // f: the wings' beat, 1 at the top. reach: the tips pull in at the top and bottom of it
@@ -553,7 +554,7 @@ const CREATURES = {
       bend(wrist, [wrist[0] + side * 0.2, wrist[1] - 1.2], [wrist[0] + side, wrist[1] - 1.8], rim, 0.45);         // its thumb
     };
     ctx.save(); ctx.scale(BAT_SIZE, BAT_SIZE);
-    wing(1, 0.86, farSkin); wing(-1, 1, skin, look.torn);
+    wing(1, BAT_FAR_WING, farSkin); wing(-1, 1, skin, look.torn);
     blob(B.tailWeb, farSkin, rim, 0.6);                                                                         // the skin between its legs
     for (const side of [-1, 1]) { trace([[side * 1.5, 6.8], [side * 2.3, 8.6]], shaded, 1); for (const toe of [-0.6, 0, 0.6]) trace([[side * 2.3, 8.6], [side * 2.3 + toe, 9.7]], rim, 0.3); }
     for (const [x, y, out] of B.tufts) piece([[x, y - 0.7], [x + out * 0.8, y + 0.5], [x, y + 0.7]], out < 0 ? fur : shaded, rim, 0.45);   // fur standing off its sides
@@ -562,8 +563,8 @@ const CREATURES = {
     blob(B.farEar, shaded, rim, 0.7); blob(B.farHeart, "#8f6c78");
     blob(B.head, fur); within(B.head, () => { blob(B.headShade, shaded); blob(B.brow, lit); }); blob(B.head, null, rim, 0.9);
     blob(look.nick ? B.nickedEar : B.ear, fur, rim, 0.7); blob(B.earHeart, "#b08692");
-    blob(B.muzzle, lit); blob(B.nose, rim); bend([-0.2, -6.1], [1.4, -5.7], [2.9, -6.2], rim, 0.35);
-    for (const x of [0.5, 2.1]) piece([[x - 0.35, -6], [x + 0.35, -6], [x + 0.05, -4.7]], TOOTH, rim, 0.3);       // fangs
+    blob(B.muzzle, lit); blob(B.nose, rim); bend(...B.mouth, rim, 0.35);
+    for (const x of B.fangs) piece([[x - 0.35, -6], [x + 0.35, -6], [x + 0.05, -4.7]], TOOTH, rim, 0.3);       // fangs
     for (const [x, y, w] of B.eyes) {
       if (phase % 9 < 0.35) { bend([x - w, y], [x, y + w * 0.6], [x + w, y], rim, 0.4); continue; }               // a blink
       for (const [dx, dy, r, tone] of [[0, 0, 1, "#1b1220"], [0.1, 0.05, 0.5, "#c9453c"], [0.15, 0.05, 0.24, "#1b1220"], [-0.2, -0.25, 0.22, "#fff"]]) { ctx.fillStyle = tone; ctx.beginPath(); ctx.arc(x + dx, y + dy, w * r, 0, 6.2832); ctx.fill(); }   // a dark bead, a dull red iris, a glint
