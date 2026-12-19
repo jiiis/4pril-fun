@@ -1738,7 +1738,7 @@ function leafyTrunk(c, x, y, s, r, barks = BARKS, hollow = HOLLOW_CHANCE.broadle
 const PINE_GREENS = [
   [["#163c26", "#1a442a", "#1e4b2e"], ["#27603a", "#2c6a3f", "#327244"], ["#4a8a57", "#559561", "#619f6b"]],
   [["#1f4220", "#254a22", "#2a5225"], ["#35682c", "#3c7231", "#447a35"], ["#5e9344", "#6a9d4c", "#76a755"]],
-  [["#10301c", "#133620", "#173c24"], ["#1e4e2e", "#225632", "#275e37"], ["#3a7648", "#44804f", "#4e8a58"]],   // deep forest green
+  [["#183e26", "#1b4429", "#1f4a2d"], ["#285e3a", "#2c663e", "#316e43"], ["#467f52", "#4f8959", "#599362"]],   // deep forest green
   [["#284a2a", "#2d522e", "#325a32"], ["#44763f", "#4b7e44", "#52864a"], ["#72a264", "#7dac6e", "#88b678"]],   // a lighter, softer green
 ];
 // A birch's small leaves: pale, yellowish greens, as their shaded, plain and sunlit tones
@@ -1913,7 +1913,7 @@ const DRAW_DECO = {
       // A silver birch: a slim white trunk, often leaning a little, rough and dark at the foot and marked with dark bands and the black scars of
       // lost twigs; thin dark branches rising steeply; a tall, narrow, airy crown of small pale leaves in loose sprays, the lowest twigs hanging
       const w = 2.6 + r() * 1.3, lean = (r() - 0.5) * 3.4, bow = (r() - 0.5) * 2, H = 24, size = 0.9 + 0.2 * (w - 2.6) / 1.3, at = (h) => x + (lean * h / H + bow * Math.sin(Math.PI * h / H)) * s;
-      treeTrunk(c, x, y, s, w, "#e9ebe6", { height: H, taper: 0.7, flare: 1.35, edge: "#9e9e9e", lean, bow });
+      treeTrunk(c, x, y, s, w, "#e9ebe6", { height: H, taper: 0.7, flare: 1.35, edge: "#6e6e6c", lean, bow });
       poly(c, [[x - w * 0.86 * s, y + 4 * s], [x - w * 0.56 * s, y - 1.5 * s], [x - w * 0.3 * s, y - 3.6 * s], [x + w * 0.1 * s, y - 2.4 * s], [x + w * 0.5 * s, y - 3.2 * s], [x + w * 0.86 * s, y + 4 * s]], "rgba(58,54,50,0.5)");   // the old bark at the foot: dark and cracked
       for (let i = 0, n = 6 + Math.floor(r() * 3); i < n; i++) {                                           // bands across the bark, no two alike, and here and there a black scar
         const h = 3.5 + (i + r() * 0.7) * 17 / n, half = w * (0.5 - 0.012 * h) * s, from = -1 + r() * 0.9, to = from + 0.5 + r() * 1.1;
