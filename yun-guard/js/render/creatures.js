@@ -274,6 +274,7 @@ function edged(pts, from, to, stroke, lw) {                       // part of a b
   for (let i = from + 1; i <= to; i++) ctx.quadraticCurveTo(pts[i % n][0], pts[i % n][1], ...mid(i));   // (`to` may run past the last point, back round to the first ones)
   ctx.lineCap = "round"; paint(null, stroke, lw);
 }
+function within(pts, draw) { ctx.save(); blob(pts); ctx.clip(); draw(); ctx.restore(); }   // paint only inside a shape: its lit and shaded patches may run past its edge
 function toned(pts, [base, lit, shade, edge], light, dark, lw = 0.7) { blob(pts, base); if (dark) blob(dark, shade); if (light) blob(light, lit); blob(pts, null, edge, lw); }
 function trace(pts, color, lw) {                                  // an open line through the points
   ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.lineJoin = "round";
@@ -392,6 +393,24 @@ const goblinLook = (r, pick) => {
 // Wolves differ in coat, and a few in a torn ear, a scar, pale paws or the tip of the tail. Coats are [plain, dark back, pale belly, edge].
 const WOLF_COATS = [["#9a9c9e", "#626466", "#c6c7c5", "#3c3e40"], ["#cfcabc", "#a6a192", "#f0ede3", "#6f6a5c"], ["#887261", "#59493e", "#c6b7a5", "#3a2f27"]];
 const wolfLook = (r, pick) => ({ coat: pick(WOLF_COATS), paleTip: r() < 0.5, torn: r() < 0.25, scar: r() < 0.3, socks: r() < 0.3, eye: r() < 0.5 ? "#f5bd2a" : "#e8d24a", beat: r() * 30 });   // beat: when in its own time it pants and wags
+// Bats differ in coat, and a few in a torn wing or a nicked ear. Coats are [fur, lit, shaded, edge, wing, far wing].
+const BAT_COATS = [["#6a5289", "#8870a6", "#4f3c6c", "#33254a", "#5b4680", "#49386a"], ["#74606f", "#927d8c", "#574553", "#392b36", "#66535f", "#52424d"], ["#5c5a76", "#7a7894", "#45435b", "#2c2a3d", "#525069", "#413f56"]];
+const batLook = (r, pick) => ({ coat: pick(BAT_COATS), torn: r() < 0.25, nick: r() < 0.25 });
+const BAT_SIZE = 0.8;
+// The parts of a bat that never change shape (its wings beat)
+const BAT = {
+  tailWeb: [[-2.4, 7], [0, 6.2], [2.4, 7], [2.2, 9.2], [0, 10.6], [-2.2, 9.2]], tufts: [[-4.4, 0.4, -1], [-4, 3.4, -1], [4.4, 0.6, 1], [4, 3.6, 1]],   // tufts: where, and which way out
+  body: [[0, -5.8], [3.2, -5], [4.5, -0.8], [4, 4.4], [1.7, 7.6], [-1.7, 7.6], [-4, 4.4], [-4.5, -0.8], [-3.2, -5]],
+  bodyShade: [[2.4, -5.4], [5.6, -2.4], [5.2, 4.6], [2.2, 8.6], [2.8, 1.4]], chest: [[-2.6, -4.2], [0.4, -2.6], [1.6, 1.2], [0, 4.6], [-2.6, 2.4], [-3.2, -1]],
+  locks: [[-2.2, -2.2], [-0.6, -1.4], [0.9, -2], [-1.6, 0.4], [0.2, 1.2], [-0.8, 3]],
+  farEar: [[2.8, -12.2], [4, -14.4], [5.6, -15.6], [5.9, -13.2], [5, -10.8]], farHeart: [[3.6, -12.2], [4.5, -13.8], [5.2, -14.4], [5.2, -12.8], [4.6, -11.6]],
+  head: [[0.4, -13], [3.4, -12.3], [4.9, -9.4], [3.9, -6.2], [0.8, -4.8], [-2.6, -6], [-3.9, -9.2], [-2.7, -12.2]],
+  headShade: [[3, -12.8], [6, -9.6], [4.6, -5.2], [2.4, -4.4], [3.6, -8.6]], brow: [[-3.4, -11.6], [-0.6, -12.6], [0.2, -10.6], [-2, -9.4], [-3.8, -9.8]],
+  ear: [[-3.5, -10.8], [-4.7, -13.4], [-4.3, -16.4], [-2.1, -14.6], [-0.9, -12.2]], nickedEar: [[-3.5, -10.8], [-4.7, -13.4], [-4.5, -15.2], [-3.6, -14.4], [-3.3, -15.6], [-2, -14.4], [-0.9, -12.2]],
+  earHeart: [[-3.2, -11.6], [-3.9, -13.4], [-3.7, -14.9], [-2.5, -13.9], [-1.8, -12.4]],
+  muzzle: [[1.2, -8.4], [3.1, -7.9], [3.3, -6.2], [1.4, -5.2], [-0.7, -6], [-0.7, -7.7]], nose: [[1.4, -8.3], [2.3, -7.8], [1.5, -7.1], [0.6, -7.7]],
+  eyes: [[-1.3, -9.5, 0.75], [3, -9.7, 0.6]],                                                    // [x, y, size]: the near one, then the far
+};
 // The parts of a wolf that never change shape
 const WOLF = {
   tail: [[-9.6, -4.6], [-14, -5.2], [-19.4, -3.4], [-23.8, 0.8], [-25.8, 5], [-23.6, 7.2], [-18, 5], [-12.6, 2], [-10, 0.8]], tip: [[-21.4, 2.2], [-23.8, 0.8], [-25.8, 5], [-23.6, 7.2], [-20.2, 5.8]],
@@ -508,26 +527,47 @@ const CREATURES = {
     ctx.restore();
   },
 
-  // A purple cave bat, wings beating, fangs bared
-  bat(phase) {
-    const flap = Math.sin(phase * 1.6);
-    for (const side of [-1, 1]) {                                   // wings: membrane stretched between bony fingers
-      const tipY = -6 - flap * 7;
-      poly(ctx, [[side * 3, -2], [side * 9, -5 - flap * 3], [side * 17, tipY], [side * 15, tipY + 6], [side * 10, 3], [side * 4, 4]], "#5e35b1", "#311b92", 1);
-      line(ctx, side * 3, -2, side * 17, tipY, "#311b92", 1.2);
-      line(ctx, side * 3, -2, side * 15, tipY + 6, "#311b92", 1);
-      line(ctx, side * 3, -2, side * 10, 3, "#311b92", 1);
+  // A dusky cave bat, turned a little toward us: its far wing, ear and eye are the smaller and darker. Each wing is an arm (shoulder, elbow,
+  // wrist) with a thumb and four long fingers, its skin stretched between them and down to the ankle, scalloped from tip to tip
+  bat(phase, still, e) {
+    const look = lookOf(e, batLook), B = BAT, [fur, lit, shaded, rim, skin, farSkin] = look.coat, f = Math.sin(phase * 1.6), reach = Math.abs(f);   // f: the wings' beat, 1 at the top. reach: the tips pull in at the top and bottom of it
+    const wing = (side, width, tone, torn) => {
+      const at = (x, y) => [side * x * width, y], toward = (a, b, to, pull) => [(a[0] + b[0]) / 2 * (1 - pull) + to[0] * pull, (a[1] + b[1]) / 2 * (1 - pull) + to[1] * pull];
+      const shoulder = at(2.4, -3.2), upper = at(4.4, -5.2 - f), elbow = at(6.6, -4.4 - f * 1.8), fore = at(8, -7.6 - f * 2.8), wrist = at(10.4, -8.8 - f * 3.8);
+      const edge = [at(19.6 - reach * 1.2, -6.4 - f * 9), at(18.2 - reach * 0.8, 0.6 - f * 6.4), at(14.2, 4.4 - f * 3.8), at(9.2, 5.8 - f * 1.8), at(2.4, 8.4)];   // the four finger tips, then the ankle
+      const web = new Path2D();
+      web.moveTo(...shoulder); web.quadraticCurveTo(...upper, ...elbow); web.quadraticCurveTo(...fore, ...wrist); web.quadraticCurveTo(...at(15, -10.4 - f * 6.6), ...edge[0]);
+      for (let i = 1; i < edge.length; i++) {
+        const from = i < 4 ? wrist : elbow;                                                                       // each scallop sags toward the joint its skin hangs from
+        if (torn && i === 2) { web.lineTo(...toward(edge[1], edge[2], from, 0.55)); web.lineTo(...edge[2]); }   // a tear in the trailing edge
+        else web.quadraticCurveTo(...toward(edge[i - 1], edge[i], from, 0.3), ...edge[i]);
+      }
+      web.closePath(); ctx.fillStyle = tone; ctx.fill(web);
+      piece([wrist, edge[1], toward(edge[1], edge[2], wrist, 0.2), edge[2]], "rgba(255,255,255,0.06)");            // one panel catches the light, and the skin by the body lies in its shade
+      piece([shoulder, elbow, edge[3], toward(edge[3], edge[4], elbow, 0.25), edge[4]], "rgba(20,10,30,0.16)");
+      ctx.strokeStyle = rim; ctx.lineWidth = 0.8 * EDGE; ctx.lineJoin = "round"; ctx.stroke(web);
+      for (const tip of edge.slice(1, 4)) bend(wrist, [(wrist[0] + tip[0]) / 2 + side * 0.5, (wrist[1] + tip[1]) / 2 - 0.7], tip, rim, 0.42);   // the fingers
+      bend(shoulder, upper, elbow, rim, 1.5); bend(elbow, fore, wrist, rim, 1.2); bend(shoulder, upper, elbow, fur, 0.8); bend(elbow, fore, wrist, fur, 0.55);   // the arm, furred
+      bend(wrist, [wrist[0] + side * 0.2, wrist[1] - 1.2], [wrist[0] + side, wrist[1] - 1.8], rim, 0.45);         // its thumb
+    };
+    ctx.save(); ctx.scale(BAT_SIZE, BAT_SIZE);
+    wing(1, 0.86, farSkin); wing(-1, 1, skin, look.torn);
+    blob(B.tailWeb, farSkin, rim, 0.6);                                                                         // the skin between its legs
+    for (const side of [-1, 1]) { trace([[side * 1.5, 6.8], [side * 2.3, 8.6]], shaded, 1); for (const toe of [-0.6, 0, 0.6]) trace([[side * 2.3, 8.6], [side * 2.3 + toe, 9.7]], rim, 0.3); }
+    for (const [x, y, out] of B.tufts) piece([[x, y - 0.7], [x + out * 0.8, y + 0.5], [x, y + 0.7]], out < 0 ? fur : shaded, rim, 0.45);   // fur standing off its sides
+    blob(B.body, fur); within(B.body, () => { blob(B.bodyShade, shaded); blob(B.chest, lit); }); blob(B.body, null, rim, 0.9);
+    for (const [x, y] of B.locks) trace([[x, y], [x - 0.25, y + 1]], fur, 0.3);
+    blob(B.farEar, shaded, rim, 0.7); blob(B.farHeart, "#8f6c78");
+    blob(B.head, fur); within(B.head, () => { blob(B.headShade, shaded); blob(B.brow, lit); }); blob(B.head, null, rim, 0.9);
+    blob(look.nick ? B.nickedEar : B.ear, fur, rim, 0.7); blob(B.earHeart, "#b08692");
+    blob(B.muzzle, lit); blob(B.nose, rim); bend([-0.2, -6.1], [1.4, -5.7], [2.9, -6.2], rim, 0.35);
+    for (const x of [0.5, 2.1]) piece([[x - 0.35, -6], [x + 0.35, -6], [x + 0.05, -4.7]], TOOTH, rim, 0.3);       // fangs
+    for (const [x, y, w] of B.eyes) {
+      if (phase % 9 < 0.35) { bend([x - w, y], [x, y + w * 0.6], [x + w, y], rim, 0.4); continue; }               // a blink
+      for (const [dx, dy, r, tone] of [[0, 0, 1, "#1b1220"], [0.1, 0.05, 0.5, "#c9453c"], [0.15, 0.05, 0.24, "#1b1220"], [-0.2, -0.25, 0.22, "#fff"]]) { ctx.fillStyle = tone; ctx.beginPath(); ctx.arc(x + dx, y + dy, w * r, 0, 6.2832); ctx.fill(); }   // a dark bead, a dull red iris, a glint
+      bend([x - w * 1.2, y - w * 0.9], [x, y - w * 1.6], [x + w * 1.2, y - w * 0.8], rim, 0.3);
     }
-    body(0, 0, 5, 7, "#7e57c2", "#4527a0", "#311b92");             // furry body
-    circle(ctx, 0, -7, 4.5, "#7e57c2", "#311b92");                  // head
-    poly(ctx, [[-4, -9], [-5, -15], [-1, -10]], "#7e57c2", "#311b92", 0.8);   // ears
-    poly(ctx, [[4, -9], [5, -15], [1, -10]], "#7e57c2", "#311b92", 0.8);
-    poly(ctx, [[-3.5, -9.5], [-4, -13], [-1.5, -10]], "#f8bbd0");
-    poly(ctx, [[3.5, -9.5], [4, -13], [1.5, -10]], "#f8bbd0");
-    eye(-1.8, -7.5, 1.3, "#ff1744", phase, "#000"); eye(1.8, -7.5, 1.3, "#ff1744", phase, "#000");
-    circle(ctx, 0, -5.5, 0.8, "#311b92");                           // snub nose
-    fang(-1.2, -4, 2, false); fang(1.2, -4, 2, false);
-    line(ctx, -1.5, 7, -3, 10, "#4527a0", 1.2); line(ctx, 1.5, 7, 3, 10, "#4527a0", 1.2);   // dangling feet
+    ctx.restore();
   },
 
   // An undead warrior: bare bones, a rusted helm and a battered round shield
