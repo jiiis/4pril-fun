@@ -370,17 +370,19 @@ const CREATURES = {
     const gait = still ? 0 : phase * GOBLIN_GAIT, arm = still ? Math.sin(phase * 2) * 2 : Math.sin(gait) * 1.2;   // fidgets when held in place
     const step = (lead) => {                                                                                    // one foot: [how far ahead of its place, how high off the road]
       if (still) return [0, 0];
-      const u = (gait / (2 * Math.PI) + lead) % 1;
-      return u < 0.5 ? [GOBLIN_STRIDE * (1 - 4 * u), 0] : [GOBLIN_STRIDE * (4 * u - 3), -Math.sin((u - 0.5) * 2 * Math.PI) * 1.6];   // planted and left behind as the body passes over it, then lifted and swung forward
+      const u = (gait / (2 * Math.PI) + lead) % 1, reach = GOBLIN_STRIDE * (e.run ?? 1);                        // run: how much of its way lies across the screen. Going up or down the road it steps nearly on the spot, since only a sideways stride can be planted
+      return u < 0.5 ? [reach * (1 - 4 * u), 0] : [reach * (4 * u - 3), -Math.sin((u - 0.5) * 2 * Math.PI) * 1.8];   // planted and left behind as the body passes over it, then lifted and swung forward
     };
     const look = goblinLook(e), G = GOBLIN, [skin, lit, shaded, rim] = look.skin, [cloth, clothLit] = look.vest, clothRim = DRESS_EDGE.get(cloth);
     for (const [x, hip, lead] of [[-2.2, -3.1, 0], [3.8, 3.1, 0.5]]) {                                          // legs, each ending in a curled-toe shoe
       const [d, up] = step(lead), fx = x + d;
-      piece([[hip - 1.5, 8.6], [hip + 1.5, 8.6], [hip + 1.3 + d * 0.5, 11 + up * 0.5], [fx + 0.6, 13.6 + up], [fx - 1.6, 13.6 + up], [hip - 1.7 + d * 0.5, 11.2 + up * 0.5]], shaded, rim);
+      const knee = d * 0.5 - up * 0.9;                                                                          // the knee leads a lifted foot
+      piece([[hip - 1.5, 8.6], [hip + 1.5, 8.6], [hip + 1.3 + knee, 11 + up * 0.4], [fx + 0.6, 13.6 + up], [fx - 1.6, 13.6 + up], [hip - 1.7 + knee, 11.2 + up * 0.4]], shaded, rim);
       blob([[-3.2, -1.4], [-0.6, -1.8], [1.6, -0.7], [3.4, -1.2], [4.4, -2.6], [4.7, -0.5], [2.8, 1], [-2.4, 1.2], [-3.7, 0.2]].map(([a, b]) => [fx + a, 14.7 + up + b]), HIDE, HIDE_EDGE, 0.5);
       bend([fx - 3, 13.6 + up], [fx - 0.8, 14.2 + up], [fx + 1, 13.6 + up], "#7a5a40", 0.4);
     }
-    ctx.save(); ctx.translate(0, -Math.abs(Math.sin(gait)) * 0.7);                                              // the body rises over each planted foot and sinks between steps
+    ctx.save(); ctx.translate(0, 9 - Math.sin(gait) ** 2 * 0.8);                                                // the body rises over each planted foot and sinks between steps, ...
+    if (!still) ctx.rotate(0.05 + Math.sin(gait) * 0.03); ctx.translate(0, -9);                                 // ... leaning into its walk and rolling a little from the hips
     piece(look.notch ? G.notched : G.ear, skin, rim, 0.7); piece(G.fold, lit); trace(G.crease, shaded, 0.4);    // ears, behind the head
     piece(G.farEar, skin, rim, 0.7); piece(G.farFold, lit); trace(G.farCrease, shaded, 0.4);
     if (look.ring) { ctx.beginPath(); ctx.ellipse(12.4, -11.2, 0.9, 1.2, 0, 0, 6.2832); ctx.strokeStyle = "#b89a4a"; ctx.lineWidth = 0.45; ctx.stroke(); }

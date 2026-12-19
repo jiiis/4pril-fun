@@ -302,6 +302,7 @@ export function update(dt) {
     e.x = ox; e.y = oy;
     e.travelled += step;
     e.phase += dt * e.def.speed * (e.pace || 1) * slowMul / 8;
+    e.run = (e.run ?? Math.abs(ux)) + (Math.abs(ux) - (e.run ?? Math.abs(ux))) * Math.min(1, dt * 4);   // how much of its way lies across the screen (1) rather than up or down it (0), eased round bends: its stride is drawn to match
   }
   for (const e of state.enemies) {
     if (e.reached) {
