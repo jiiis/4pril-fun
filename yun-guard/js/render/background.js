@@ -1998,8 +1998,9 @@ const DRAW_DECO = {
     // heart and scallop its outline. Some shrubs have turned russet; some carry berries or blossom among the leaves. Most of the
     // time one of the small plants above grows in its place
     s *= 1.2;                                                                // in scale with the trees: its leaves are the size of theirs
-    const russet = kin() < 0.22, [D, M, L] = flatTones((russet ? AUTUMN_LEAVES : LEAF_GREENS)[v]), shade = russet ? "98,44,18" : "18,46,16";
-    const rim = tone(M[0], russet ? -0.4 : -0.3);                            // its outline: a darker shade of its plain leaves, not of its shaded ones, or it looks cut out and laid on the grass (turned leaves are pale and need a deeper one)
+    const russet = kin() < 0.22, [dark, M, lit] = flatTones((russet ? AUTUMN_LEAVES : LEAF_GREENS)[v]), shade = russet ? "98,44,18" : "18,46,16";
+    const D = dark.map((h) => tone(h, 0.14)), L = lit.map((h) => tone(h, -0.07));   // low in the grass a shrub is seen in a softer light than a tree's crown: its shaded and sunlit leaves stand less far apart
+    const rim = tone(M[0], russet ? -0.32 : -0.22);                            // its outline: a darker shade of its plain leaves, not of its shaded ones, or it looks cut out and laid on the grass (turned leaves are pale and need a deeper one)
     if (kin() < 0.72) {
       const plant = pick(PLANTS, kin), foot = y + 4 * s;
       shadow(c, x + 1.5 * s, foot + 0.6 * s, 7.5 * s, 2.4 * s);
