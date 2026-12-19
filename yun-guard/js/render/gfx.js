@@ -16,6 +16,7 @@ export function createCanvas(w = 300, h = 150) {
 // scratch canvas so it can be tinted cheaply). Importers see the change because module bindings are live.
 export function withCtx(c, fn) { const prev = ctx; ctx = c; try { fn(); } finally { ctx = prev; } }
 
+export const HEALTH_BAR = 2.6;                                   // how thick a health bar is drawn, over a legend or a monster alike
 export function rect(c, x, y, w, h, fill, stroke, lw = 2) {
   c.fillStyle = fill;
   c.fillRect(x, y, w, h);

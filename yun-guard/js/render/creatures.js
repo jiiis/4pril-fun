@@ -1,4 +1,4 @@
-import { ctx, withCtx, rect as rect0, circle as circle0, ellipse as ellipse0, poly as poly0, line, shadow, airShadow } from "./gfx.js";
+import { ctx, withCtx, HEALTH_BAR, rect as rect0, circle as circle0, ellipse as ellipse0, poly as poly0, line, shadow, airShadow } from "./gfx.js";
 import { drawArmorRend, CREW_DRESSES, DRESS_EDGE } from "./archer.js";
 
 // Tinting (hit flash, frost, fresh corpses) used ctx.filter, which drops the whole canvas onto a slow software
@@ -42,6 +42,8 @@ import { rng } from "../util.js";
 
 // Monsters are drawn with shapes and animated by their walking "phase".
 // Each drawing faces right; we flip the canvas when a monster walks left.
+// How high each kind's head (or whatever it carries highest) stands above its feet, or above its middle if it flies: its health bar floats that far up, and a little more
+const HEAD = { goblin: 13.6, wolf: 7.5, bat: 6.5, orc: 20, skeleton: 13, shaman: 17.3, golem: 16.5, troll: 27, slime: 8, slimeling: 5, thief: 13.6, necromancer: 21, wyvern: 23 }, BAR_GAP = 3;
 export function drawEnemy(e) {
   const flying = !!e.def.flying;
   const lift = flying ? 18 + Math.sin(e.phase * 0.7) * 3 : 0;   // flyers hover above the road
@@ -72,10 +74,10 @@ export function drawEnemy(e) {
   drawArmorRend(e);
 
   // Health bar
-  const w = e.def.size, x = e.x - w / 2, y = e.y - e.def.size * 0.85;
+  const w = e.def.size, x = e.x - w / 2, y = e.y - lift - HEAD[e.type] - BAR_GAP - HEALTH_BAR;   // just over its head, whatever its kind and however high it flies
   const pct = Math.max(e.hp / e.maxHp, 0);
-  rect(ctx, x, y, w, 4, "#222");
-  rect(ctx, x, y, w * pct, 4, pct > 0.5 ? "#66bb6a" : pct > 0.25 ? "#ffa726" : "#ef5350");
+  rect(ctx, x, y, w, HEALTH_BAR, "#222");
+  rect(ctx, x, y, w * pct, HEALTH_BAR, pct > 0.5 ? "#66bb6a" : pct > 0.25 ? "#ffa726" : "#ef5350");
 }
 
 // A fallen monster: first it lies on the road, then only its bones remain, then it fades.

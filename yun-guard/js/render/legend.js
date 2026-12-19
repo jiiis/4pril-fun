@@ -1,4 +1,4 @@
-import { ctx, withCtx, createCanvas, rect, circle, ellipse, reachOval, poly, line, shadow, bodyShadow, airShadow } from "./gfx.js";
+import { ctx, withCtx, createCanvas, HEALTH_BAR, rect, circle, ellipse, reachOval, poly, line, shadow, bodyShadow, airShadow } from "./gfx.js";
 import { state } from "../state.js";
 import { SPOT_SQUASH, REACH_WIDE, LEGEND_TINT, ORDER_TINT } from "../config.js";
 import { xpToNext, RETURN_TIME, healRange } from "../legend.js";
@@ -209,8 +209,8 @@ export function drawLegend(h) {
     ctx.globalAlpha = 1;
   }
   const w = 19, x = h.x - w / 2 + 2.2, y = h.y - 43 * legendScale(h);              // bars and badge sized to the figure, and still readable
-  rect(ctx, x, y, w, 2.6, "#222");
-  rect(ctx, x, y, w * (h.hp / h.maxHp), 2.6, BAR[h.kind] || "#42a5f5");
+  rect(ctx, x, y, w, HEALTH_BAR, "#222");
+  rect(ctx, x, y, w * (h.hp / h.maxHp), HEALTH_BAR, BAR[h.kind] || "#42a5f5");
   rect(ctx, x, y + 3.2, w, 1.4, "#222");
   rect(ctx, x, y + 3.2, w * Math.min(1, h.xp / xpToNext(h)), 1.4, "#80deea");
   circle(ctx, x - 4.4, y + 2.3, 4.4, "#263238", "#80deea", 0.9);
