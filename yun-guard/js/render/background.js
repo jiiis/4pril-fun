@@ -238,9 +238,12 @@ function liftGrass(c) {
   const M = mk(S.width, S.height), mctx = M.getContext("2d");                                // the mask, edges smoothed
   drawBlurredMask(mctx, S, 1.4 * res);
   S.width = S.height = 0;                                                                    // the first mask has done its work: free it before the next canvas is made (see buildBackground)
-  { const q = mctx.getImageData(0, 0, M.width, M.height), qd = q.data;                       // blur then cut at half: a smooth outline with a crisp, anti-aliased edge
+  const roots = [];                                                                           // along the south edges, where the grass lies in front of the road or bank
+  { const q = mctx.getImageData(0, 0, M.width, M.height), qd = q.data, g = rng(41);          // blur then cut at half: a smooth outline with a crisp, anti-aliased edge
     for (let i = 3; i < qd.length; i += 4) qd[i] = Math.max(0, Math.min(255, (qd[i] - 128) * 6 + 128));
-    mctx.putImageData(q, 0, 0); }
+    mctx.putImageData(q, 0, 0);
+    for (let px = 0; px < w; px += Math.max(1, Math.round((0.3 + g() * 0.5) * res))) for (let i = px * 4 + 3, end = qd.length - w * 4; i < end; i += w * 4) if (qd[i] > 128 && qd[i + w * 4] <= 128) roots.push([px / res, (i / 4 - px) / w / res + 1 / res]);
+  }
   const K = mk(cv.width, cv.height), kc = K.getContext("2d");
   c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
   const lay = (keep, cut, fill, clip = false) => {                                              // M shifted by `keep` minus M shifted by `cut` (px, down is positive): a strip along the north edges
@@ -256,6 +259,8 @@ function liftGrass(c) {
   lay(0, WALL, "#4d3524");                                                                      // the soil wall
   lay(0, WALL * 0.45, "#7d5c3b");                                                               // its sunlit upper part
   lay(-1.6, 0, "rgba(205,242,135,0.6)");                                                        // a bright crest of grass above it
+  c.setTransform(res, 0, 0, res, 0, 0); c.clip(edgeBlades(roots, rng(43))[0]);                   // and along the south edges the grass in front stands over them:
+  c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cv, 0, -Math.round(EDGE_REACH * res));           // each blade is the ground's own grass from just in front of it, so it has that grass's every shade
   c.restore();
   K.width = K.height = M.width = M.height = 0;
 }
@@ -909,30 +914,37 @@ function drawWeed(c, x, y, s, v, r) {
 // leaves and small stones gather round its foot. The foot runs from x - half to x + half at height y, and on a
 // round building bows toward the viewer by `bow` in the middle; the look is fixed by the spot it stands on.
 // footingUnder is drawn before the building and footingOver after it.
+const TRODDEN = "rgba(52,92,30,0.157)", TRODDEN_GREENS = ["#396e25", "#417829", "#4b812f", "#578b36"];   // the trampled grass round worn earth: a wash laid three deep over the turf, and the greens of the blades standing in it
 const few = (count, thin) => (thin < 1 ? Math.round(count * thin) : count);   // a thinned count, which may come to none
 const footSeed = (x, y) => Math.floor(x * 13 + y * 7) + 1;
 function earthPatch(c, x, y, rx, ry, fill, rough, lobe = null) {   // a rough oval, a little fuller than an ellipse at its ends; lobe [dx, dy, rx, ry, blend]: a second oval below it, run into it in one smooth outline (blend: how far the corner between them is rounded off)
   const full = (v) => Math.sign(v) * Math.abs(v) ** 0.85, lumps = (a) => 1 + rough.reduce((sum, [amp, phase], n) => sum + amp * Math.sin(a * (n + 2) + phase), 0);
-  const oval = (cx, cy, ox, oy) => { c.beginPath(); for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, k = lumps(a); c.lineTo(cx + full(Math.cos(a)) * ox * k, cy + full(Math.sin(a)) * oy * k); } c.closePath(); c.fillStyle = fill; c.fill(); };
-  if (!lobe) return oval(x, y, rx, ry);
+  const paint = (outline) => { c.beginPath(); for (const [px, py] of outline) c.lineTo(px, py); c.closePath(); c.fillStyle = fill; c.fill(); return outline; };
+  const oval = (cx, cy, ox, oy) => paint(Array.from({ length: 48 }, (_, i) => { const a = i / 48 * Math.PI * 2, k = lumps(a); return [cx + full(Math.cos(a)) * ox * k, cy + full(Math.sin(a)) * oy * k]; }));
+  if (!lobe) return [oval(x, y, rx, ry)];
   const [ldx, dy, lrx, lry, blend = 5] = lobe, lo = y + dy - lry, hi = y + ry; // where the two overlap, top to bottom
-  if (hi - lo < 2) { oval(x, y, rx, ry); return oval(x + ldx, y + dy, lrx, lry); }   // they do not meet: two patches
+  if (hi - lo < 2) return [oval(x, y, rx, ry), oval(x + ldx, y + dy, lrx, lry)];   // they do not meet: two patches
   const oy = (lo + hi) / 2, ox = x + ldx / 2;                                                  // seen from a point inside both, the outline is the farther of the two edges, the corner between them rounded off
   const reach = (cx, cy, a, b, dx, dy2) => { const A = (dx / a) ** 2 + (dy2 / b) ** 2, B = 2 * ((ox - cx) * dx / (a * a) + (oy - cy) * dy2 / (b * b)), C = ((ox - cx) / a) ** 2 + ((oy - cy) / b) ** 2 - 1; return (-B + Math.sqrt(Math.max(0, B * B - 4 * A * C))) / (2 * A); };
-  c.beginPath();
-  for (let i = 0; i < 120; i++) {
+  return [paint(Array.from({ length: 120 }, (_, i) => {
     const a = i / 120 * Math.PI * 2, dx = Math.cos(a), dy2 = Math.sin(a), r1 = reach(x, y, rx, ry, dx, dy2), r2 = reach(x + ldx, y + dy, lrx, lry, dx, dy2), m = Math.max(r1, r2);
     const r = (m + Math.log(Math.exp((r1 - m) / blend) + Math.exp((r2 - m) / blend)) * blend) * lumps(a);
-    c.lineTo(ox + dx * r, oy + dy2 * r);
-  }
-  c.closePath(); c.fillStyle = fill; c.fill();
+    return [ox + dx * r, oy + dy2 * r];
+  }))];
+}
+// Points all the way round an outline, close together. Blades rooted just below them stand over the near edge from the grass in front, and
+// along the far edge and the sides on the edge of the earth itself, so the grass ends raggedly all round
+function alongEdge(outline, r) {
+  const roots = [];
+  outline.forEach(([ax, ay], i) => { const [bx, by] = outline[(i + 1) % outline.length], l = Math.hypot(bx - ax, by - ay); for (let d = r() * 0.5; d < l; d += 0.3 + r() * 0.5) roots.push([ax + (bx - ax) * d / l, ay + (by - ay) * d / l]); });
+  return roots;
 }
 export function footingUnder(c, x, y, half, bow = 0, lobe = null, seed = footSeed(x, y), thin = 1, size = 1, coarse = false) {   // size: how big its grass grows (smaller beside finely built walls); coarse: rough, stony earth (a home's)
   // lobe [dx, dy, rx, ry, blend]: more worn earth below the foot (the palace's fountain stands on it), joined on smoothly
   const r = rng(seed);
   const rough = Array.from({ length: 6 }, (_, n) => [(0.03 + r() * 0.05) / (1 + n * 0.25), r() * 7]);   // lumps of several sizes, shared by all three layers so the rim follows the earth
-  earthPatch(c, x, y + 1, half * 1.05 + 13, 7.5 + half * 0.13 + bow, "rgba(52,92,30,0.4)", rough, lobe && [lobe[0], lobe[1], lobe[2] + 3.5, lobe[3] + 2, lobe[4]]);   // trampled grass round the edge
-  earthPatch(c, x, y + 1, half * 1.05 + 9.5, 5.6 + half * 0.11 + bow, "#96805a", rough, lobe);             // bare earth
+  for (const f of [1, 0.66, 0.33]) earthPatch(c, x, y + 1, half * 1.05 + 9.5 + 3.5 * f, 5.6 + half * 0.11 + bow + (1.9 + half * 0.02) * f, TRODDEN, rough, lobe && [lobe[0], lobe[1], lobe[2] + 3.5 * f, lobe[3] + 2 * f, lobe[4]]);   // trampled grass round the edge, fading out into the turf
+  const bare = earthPatch(c, x, y + 1, half * 1.05 + 9.5, 5.6 + half * 0.11 + bow, "#96805a", rough, lobe);   // bare earth
   earthPatch(c, x + 1, y + 1, half + 1, 3 + half * 0.06 + bow * 0.8, "#a68f66", rough, lobe && [lobe[0], lobe[1], lobe[2] - 9, lobe[3] - 5, lobe[4]]);              // its drier middle
   if (coarse) {                                                                                      // trodden, stony ground: clods, dry scuffs, cracks and small stones
     const g = rng(seed + 5), many = Math.max(0.7, Math.min(2, half / 28));
@@ -953,6 +965,7 @@ export function footingUnder(c, x, y, half, bow = 0, lobe = null, seed = footSee
       }
     }
   }
+  for (const outline of bare) for (const [n, path] of edgeBlades(alongEdge(outline, r), r, TRODDEN_GREENS.length).entries()) { c.fillStyle = TRODDEN_GREENS[n]; c.fill(path); }   // the grass stands raggedly all round its edge
   ellipse(c, x, y, half + 1.5, 1.6 + half * 0.03 + bow, "rgba(20,14,8,0.4)");                        // the dark line where the building touches
   for (const side of [-1, 1]) for (let n = 0; n < few(1 + r() * 2.5, thin); n++) drawTuft(c, x + side * (half + r() * 5), y - r() * (4 + half * 0.08), (0.7 + r() * 0.6) * size, Math.floor(r() * TUFT_KINDS), r);   // grass up each side, tucked behind the wall
 }
@@ -1499,12 +1512,21 @@ function rimmed(c, [x0, y0, x1, y1], edge, weight, paint) {
 // it as real grass would, so it grows out of the grass and the grass reads as standing blades, not as a pattern on a floor.
 // tall: how long the blades are against the turf's (less in front of something small, which they would hide).
 const FOOT_GREENS = ["rgba(31,74,22,0.85)", "rgba(37,83,26,0.85)", "rgba(44,92,30,0.85)", "rgba(52,102,35,0.85)"];   // the greens the turf's see-through blades add up to in a foot's shade, near solid so little shows through
+const bladePath = (k, px, py, len, lean, w) => { k.moveTo(px - w, py); k.quadraticCurveTo(px - w + lean * 0.2, py - len * 0.6, px + lean, py - len); k.quadraticCurveTo(px + w + lean * 0.3, py - len * 0.55, px + w, py); };   // one blade rooted at px, py, on a canvas or a path
+// The grass standing along the near edge of bare ground (a road, a bank, worn earth): the blades of the turf in front rise over the edge, so
+// the grass ends in standing blades and not in a line cut out of a carpet. roots: points along that edge; the blades come back shared out
+// among `split` paths, each to be filled at once.
+const EDGE_REACH = 6.8;                                             // no blade's tip stands farther than this above the foot of the lowest
+function edgeBlades(roots, r, split = 1) {
+  const paths = Array.from({ length: split }, () => new Path2D());
+  for (const [x, y] of roots) for (let n = r() < 0.6 ? 2 : 1; n > 0; n--) { const len = 2.2 + r() * 3; bladePath(pick(paths, r), x + (r() - 0.5) * 0.6, y + 0.2 + r() * 2.4, len, len * (r() - 0.5) * 0.9, 0.5 + r() * 0.22); }
+  return paths;
+}
 function grassFringe(c, x, y, half, r, tall = 1) {
   for (let row = 0; row <= 2; row++) for (let dx = -half; dx <= half; dx += 0.38 + r() * 0.38) {   // from the far row to the near one, close enough to leave no gap at the foot
     if (r() > 2 * (1 - Math.abs(dx / half))) continue;
     const len = (1.9 + r() * 2.4) * tall, lean = len * (r() - 0.5) * 0.9, w = 0.6 + r() * 0.22, px = x + dx, py = y + (row * 0.8 + r() - 0.5) * tall;
-    c.fillStyle = pick(FOOT_GREENS, r); c.beginPath(); c.moveTo(px - w, py);
-    c.quadraticCurveTo(px - w + lean * 0.2, py - len * 0.6, px + lean, py - len); c.quadraticCurveTo(px + w + lean * 0.3, py - len * 0.55, px + w, py); c.fill();
+    c.fillStyle = pick(FOOT_GREENS, r); c.beginPath(); bladePath(c, px, py, len, lean, w); c.fill();
   }
 }
 
