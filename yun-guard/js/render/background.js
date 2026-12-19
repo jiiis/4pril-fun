@@ -1626,7 +1626,7 @@ function crownLeaves(c, x, y, s, r, [D, M, L], trunk, shade = "18,46,16", share 
   const small = share < 1 ? 0.72 + 0.28 * share : 1, solid = share > 0.45;   // the leaves a thinning crown still has are its smaller ones; a sparse one has no solid heart, so its twigs show
   if (solid && share < 1) { size *= 0.9; share = 0.9; }               // a crown that has dropped half its leaves is a smaller, slightly looser one, not one with holes in it: its bare twigs stand out beyond it
   const kind = Math.floor(r() * 3), RX = (10.3 + r() * 1.5) * size * s, RY = (11.5 + r() * 2) * size * s, cy = y - 8 * s - RY, lean = 0.6 + 0.4 * share;   // an upright oval, never wider than tall, coming down over the top of the trunk; lean: a thinned crown's masses shrink a little too
-  const leaf = (px, py, l, col) => leafDab(c, px, py, l * small * 1.45, col, r() * 3.14);
+  const leaf = (px, py, l, col, turn = r() * 3.14) => leafDab(c, px, py, l * small * 1.45, col, turn);   // lying any way, unless told how
   const tone = (lit) => (lit > 0.45 ? L : lit > -0.05 ? M : D)[Math.floor(r() * 3)];
   const narrow = r() < 0.7 ? 0.15 + r() * 0.23 : r() * 0.1;              // most crowns narrow toward the top, some a good deal; a few stay full
   const slim = (py) => 1 - narrow * Math.max(0, Math.min(1, (cy - py) / RY));   // how wide the crown is at a height, against its widest
@@ -1690,17 +1690,18 @@ function crownLeaves(c, x, y, s, r, [D, M, L], trunk, shade = "18,46,16", share 
     for (const [px, py, pw, ph, tilt] of pads) {                                                       // from the lowest up: each layer lies over the one below
       const on = (a, d) => { const dx = Math.cos(a) * d * pw, dy = Math.sin(a) * d * ph; return [px + dx * Math.cos(tilt) - dy * Math.sin(tilt), py + dx * Math.sin(tilt) + dy * Math.cos(tilt)]; };
       const k = Math.floor(r() * 3);                                                                   // one shade of each tone for the whole layer, so it reads as three plain bands: dark underside, body, sunlit top
+      const hang = (a) => tilt + Math.cos(a) * 0.55 + (r() - 0.5) * 0.5;                               // its leaves all hang the same way: outward and a little down, as a bough's sprays do
       c.save(); c.translate(px, py); c.rotate(tilt);
-      clumpShade(c, 0, 0, pw * 0.96, ph * 0.9, ph * 0.75, s, shade);
+      clumpShade(c, 0, 0, pw * 0.94, ph * 0.85, ph * 0.35, s, shade);                                  // only a thin line of shade below it: its own hanging leaves are its underside
       ellipse(c, 0, 0, pw * 0.94, ph * 0.9, M[0]);
       c.restore();
-      for (let n = 0; n < 9 * size; n++) { const [lx, ly] = on(Math.PI * (0.08 + r() * 0.84), 0.7 + r() * 0.4); leaf(lx, ly, (1 + r() * 0.7) * s, D[k]); }          // its underside, in shade, a few leaves hanging below
-      for (let n = 0; n < 24 * share * size; n++) {
+      for (let n = 0; n < 11 * size; n++) { const a = Math.PI * (0.04 + r() * 0.92), [lx, ly] = on(a, 0.85 + r() * 0.35); leaf(lx, ly, (0.8 + r() * 0.6) * s, D[k], hang(a)); }          // its underside, in shade: a ragged fringe of leaves, no smooth edge
+      for (let n = 0; n < 34 * share * size; n++) {
         const a = r() * 6.283, d = Math.sqrt(r()) * 1.05, [lx, ly] = on(a, d);
-        const lit = sun(px, py) * 0.6 - Math.sin(a) * d * 0.75 + (px - lx) / (pw * 3);
-        leaf(lx, ly, (1 + r() * 0.8) * s, (lit > 0.45 ? L : lit > -0.05 ? M : D)[k]);
+        const lit = sun(px, py) * 0.6 - Math.sin(a) * d * 0.9 + (px - lx) / (pw * 4) + 0.22;
+        leaf(lx, ly, (0.8 + r() * 0.6) * s, (lit > 0.45 ? L : lit > -0.05 ? M : D)[k], hang(a));
       }
-      for (let n = 0; n < 7 * size; n++) { const [lx, ly] = on(Math.PI * (1.1 + r() * 0.8), 0.75 + r() * 0.35); leaf(lx, ly, (0.9 + r() * 0.7) * s, L[k]); }      // sunlit leaves along its top
+      for (let n = 0; n < 9 * size; n++) { const a = Math.PI * (1.1 + r() * 0.8), [lx, ly] = on(a, 0.75 + r() * 0.35); leaf(lx, ly, (0.75 + r() * 0.55) * s, L[k], hang(a)); }      // sunlit leaves along its top
       spots.push([px + (r() - 0.5) * pw, py + ph * 0.5]);
     }
   }
