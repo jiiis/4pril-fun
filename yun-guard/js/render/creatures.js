@@ -45,7 +45,7 @@ import { rng } from "../util.js";
 export function drawEnemy(e) {
   const flying = !!e.def.flying;
   const lift = flying ? 18 + Math.sin(e.phase * 0.7) * 3 : 0;   // flyers hover above the road
-  const bob = Math.sin(e.phase) * 1.5;
+  const bob = OWN_GAIT.has(e.type) ? 0 : Math.sin(e.phase) * 1.5;
   if (flying) airShadow(ctx, e.x, e.y + e.def.size * 0.45, e.def.size * 0.3, e.def.size * 0.16);
   else shadow(ctx, e.x, e.y + e.def.size * 0.45, e.def.size * 0.45, e.def.size * 0.16, e.def.size * 0.9);
 
@@ -345,6 +345,10 @@ const GOBLIN = (() => {
     fang: [[1.6, -5], [3.4, -4.4], [3.1, -3.2], [2.6, -2.2], [2.2, -3.4]], farFang: [[4.9, -4.2], [6.5, -4.6], [5.9, -3.4], [5.5, -2.6]], tongue: [[3.2, -3.9], [4.6, -3.9], [4.9, -3.1], [4, -2.6], [3.2, -3]],
   };
 })();
+// A goblin's feet stay where they are planted: a foot reaches GOBLIN_STRIDE ahead of and behind its place, so the goblin covers four
+// strides to one turn of its legs. A monster's phase gains 1 for every 8 px it walks (update.js), which sets how fast the legs turn.
+const GOBLIN_STRIDE = 3.7, GOBLIN_GAIT = 2 * Math.PI * 8 / (4 * GOBLIN_STRIDE * ENEMY_SCALE);
+const OWN_GAIT = new Set(["goblin"]);                             // monsters whose drawing rises and falls with its own steps, not with the shared bob
 const goblinLooks = new WeakMap();
 function goblinLook(e) {                                          // drawn once per goblin from its own number, so its corpse keeps the same gear
   let look = goblinLooks.get(e);
@@ -363,13 +367,20 @@ function goblinLook(e) {                                          // drawn once 
 const CREATURES = {
   // A sneaky green goblin in a ragged vest: a big-eared head with a heavy brow and tusks, a pot belly, curled shoes. No two are quite alike (see goblinLook).
   goblin(phase, still, e) {
-    const stride = still ? 0 : Math.sin(phase) * 2.8, arm = still ? Math.sin(phase * 2) * 2 : stride * 0.5;   // fidgets when held in place
+    const gait = still ? 0 : phase * GOBLIN_GAIT, arm = still ? Math.sin(phase * 2) * 2 : Math.sin(gait) * 1.2;   // fidgets when held in place
+    const step = (lead) => {                                                                                    // one foot: [how far ahead of its place, how high off the road]
+      if (still) return [0, 0];
+      const u = (gait / (2 * Math.PI) + lead) % 1;
+      return u < 0.5 ? [GOBLIN_STRIDE * (1 - 4 * u), 0] : [GOBLIN_STRIDE * (4 * u - 3), -Math.sin((u - 0.5) * 2 * Math.PI) * 1.6];   // planted and left behind as the body passes over it, then lifted and swung forward
+    };
     const look = goblinLook(e), G = GOBLIN, [skin, lit, shaded, rim] = look.skin, [cloth, clothLit] = look.vest, clothRim = DRESS_EDGE.get(cloth);
-    for (const [x, d, hip] of [[-2.2, stride, -3.1], [3.8, -stride, 3.1]]) {                                    // legs, each ending in a curled-toe shoe
-      piece([[hip - 1.5, 8.6], [hip + 1.5, 8.6], [hip + 1.3 + d * 0.5, 11], [x + 0.6 + d, 13.6], [x - 1.6 + d, 13.6], [hip - 1.7 + d * 0.5, 11.2]], shaded, rim);
-      blob([[-3.2, -1.4], [-0.6, -1.8], [1.6, -0.7], [3.4, -1.2], [4.4, -2.6], [4.7, -0.5], [2.8, 1], [-2.4, 1.2], [-3.7, 0.2]].map(([a, b]) => [x + d + a, 14.7 + b]), HIDE, HIDE_EDGE, 0.5);
-      bend([x + d - 3, 13.6], [x + d - 0.8, 14.2], [x + d + 1, 13.6], "#7a5a40", 0.4);
+    for (const [x, hip, lead] of [[-2.2, -3.1, 0], [3.8, 3.1, 0.5]]) {                                          // legs, each ending in a curled-toe shoe
+      const [d, up] = step(lead), fx = x + d;
+      piece([[hip - 1.5, 8.6], [hip + 1.5, 8.6], [hip + 1.3 + d * 0.5, 11 + up * 0.5], [fx + 0.6, 13.6 + up], [fx - 1.6, 13.6 + up], [hip - 1.7 + d * 0.5, 11.2 + up * 0.5]], shaded, rim);
+      blob([[-3.2, -1.4], [-0.6, -1.8], [1.6, -0.7], [3.4, -1.2], [4.4, -2.6], [4.7, -0.5], [2.8, 1], [-2.4, 1.2], [-3.7, 0.2]].map(([a, b]) => [fx + a, 14.7 + up + b]), HIDE, HIDE_EDGE, 0.5);
+      bend([fx - 3, 13.6 + up], [fx - 0.8, 14.2 + up], [fx + 1, 13.6 + up], "#7a5a40", 0.4);
     }
+    ctx.save(); ctx.translate(0, -Math.abs(Math.sin(gait)) * 0.7);                                              // the body rises over each planted foot and sinks between steps
     piece(look.notch ? G.notched : G.ear, skin, rim, 0.7); piece(G.fold, lit); trace(G.crease, shaded, 0.4);    // ears, behind the head
     piece(G.farEar, skin, rim, 0.7); piece(G.farFold, lit); trace(G.farCrease, shaded, 0.4);
     if (look.ring) { ctx.beginPath(); ctx.ellipse(12.4, -11.2, 0.9, 1.2, 0, 0, 6.2832); ctx.strokeStyle = "#b89a4a"; ctx.lineWidth = 0.45; ctx.stroke(); }
@@ -406,6 +417,7 @@ const CREATURES = {
     bend([0.4, -5.6], [4.2, -3.8], [8.3, -5.4], rim, 0.85);                                                     // grin, with tusks
     piece(G.fang, TOOTH, "#8c8672", 0.4); if (!look.snaggle) piece(G.farFang, TOOTH, "#8c8672", 0.4);
     if (look.tongue) blob(G.tongue, "#c9736a", "#8e4a44", 0.3);
+    ctx.restore();
   },
 
   // A lean grey wolf, body stretching with every bound

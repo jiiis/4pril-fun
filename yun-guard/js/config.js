@@ -288,7 +288,7 @@ export const ENEMIES = {
   // Every monster is the same on every level and in every wave: these numbers never scale (and they are
   // tough: with slow, sparse waves the challenge comes from each monster taking real punishment).
   // Speeds are slow (a goblin takes a long while to cross the map); the kinds still differ a lot.
-  goblin:   { hp: 362,  speed: 24,  armor: 0,   armorClass: "light", gold: 10,  lives: 1, attack: 19,  size: 18 },
+  goblin:   { hp: 362,  speed: 21,  armor: 0,   armorClass: "light", gold: 10,  lives: 1, attack: 19,  size: 18 },
   wolf:     { hp: 273,  speed: 40,  armor: 0,   armorClass: "light", gold: 13,  lives: 1, attack: 25,  size: 20 },
   bat:      { hp: 254,  speed: 33,  armor: 0,   armorClass: "light", gold: 13,  lives: 1, attack: 12,  size: 18, flying: true },
   orc:      { hp: 1269, speed: 16,  armor: 0.4, armorClass: "plated", gold: 26, lives: 2, attack: 46, size: 25 },
