@@ -333,17 +333,18 @@ const GOBLIN_WEAPONS = [
     blob([[9.2, -0.4], [10, -0.4], [10, 0.4], [9.2, 0.4]], IRON_EDGE); trace([[4, 0.6], [8, 0.4]], IRON_EDGE, 0.25);
   }],
 ];
-// The parts of a goblin that never move
+// The parts of a goblin that never move. It stands turned 45 degrees toward us: the near half of its vest covers most of its chest and the far half
+// shows as a sliver past its belly, where the buckle sits
 const GOBLIN = (() => {
   const ear = [[-3.6, -12], [-8.4, -16.4], [-14.6, -18.8], [-11.4, -13.8], [-7.6, -9.8], [-4.4, -7.2]], fold = [[-5.4, -10.8], [-9, -14.8], [-12.4, -16.9], [-9.6, -12.8], [-5.8, -8.8]], crease = [[-5.6, -9.4], [-9.6, -13.4], [-12.6, -17]];
-  const vest = [[-6.3, -2.4], [-4.6, -4.6], [-2.8, -4.9], [-1.8, -1], [-2.2, 3.4], [-3.4, 7], [-3.9, 9.6], [-5, 8.3], [-5.8, 9.4], [-6.9, 6.6], [-7.2, 2.4]];
+  const vest = [[-5.5, -2.4], [-4.2, -4.6], [0.6, -5.3], [1.6, -1], [1.4, 3.4], [0.4, 7], [-0.2, 9.6], [-1.6, 8.3], [-3, 9.6], [-4.6, 8.3], [-5.6, 9.2], [-6, 6.4], [-6.1, 2.4]];
   return {
     ear, fold, crease, farEar: mirrored(ear, 5.4), farFold: mirrored(fold, 5.4), farCrease: mirrored(crease, 5.4),
     notched: [[-3.6, -12], [-8.4, -16.4], [-10.6, -17.2], [-10.2, -15.4], [-12, -16.2], [-14.6, -18.8], [-11.4, -13.8], [-7.6, -9.8], [-4.4, -7.2]],
-    torso: [[-4.6, -4.6], [0, -5.6], [4.4, -4.4], [6.6, -0.6], [7.2, 4.4], [5.6, 8.8], [0, 10.2], [-5.6, 8.9], [-7, 4], [-6.2, -0.8]],
-    vest, farVest: mirrored(vest, 0), vestLit: [[-4.6, -4.6], [-3.2, -4.8], [-2.6, -1.4], [-3.2, 3], [-4.4, 3.4], [-4, -1]],
-    belt: [[-6.2, 7.6], [0, 8.5], [6.2, 7.6], [6, 10], [0, 11], [-6, 10]], buckle: [[-1.4, 8.2], [1.4, 8.2], [1.5, 11], [-1.5, 11]], strap: [[2.4, 10.6], [4.2, 10.3], [3.6, 12.6], [2.6, 12.2]],
-    farArm: limb([[-5.6, -2.6], [-6.9, 0.4], [-8.5, 2.9], [-10.6, 4.6]], [2, 1.7, 1.3, 1]), farHand: [[-11.4, 3.6], [-9.8, 3.4], [-9, 4.6], [-9.6, 6], [-11.2, 6.2], [-12, 4.9]],
+    torso: [[-4.2, -4.6], [0.2, -5.6], [4.4, -4.4], [6.9, -0.6], [7.7, 4.6], [6, 8.8], [0.4, 10.2], [-4.8, 8.9], [-6, 4], [-5.4, -0.8]],
+    vest, farVest: [[4.4, -4.4], [6.4, -1.4], [7.3, 3], [7, 6.8], [6.2, 9.2], [5.4, 8], [4.9, 9.3], [4.6, 6.6], [5, 2.6], [4.6, -1]], vestLit: [[-4.2, -4.6], [-1.6, -5], [-1, -1.4], [-1.6, 3], [-3.6, 3.4], [-3.4, -1]],
+    belt: [[-5.4, 7.6], [0.6, 8.5], [6.6, 7.6], [6.4, 10], [0.6, 11], [-5.2, 10]], buckle: [[1.4, 8.2], [4.2, 8.2], [4.3, 11], [1.3, 11]], strap: [[5.2, 10.4], [6.6, 10], [6.2, 12.4], [5.4, 12.2]],
+    nearArm: limb([[-4.8, -2.6], [-6.4, 0.4], [-8.2, 2.9], [-10.6, 4.6]], [2, 1.7, 1.3, 1]), nearHand: [[-11.4, 3.6], [-9.8, 3.4], [-9, 4.6], [-9.6, 6], [-11.2, 6.2], [-12, 4.9]],
     sackNeck: [[-12.4, 5.2], [-13, 3], [-11.4, 3.9], [-9.6, 2.8], [-9.6, 5.2]], sack: [[-11.8, 5], [-10.2, 5], [-8.4, 6.6], [-7.4, 9.2], [-8.4, 11.8], [-11, 12.6], [-13.8, 11.5], [-14.7, 8.8], [-13.4, 6.4]],
     sackLit: [[-13.8, 7], [-12, 5.8], [-11.4, 7.6], [-13.4, 9.6]], sackShade: [[-7.4, 9.2], [-8.4, 11.8], [-11, 12.6], [-13.8, 11.5], [-12, 11.2], [-9.6, 10.6], [-8.6, 8.6]],
     shield: [[-10.6, 0.4], [-8, 1], [-6.4, 3.4], [-6.2, 6.4], [-7.6, 9.4], [-10.4, 10.6], [-13.2, 9.6], [-14.8, 7], [-14.8, 3.8], [-13.2, 1.4]],
@@ -400,21 +401,21 @@ const wolfLook = (r, pick) => ({ coat: pick(WOLF_COATS), paleTip: r() < 0.5, tor
 // Bats differ in coat, and a few in a torn wing or a nicked ear. Coats are [fur, lit, shaded, edge, wing, far wing].
 const BAT_COATS = [["#6a5289", "#8870a6", "#4f3c6c", "#33254a", "#5b4680", "#49386a"], ["#74606f", "#927d8c", "#574553", "#392b36", "#66535f", "#52424d"], ["#5c5a76", "#7a7894", "#45435b", "#2c2a3d", "#525069", "#413f56"]];
 const batLook = (r, pick) => ({ coat: pick(BAT_COATS), torn: r() < 0.25, nick: r() < 0.25 });
-const BAT_SIZE = 0.8, BAT_FAR_WING = 0.62;                       // it flies turned some 30 degrees to the side: its far wing is that much shortened, and its face, chest and near ear lie toward the side it is heading
+const BAT_SIZE = 0.8, BAT_NEAR_WING = 0.9, BAT_FAR_WING = 0.44;  // it flies turned 45 degrees to the side, as the wolf and the goblin stand: both wings are shortened, the far one much more, and its snout, chest and near ear lie toward the side it is heading
 // The parts of a bat that never change shape (its wings beat)
 const BAT = {
   tailWeb: [[-2.4, 7], [0, 6.2], [2.4, 7], [2.2, 9.2], [0, 10.6], [-2.2, 9.2]], tufts: [[-4.4, 0.4, -1], [-4, 3.4, -1], [4.4, 0.6, 1], [4, 3.6, 1]],   // tufts: where, and which way out
-  body: [[0, -5.8], [3.2, -5], [4.5, -0.8], [4, 4.4], [1.7, 7.6], [-1.7, 7.6], [-4, 4.4], [-4.5, -0.8], [-3.2, -5]],
-  bodyShade: [[3.4, -5.4], [5.6, -2.4], [5.2, 4.6], [3, 8.6], [3.8, 1.4]], chest: [[-1.6, -4.2], [1.4, -2.6], [2.6, 1.2], [1, 4.6], [-1.6, 2.4], [-2.2, -1]],
-  locks: [[-1.2, -2.2], [0.4, -1.4], [1.9, -2], [-0.6, 0.4], [1.2, 1.2], [0.2, 3]],
-  farEar: [[3.9, -12.2], [4.8, -14.2], [6, -15.2], [6.3, -13.2], [5.7, -11]], farHeart: [[4.6, -12.2], [5.2, -13.6], [5.8, -14.1], [5.8, -12.8], [5.3, -11.7]],
-  head: [[1.3, -13], [4.3, -12.3], [5.6, -9.4], [4.7, -6.2], [1.8, -4.8], [-1.8, -6], [-3.1, -9.2], [-1.9, -12.2]],
-  headShade: [[4.6, -12.8], [7, -9.6], [5.6, -5.2], [4, -4.4], [5, -8.6]], brow: [[-2.7, -11.6], [0.1, -12.6], [0.9, -10.6], [-1.3, -9.4], [-3.1, -9.8]],
-  ear: [[-2.2, -10.8], [-3.4, -13.4], [-3, -16.4], [-0.8, -14.6], [0.4, -12.2]], nickedEar: [[-2.2, -10.8], [-3.4, -13.4], [-3.2, -15.2], [-2.3, -14.4], [-2, -15.6], [-0.7, -14.4], [0.4, -12.2]],
-  earHeart: [[-1.9, -11.6], [-2.6, -13.4], [-2.4, -14.9], [-1.2, -13.9], [-0.5, -12.4]],
-  muzzle: [[2.7, -8.4], [4.5, -8], [4.9, -6.5], [3.2, -5.2], [0.9, -6], [0.9, -7.7]], nose: [[3.3, -8.3], [4.2, -7.8], [3.4, -7.1], [2.5, -7.7]],
-  mouth: [[1.4, -6.1], [3, -5.7], [4.4, -6.3]], fangs: [2.1, 3.6],                             // (fangs: where each hangs along the mouth)
-  eyes: [[0, -9.6, 0.75], [4.3, -9.8, 0.5]],                                                     // [x, y, size]: the near one, then the far
+  body: [[0.3, -5.8], [3.4, -5], [4.9, -0.8], [4.5, 4.4], [2, 7.6], [-1.4, 7.6], [-3.5, 4.4], [-4, -0.8], [-2.8, -5]],
+  bodyShade: [[4.2, -5.4], [5.8, -2.4], [5.4, 4.6], [3.8, 8.6], [4.5, 1.4]], chest: [[-0.8, -4.2], [2.2, -2.6], [3.4, 1.2], [1.8, 4.6], [-0.8, 2.4], [-1.4, -1]],
+  locks: [[-0.4, -2.2], [1.2, -1.4], [2.7, -2], [0.2, 0.4], [2, 1.2], [1, 3]],
+  farEar: [[4.9, -12.2], [5.6, -13.9], [6.6, -14.6], [6.9, -13], [6.4, -11.2]], farHeart: [[5.5, -12.2], [5.9, -13.3], [6.4, -13.6], [6.4, -12.6], [6, -11.8]],
+  head: [[1.9, -13], [4.9, -12.3], [6.2, -9.4], [5.3, -6.2], [2.4, -4.8], [-1.2, -6], [-2.5, -9.2], [-1.3, -12.2]],
+  headShade: [[5.4, -12.8], [7.6, -9.6], [6.2, -5.2], [4.8, -4.4], [5.8, -8.6]], brow: [[-2.1, -11.6], [0.7, -12.6], [1.5, -10.6], [-0.7, -9.4], [-2.5, -9.8]],
+  ear: [[-1.3, -10.8], [-2.5, -13.4], [-2.1, -16.4], [0.1, -14.6], [1.3, -12.2]], nickedEar: [[-1.3, -10.8], [-2.5, -13.4], [-2.3, -15.2], [-1.4, -14.4], [-1.1, -15.6], [0.2, -14.4], [1.3, -12.2]],
+  earHeart: [[-1, -11.6], [-1.7, -13.4], [-1.5, -14.9], [-0.3, -13.9], [0.4, -12.4]],
+  muzzle: [[3.6, -8.6], [5.8, -8.5], [7.1, -7.3], [6.5, -5.6], [4.2, -5], [2, -6], [2, -7.8]], nose: [[5.7, -8.6], [6.9, -8.1], [7, -7.1], [5.9, -7.3]],
+  mouth: [[2.6, -6], [4.4, -5.5], [6.3, -6]], fangs: [3.4, 5],                             // (fangs: where each hangs along the mouth)
+  eyes: [[1, -9.7, 0.75], [5.3, -9.9, 0.4]],                                                     // [x, y, size]: the near one, then the far
 };
 // The parts of a wolf that never change shape
 const WOLF = {
@@ -431,41 +432,43 @@ const WOLF = {
 };
 
 const CREATURES = {
-  // A sneaky green goblin in a ragged vest: a big-eared head with a heavy brow and tusks, a pot belly, curled shoes. No two are quite alike (see goblinLook).
+  // A sneaky green goblin in a ragged vest, turned 45 degrees toward us as the wolf is (its belly leads, its near side shows broad and its far side as a sliver): a big-eared head with a heavy brow and tusks, a pot belly, curled shoes. No two are quite alike (see goblinLook).
   goblin(phase, still, e) {
     const gait = still ? 0 : phase * GOBLIN_GAIT, arm = still ? Math.sin(phase * 2) * 2 : Math.sin(gait) * 1.2;   // fidgets when held in place
     const step = (lead) => (still ? [0, 0, 0] : footfall(gait, lead, GOBLIN_STRIDE, 1.8, e));
     const look = lookOf(e, goblinLook), G = GOBLIN, [skin, lit, shaded, rim] = look.skin, [cloth, clothLit] = look.vest, clothRim = DRESS_EDGE.get(cloth);
-    for (const [x, hip, lead] of [[-2.2, -3.1, 0], [3.8, 3.1, 0.5]]) {                                          // legs, each ending in a curled-toe shoe
+    for (const [x, hip, lead, deep] of [[3.4, 2.5, 0.5, -0.8], [-1.8, -2.7, 0, 0.8]]) {                                // legs, each ending in a curled-toe shoe: the far one first, standing a little higher on the screen than the near one (deep)
+      ctx.save(); ctx.translate(0, deep);
       const [d, lift, sink] = step(lead), up = lift + sink, fx = x + d;
       const knee = d * 0.5 - lift * 0.9;                                                                         // the knee leads a lifted foot
       piece([[hip - 1.5, 8.6], [hip + 1.5, 8.6], [hip + 1.3 + knee, 11 + up * 0.4], [fx + 0.6, 13.6 + up], [fx - 1.6, 13.6 + up], [hip - 1.7 + knee, 11.2 + up * 0.4]], shaded, rim);
       blob([[-3.2, -1.4], [-0.6, -1.8], [1.6, -0.7], [3.4, -1.2], [4.4, -2.6], [4.7, -0.5], [2.8, 1], [-2.4, 1.2], [-3.7, 0.2]].map(([a, b]) => [fx + a, 14.7 + up + b]), HIDE, HIDE_EDGE, 0.5);
       bend([fx - 3, 13.6 + up], [fx - 0.8, 14.2 + up], [fx + 1, 13.6 + up], "#7a5a40", 0.4);
+      ctx.restore();
     }
     ctx.save(); ctx.translate(0, 9 - Math.sin(gait) ** 2 * 0.8);                                                // the body rises over each planted foot and sinks between steps, ...
     if (!still) ctx.rotate(0.035 + Math.sin(gait) * 0.018); ctx.translate(0, -9);                                 // ... leaning into its walk and rolling a little from the hips
     piece(look.notch ? G.notched : G.ear, skin, rim, 0.7); piece(G.fold, lit); trace(G.crease, shaded, 0.4);    // ears, behind the head
     piece(G.farEar, skin, rim, 0.7); piece(G.farFold, lit); trace(G.farCrease, shaded, 0.4);
     if (look.ring) { ctx.beginPath(); ctx.ellipse(13.8, -11.2, 0.9, 1.2, 0, 0, 6.2832); ctx.strokeStyle = "#b89a4a"; ctx.lineWidth = 0.45; ctx.stroke(); }
-    blob(G.torso, skin, rim, 0.7); bend([-1.6, 5], [0, 6.2], [1.8, 5.2], shaded, 0.45);                         // pot belly
+    const hx = 11, hy = 1 + arm;                                                                                // the far arm and its weapon, reaching out from behind the chest
+    const farArm = limb([[4.4, -2.4], [6.2, 0.5 + arm * 0.2], [8.2, 2.6 + arm * 0.6], [hx, hy]], [2, 1.7, 1.4, 1.1]);
+    blob(farArm, shaded); edged(farArm, 0, 7, rim, 0.6);
+    held(hx, hy, look.weapon[0], look.weapon[1]);
+    blob([[hx - 1.3, hy - 1.6], [hx + 0.9, hy - 1.8], [hx + 1.9, hy - 0.6], [hx + 1.6, hy + 1.1], [hx + 0.1, hy + 1.8], [hx - 1.5, hy + 1]], skin, rim, 0.5);   // its fist
+    trace([[hx - 0.2, hy - 1.4], [hx - 0.5, hy + 1.4]], rim, 0.25); trace([[hx + 0.8, hy - 1.4], [hx + 0.5, hy + 1.4]], rim, 0.25);
+    blob(G.torso, skin, rim, 0.7); bend([0.2, 5], [1.8, 6.2], [3.6, 5.2], shaded, 0.45);                         // pot belly
     piece(G.vest, cloth, clothRim, 0.7); piece(G.farVest, cloth, clothRim, 0.7); piece(G.vestLit, clothLit);   // ragged vest, stitched down its edges
-    for (let i = 0; i < 4; i++) { const x = 2.6 + i * 0.2, y = -3 + i * 2.6; trace([[-x, y], [-x - 0.8, y + 0.4]], clothRim, 0.35); trace([[x, y], [x + 0.8, y + 0.4]], clothRim, 0.35); }
+    for (let i = 0; i < 4; i++) { const y = -3 + i * 2.6; trace([[1.3 - i * 0.2, y], [0.5 - i * 0.2, y + 0.4]], clothRim, 0.35); trace([[5 + i * 0.15, y + 1], [5.8 + i * 0.15, y + 1.4]], clothRim, 0.35); }
     if (look.patch) { piece([[-5.6, 4.6], [-3.8, 4.2], [-3.6, 6.4], [-5.4, 6.8]], "#7f6a4c", clothRim, 0.4); trace([[-5.2, 5.1], [-4.6, 4.9]], "#d9cfae", 0.3); trace([[-4.6, 6.2], [-4, 6]], "#d9cfae", 0.3); }
-    piece(G.belt, "#4a3424", "#2c1e14", 0.5); piece(G.buckle, null, "#cbb260", 0.75); trace([[0, 9.6], [1.5, 9.6]], "#cbb260", 0.45); piece(G.strap, "#4a3424", "#2c1e14", 0.4);
-    blob(G.farArm, shaded); edged(G.farArm, 7, 14, rim, 0.6);                                                   // the far arm and what it carries (no line across the inner side of a shoulder: the arms grow out of the body)
+    piece(G.belt, "#4a3424", "#2c1e14", 0.5); piece(G.buckle, null, "#cbb260", 0.75); trace([[2.8, 9.6], [4.3, 9.6]], "#cbb260", 0.45); piece(G.strap, "#4a3424", "#2c1e14", 0.4);
+    blob(G.nearArm, skin); edged(G.nearArm, 7, 14, rim, 0.6);                                                   // the near arm and what it carries (no line across the inner side of a shoulder: the arms grow out of the body)
     if (look.load === "sack") {
       piece(G.sackNeck, SACK[0], SACK[3], 0.5); toned(G.sack, SACK, G.sackLit, G.sackShade, 0.6); trace([[-12.2, 5], [-9.8, 5]], "#4a3424", 0.7); bend([-10.6, 6.2], [-9.4, 8.6], [-10, 11], SACK[3], 0.35);
     } else if (look.load === "shield") {
       toned(G.shield, PLANKS, G.shieldLit, G.shieldShade, 1); trace([[-12.6, 1.6], [-12, 9.8]], WOOD_EDGE, 0.35); trace([[-9.4, 0.8], [-8.8, 10]], WOOD_EDGE, 0.35); blob(G.boss, IRON, IRON_EDGE, 0.5);
     }
-    if (look.load !== "shield") blob(G.farHand, shaded, rim, 0.5);
-    const hx = 11, hy = 1 + arm;                                                                                // the near arm and its weapon
-    const nearArm = limb([[5.6, -2.6], [6.7, 0.5 + arm * 0.2], [8.2, 2.6 + arm * 0.6], [hx, hy]], [2, 1.7, 1.4, 1.1]);
-    blob(nearArm, skin); edged(nearArm, 0, 7, rim, 0.6);
-    held(hx, hy, look.weapon[0], look.weapon[1]);
-    blob([[hx - 1.3, hy - 1.6], [hx + 0.9, hy - 1.8], [hx + 1.9, hy - 0.6], [hx + 1.6, hy + 1.1], [hx + 0.1, hy + 1.8], [hx - 1.5, hy + 1]], lit, rim, 0.5);   // its fist
-    trace([[hx - 0.2, hy - 1.4], [hx - 0.5, hy + 1.4]], rim, 0.25); trace([[hx + 0.8, hy - 1.4], [hx + 0.5, hy + 1.4]], rim, 0.25);
+    if (look.load !== "shield") blob(G.nearHand, skin, rim, 0.5);
     blob(G.head, skin); blob(G.jaw, shaded); blob(G.headLit, lit); edged(G.head, 12, 25, rim, 0.7);             // head: brow ridge, nose, lip and chin (no line where it sits on the shoulders)
     if (look.top === "tufts") for (const [x, y] of [[-1.6, -15.2], [1.4, -16], [4.4, -15.6]]) piece([[x - 0.8, y], [x + 0.8, y + 0.1], [x - 0.1, y - 2.2], [x - 1.6, y - 3.8], [x - 1, y - 1.9]], look.hair[0], look.hair[1], 0.3);
     else if (look.top === "cap") { toned(G.cap, CAP, G.capLit, G.capShade); bend([0.4, -16.8], [1.4, -14.6], [2, -12.7], CAP[3], 0.35); }
@@ -556,7 +559,7 @@ const CREATURES = {
       bend(wrist, [wrist[0] + side * 0.2, wrist[1] - 1.2], [wrist[0] + side, wrist[1] - 1.8], rim, 0.45);         // its thumb
     };
     ctx.save(); ctx.scale(BAT_SIZE, BAT_SIZE);
-    wing(1, BAT_FAR_WING, farSkin); wing(-1, 1, skin, look.torn);
+    wing(1, BAT_FAR_WING, farSkin); wing(-1, BAT_NEAR_WING, skin, look.torn);
     blob(B.tailWeb, farSkin, rim, 0.6);                                                                         // the skin between its legs
     for (const side of [-1, 1]) { trace([[side * 1.5, 6.8], [side * 2.3, 8.6]], shaded, 1); for (const toe of [-0.6, 0, 0.6]) trace([[side * 2.3, 8.6], [side * 2.3 + toe, 9.7]], rim, 0.3); }
     for (const [x, y, out] of B.tufts) piece([[x, y - 0.7], [x + out * 0.8, y + 0.5], [x, y + 0.7]], out < 0 ? fur : shaded, rim, 0.45);   // fur standing off its sides
@@ -565,7 +568,7 @@ const CREATURES = {
     blob(B.farEar, shaded, rim, 0.7); blob(B.farHeart, "#8f6c78");
     blob(B.head, fur); within(B.head, () => { blob(B.headShade, shaded); blob(B.brow, lit); }); blob(B.head, null, rim, 0.9);
     blob(look.nick ? B.nickedEar : B.ear, fur, rim, 0.7); blob(B.earHeart, "#b08692");
-    blob(B.muzzle, lit); blob(B.nose, rim); bend(...B.mouth, rim, 0.35);
+    blob(B.muzzle, lit); edged(B.muzzle, 0, 3, rim, 0.7); blob(B.nose, rim);   // (its snout stands out past the head, so that much of it is edged) bend(...B.mouth, rim, 0.35);
     for (const x of B.fangs) piece([[x - 0.35, -6], [x + 0.35, -6], [x + 0.05, -4.7]], TOOTH, rim, 0.3);       // fangs
     for (const [x, y, w] of B.eyes) {
       if (phase % 9 < 0.35) { bend([x - w, y], [x, y + w * 0.6], [x + w, y], rim, 0.4); continue; }               // a blink
