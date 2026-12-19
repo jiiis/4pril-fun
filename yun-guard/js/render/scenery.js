@@ -58,7 +58,7 @@ const overBudget = (message, share) => Object.assign(new Error(message), { fit: 
 export function buildScenery(res) {
   const objects = map.deco.map((d, index) => {
     const scale = decoScale(d), size = (d.s || 1) * scale;
-    const bounds = d.type === "tree" ? [-48, -90, 80, 48]
+    const bounds = d.type === "tree" ? [-54, -100, 104, 44]
       : d.type === "bush" || d.type === "rock" ? [-36, -42, 65, 36] : [-28, -38, 44, 22];
     return { kind: "deco", index, bounds: bounds.map((v, i) => (i % 2 ? d.y : d.x) + v * size), paint(c) {
       c.translate(d.x, d.y); c.scale(scale, scale); c.translate(-d.x, -d.y);

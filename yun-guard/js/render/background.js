@@ -1738,9 +1738,9 @@ const AUTUMN_LEAVES = [
 ];
 const DRAW_DECO = {
   tree(c, x, y, s, v, r) {
-    if (v === 1) s = Math.max(s, 1.05) * 1.46;                               // pines grow tall, and never stay small
-    else if (v <= 4) s = 1.43 + (s - 0.95) * 0.36;                            // the leafy trees on a trunk (broadleaf, birch, cherry, autumn) stand in scale with the towers and animals, and close to one another in size: 0.95 to 1.4 becomes 1.43 to 1.59
-    else s *= 1.08;                                                          // the leafless trees, a little larger than their given size like the rest
+    if (v === 1) s = Math.max(s, 1.05) * 1.68;                               // pines grow tall, and never stay small
+    else if (v <= 4) s = 1.64 + (s - 0.95) * 0.41;                            // the leafy trees on a trunk (broadleaf, birch, cherry, autumn) stand in scale with the towers and animals, and close to one another in size: 0.95 to 1.4 becomes 1.64 to 1.82
+    else s *= 1.24;                                                          // the leafless trees, a little larger than their given size like the rest
     standingShadow(c, x, y + 4 * s, 12 * s, 40 * s);                         // a tree stands about 12 either side of its trunk and 40 tall, times its scale
     if (v === 0) {                                                           // broadleaf: a knobbly canopy of blobs
       const { bark: trunk, cx, cy, size } = leafyTrunk(c, x, y, s, r);                                         // runs up into the canopy
