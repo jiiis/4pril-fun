@@ -1756,7 +1756,7 @@ function leafyTrunk(c, x, y, s, r, barks = BARKS) {
     trunk(); poly(c, [side(height - 0.3, -1), side(high, -1), side(high, 1), side(height - 0.3, 1)], bark);   // (plain bark over the outline across its top)
     c.restore();
   };
-  return { bark, cx: at(height), cy: y - lift * s, size: 0.87 + 0.33 * (w - 3.2) / 2.2, fork };   // the crown in keeping with the trunk: 0.87 of the usual size on the slimmest, 1.2 on the stoutest
+  return { bark, cx: at(height), cy: y - lift * s, size: 0.95 + 0.25 * (w - 3.2) / 2.2, fork };   // the crown in keeping with the trunk: 0.95 of the usual size on the slimmest, 1.2 on the stoutest
 }
 // A conifer's needles, two kinds (a blue-green and a yellower one): in shade, plain, and in the sun
 const PINE_GREENS = [
@@ -1790,8 +1790,8 @@ const AUTUMN_LEAVES = [
 const DRAW_DECO = {
   tree(c, x, y, s, v, r) {
     if (v === 1) s = Math.max(s, 1.05) * 1.68;                               // pines grow tall, and never stay small
-    else if (v <= 4) s = 1.64 + (s - 0.95) * 0.41;                            // the leafy trees on a trunk (broadleaf, birch, cherry, autumn) stand in scale with the towers and animals, and close to one another in size: 0.95 to 1.4 becomes 1.64 to 1.82
-    else s *= 1.24;                                                          // the leafless trees, a little larger than their given size like the rest
+    else if (v <= 4) s = 1.72 + (s - 0.95) * 0.23;                            // the leafy trees on a trunk (broadleaf, birch, cherry, autumn) stand in scale with the towers and animals, and close to one another in size: 0.95 to 1.4 becomes 1.72 to 1.82
+    else s = Math.max(s, 1.1) * 1.24;                                        // the leafless trees, a little larger than their given size like the rest, and never small
     standingShadow(c, x, y + 4 * s, 12 * s, 40 * s);                         // a tree stands about 12 either side of its trunk and 40 tall, times its scale
     if (v === 0) {                                                           // broadleaf: a knobbly canopy of blobs
       const { bark: trunk, cx, cy, size } = leafyTrunk(c, x, y, s, r);                                         // runs up into the canopy
