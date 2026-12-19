@@ -9,6 +9,7 @@ import { sfx } from "./audio.js";
 import { t } from "./i18n.js";
 import { savedLegend, saveLegend } from "./levels.js";
 
+const BRAKE = 3;           // and how much quicker they pull up once there: a legend who has arrived stops, with no slide after the last step
 const ACCEL = 9;          // how quickly legends get up to speed (higher = snappier)
 const TURN = 10;          // how quickly they turn to face a new direction
 const ARRIVE = 35;        // start slowing down this many pixels from the goal
@@ -211,7 +212,7 @@ function updateOne(h, dt) {
       wantY = ((goal.y - h.y) / d) * speed;
     }
   }
-  const k = Math.min(1, dt * ACCEL);
+  const k = Math.min(1, dt * ACCEL * (wantX || wantY ? 1 : BRAKE));
   h.vx += (wantX - h.vx) * k;
   h.vy += (wantY - h.vy) * k;
   h.x += h.vx * dt;

@@ -178,6 +178,7 @@ export function drawLegend(h) {
   const anim = {
     run,
     sw: Math.sin(h.phase) * (floats ? 1.2 : 3.5) * run,
+    hem: Math.sin(h.phase) * 2 * (floats ? run : stride),                     // a skirt swings with the steps under it, as widely while she slows as at a run: it is all that shows of them
     feet: floats ? [[-1.5 * run, 0], [-2.6 * run, -0.7 * run]] : [foot(0), foot(0.5)],
     bob: floats ? 3 + Math.sin(state.time * 2.4) * 0.8 : (1 - Math.cos(2 * h.phase - PLANTED * 2 * Math.PI)) * 0.9 * stride,   // a runner is lowest over a planted foot, highest in the air between steps
     lean: run * (floats ? 0.19 : 0.14),
@@ -276,8 +277,7 @@ function drawApril(h, a) {
 
 // ---------- Avril: archer in a rose gown with a longbow ----------
 function drawAvril(h, a) {
-  const { run, sw, breathe, feet: [L, R] } = a;
-  const hem = Math.sin(h.phase) * 2 * run;
+  const { run, sw, hem, breathe, feet: [L, R] } = a;
   const T = state.time;
   if (!h.aim) {
     ctx.save();
@@ -359,8 +359,8 @@ function drawAvril(h, a) {
 
 // ---------- Candice: young fire mage in a crimson robe with a flame-tipped staff ----------
 function drawEmber(h, a) {
-  const { run, sw, breathe, feet: [L, R] } = a;
-  const T = state.time, hem = Math.sin(h.phase) * 2 * run;
+  const { run, sw, hem, breathe, feet: [L, R] } = a;
+  const T = state.time;
   const casting = h.shoot > 0, aiming = !!h.aim;
   // Boots
   ellipse(ctx, -3 + L[0], 11 + L[1], 3, 1.6, "#4e342e");
@@ -416,8 +416,8 @@ function drawEmber(h, a) {
 
 // ---------- Willow: forest druid in a green hooded cloak with a living staff ----------
 function drawWillow(h, a) {
-  const { run, sw, breathe, feet: [L, R] } = a;
-  const T = state.time, hem = Math.sin(h.phase) * 2 * run;
+  const { run, sw, hem, breathe, feet: [L, R] } = a;
+  const T = state.time;
   const casting = h.cast > 0;
   // Bare feet with leaf anklets
   ellipse(ctx, -3 + L[0], 11 + L[1], 2.8, 1.5, "#d7905a");
@@ -467,8 +467,8 @@ function drawWillow(h, a) {
 
 // ---------- 寒 Hán: a cool, elegant warrior in frost-white hanfu with a silver spear ----------
 function drawMeiLin(h, a) {
-  const { run, sw, breathe, feet: [L, R] } = a;
-  const T = state.time, hem = Math.sin(h.phase) * 2 * run;
+  const { run, sw, hem, breathe, feet: [L, R] } = a;
+  const T = state.time;
   const thrust = h.swing > 0 ? Math.sin((h.swing / 0.25) * Math.PI) : 0;
   const wind = Math.sin(T * 1.6) * 1.5 + run * 6;                      // ribbons and hair stream in the wind, more when she runs
   // Flowing silk ribbons (飘带) trailing from her shoulders, drawn behind everything
