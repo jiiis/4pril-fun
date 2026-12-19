@@ -750,6 +750,7 @@ function blade(c, x, y, tx, ty, w, col) {                    // a tapering blade
 function leaf(c, ax, ay, bx, by, wid, col) {                 // a leaf from its stalk a to its tip b: the half turned up is lit, the half turned down is dark
   const l = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / l * wid, ny = (bx - ax) / l * wid, mx = (ax + bx) / 2, my = (ay + by) / 2;
   const up = ny < 0 ? 1 : -1;
+  poly(c, [[ax, ay], [mx - nx, my - ny], [bx, by], [mx + nx, my + ny]], null, tone(col, -0.45), 0.5);   // its edge, a darker shade of its own green, showing round the two halves laid over it
   poly(c, [[ax, ay], [mx - nx * up, my - ny * up], [bx, by]], tone(col, -0.22));
   poly(c, [[ax, ay], [mx + nx * up, my + ny * up], [bx, by]], tone(col, 0.12));
 }
@@ -778,8 +779,9 @@ function drawTuft(c, x, y, s, v, r) {
     for (let q = 0; q < 4; q++) blade(c, x + (q - 1.5) * 1.1 * s, y + (q % 2 ? 0.6 : -0.5), x + (q - 1.5) * 2.6 * s, y - (3 + r() * 2.5) * s, 1.5 * s, tone(col, q % 2 ? 0.08 : -0.18));   // short leaves at its foot
     for (let q = 0; q < n; q++) {
       const lean = (q - (n - 1) / 2) * 2.4 * s + (r() - 0.5) * 2, h = (9 + r() * 6) * s, far = q % 2 === 0;
+      blade(c, x + lean * 0.15, y + (far ? -0.5 : 0.5), x + lean, y - h, 1.8 * s, "#4f6b28");                                           // the stalk's darker edge, then the stalk
       blade(c, x + lean * 0.15, y + (far ? -0.5 : 0.5), x + lean, y - h, 1.1 * s, far ? "#73913c" : "#8aa84a");
-      ellipse(c, x + lean + 0.3 * s, y - h - 1.3 * s, 1.1 * s, 2.3 * s, far ? "#a98c30" : "#b4963a");                                   // the seed head: shaded on the right, lit on the left
+      ellipse(c, x + lean + 0.3 * s, y - h - 1.3 * s, 1.1 * s, 2.3 * s, far ? "#a98c30" : "#b4963a", "#7a6220", 0.4 * s);               // the seed head, edged in a darker gold: shaded on the right, lit on the left
       ellipse(c, x + lean - 0.25 * s, y - h - 1.7 * s, 0.7 * s, 1.9 * s, far ? "#cfb046" : "#e2c458");
     }
   } else if (v === 2) {
@@ -818,30 +820,26 @@ function drawWeed(c, x, y, s, v, r) {
     blade(c, x, y, x + lean, y - h, 1.8 * s, col);
     for (let q = 1; q <= 3; q++) { const t = q / 4, lx = x + lean * t, ly = y - h * t, d = (q % 2 ? 1 : -1) * (3 + r() * 2) * s; leaf(c, lx, ly, lx + d * 1.25, ly - (3 + r() * 2) * s, 1.25 * s, col); }
     if (r() < 0.3) flowerHead(c, x + lean, y - h, 1.5 * s, 5, r() * 3, pick(["#ffeb3b", "#ffffff", "#f48fb1", "#ce93d8"], r), "#f9a825");
-  } else if (v === 1) {
-    const n = 5 + Math.floor(r() * 3);
-    plantShade(c, x, y, 6.5 * s);
-    for (let q = n - 1; q >= 0; q--) {                                              // the outer fronds lie low and far, the inner ones stand up nearer and lighter
-      const side = q % 2 ? 1 : -1, len = (9 + r() * 6) * s, a = side * (0.5 + (q >> 1) * 0.28 + r() * 0.15), near = q < 2;
-      const ex = x + Math.sin(a) * len, ey = y - Math.cos(a) * len * 0.8 + len * 0.18 * Math.abs(Math.sin(a));
-      const rib = near ? "#4a8a3a" : "#33692b", frond = near ? "#5c9d47" : "#437f36";
-      c.strokeStyle = rib; c.lineWidth = 1.2; c.lineCap = "round"; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.sin(a) * len * 0.45, y - len * 0.85, ex, ey); c.stroke();
-      for (let k = 1; k <= 4; k++) {
-        const t = k / 5, bx = x + (ex - x) * t, by = y + (ey - y) * t - Math.sin(t * 2.2) * len * 0.3;
-        line(c, bx, by, bx - side * 1.4 * s, by + 1 * s, tone(frond, -0.25), 1);                                                    // the leaflet hanging toward us, in the frond's own shade
-        line(c, bx, by, bx + side * 1.8 * s, by - 1.6 * s, frond, 1);
+  } else if (v === 1) {                                                             // a small fern: a few fronds standing up from one foot and arching outward, each a rib with paired leaflets, shorter toward its tip
+    plantShade(c, x, y, 5 * s);
+    for (const lean of fanOf(r, 5 + Math.floor(r() * 2), 1.6)) {                    // the outer fronds first, the upright ones over them
+      const at = bend(x, y, lean, (9 + r() * 4) * s, (1 + Math.abs(lean) * 2.5) * s), lit = tone(col, lean < 0 ? 0.3 : 0.14), dark = tone(col, -0.08);
+      trail(c, at, tone(col, -0.35), 0.7 * s);
+      for (let t = 0.2; t < 1; t += 0.13) {
+        const [px, py] = at(t), [qx, qy] = at(t + 0.05), along = Math.atan2(qy - py, qx - px), l = 2.3 * (1 - t * 0.6) * s;
+        for (const side of [-1, 1]) { const a = along + side * 1.1; leafDab(c, px + Math.cos(a) * l * 0.8, py + Math.sin(a) * l * 0.8, l, side * Math.cos(along) > 0 ? dark : lit, a, 0.36); }   // the leaflets hanging under the rib are in its shade
       }
     }
   } else if (v === 2) {
     const h = (11 + r() * 7) * s;
     plantShade(c, x, y, 4 * s);
-    line(c, x, y, x, y - h, "#5a8a3a", 1.6); line(c, x + 0.5, y, x + 0.5, y - h, "#3f6a2c", 0.6);                                   // the stem, its right side in shade
+    line(c, x, y, x, y - h, "#35591f", 2.2); line(c, x, y, x, y - h, "#5a8a3a", 1.6); line(c, x + 0.5, y, x + 0.5, y - h, "#3f6a2c", 0.6);   // the stem over its darker edge, its right side in shade
     for (const d of [-1, 1]) { leaf(c, x, y - h * 0.22, x + d * 5 * s, y - h * 0.42, 1.5 * s, "#6f9a4a"); leaf(c, x, y - h * 0.48, x + d * 4 * s, y - h * 0.7, 1.3 * s, "#6f9a4a"); }
     for (let k = -2; k <= 2; k++) line(c, x + k * 0.9 * s, y - h - 2 * s, x + k * 1.4 * s, y - h - 5 * s, k > 0 ? "#9a78bd" : "#c6a5e0", 1);   // the purple brush, lit from the left
-    circle(c, x, y - h - 1 * s, 2.6 * s, "#6f4f92");                                                                                 // the head: a ball, dark below and to the right
+    circle(c, x, y - h - 1 * s, 2.6 * s, "#6f4f92", "#4a3368", 0.45 * s);                                                            // the head: a ball edged in a deeper purple, dark below and to the right
     circle(c, x - 0.5 * s, y - h - 1.5 * s, 2 * s, "#8e6bb0");
     circle(c, x - 1 * s, y - h - 2.1 * s, 0.8 * s, "#b995d6");
-    ellipse(c, x, y - h + 1.6 * s, 2.8 * s, 1.6 * s, "#47802f");                                                                     // the green cup under it
+    ellipse(c, x, y - h + 1.6 * s, 2.8 * s, 1.6 * s, "#47802f", "#2c5520", 0.45 * s);                                                // the green cup under it
     ellipse(c, x - 0.4 * s, y - h + 1.2 * s, 2.2 * s, 1.1 * s, "#5f9e3d");
   } else {
     const h = (8 + r() * 5) * s, lean = (r() - 0.5) * 3;
@@ -1469,7 +1467,7 @@ const flatTones = (pal) => pal.map((tones) => Array(3).fill(tones[1]));
 // leaves, with no silhouette to rim.
 function leafyCrown(c, x, y, s, r, pal, trunk, shade, share = 1, size = 1) {
   const crown = (k) => crownLeaves(k, x, y, s, r, flatTones(pal), trunk, shade, share, size);
-  return share > 0.45 ? rimmed(c, [x - 24 * s, y - 50 * s, x + 24 * s, y + 2 * s], tone(pal[0][0], -0.08), 0.3 * s, crown) : crown(c);
+  return share > 0.45 ? rimmed(c, [x - 24 * s, y - 50 * s, x + 24 * s, y + 2 * s], tone(pal[1][1], -0.3), 0.24 * s, crown) : crown(c);
 }
 
 // Small plants that grow where a shrub might: each is painted from its heart on the ground at (x, y), its leaves fanning out to either
@@ -1482,10 +1480,13 @@ const trail = (c, at, color, lw) => { for (let i = 0; i < 7; i++) line(c, ...at(
 const onLeaves = (c, paint) => { c.globalCompositeOperation = "source-atop"; paint(); c.globalCompositeOperation = "source-over"; };   // paints only over what the plant already has: shade that falls on its own leaves, never on the grass round it
 const broadLeaf = (c, x, y, half, turn, col, shade, s, slim = 0.36, depth = 0.7) => { onLeaves(c, () => leafDab(c, x + 0.4 * s, y + 0.9 * s, half, `rgba(${shade},${depth})`, turn, slim + 0.02)); leafDab(c, x, y, half, col, turn, slim); };   // a large leaf, and its shade on the leaves beneath it
 const RIB = "rgba(255,255,255,0.22)";                                    // a leaf's midrib, catching the light
-// The plants made of fine stems: a rim round every stem, or shade laid over them, would run together into a haze, so these are drawn plain
+// The plants made of fine stems: a rim round every stem, or shade laid over them, would run together into a haze, so these get neither
 const FINE_PLANTS = [
   function tussock(k, x, y, s, r, pal) {                                 // a tuft of long arching grass with a few seed plumes standing above it
-    for (const lean of fanOf(r, 26, 2.7)) trail(k, bend(x, y, lean, (7 + r() * 3.5) * s, (1.2 + Math.abs(lean) * 3.5) * s), litSide(lean + (r() - 0.5) * 0.6, pal, r), 0.65 * s);
+    for (const lean of fanOf(r, 26, 2.7)) {                              // each blade over a darker, wider line of its own green: its outline
+      const at = bend(x, y, lean, (7 + r() * 3.5) * s, (1.2 + Math.abs(lean) * 3.5) * s), col = litSide(lean + (r() - 0.5) * 0.6, pal, r);
+      trail(k, at, tone(col, -0.35), 1 * s); trail(k, at, col, 0.65 * s);
+    }
     for (const lean of [-0.5, -0.1, 0.35, 0.7]) { const at = bend(x, y, lean, (11 + r() * 2) * s, 1.2 * s); trail(k, at, "#8a9a55", 0.4 * s); leafDab(k, ...at(1), 1.7 * s, "#e6d9a8", lean - Math.PI / 2, 0.3); }
   },
   function lavender(k, x, y, s, r) {                                     // a grey-green mound of fine stems, thin stalks rising out of it to purple spikes
@@ -1926,7 +1927,7 @@ const DRAW_DECO = {
     // time one of the small plants above grows in its place
     s *= 1.2;                                                                // in scale with the trees: its leaves are the size of theirs
     const russet = kin() < 0.22, [D, M, L] = flatTones((russet ? AUTUMN_LEAVES : LEAF_GREENS)[v]), shade = russet ? "98,44,18" : "18,46,16";
-    const rim = tone(D[0], russet ? -0.25 : -0.02);                          // its outline: barely darker than its own shaded leaves, or it looks cut out and laid on the grass (turned leaves are pale and go soft without a deeper one)
+    const rim = tone(M[0], russet ? -0.4 : -0.3);                            // its outline: a darker shade of its plain leaves, not of its shaded ones, or it looks cut out and laid on the grass (turned leaves are pale and need a deeper one)
     if (kin() < 0.72) {
       const plant = pick(PLANTS, kin), foot = y + 4 * s;
       shadow(c, x + 1.5 * s, foot + 0.6 * s, 7.5 * s, 2.4 * s);

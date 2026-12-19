@@ -60,8 +60,8 @@ function drawTreeFall(d) {
     const py = topY + p * (d.y + 2 - topY), rot = state.time * (autumn ? 2.2 : 3) + i;
     ctx.save(); ctx.globalAlpha = Math.min(1, Math.sin(Math.min(1, p / 0.9) * Math.PI) * 1.4) * 0.9;
     ctx.translate(px, py); ctx.rotate(rot); ctx.scale(1, 0.55 + 0.45 * Math.abs(Math.cos(rot * 0.7)));
-    if (autumn) ellipse(ctx, 0, 0, 2.3, 1.3, AUTUMN[(d.seed + i) % AUTUMN.length]);
-    else ellipse(ctx, 0, 0, 1.9, 1.2, `hsl(${tone.hue},${tone.sat}%,${Math.min(97, tone.lit + (i % 2 ? 6 : -4))}%)`);
+    if (autumn) ellipse(ctx, 0, 0, 1.9, 1.1, AUTUMN[(d.seed + i) % AUTUMN.length]);
+    else ellipse(ctx, 0, 0, 1.6, 1, `hsl(${tone.hue},${tone.sat}%,${Math.min(97, tone.lit + (i % 2 ? 6 : -4))}%)`);
     ctx.restore();
   }
 }

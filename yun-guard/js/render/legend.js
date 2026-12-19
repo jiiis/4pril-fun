@@ -700,7 +700,7 @@ function drawBird(g) {
 
 // Cinder: a chubby red baby dragon with stubby wings, a cream belly and little horns
 function drawDragon(g) {
-  const OUT = "rgba(127,0,0,0.22)", HORN_OUT = "rgba(188,170,164,0.3)";           // subtle outlines
+  const OUT = "rgba(127,0,0,0.32)", HORN_OUT = "rgba(188,170,164,0.42)";           // subtle outlines
   const flap = Math.sin(g.phase * 0.9) * 0.9, T = state.time;
   ctx.save();
   ctx.translate(g.x, g.y);
