@@ -320,39 +320,69 @@ function drawRallyFlag(p, moving) {
   ctx.globalAlpha = 1;
 }
 
+// Each pad's own rough look, worked out once per spot: an uneven rim, blotches of weathering, pits,
+// cracks and the grass at its edge. Points are offsets from the pad's centre.
+const padLooks = new WeakMap();
+function padLook(s, i) {
+  if (!padLooks.has(s)) {
+    const r = rng(i * 7919 + 13), R = SPOT_RADIUS, at = (a, d) => [Math.cos(a) * d, Math.sin(a) * d], some = (n, make) => Array.from({ length: n }, make);
+    const turn = r() * 6.28;
+    padLooks.set(s, {
+      rim: some(13, (_, k) => at(turn + k / 13 * Math.PI * 2, R * (0.9 + r() * 0.14))),
+      blotches: some(4, () => [...at(r() * 6.28, R * r() * 0.55), R * (0.2 + r() * 0.2), r() < 0.5]),
+      pits: some(6 + Math.floor(r() * 5), () => [...at(r() * 6.28, R * Math.sqrt(r()) * 0.78), 0.5 + r() * 1.1]),
+      cracks: some(2 + Math.floor(r() * 3), () => {
+        const a = r() * 6.28, kink = (r() - 0.5) * 0.9;
+        return [at(a, R * (0.2 + r() * 0.25)), at(a + kink, R * (0.45 + r() * 0.2)), at(a + kink * 0.3, R * (0.68 + r() * 0.22))];
+      }),
+      tufts: some(5 + Math.floor(r() * 4), () => [...at(r() * 6.28, R * 0.97), 2.5 + r() * 2.5]),
+    });
+  }
+  return padLooks.get(s);
+}
+// The pad's uneven outline as a path, scaled by k about its centre
+function padPath(x, y, rim, k = 1) {
+  const n = rim.length, mid = (j) => [x + (rim[j % n][0] + rim[(j + 1) % n][0]) / 2 * k, y + (rim[j % n][1] + rim[(j + 1) % n][1]) / 2 * k];
+  ctx.beginPath(); ctx.moveTo(...mid(0));
+  for (let j = 1; j <= n; j++) ctx.quadraticCurveTo(x + rim[j % n][0] * k, y + rim[j % n][1] * k, ...mid(j));
+  ctx.closePath();
+}
+
 // An empty build spot: a weathered stone pad half-sunk in the grass, kept muted so it reads as
 // scenery until the mouse is over it. Once a tower stands there, the pad is gone.
 function drawSpot(s, i, occupied, hovered) {
   if (occupied) return;
-  const { x, y } = s, R = SPOT_RADIUS;
+  const { x, y } = s, R = SPOT_RADIUS, look = padLook(s, i);
   ctx.save();
   const breath = Math.sin(state.time * 1.6 + i * 1.3);                     // each pad breathes gently at its own moment
   const ds = depthScale(y); ctx.translate(x, y); ctx.scale(ds, ds); ctx.translate(-x, -y);
-  ctx.globalAlpha = hovered ? 1 : 0.6 + breath * 0.12;
-  // Seen from the front and above: the pad is a foreshortened disc with a visible front edge
+  const alpha = hovered ? 1 : 0.6 + breath * 0.12;
+  // Seen from the front and above: the pad is a foreshortened slab with a visible front edge
   ctx.translate(x, y); ctx.scale(1, SPOT_SQUASH); ctx.translate(-x, -y);
-  ctx.globalAlpha *= 0.5; circle(ctx, x, y + 3, R + 1, "#2e4a1c"); ctx.globalAlpha = hovered ? 1 : 0.6 + breath * 0.12;
-  circle(ctx, x, y + 3, R, "#6f7a62");                                // the disc's front edge, showing below the top face
+  ctx.globalAlpha = alpha * 0.5; padPath(x, y + 3, look.rim, 1 + 1 / R); ctx.fillStyle = "#2e4a1c"; ctx.fill();
+  ctx.globalAlpha = alpha;
+  padPath(x, y + 3, look.rim); ctx.fillStyle = "#6f7a62"; ctx.fill();   // the slab's front edge, showing below the top face
   const g = ctx.createRadialGradient(x - R * 0.3, y - R * 0.4, 2, x, y, R + 1);
-  g.addColorStop(0, hovered ? "#d6d0c6" : "#b6b8a6");                  // greener, duller stone when idle
+  g.addColorStop(0, hovered ? "#d0cabf" : "#b0b2a0");                  // greener, duller stone when idle
   g.addColorStop(1, hovered ? "#a8a297" : "#8c9280");
-  circle(ctx, x, y, R - 1, g, "rgba(70,75,60,0.7)", 1.2);
-  // Flagstone cracks (fixed pattern per spot)
-  ctx.strokeStyle = "rgba(70,65,58,0.45)"; ctx.lineWidth = 1; ctx.lineCap = "round";
-  const a0 = i * 1.7;
-  for (let k = 0; k < 3; k++) {
-    const a = a0 + k * 2.1, r1 = R * 0.22, r2 = R * 0.92;
+  padPath(x, y, look.rim, 1 - 1 / R); ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = "rgba(70,75,60,0.7)"; ctx.lineWidth = 1.2; ctx.stroke();
+  // Weathering: lighter and darker blotches, then pits with a lit lower lip
+  for (const [bx, by, br, pale] of look.blotches) circle(ctx, x + bx, y + by, br, pale ? "rgba(226,222,206,0.16)" : "rgba(64,70,54,0.16)");
+  for (const [px, py, pr] of look.pits) {
+    circle(ctx, x + px, y + py + pr * 0.5, pr, "rgba(236,232,218,0.3)");
+    circle(ctx, x + px, y + py, pr, "rgba(62,60,52,0.5)");
+  }
+  // Cracks, each pad's own
+  ctx.strokeStyle = "rgba(62,58,50,0.5)"; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  look.cracks.forEach((pts, k) => {
+    ctx.lineWidth = 0.8 + (k % 2) * 0.5;
     ctx.beginPath();
-    ctx.moveTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1);
-    ctx.lineTo(x + Math.cos(a + 0.25) * R * 0.55, y + Math.sin(a + 0.25) * R * 0.55);
-    ctx.lineTo(x + Math.cos(a + 0.1) * r2, y + Math.sin(a + 0.1) * r2);
+    pts.forEach(([px, py], j) => (j ? ctx.lineTo(x + px, y + py) : ctx.moveTo(x + px, y + py)));
     ctx.stroke();
-  }
+  });
   // Grass creeping over the edge
-  for (let k = 0; k < 6; k++) {
-    const a = a0 * 0.7 + k * 1.1, px = x + Math.cos(a) * R, py = y + Math.sin(a) * R;
-    for (let j = -1; j <= 1; j++) line(ctx, px, py, px + j * 2, py - 3.5, "#3f7a2a", 1.3);
-  }
+  for (const [px, py, h] of look.tufts) for (let j = -1; j <= 1; j++) line(ctx, x + px, y + py, x + px + j * 2, y + py - h, "#3f7a2a", 1.3);
   // Small engraved plus; a soft gold ring only when hovered
   const m = R * 0.22;
   if (hovered) circle(ctx, x, y, R * 0.65, null, "#ffd54f", 1.3);
@@ -366,7 +396,7 @@ function drawSpot(s, i, occupied, hovered) {
   const sweep = (T % 4.2) / 4.2;                                           // 0..1 across the stone, then a long rest
   if (sweep < 0.35) {
     const u = sweep / 0.35, sx = x - R + u * 2 * R;
-    ctx.save(); ctx.beginPath(); ctx.ellipse(x, y, R - 1, R - 1, 0, 0, Math.PI * 2); ctx.clip();
+    ctx.save(); padPath(x, y, look.rim, 1 - 1 / R); ctx.clip();
     ctx.globalAlpha *= Math.sin(u * Math.PI) * 0.55;
     const g2 = ctx.createLinearGradient(sx - 7, 0, sx + 7, 0);
     g2.addColorStop(0, "rgba(255,245,200,0)"); g2.addColorStop(0.5, "rgba(255,245,200,0.9)"); g2.addColorStop(1, "rgba(255,245,200,0)");
@@ -722,13 +752,16 @@ export function draw() {
       return;
     }
     if (k.style === 1) {                                                    // the palace flies no flag: the crescent glints and the fountain plays
-      const sc = k.scale, tw = 0.5 + 0.5 * Math.sin(state.time * 2.2 + i + 3);
+      const sc = k.scale, tw = 0.5 + 0.35 * Math.sin(state.time * 1.7 + i + 3) + 0.15 * Math.sin(state.time * 5.3 + i);   // a slow swell with a quick shimmer over it
       const cx = k.x + PALACE_BACK * SLANT * sc, cy = k.y - (60 + PALACE_BACK + 20 * 2.25 + 4) * sc;
-      // The gold crescent burns bright: a strong halo, a four-point star glint, and a white-hot tip
-      const halo = ctx.createRadialGradient(cx, cy, 1, cx, cy, (8.5 + tw * 2) * sc);
+      // The gold crescent catches the sun: a halo that swells and fades, a four-point flare at its brightest, and a spark running along its curve
+      const reach = (7 + tw * 4.5) * sc, halo = ctx.createRadialGradient(cx, cy, 1, cx, cy, reach);
       halo.addColorStop(0, "rgba(255,245,200,0.55)"); halo.addColorStop(0.35, "rgba(255,220,120,0.3)"); halo.addColorStop(1, "rgba(255,200,90,0)");
-      circle(ctx, cx, cy, (8.5 + tw * 2) * sc, halo);
-      ctx.globalAlpha = 0.7 + tw * 0.3; circle(ctx, cx - 2.4 * sc, cy + 0.7 * sc, 0.9, "#fffbe6"); ctx.globalAlpha = 1;
+      ctx.globalAlpha = 0.5 + tw * 0.5; circle(ctx, cx, cy, reach, halo);
+      const flare = Math.max(0, tw - 0.7) / 0.3, ray = (2.5 + flare * 4.5) * sc;
+      if (flare > 0) { ctx.globalAlpha = flare * 0.8; line(ctx, cx - ray, cy, cx + ray, cy, "#fff6d0", 0.5); line(ctx, cx, cy - ray, cx, cy + ray, "#fff6d0", 0.5); }
+      const run = (state.time * 0.3 + i * 0.37) % 1, a = Math.PI * (0.25 + 1.5 * run);   // the spark's place along the crescent, end to end
+      ctx.globalAlpha = Math.sin(run * Math.PI); circle(ctx, cx + Math.cos(a) * 3 * sc, cy + Math.sin(a) * 3 * sc, 0.9, "#fffbe6"); ctx.globalAlpha = 1;
       addLight(ctx, cx, cy, 22 * sc, "gold");
       for (const tx of [k.x - 40 * sc, k.x + 40 * sc]) addLight(ctx, tx, k.y - 66.5 * sc, 11 * sc, "lantern");   // minaret windows
       [-1, 1].forEach((side, n) => {                                        // the gold tip of each minaret's dome catches the sun, the two out of step
