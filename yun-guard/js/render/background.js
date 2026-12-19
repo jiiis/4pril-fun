@@ -535,12 +535,11 @@ function drawRoad(c, rand, paths) {
       const len = Math.min(want, 25 + Math.floor(rand() * 45)), from = Math.floor(rand() * Math.max(1, pts.length - len));
       for (let i = from; i < from + len && i < pts.length; i++) if (bare[i] !== 2) { bare[i] = 2; want--; }
     }
-    const CART = 5.45;                                                                     // half a cart's width between its wheels: the same on a wide stretch as on a narrow one (only the lanes follow the road's width)
     for (const lane of [-1, 1]) {                                                          // a two-way road: each lane has its own pair of wavering wheel ruts, a cart's width apart
       const gap = pts.map((_, i) => i % 40 > 33 && rand() < 0.3);                          // a lane's ruts fade in and out together
       for (const wheel of [-1, 1]) {
         const lone = []; for (let i = 0, miss = false; i < pts.length; i++) { if (i % 22 === 0) miss = rand() < 0.1; lone.push(miss); }   // rarely, only one wheel's rut shows for a stretch
-        const at = (i) => { const p = pts[i], o = lane * (w[i] * 0.175 + Math.sin(i * 0.11 + lane) * 1.6 + Math.sin(i * 0.37) * 0.7) + wheel * CART * depthScale(p.y); return { x: p.x + p.nx * o, y: p.y + p.ny * o }; };
+        const at = (i) => { const p = pts[i], o = lane * (w[i] * LANE + Math.sin(i * 0.11 + lane) * 1.6 + Math.sin(i * 0.37) * 0.7) + wheel * CART * depthScale(p.y); return { x: p.x + p.nx * o, y: p.y + p.ny * o }; };
         let on = false;
         for (let i = 0; i < pts.length; i++) {
           const q = at(i);
@@ -1217,17 +1216,19 @@ function drawRiver(c, r, rand, pass) {
   c.restore();
 }
 
+const CART = 6.8, LANE = 0.175;                                  // half a cart's width between its wheels, the same on a wide stretch as on a narrow one; and how far out each lane's middle lies, as a share of the road's width
 // A wooden plank bridge carrying the road over a river
 const FILLET_REACH = 60, FILLET_BANK = 6;                        // how far a deck's side may follow a rounded corner out, and how far past the rounding its bank lies
 function drawBridge(c, b) {
   // The deck is a ribbon laid along the road's own centre line, a little wider than the road (its bank and
   // ragged edge included), so its sides follow the road's edges round any bend
   const r = rng(Math.floor(b.x * 7 + b.y * 13));
-  const widthAt = (p) => {                              // the widest the road is drawn just here: where routes share a stretch, each has its own width
+  const roadAt = (p) => {                               // the widest the road is drawn just here: where routes share a stretch, each has its own width
     let w = 0;
     for (const s of roadSamples) if ((s.x - p.x) ** 2 + (s.y - p.y) ** 2 < 64) w = Math.max(w, s.w);
-    return roadReach(w || ROAD_WIDTH) - 6;              // just past the road's bank (its ragged fringe can show)
+    return w || ROAD_WIDTH;
   };
+  const widthAt = (p) => roadReach(roadAt(p)) - 6;      // half the deck's width: just past the road's bank (its ragged fringe can show)
   // Plank edges every ~7px along the road, each a cross-line from the deck's left side to its right
   const n = Math.max(8, Math.round(b.span / 7)), cross = [];
   for (let i = 0; i <= n; i++) {
@@ -1305,12 +1306,13 @@ function drawBridge(c, b) {
   };
   // Ramps: at each end the deck's own planks run on and slope down to the road, widening as they go, with
   // a shading that darkens toward the ground (no seam where they meet the level deck)
+  const feet = [];                                                                          // the middle of each ramp's foot on the road
   for (const [e, dir] of [[edges[0], -1], [edges[edges.length - 1], 1]]) {
     const q = e.q, ax = q.tx * dir, ay = q.ty * dir, L = 34, flare = 9;
     const nL = [e.L[0] - e.R[0], e.L[1] - e.R[1]], nl = Math.hypot(nL[0], nL[1]) || 1, ux = nL[0] / nl, uy = nL[1] / nl;
     const far = (pt, sgn) => [pt[0] + ax * L + ux * flare * sgn, pt[1] + ay * L + uy * flare * sgn];
     const foot = { x: q.x + ax * L, y: q.y + ay * L }, fL = pastFillet(foot, far(e.L, 1)), fR = pastFillet(foot, far(e.R, -1));   // the foot is as wide as the road there
-    poly(c, [e.L, fL, fR, e.R], "#8d6e63");
+    feet.push({ ...q, x: foot.x, y: foot.y }); poly(c, [e.L, fL, fR, e.R], "#8d6e63");
     const planks = 8;
     for (let k = 0; k < planks; k++) {                                                      // planks bunch up toward the foot, as the slope foreshortens
       const t0 = 1 - Math.pow(1 - k / planks, 1.3), t1 = 1 - Math.pow(1 - (k + 1) / planks, 1.3);
@@ -1331,9 +1333,11 @@ function drawBridge(c, b) {
   for (let i = 0; i < edges.length - 1; i++) wornPlank([edges[i].L, edges[i].R], [edges[i + 1].L, edges[i + 1].R], false);
   for (let k = 0; k < Math.round(b.span / 25); k++) { const e = edges[Math.floor(r() * edges.length)], pt = mix(e.L, e.R, 0.1 + r() * 0.8); ellipse(c, pt[0], pt[1], 4 + r() * 8, 3 + r() * 5, r() < 0.5 ? "rgba(20,28,22,0.2)" : "rgba(210,195,175,0.12)"); }   // big stains and bleached stretches across planks
   c.lineCap = "round"; c.lineJoin = "round";
-  for (const u of [0.22, 0.4, 0.6, 0.78]) {                                                 // where the carts' wheels run the timber is worn pale, in broken stretches
+  const LANES = [-1, 1], way = [feet[0], ...edges.map((e) => e.q), feet[1]];               // the road's two lanes, and the whole way over: down both ramps to the road
+  const worn = r() < 0.2 ? [] : r() < 0.25 ? [LANES[Math.floor(r() * 2)]] : LANES;         // as on the road, some bridges carry no ruts and some only one lane's
+  for (const lane of worn) for (const wheel of [-1, 1]) {                                   // where the carts' wheels run the timber is worn pale, in broken stretches: the road's own ruts, as far apart
     c.strokeStyle = "rgba(226,208,184,0.13)"; c.lineWidth = 2.6; c.beginPath();
-    edges.forEach((e, i) => { const pt = mix(e.L, e.R, u); if (i && r() < 0.88) c.lineTo(pt[0], pt[1]); else c.moveTo(pt[0], pt[1]); });
+    way.forEach((q, i) => { const o = lane * roadAt(q) * LANE + wheel * CART * depthScale(q.y), x = q.x + q.nx * o, y = q.y + q.ny * o; if (i && r() < 0.88) c.lineTo(x, y); else c.moveTo(x, y); });   // along the road's own line, so they run straight however the planks lie
     c.stroke();
   }
   const strewn = [[0.3, fallenLeaves], [0.16, looseGravel], [0.06, sunkStone], [0.03, fallenBranch]];   // what lies on the road lies on the deck too
