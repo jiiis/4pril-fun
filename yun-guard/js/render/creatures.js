@@ -362,7 +362,7 @@ function footfall(gait, lead, reach, lift) {
   return u < 0.5 ? [reach * (1 - 4 * u), 0] : [reach * (4 * u - 3), -Math.sin((u - 0.5) * 2 * Math.PI) * lift];
 }
 const GOBLIN_STRIDE = 3.7, GOBLIN_GAIT = gaitOf(GOBLIN_STRIDE);
-const WOLF_SIZE = 0.85, WOLF_STRIDE = 5.5, WOLF_GAIT = gaitOf(WOLF_STRIDE, WOLF_SIZE), WOLF_SLOPE = 0.08;   // slope: how far its back falls from the shoulders to the rump, as a real wolf's does (its forelegs are the longer)
+const WOLF_SIZE = 0.85, WOLF_STRIDE = 5.5, WOLF_GAIT = gaitOf(WOLF_STRIDE, WOLF_SIZE), WOLF_SLOPE = 0.16;   // slope: how far its back falls from the shoulders to the rump, as a real wolf's does (its forelegs are the longer)
 const OWN_GAIT = new Set(["goblin", "wolf"]);                     // monsters whose drawing rises and falls with its own steps, not with the shared bob
 // What one monster looks like among its kind, drawn once from its own number, so its corpse keeps the same look
 const looks = new WeakMap();
@@ -386,8 +386,6 @@ const wolfLook = (r, pick) => ({ coat: pick(WOLF_COATS), paleTip: r() < 0.5, tor
 // The parts of a wolf that never change shape (its head's are drawn from the head's own place on the neck)
 const WOLF = {
   tail: [[-10.4, -3.8], [-15.8, -4.8], [-20.4, -9.8], [-25, -14.2], [-29, -11], [-26, -4.8], [-19, 1.4], [-12, 1]], tip: [[-22.4, -11.8], [-25, -14.2], [-29, -11], [-26.8, -6.8], [-24.4, -9.2]],
-  ruff: [[11.6, -6.6], [10.2, -9.6], [7.4, -9], [5.4, -10.2], [2.6, -9.2], [0.2, -9.8], [-2.6, -8.6], [-5, -8.8], [-7.6, -7.6], [-10.2, -6.2], [-4, -4.6], [5, -4.6]],
-  ruffRoot: [[10.6, -6.8], [6, -8], [0, -8], [-5, -7.5], [-9.4, -6.2], [-8, -4.4], [0, -4.6], [9, -4.8]],
   body: [[-13.2, -0.4], [-11.8, -5.2], [-4, -7.4], [5, -7.2], [13.6, -7], [16, -2], [12.4, 3.6], [4, 5.4], [-5, 4.4], [-11.4, 3.6]],
   back: [[-12.6, -2.6], [-11.8, -5.2], [-4, -7.4], [5, -7.2], [13, -7], [9.6, -3.6], [-1, -3], [-8, -2.6]], belly: [[-8.6, 3], [-4, 1.6], [4, 1.8], [11.4, 2], [10.4, 4.2], [4, 5.4], [-5, 4.4]],
   ear: [[8.4, -8.2], [8.2, -12.6], [9.6, -16], [11.8, -12.6], [13.2, -9.4]], tornEar: [[8.4, -8.2], [8.2, -12], [9, -13.6], [10.2, -12], [11, -14], [12.4, -11.4], [13.2, -9.4]],
@@ -452,27 +450,28 @@ const CREATURES = {
     ctx.restore();
   },
 
-  // A lean wolf: a ruff of fur along its neck and shoulders, a bushy tail, a heavy brow over a yellow eye, fangs bared. It walks simply, its legs
+  // A lean wolf: a dark saddle along its back, a bushy tail, a heavy brow over a yellow eye, fangs bared. It walks simply, its legs
   // swinging straight from the body with every paw staying where it is planted. No two are quite alike (see wolfLook).
   wolf(phase, still, e) {
     const gait = still ? 0 : phase * WOLF_GAIT, open = 0.2 + Math.max(0, Math.sin(phase * 2));
     const look = lookOf(e, wolfLook), W = WOLF, [coat, dark, pale, rim] = look.coat;
-    const leg = (hip, lead, thigh, fur, paw) => {                                                               // thigh: how thick it is where it leaves the body
+    const leg = (hip, lead, thigh, haunch, fur, paw) => {                                                       // thigh: how thick it is where it leaves the body. haunch: how far its front curves forward below that, as a hind leg's does
       const [d, up] = still ? [0, 0] : footfall(gait, lead, WOLF_STRIDE * (e.run ?? 1), 1.6), fx = hip + d, fy = 11.4 + up;
-      const top = 1.5 - hip * WOLF_SLOPE, shape = limb([[hip, top], [hip + d * 0.5, (top + 11.4) / 2 + up * 0.5], [fx, fy]], [thigh, thigh * 0.75, 1.35]);
-      blob(shape, fur); edged(shape, 0, 4, rim, 0.7);                                                           // no line across its top: it grows out of the body
-      blob([[fx - 1.9, fy + 1.5], [fx - 1.7, fy - 0.5], [fx + 0.6, fy - 0.9], [fx + 2.8, fy + 0.2], [fx + 2.8, fy + 1.5]], paw, rim, 0.6);
+      const top = 1.5 - hip * WOLF_SLOPE, drop = 11.4 - top;
+      const shape = limb([[hip, top], [hip + haunch + d * 0.3, top + drop * 0.3], [hip + d * 0.62, top + drop * 0.62 + up * 0.5], [fx, fy + 0.8]], [thigh, thigh * 0.92, 1 + thigh * 0.3, 1.35]);
+      blob(shape, fur); edged(shape, 0, 6, rim, 0.7);                                                           // no line across its top: it grows out of the body (its lower end lies under the paw)
+      const foot = [[fx - 1.7, fy + 1.5], [fx - 1.4, fy - 0.6], [fx + 0.6, fy - 0.9], [fx + 2.8, fy + 0.2], [fx + 2.8, fy + 1.5]];
+      blob(foot, paw); edged(foot, 2, 5, rim, 0.6);                                                             // nor across the top of its paw
     };
     ctx.save(); ctx.scale(WOLF_SIZE, WOLF_SIZE); ctx.translate(0, 13 * (1 / WOLF_SIZE - 1));                     // smaller than the other monsters, its paws still on the road
-    leg(-4.4, 0, 2.9, dark, dark); leg(10, 0.5, 2.2, dark, dark);                                               // each foreleg steps with the hind leg of the other side
+    leg(-4.4, 0, 4.2, 1.3, dark, dark); leg(10, 0.5, 2.2, 0, dark, dark);                                               // each foreleg steps with the hind leg of the other side
     ctx.save(); ctx.rotate(-WOLF_SLOPE);
     blob(W.tail, coat); blob(W.tip, look.paleTip ? pale : rim); blob(W.tail, null, rim, 0.8);
-    blob(W.ruff, dark, rim, 0.65); blob(W.body, coat); blob(W.back, dark); blob(W.belly, pale); blob(W.body, null, rim, 0.85);
-    blob(W.ruffRoot, dark);                                                                                     // the ruff grows out of the back: no line between them
+    blob(W.body, coat); blob(W.back, dark); blob(W.belly, pale); blob(W.body, null, rim, 0.85);
     for (const [x, y] of [[6.4, -6.2], [-0.4, -5.9]]) bend([x, y], [x - 1.4, y - 0.4], [x - 2.4, y + 0.9], rim, 0.3);   // a couple of locks lying back
     if (look.scar) { trace([[-3.4, -1.2], [0.6, 1.6]], rim, 0.6); trace([[-3.2, 1.3], [0.2, -1]], rim, 0.6); }
     ctx.restore();
-    leg(-8.4, 0.5, 2.9, coat, look.socks ? pale : coat); leg(6.2, 0, 2.2, coat, look.socks ? pale : coat);
+    leg(-8.4, 0.5, 4.2, 1.3, coat, look.socks ? pale : coat); leg(6.2, 0, 2.2, 0, coat, look.socks ? pale : coat);
     ctx.translate(3.4, -1.6 - 13 * WOLF_SLOPE);                                                                                   // the head, carried forward on the neck
     blob(W.farEar, dark, rim, 0.65);
     blob(W.head, coat); blob(W.crown, dark); edged(W.head, 0, 7, rim, 0.85);                                    // (open at the back, where it joins the neck)
