@@ -386,14 +386,14 @@ const WOLF_COATS = [["#9a9c9e", "#626466", "#c6c7c5", "#3c3e40"], ["#cfcabc", "#
 const wolfLook = (r, pick) => ({ coat: pick(WOLF_COATS), paleTip: r() < 0.5, torn: r() < 0.25, scar: r() < 0.3, socks: r() < 0.3, eye: r() < 0.5 ? "#f5bd2a" : "#e8d24a", beat: r() * 30 });   // beat: when in its own time it pants and wags
 // The parts of a wolf that never change shape (its head's are drawn from the head's own place on the neck)
 const WOLF = {
-  tail: [[-9.6, -4.4], [-13.6, -4.4], [-18, -2], [-21.4, 2.2], [-22.8, 5.8], [-20.8, 7.2], [-16.8, 4.4], [-12.6, 1.2], [-10, 0.4]], tip: [[-19.4, 3], [-21.4, 2.2], [-22.8, 5.8], [-20.8, 7.2], [-18.2, 5.4]],
-  body: [[-11.2, -0.8], [-10.9, -3.4], [-9.8, -5], [-3.5, -7.2], [4.5, -7.6], [11.8, -6.8], [14.4, -2.4], [11.6, 2.6], [5, 3.6], [-3, 1.6], [-9.6, 1.4]],
-  back: [[-10.8, -2.8], [-10.2, -4.8], [-3.5, -7.2], [4.5, -7.6], [11.4, -6.8], [8.6, -3.8], [-1, -3.4], [-7, -3]], belly: [[-7, 0.4], [-3, -0.4], [4, 0.4], [10.4, 0.6], [10, 2.6], [5, 3.6], [-3, 1.6]],
+  tail: [[-9.6, -4.6], [-14, -5.2], [-19.4, -3.4], [-23.8, 0.8], [-25.8, 5], [-23.6, 7.2], [-18, 5], [-12.6, 2], [-10, 0.8]], tip: [[-21.4, 2.2], [-23.8, 0.8], [-25.8, 5], [-23.6, 7.2], [-20.2, 5.8]],
+  body: [[-11.2, -0.8], [-10.9, -3.4], [-9.8, -5], [-3.5, -7.2], [4.5, -7.6], [11.8, -6.8], [14.4, -2.4], [11.8, 3.2], [5, 4.8], [-3, 3.2], [-9.6, 1.8]],
+  back: [[-10.8, -2.8], [-10.2, -4.8], [-3.5, -7.2], [4.5, -7.6], [11.4, -6.8], [8.6, -3.8], [-1, -3.4], [-7, -3]], belly: [[-7.4, 1.2], [-3, 0.6], [4, 1.4], [10.6, 1.4], [10.2, 3.2], [5, 4.8], [-3, 3.2]],
   ear: [[8.6, -8.4], [8.6, -11.6], [9.9, -14], [11.6, -11.6], [12.8, -9.4]], tornEar: [[8.6, -8.4], [8.6, -11.2], [9.2, -12.4], [10.2, -11.2], [10.9, -12.8], [12, -11], [12.8, -9.4]],
   farEar: [[11.8, -7.8], [11.8, -11.2], [13, -13.6], [14.8, -11.2], [16, -9]], earHeart: [[9.7, -9.4], [9.6, -11.4], [10.1, -12.4], [11, -11], [11.6, -9.8]],
-  head: [[7.8, -4.6], [8.8, -9.4], [13.4, -10.6], [17.8, -8.8], [19.6, -5.2], [18.2, -0.4], [13.4, 1.8], [9.4, 0.4]], crown: [[8.4, -7.6], [8.8, -9.4], [13.4, -10.6], [17.4, -9], [14.4, -7.6], [10.6, -7]],
+  head: [[7.8, -4.6], [8.8, -9.4], [13.4, -10.6], [17.8, -8.8], [19.6, -5.2], [18.2, -0.4], [13.4, 1.8], [9.4, 0.4]], crown: [[7.9, -4.6], [8.8, -9.4], [13.4, -10.6], [17.4, -9], [18, -7.2], [16.2, -6.9], [13.2, -7.5], [10.8, -6.6], [9.8, -4.4]],   // (the dark fur comes down to just over the eye, and down the nape to the dark of the back)
   snout: [[16, -5.2], [19.6, -5.8], [23.4, -4.4], [24.4, -2.2], [22.6, -0.4], [18.6, 0.2], [15.6, -1.2]], chin: [[15.6, -1.2], [18.6, 0.2], [22.6, -0.4], [23.8, -1.8], [19.6, -2.4], [16, -2.6]],
-  nose: [[22.2, -4.6], [24.4, -4.4], [24.8, -2.6], [22.8, -2.2]], eye: [[13.3, -5.2], [14, -6.6], [15.6, -6.9], [17, -5.9], [16.6, -4], [14.4, -3.6]],
+  nose: [[22.2, -4.6], [24.4, -4.4], [24.8, -2.6], [22.8, -2.2]], eye: [[13.2, -5], [14.2, -6.1], [15.8, -6.3], [17.2, -5.6], [16.6, -4], [14.4, -3.7]],
 };
 
 const CREATURES = {
@@ -451,11 +451,11 @@ const CREATURES = {
     ctx.restore();
   },
 
-  // A lean wolf: a dark saddle along its back, a bushy tail, a heavy brow over a yellow eye, fangs bared. It walks simply, its legs
+  // A lean wolf: a dark saddle along its back, a bushy tail, a yellow eye under its dark crown, fangs bared. It walks simply, its legs
   // swinging straight from the body with every paw staying where it is planted. No two are quite alike (see wolfLook).
   wolf(phase, still, e) {
     const look = lookOf(e, wolfLook), W = WOLF, [coat, dark, pale, rim] = look.coat, t = phase + look.beat;
-    const gait = still ? 0 : phase * WOLF_GAIT, open = 0.2 + spell(t, 26, 7) * (0.6 + 0.4 * Math.sin(t * 2)), wag = spell(t + 11, 19, 6) * Math.sin(t * 4.5) * 0.16;   // now and then it pants, and now and then wags its tail
+    const gait = still ? 0 : phase * WOLF_GAIT, open = 0.2 + spell(t, 26, 7) * (0.6 + 0.4 * Math.sin(t * 2)), wag = spell(t + 11, 19, 6) * Math.sin(t * 4.5);   // now and then it pants, and now and then wags its tail ...
     const leg = (hip, lead, thigh, haunch, fur, paw) => {                                                       // thigh: how thick it is where it leaves the body. haunch: how far a hind leg's thigh curves forward below that, and its hock back
       const [d, up] = still ? [0, 0] : footfall(gait, lead, WOLF_STRIDE * (e.run ?? 1), 1.6), fx = hip + d, fy = 11.4 + up;
       const top = -0.5 - hip * WOLF_SLOPE, drop = 11.4 - top;
@@ -467,7 +467,9 @@ const CREATURES = {
     ctx.save(); ctx.scale(WOLF_SIZE, WOLF_SIZE); ctx.translate(0, 13 * (1 / WOLF_SIZE - 1));                     // smaller than the other monsters, its paws still on the road
     leg(-3.8, 0, 4.2, 1.3, dark, dark); leg(10.4, 0.5, 2.2, 0, dark, dark);                                     // each foreleg steps with the hind leg of the other side
     ctx.save(); ctx.rotate(-WOLF_SLOPE);
-    ctx.save(); ctx.translate(-10, -2); ctx.rotate(wag); ctx.translate(10, 2);
+    ctx.save(); ctx.translate(-10, -2);                                                                         // ... up and down one time, from side to side (seen as the tail shortening) another
+    if (Math.sin(Math.floor((t + 11) / 19) * 12.9898 + look.beat) > 0) ctx.rotate(wag * 0.16); else ctx.scale(1 - Math.abs(wag) * 0.24, 1);
+    ctx.translate(10, 2);
     blob(W.tail, coat); blob(W.tip, look.paleTip ? pale : rim); blob(W.tail, null, rim, 0.8);
     ctx.restore();
     blob(W.body, coat); blob(W.back, dark); blob(W.belly, pale); edged(W.body, 1, 10, rim, 0.85);                // (open at the rump, where the tail grows out of it)
@@ -487,8 +489,7 @@ const CREATURES = {
     const ear = look.torn ? W.tornEar : W.ear;
     blob(ear, coat); edged(ear, 0, ear.length - 2, rim, 0.65); blob(W.earHeart, "#b9968c");
     if (phase % 9 < 0.35) bend([13.4, -5], [15.2, -4.2], [17, -5.2], rim, 0.7);                                  // a blink
-    else { blob(W.eye, look.eye, rim, 0.5); ctx.fillStyle = "#141414"; ctx.beginPath(); ctx.ellipse(15.8, -5.1, 0.75, 0.85, 0, 0, 6.2832); ctx.fill(); }
-    trace([[12.6, -7.6], [17.4, -6]], rim, 1);                                                                   // a heavy, angry brow
+    else { blob(W.eye, look.eye, rim, 0.5); ctx.fillStyle = "#141414"; ctx.beginPath(); ctx.ellipse(15.8, -4.95, 0.75, 0.8, 0, 0, 6.2832); ctx.fill(); }
     ctx.restore();
   },
 
