@@ -1,6 +1,6 @@
 import { map, generateMap } from "./map.js";
 import { setWorld } from "./config.js";
-import { buildBackground } from "./render/background.js";
+import { buildBackground, setGround } from "./render/background.js";
 import { buildScenery } from "./render/scenery.js";
 import { keepMap } from "./map-cache.js";
 
@@ -35,6 +35,7 @@ async function work({ id, type, seed, opts, res, map: suppliedMap, keepAs }) {
     if (type === "map") generateMap(seed, opts);
     else { Object.assign(map, suppliedMap); setWorld(map.w, map.h); }
     background = renderBackground(res);
+    setGround(background);                                       // the scenery painted next takes its edge grass from it
     if (background) {
       // The scenery's pictures are kept as sharp as the ground where they fit their memory budget. Where they do not, the failed try says what
       // would fit, so the next is made at that sharpness (a quarter step at least below): painting them all again and again is slow and heavy.

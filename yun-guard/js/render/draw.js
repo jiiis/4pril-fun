@@ -5,7 +5,7 @@ import { view, viewport, pageW, pageH, zoomShare } from "../ui.js";
 import { map } from "../map.js";
 import { SPOT_RADIUS, SPOT_SQUASH, REACH_WIDE, W, H, TOWERS, FISH_BEACHED, FISH_DECAY, POST_SLANT, SLANT } from "../config.js";
 import { towerRange, abilityDef } from "../towers.js";
-import { buildBackground, drawSign, CASTLE_STYLES, gatePillars, STONE_GATE_TOP, MOORISH_POST, PALACE_BACK, FOUNTAIN_DX, KEEP_BACK, paifangRoofOutline, lairStakes, drawDecoItem, drawCastleAt, drawCastleDamage, drawGateStructure, gateAnchorY, drawLairStructure, lairAnchorY, lairParts, LAIR_SCALE, cherryToneOf } from "./background.js";
+import { buildBackground, setGround, drawSign, CASTLE_STYLES, gatePillars, STONE_GATE_TOP, MOORISH_POST, PALACE_BACK, FOUNTAIN_DX, KEEP_BACK, paifangRoofOutline, lairStakes, drawDecoItem, drawCastleAt, drawCastleDamage, drawGateStructure, gateAnchorY, drawLairStructure, lairAnchorY, lairParts, LAIR_SCALE, cherryToneOf } from "./background.js";
 import { drawTower, drawRuin, flag } from "./towers.js";
 import { drawTowerBadge } from "./tower-badges.js";
 import { drawBramblePatches, drawArcherAir, drawMoonShot, roofColours } from "./archer.js";
@@ -96,10 +96,13 @@ const reduced = () => isPerformanceOption("reducedResolution");
 let autoSharp = 1;
 export const setSharpness = (share) => { autoSharp = share; };
 export const backgroundResolution = () => Math.min(reduced() ? reducedKept() : Math.max(1, Math.floor(Math.sqrt(BACKGROUND_PIXELS / (W * H)) * 4) / 4), touchFirst ? TOUCH_MAX_RES : Infinity, Math.ceil(screenRes() * 4) / 4);
+function showGround(image, resolution) {                         // the ground's picture from now on (background.js paints from it too)
+  background?.close?.();
+  background = image; bgRes = resolution; setGround(image);
+}
 export function setBackground(image, resolution, scenery = null) {
   backgroundRequest++; requestedRes = null;
-  background?.close?.();
-  background = image; bgRes = resolution; workerRendering = !!image;
+  showGround(image, resolution); workerRendering = !!image;
   setScenery(scenery);
 }
 function setScenery(cache) {
@@ -139,7 +142,7 @@ function setScenery(cache) {
 function refreshBackground() {
   if (!workerRendering) {
     const image = buildBackground(res);
-    background?.close?.(); background = image; bgRes = res;
+    showGround(image, res);
     return;
   }
   if (requestedRes === res) return;
@@ -148,7 +151,7 @@ function refreshBackground() {
   requestBackground(map, resolution).then(({ background: image, scenery }) => {
     if (request !== backgroundRequest || resolution !== res) { image?.close(); scenery?.image.close(); return; }
     if (!image) { workerRendering = false; return; }
-    background.close(); background = image; bgRes = resolution;
+    showGround(image, resolution);
     setScenery(scenery);
   }).catch((error) => {
     if (request !== backgroundRequest) return;
@@ -335,7 +338,7 @@ function padLook(s, i) {
         const a = r() * 6.28, kink = (r() - 0.5) * 0.9;
         return [at(a, R * (0.2 + r() * 0.25)), at(a + kink, R * (0.45 + r() * 0.2)), at(a + kink * 0.3, R * (0.68 + r() * 0.22))];
       }),
-      tufts: some(7 + Math.floor(r() * 4), () => {                                   // [x, y, size, kind, seed], on the ground as seen: rooted round the slab, those in front below its front edge
+      tufts: some(5 + Math.floor(r() * 4), () => {                                   // [x, y, size, kind, seed], on the ground as seen: rooted round the slab, those in front below its front edge
         const [px, py] = at(r() * 6.28, R * 1.04);
         return [px, py * SPOT_SQUASH + 2.6 * Math.max(0, py / R), 0.5 + r() * 0.3, Math.floor(r() * 4), Math.floor(r() * 1e6)];
       }).sort((a, b) => a[1] - b[1]),

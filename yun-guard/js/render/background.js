@@ -59,14 +59,8 @@ const TURF_EARTH = "#a1703f";                                    // the earth th
 const ROOT_SHADE = "rgba(18,58,16,0.26)";                        // the dusk at a blade's foot, so the grass darkens toward the earth and reads as standing up
 let turf = null;                                                 // the grass as a fill, for the ground being painted now
 let keptTile = null, keptTileSize = 0;                           // the last one painted: a restart or another map at the same sharpness reuses it
-let spareTurf = null;                                            // the grass as a fill where no ground is being painted (a tower's foot, drawn by the page)
-const SPARE_TURF_RES = 2;
-// The ground's own grass as a fill, for whatever is painted over it and must look like part of it
-function turfFill() {
-  if (turf) return turf;
-  if (!spareTurf) { const kept = [keptTile, keptTileSize]; spareTurf = createCanvas(1, 1).getContext("2d").createPattern(grassTile(SPARE_TURF_RES), "repeat"); spareTurf.setTransform(new DOMMatrix().scale(1 / SPARE_TURF_RES)); [keptTile, keptTileSize] = kept; }
-  return spareTurf;
-}
+let ground = null;                                               // the finished ground as it is now shown, for what is painted over it later and must look like part of it
+export const setGround = (picture) => { ground = picture; };
 function grassTile(res) {
   const size = Math.round(GRASS_TILE * res);
   if (keptTile && keptTileSize === size) return keptTile;
@@ -949,7 +943,7 @@ function alongEdge(outline, r) {
   outline.forEach(([ax, ay], i) => { const [bx, by] = outline[(i + 1) % outline.length], l = Math.hypot(bx - ax, by - ay); for (let d = r() * 0.5; d < l; d += 0.3 + r() * 0.5) roots.push([ax + (bx - ax) * d / l, ay + (by - ay) * d / l]); });
   return roots;
 }
-export function footingUnder(c, x, y, half, bow = 0, lobe = null, seed = footSeed(x, y), thin = 1, size = 1, coarse = false) {   // size: how big its grass grows (smaller beside finely built walls); coarse: rough, stony earth (a home's)
+export function footingUnder(c, x, y, half, bow = 0, lobe = null, seed = footSeed(x, y), thin = 1, size = 1, coarse = false, world = [x, y, 1]) {   // size: how big its grass grows (smaller beside finely built walls); coarse: rough, stony earth (a home's); world: where x, y lies on the map, and how many map px to one of c's units
   // lobe [dx, dy, rx, ry, blend]: more worn earth below the foot (the palace's fountain stands on it), joined on smoothly
   const r = rng(seed);
   const rough = Array.from({ length: 6 }, (_, n) => [(0.03 + r() * 0.05) / (1 + n * 0.25), r() * 7]);   // lumps of several sizes, shared by both layers so the drier middle follows the rim
@@ -974,7 +968,9 @@ export function footingUnder(c, x, y, half, bow = 0, lobe = null, seed = footSee
       }
     }
   }
-  for (const outline of bare) { const blades = edgeBlades(alongEdge(outline, r), r); for (const fill of [TURF_EARTH, turfFill()]) { c.fillStyle = fill; c.fill(blades); } }   // the grass stands raggedly all round its edge: the ground's own grass, so it runs into the turf without a seam
+  const blades = new Path2D();                                                                       // the grass stands raggedly all round its edge: each blade is the ground's own grass from just in front of it,
+  for (const outline of bare) edgeBlades(alongEdge(outline, r), r, blades);                          // as along the roads, so it has that grass's every shade and runs into the turf without a seam
+  if (ground) { c.save(); c.clip(blades); c.translate(x, y); c.scale(1 / world[2], 1 / world[2]); c.translate(-world[0], -world[1]); c.drawImage(ground, 0, -EDGE_REACH, W, H); c.restore(); }
   ellipse(c, x, y, half + 1.5, 1.6 + half * 0.03 + bow, "rgba(20,14,8,0.4)");                        // the dark line where the building touches
   for (const side of [-1, 1]) for (let n = 0; n < few(1 + r() * 2.5, thin); n++) drawTuft(c, x + side * (half + r() * 5), y - r() * (4 + half * 0.08), (0.7 + r() * 0.6) * size, Math.floor(r() * TUFT_KINDS), r);   // grass up each side, tucked behind the wall
 }
@@ -1418,11 +1414,11 @@ function castleRegions(k) {
 export function drawCastleAt(c, k, damage = true) {
   const [half, drop, bow, door] = castleFoot(k);
   c.save(); c.translate(k.x, k.y); c.scale(k.scale, k.scale);
-  const palace = (CASTLE_STYLES[k.style] || CASTLE_STYLES[0]).palace;
+  const palace = (CASTLE_STYLES[k.style] || CASTLE_STYLES[0]).palace, onMap = [k.x, k.y + drop * k.scale, k.scale];
   const pr = rng(Math.floor(k.x * 13 + k.y * 7) + 23);                                        // no two palaces stand on the same patch: the fountain's earth is its own size, a little to one side, and runs into the palace's more or less broadly
-  if (palace) footingUnder(c, 0, drop, half, bow, [FOUNTAIN_DX + (pr() - 0.5) * 8, 15.4 + pr() * 2, 24 + pr() * 6, 14 + pr() * 3, 6 + pr() * 7], Math.floor(k.x * 13 + k.y * 7) + 1, 1, 1, true);
+  if (palace) footingUnder(c, 0, drop, half, bow, [FOUNTAIN_DX + (pr() - 0.5) * 8, 15.4 + pr() * 2, 24 + pr() * 6, 14 + pr() * 3, 6 + pr() * 7], Math.floor(k.x * 13 + k.y * 7) + 1, 1, 1, true, onMap);
   const grass = (CASTLE_STYLES[k.style] || CASTLE_STYLES[0]).pagoda ? 0.65 : 1;                // the temple's rings and steps are finely cut: full-sized grass would dwarf them
-  if (!palace) footingUnder(c, 0, drop, half, bow, null, undefined, 1, grass, true);
+  if (!palace) footingUnder(c, 0, drop, half, bow, null, undefined, 1, grass, true, onMap);
   if (palace) ellipse(c, FOUNTAIN_DX + 2.2, 21.4, 17.2, 10.3, "rgba(20,30,10,0.2)");                   // a thin shadow under the basin, falling to the right and toward the viewer
   if (palace) ellipse(c, FOUNTAIN_DX, 20.4, 16.5, 10, "rgba(20,14,8,0.4)");                             // the dark line where its basin touches
   const r = rng(Math.floor(k.x * 13 + k.y * 7)), fr = rng(Math.floor(k.x * 13 + k.y * 7) + 11);
