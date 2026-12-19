@@ -367,7 +367,7 @@ function footfall(gait, lead, stride, lift, e, sideOn = false) {
   return [ahead * (sideOn ? Math.max(0.5, run) : run), u < 0.5 ? 0 : -Math.sin((u - 0.5) * 2 * Math.PI) * lift, sideOn ? 0 : ahead * (e.climb ?? 0)];
 }
 const GOBLIN_STRIDE = 3.7, GOBLIN_GAIT = gaitOf(GOBLIN_STRIDE);
-const WOLF_SIZE = 1.08, WOLF_HEAD = 0.9, WOLF_GROUND = 8.4, WOLF_STRIDE = 5, WOLF_SLOPE = 0.12, WOLF_GIRTH = 4.6;   // slope: how far its back falls from the shoulders to the rump, as a real wolf's does (its forelegs are the longer). girth: how wide it is across the body. ground: how far below its middle its paws stand
+const WOLF_SIZE = 1.08, WOLF_HEAD = 0.96, WOLF_GROUND = 8.4, WOLF_STRIDE = 5, WOLF_SLOPE = 0.12, WOLF_GIRTH = 4.6;   // slope: how far its back falls from the shoulders to the rump, as a real wolf's does (its forelegs are the longer). girth: how wide it is across the body. ground: how far below its middle its paws stand
 // It is seen from the side, turned 45 degrees toward us: its length is that much shortened (narrow), and its front and its near side stand lower on
 // the screen than its rump and its far side (turn: the sine of the angle. depth: how much of the ground's depth shows as height). pitch: how far
 // its back climbs on the screen from rump to shoulders, which is its slope less the fall of its nearer front
@@ -467,7 +467,7 @@ const CREATURES = {
   // swinging straight from the body with every paw staying where it is planted. No two are quite alike (see wolfLook).
   wolf(phase, still, e) {
     const look = lookOf(e, wolfLook), W = WOLF, [coat, dark, pale, rim] = look.coat, t = phase + look.beat;
-    const gait = still ? 0 : phase * WOLF_GAIT, open = 0.2 + spell(t, 26, 7) * (0.6 + 0.4 * Math.sin(t * 2)), wag = spell(t + 11, 19, 6) * Math.sin(t * 4.5);   // now and then it pants, and now and then wags its tail ...
+    const gait = still ? 0 : phase * WOLF_GAIT, open = 0.2 + spell(t, 26, 7) * (0.6 + 0.4 * Math.sin(t * 2)), wag = spell(t + 11, 19, 6) * Math.sin(t * 2.6);   // now and then it pants, and now and then wags its tail ...
     const leg = (hip, lead, thigh, haunch, far) => {                                                       // thigh: how thick it is where it leaves the body. haunch: how far a hind leg's thigh curves forward below that, and its hock back
       const [d, lift, sink] = still ? [0, 0, 0] : footfall(gait, lead, WOLF_STRIDE, 1.6, e, true), up = lift + sink, fx = hip + d;
       const fur = far ? dark : coat, paw = far ? dark : look.socks ? pale : coat, ground = WOLF_GROUND + (hip * WOLF_TURN - (far ? WOLF_GIRTH : 0)) * WOLF_DEPTH, fy = ground + up;
@@ -481,7 +481,7 @@ const CREATURES = {
     leg(-4.2, 0, 4.2, 1.3, true); leg(10.4, 0.5, 2.2, 0, true);                                                    // each foreleg steps with the hind leg of the other side
     ctx.save(); ctx.rotate(-WOLF_PITCH);
     ctx.save(); ctx.translate(-10, -2);                                                                         // ... up and down one time, from side to side (seen as the tail shortening) another
-    if (Math.sin(Math.floor((t + 11) / 19) * 12.9898 + look.beat) > 0) ctx.rotate(wag * 0.16); else ctx.scale(1 - Math.abs(wag) * 0.24, 1);
+    if (Math.sin(Math.floor((t + 11) / 19) * 12.9898 + look.beat) > 0) ctx.rotate(wag * 0.34); else ctx.scale(1 - Math.abs(wag) * 0.45, 1);
     ctx.translate(10, 2);
     blob(W.tail, coat); blob(W.tip, look.paleTip ? pale : rim); blob(W.tail, null, rim, 0.8);
     ctx.restore();
