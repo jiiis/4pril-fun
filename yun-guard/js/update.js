@@ -299,10 +299,14 @@ export function update(dt) {
     const reach = Math.max(0, ROAD_WIDTH / 2 * depthScale(e.cy) - 8 - e.def.size * 0.25);   // keep the body on the road
     const ox = e.cx + nx * e.lane * reach, oy = e.cy + ny * e.lane * reach;
     if (Math.abs(ux) > 0.12) e.dir = Math.sign(ux);            // it faces the way the road runs (not the way this frame's step happened to go: a slow monster's step is too small to tell, and a sideways drift is not its heading); up or down a steep stretch it keeps the way it faced
+    const mx = ox - e.x, my = oy - e.y, far = Math.hypot(mx, my), moved = Math.min(far, step * 2);   // how far it really went, its wander across the road included (not more than a step could be, as when it first appears)
     e.x = ox; e.y = oy;
     e.travelled += step;
-    e.phase += dt * e.def.speed * (e.pace || 1) * slowMul / 8;
-    e.run = (e.run ?? Math.abs(ux)) + (Math.abs(ux) - (e.run ?? Math.abs(ux))) * Math.min(1, dt * 4);   // how much of its way lies across the screen (1) rather than up or down it (0), eased round bends: its stride is drawn to match
+    e.phase += moved / 8;
+    if (far > 1e-3) {                                          // which way it really went: across the screen the way it faces (run) and down it (climb), eased round bends. Its feet are drawn planted to match
+      const k = Math.min(1, dt * 4), run = mx * e.dir / far, climb = my / far;
+      e.run = (e.run ?? run) + (run - (e.run ?? run)) * k; e.climb = (e.climb ?? climb) + (climb - (e.climb ?? climb)) * k;
+    }
   }
   for (const e of state.enemies) {
     if (e.reached) {

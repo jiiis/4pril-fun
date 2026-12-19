@@ -357,15 +357,16 @@ const GOBLIN = (() => {
 // strides to one turn of its legs. A monster's phase gains 1 for every 8 px it walks (update.js), which sets how fast the legs turn
 // (size: how much smaller than the other monsters it is drawn).
 const gaitOf = (stride, size = 1) => 2 * Math.PI * 8 / (4 * stride * ENEMY_SCALE * size);
-// One foot at a point in the gait, `lead` of a turn ahead of the others: [how far ahead of its place, how high off the road]. Planted and
-// left behind as the body passes over it, then lifted and swung forward.
+// One foot at a point in the gait, `lead` of a turn ahead of the others: [how far ahead of its place across the screen, how high off the road,
+// how far below its place on the screen]. Planted and left behind as the body passes over it, whichever way the monster is going (e.run, e.climb:
+// how much of its way lies across the screen and down it), then lifted and swung forward. narrow: how much shortened the monster is drawn.
 const spell = (t, every, lasts) => Math.sin(Math.min(1, t % every / lasts) * Math.PI);   // something done now and then: rising from 0 to 1 and back over `lasts`, once every `every`
-function footfall(gait, lead, reach, lift) {
-  const u = (gait / (2 * Math.PI) + lead) % 1;
-  return u < 0.5 ? [reach * (1 - 4 * u), 0] : [reach * (4 * u - 3), -Math.sin((u - 0.5) * 2 * Math.PI) * lift];
+function footfall(gait, lead, stride, lift, e, narrow = 1) {
+  const u = (gait / (2 * Math.PI) + lead) % 1, ahead = stride * (u < 0.5 ? 1 - 4 * u : 4 * u - 3);
+  return [ahead * (e.run ?? 1), u < 0.5 ? 0 : -Math.sin((u - 0.5) * 2 * Math.PI) * lift, ahead * (e.climb ?? 0) * narrow];
 }
 const GOBLIN_STRIDE = 3.7, GOBLIN_GAIT = gaitOf(GOBLIN_STRIDE);
-const WOLF_SIZE = 1.08, WOLF_HEAD = 0.9, WOLF_GROUND = 9.4, WOLF_STRIDE = 5.5, WOLF_SLOPE = 0.12, WOLF_GIRTH = 4.6;   // slope: how far its back falls from the shoulders to the rump, as a real wolf's does (its forelegs are the longer). girth: how wide it is across the body. ground: how far below its middle its paws stand
+const WOLF_SIZE = 1.08, WOLF_HEAD = 0.9, WOLF_GROUND = 8.4, WOLF_STRIDE = 5, WOLF_SLOPE = 0.12, WOLF_GIRTH = 4.6;   // slope: how far its back falls from the shoulders to the rump, as a real wolf's does (its forelegs are the longer). girth: how wide it is across the body. ground: how far below its middle its paws stand
 // It is seen from the side, turned 45 degrees toward us: its length is that much shortened (narrow), and its front and its near side stand lower on
 // the screen than its rump and its far side (turn: the sine of the angle. depth: how much of the ground's depth shows as height). pitch: how far
 // its back climbs on the screen from rump to shoulders, which is its slope less the fall of its nearer front
@@ -408,11 +409,11 @@ const CREATURES = {
   // A sneaky green goblin in a ragged vest: a big-eared head with a heavy brow and tusks, a pot belly, curled shoes. No two are quite alike (see goblinLook).
   goblin(phase, still, e) {
     const gait = still ? 0 : phase * GOBLIN_GAIT, arm = still ? Math.sin(phase * 2) * 2 : Math.sin(gait) * 1.2;   // fidgets when held in place
-    const step = (lead) => (still ? [0, 0] : footfall(gait, lead, GOBLIN_STRIDE * (e.run ?? 1), 1.8));   // run: how much of its way lies across the screen. Going up or down the road it steps nearly on the spot, since only a sideways stride can be planted
+    const step = (lead) => (still ? [0, 0, 0] : footfall(gait, lead, GOBLIN_STRIDE, 1.8, e));
     const look = lookOf(e, goblinLook), G = GOBLIN, [skin, lit, shaded, rim] = look.skin, [cloth, clothLit] = look.vest, clothRim = DRESS_EDGE.get(cloth);
     for (const [x, hip, lead] of [[-2.2, -3.1, 0], [3.8, 3.1, 0.5]]) {                                          // legs, each ending in a curled-toe shoe
-      const [d, up] = step(lead), fx = x + d;
-      const knee = d * 0.5 - up * 0.9;                                                                          // the knee leads a lifted foot
+      const [d, lift, sink] = step(lead), up = lift + sink, fx = x + d;
+      const knee = d * 0.5 - lift * 0.9;                                                                         // the knee leads a lifted foot
       piece([[hip - 1.5, 8.6], [hip + 1.5, 8.6], [hip + 1.3 + knee, 11 + up * 0.4], [fx + 0.6, 13.6 + up], [fx - 1.6, 13.6 + up], [hip - 1.7 + knee, 11.2 + up * 0.4]], shaded, rim);
       blob([[-3.2, -1.4], [-0.6, -1.8], [1.6, -0.7], [3.4, -1.2], [4.4, -2.6], [4.7, -0.5], [2.8, 1], [-2.4, 1.2], [-3.7, 0.2]].map(([a, b]) => [fx + a, 14.7 + up + b]), HIDE, HIDE_EDGE, 0.5);
       bend([fx - 3, 13.6 + up], [fx - 0.8, 14.2 + up], [fx + 1, 13.6 + up], "#7a5a40", 0.4);
@@ -467,7 +468,7 @@ const CREATURES = {
     const look = lookOf(e, wolfLook), W = WOLF, [coat, dark, pale, rim] = look.coat, t = phase + look.beat;
     const gait = still ? 0 : phase * WOLF_GAIT, open = 0.2 + spell(t, 26, 7) * (0.6 + 0.4 * Math.sin(t * 2)), wag = spell(t + 11, 19, 6) * Math.sin(t * 4.5);   // now and then it pants, and now and then wags its tail ...
     const leg = (hip, lead, thigh, haunch, far) => {                                                       // thigh: how thick it is where it leaves the body. haunch: how far a hind leg's thigh curves forward below that, and its hock back
-      const [d, up] = still ? [0, 0] : footfall(gait, lead, WOLF_STRIDE * (e.run ?? 1), 1.6), fx = hip + d;
+      const [d, lift, sink] = still ? [0, 0, 0] : footfall(gait, lead, WOLF_STRIDE, 1.6, e, WOLF_NARROW), up = lift + sink, fx = hip + d;
       const fur = far ? dark : coat, paw = far ? dark : look.socks ? pale : coat, ground = WOLF_GROUND + (hip * WOLF_TURN - (far ? WOLF_GIRTH : 0)) * WOLF_DEPTH, fy = ground + up;
       const top = -0.5 - hip * WOLF_PITCH, drop = ground - top;
       const shape = limb([[hip, top], [hip + haunch + d * 0.3, top + drop * 0.3], [hip - haunch * 0.8 + d * 0.62, top + drop * 0.62 + up * 0.5], [fx, fy + 0.8]], [thigh, thigh * 0.92, 1 + thigh * 0.3, 1.35]);
