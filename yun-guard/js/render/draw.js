@@ -774,7 +774,7 @@ export function draw() {
       const cx = k.x + PALACE_BACK * SLANT * sc, cy = k.y - (60 + PALACE_BACK + 20 * 2.25 + 4) * sc;
       // The gold crescent catches the sun: a halo that swells and fades, a four-point flare at its brightest, and a spark running along its curve
       const reach = (7 + tw * 4.5) * sc, halo = ctx.createRadialGradient(cx, cy, 1, cx, cy, reach);
-      halo.addColorStop(0, "rgba(255,245,200,0.55)"); halo.addColorStop(0.35, "rgba(255,220,120,0.3)"); halo.addColorStop(1, "rgba(255,200,90,0)");
+      halo.addColorStop(0, "rgba(255,245,200,0.3)"); halo.addColorStop(0.35, "rgba(255,220,120,0.2)"); halo.addColorStop(1, "rgba(255,200,90,0)");
       ctx.globalAlpha = 0.5 + tw * 0.5; circle(ctx, cx, cy, reach, halo);
       const flare = Math.max(0, tw - 0.7) / 0.3, ray = (2.5 + flare * 4.5) * sc;
       if (flare > 0) { ctx.globalAlpha = flare * 0.8; line(ctx, cx - ray, cy, cx + ray, cy, "#fff6d0", 0.5); line(ctx, cx, cy - ray, cx, cy + ray, "#fff6d0", 0.5); }
@@ -784,7 +784,7 @@ export function draw() {
       for (const tx of [k.x - 40 * sc, k.x + 40 * sc]) addLight(ctx, tx, k.y - 66.5 * sc, 11 * sc, "lantern");   // minaret windows
       [-1, 1].forEach((side, n) => {                                        // the gold tip of each minaret's dome catches the sun, the two out of step
         const gx = k.x + (side * 40 + 2 * SLANT) * sc, gy = k.y - 98 * sc, gw = 0.5 + 0.5 * Math.sin(state.time * 2.2 + i + n * 2.1);
-        ctx.globalAlpha = 0.12 + gw * 0.18; circle(ctx, gx, gy, (3 + gw * 2.2) * sc, "rgba(255,225,130,0.7)");
+        ctx.globalAlpha = 0.08 + gw * 0.14; circle(ctx, gx, gy, (3 + gw * 2.2) * sc, "rgba(255,225,130,0.7)");
         ctx.globalAlpha = 0.3 + gw * 0.5; circle(ctx, gx - 0.5 * sc, gy - 0.5 * sc, 0.8, "#fffbe6"); ctx.globalAlpha = 1;
         addLight(ctx, gx, gy, 8 * sc, "gold");
       });

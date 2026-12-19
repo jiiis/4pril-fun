@@ -556,14 +556,7 @@ function drawRoad(c, rand, paths) {
         const q = inside(i, 0.95), rx = 1.7 + rand() * 1.7, ry = rx * (0.5 + rand() * 0.25);
         if (!onEarlierRoad(k, q)) { ellipse(c, q.x + 0.8, q.y + 1.2, rx, ry, "rgba(45,24,10,0.45)"); ellipse(c, q.x, q.y, rx, ry, "rgba(190,140,88,0.75)"); ellipse(c, q.x - rx * 0.25, q.y - ry * 0.3, rx * 0.55, ry * 0.45, "rgba(255,230,185,0.45)"); }
       }],
-      [0.38, (i) => {                                                                      // a stone half-sunk in the dirt, never the same shape twice
-        const q = inside(i, 0.95), rr = 0.9 + rand() * 0.9, ry = rr * (0.55 + rand() * 0.5);
-        if (!onEarlierRoad(k, q)) {
-          rockShape(c, q.x + 0.7, q.y + 1, rr * 1.15, ry * 1.15, rand, "rgba(40,24,12,0.38)");
-          rockShape(c, q.x, q.y, rr, ry, rand, ["#9b9488", "#8a8378", "#aaa194", "#7c766c", "#a39a8a"][Math.floor(rand() * 5)], "rgba(40,30,22,0.5)");
-          rockShape(c, q.x - rr * 0.28, q.y - ry * 0.28, rr * 0.4, ry * 0.3, rand, "rgba(255,255,255,0.3)");
-        }
-      }],
+      [0.38, (i) => { const q = inside(i, 0.95); if (!onEarlierRoad(k, q)) sunkStone(c, q, rand); }],        // a stone half-sunk in the dirt
       [0.05, (i) => {                                                                      // a pothole, never the same shape twice: dark inside, a lit near lip, its floor showing lower down the deeper it is
         const q = inside(i, 0.8), rx = 2.2 + rand() * 2.8, ry = rx * (0.6 + rand() * 0.35), turn = rand() * Math.PI, ct = Math.cos(turn), st = Math.sin(turn), deep = 0.6 + rand() * 0.8;
         const lobes = Array.from({ length: 9 }, () => 0.78 + rand() * 0.44);                              // how far its ragged edge stands out, round the hole
@@ -584,44 +577,52 @@ function drawRoad(c, rand, paths) {
         for (let m = 0; m < 4; m++) { a += (rand() - 0.5) * 1.2; x += Math.cos(a) * (1.7 + rand() * 2); y += Math.sin(a) * (1.7 + rand() * 2); c.lineTo(x, y); }
         c.stroke(); c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a + 0.8) * 2, y + Math.sin(a + 0.8) * 2); c.stroke();
       }],
-      [0.5, (i) => {                                                                       // loose gravel and dried clods
-        const q = inside(i, 1);
-        if (!onEarlierRoad(k, q)) for (let m = 0; m < 2 + Math.floor(rand() * 3); m++) { const gr = 0.5 + rand() * 0.7; rockShape(c, q.x + (rand() - 0.5) * 7, q.y + (rand() - 0.5) * 4, gr, gr * (0.6 + rand() * 0.5), rand, rand() < 0.5 ? "rgba(120,96,70,0.85)" : "rgba(205,185,150,0.8)", null); }
-      }],
-      [0.7, (i) => {                                                                       // fallen leaves, singly or in a little drift
-        const q = inside(i, 0.95);
-        if (!onEarlierRoad(k, q)) for (let m = 0, n = 1 + Math.floor(rand() * 3); m < n; m++) {
-          const lx = q.x + (rand() - 0.5) * 7, ly = q.y + (rand() - 0.5) * 4, len = 1.9 + rand() * 1.5, wd = len * (0.38 + rand() * 0.14), a = rand() * 6.28, ca = Math.cos(a), sa = Math.sin(a);
-          const tone = ["#a65b2a", "#c8873a", "#8a6a2a", "#7a8a3a", "#b5482a", "#d2a04a", "#6f5a2a"][Math.floor(rand() * 7)];
-          const at = (u, v) => [lx + u * ca - v * sa, ly + (u * sa + v * ca) * 0.7];                    // leaf coordinates to the ground, foreshortened
-          poly(c, [at(-len, 0), at(-len * 0.3, -wd), at(len * 0.5, -wd * 0.8), at(len, 0), at(len * 0.5, wd * 0.8), at(-len * 0.3, wd)], tone, "rgba(50,28,12,0.4)", 0.4);
-          const e0 = at(-len, 0), e1 = at(len * 0.85, 0); line(c, e0[0], e0[1], e1[0], e1[1], "rgba(50,28,12,0.45)", 0.45);   // the midrib
-        }
-      }],
-      [0.07, (i) => {                                                                      // a fallen branch: a bent stick with a side twig or two, the odd dead leaf still on it
-        const q = inside(i, 0.8); if (onEarlierRoad(k, q)) return;
-        const a = rand() * 6.28, ca = Math.cos(a), sa = Math.sin(a), len = 7 + rand() * 6, bow = (rand() - 0.5) * len * 0.22;
-        const at = (u, v) => [q.x + u * ca - v * sa, q.y + (u * sa + v * ca) * 0.7];                    // branch coordinates to the ground, foreshortened
-        const parts = [[at(-len / 2, 0), at(0, bow), 0.8], [at(0, bow), at(len / 2, 0), 0.6]], tips = [];   // the stem, thicker at its broken end, then its twigs
-        for (let m = 0, n = 1 + Math.floor(rand() * 2); m < n; m++) {
-          const u = len * (rand() * 0.5 - 0.2), side = rand() < 0.5 ? -1 : 1, fork = 0.5 + rand() * 0.5, tl = len * (0.26 + rand() * 0.2), v0 = bow * (1 - Math.abs(u) / (len / 2));
-          const tip = at(u + Math.cos(fork) * tl, v0 + side * Math.sin(fork) * tl); parts.push([at(u, v0), tip, 0.45]); tips.push([tip, a + side * fork]);
-        }
-        const bark = ["#7a5a3a", "#86654a", "#6b4e33"][Math.floor(rand() * 3)];
-        for (const [p0, p1, wd] of parts) line(c, p0[0] + 0.5, p0[1] + 0.8, p1[0] + 0.5, p1[1] + 0.8, "rgba(40,22,10,0.32)", wd + 0.2);   // its shadow on the dirt
-        for (const [p0, p1, wd] of parts) line(c, p0[0], p0[1], p1[0], p1[1], "#4c3824", wd + 0.5);                                    // the whole outline first, so no twig is ringed where it joins the stem
-        for (const [p0, p1, wd] of parts) line(c, p0[0], p0[1], p1[0], p1[1], bark, wd);
-        for (const [p0, p1] of parts.slice(0, 2)) line(c, p0[0] - 0.1, p0[1] - 0.15, p1[0] - 0.1, p1[1] - 0.15, "rgba(225,195,150,0.45)", 0.25);   // lit along its upper side
-        for (const [[tx, ty], ta] of tips) if (rand() < 0.5) {                                                                          // a dead leaf still hanging on a twig's end
-          const ll = 1.5 + rand() * 0.8, lw = ll * 0.45, cl = Math.cos(ta), sl = Math.sin(ta), lat = (u, v) => [tx + u * cl - v * sl, ty + (u * sl + v * cl) * 0.7];
-          poly(c, [lat(0, 0), lat(ll * 0.7, -lw), lat(ll * 1.5, -lw * 0.8), lat(ll * 2, 0), lat(ll * 1.5, lw * 0.8), lat(ll * 0.7, lw)], ["#a65b2a", "#8a6a2a", "#b5482a", "#6f5a2a"][Math.floor(rand() * 4)], "rgba(50,28,12,0.4)", 0.4);
-        }
-      }],
+      [0.5, (i) => { const q = inside(i, 1); if (!onEarlierRoad(k, q)) looseGravel(c, q, rand); }],
+      [0.7, (i) => { const q = inside(i, 0.95); if (!onEarlierRoad(k, q)) fallenLeaves(c, q, rand); }],
+      [0.07, (i) => { const q = inside(i, 0.8); if (!onEarlierRoad(k, q)) fallenBranch(c, q, rand); }],
     ];
     const crowd = strewn.map(() => stretchField(rand, pts.length));
     for (let i = 0; i < pts.length; i++) strewn.forEach(([rate, lay], n) => { if (rand() < rate * crowd[n][i]) lay(i); });
   });
   return tufts;
+}
+
+// What lies loose on a road or a bridge's deck, each laid at q with the caller's own random numbers
+function sunkStone(c, q, rand) {                                                           // a stone, never the same shape twice
+  const rr = 0.9 + rand() * 0.9, ry = rr * (0.55 + rand() * 0.5);
+  rockShape(c, q.x + 0.7, q.y + 1, rr * 1.15, ry * 1.15, rand, "rgba(40,24,12,0.38)");
+  rockShape(c, q.x, q.y, rr, ry, rand, ["#9b9488", "#8a8378", "#aaa194", "#7c766c", "#a39a8a"][Math.floor(rand() * 5)], "rgba(40,30,22,0.5)");
+  rockShape(c, q.x - rr * 0.28, q.y - ry * 0.28, rr * 0.4, ry * 0.3, rand, "rgba(255,255,255,0.3)");
+}
+function looseGravel(c, q, rand) {                                                         // loose gravel and dried clods
+  for (let m = 0; m < 2 + Math.floor(rand() * 3); m++) { const gr = 0.5 + rand() * 0.7; rockShape(c, q.x + (rand() - 0.5) * 7, q.y + (rand() - 0.5) * 4, gr, gr * (0.6 + rand() * 0.5), rand, rand() < 0.5 ? "rgba(120,96,70,0.85)" : "rgba(205,185,150,0.8)", null); }
+}
+function fallenLeaves(c, q, rand) {                                                        // fallen leaves, singly or in a little drift
+  for (let m = 0, n = 1 + Math.floor(rand() * 3); m < n; m++) {
+    const lx = q.x + (rand() - 0.5) * 7, ly = q.y + (rand() - 0.5) * 4, len = 1.9 + rand() * 1.5, wd = len * (0.38 + rand() * 0.14), a = rand() * 6.28, ca = Math.cos(a), sa = Math.sin(a);
+    const tone = ["#a65b2a", "#c8873a", "#8a6a2a", "#7a8a3a", "#b5482a", "#d2a04a", "#6f5a2a"][Math.floor(rand() * 7)];
+    const at = (u, v) => [lx + u * ca - v * sa, ly + (u * sa + v * ca) * 0.7];                    // leaf coordinates to the ground, foreshortened
+    poly(c, [at(-len, 0), at(-len * 0.3, -wd), at(len * 0.5, -wd * 0.8), at(len, 0), at(len * 0.5, wd * 0.8), at(-len * 0.3, wd)], tone, "rgba(50,28,12,0.4)", 0.4);
+    const e0 = at(-len, 0), e1 = at(len * 0.85, 0); line(c, e0[0], e0[1], e1[0], e1[1], "rgba(50,28,12,0.45)", 0.45);   // the midrib
+  }
+}
+function fallenBranch(c, q, rand) {                                                        // a fallen branch: a bent stick with a side twig or two, the odd dead leaf still on it
+  const a = rand() * 6.28, ca = Math.cos(a), sa = Math.sin(a), len = 7 + rand() * 6, bow = (rand() - 0.5) * len * 0.22;
+  const at = (u, v) => [q.x + u * ca - v * sa, q.y + (u * sa + v * ca) * 0.7];                    // branch coordinates to the ground, foreshortened
+  const parts = [[at(-len / 2, 0), at(0, bow), 0.8], [at(0, bow), at(len / 2, 0), 0.6]], tips = [];   // the stem, thicker at its broken end, then its twigs
+  for (let m = 0, n = 1 + Math.floor(rand() * 2); m < n; m++) {
+    const u = len * (rand() * 0.5 - 0.2), side = rand() < 0.5 ? -1 : 1, fork = 0.5 + rand() * 0.5, tl = len * (0.26 + rand() * 0.2), v0 = bow * (1 - Math.abs(u) / (len / 2));
+    const tip = at(u + Math.cos(fork) * tl, v0 + side * Math.sin(fork) * tl); parts.push([at(u, v0), tip, 0.45]); tips.push([tip, a + side * fork]);
+  }
+  const bark = ["#7a5a3a", "#86654a", "#6b4e33"][Math.floor(rand() * 3)];
+  for (const [p0, p1, wd] of parts) line(c, p0[0] + 0.5, p0[1] + 0.8, p1[0] + 0.5, p1[1] + 0.8, "rgba(40,22,10,0.32)", wd + 0.2);   // its shadow on the dirt
+  for (const [p0, p1, wd] of parts) line(c, p0[0], p0[1], p1[0], p1[1], "#4c3824", wd + 0.5);                                    // the whole outline first, so no twig is ringed where it joins the stem
+  for (const [p0, p1, wd] of parts) line(c, p0[0], p0[1], p1[0], p1[1], bark, wd);
+  for (const [p0, p1] of parts.slice(0, 2)) line(c, p0[0] - 0.1, p0[1] - 0.15, p1[0] - 0.1, p1[1] - 0.15, "rgba(225,195,150,0.45)", 0.25);   // lit along its upper side
+  for (const [[tx, ty], ta] of tips) if (rand() < 0.5) {                                                                          // a dead leaf still hanging on a twig's end
+    const ll = 1.5 + rand() * 0.8, lw = ll * 0.45, cl = Math.cos(ta), sl = Math.sin(ta), lat = (u, v) => [tx + u * cl - v * sl, ty + (u * sl + v * cl) * 0.7];
+    poly(c, [lat(0, 0), lat(ll * 0.7, -lw), lat(ll * 1.5, -lw * 0.8), lat(ll * 2, 0), lat(ll * 1.5, lw * 0.8), lat(ll * 0.7, lw)], ["#a65b2a", "#8a6a2a", "#b5482a", "#6f5a2a"][Math.floor(rand() * 4)], "rgba(50,28,12,0.4)", 0.4);
+  }
 }
 
 // A rock of random shape: 4 to 8 corners at uneven distances, stretched and turned any way
@@ -1283,24 +1284,24 @@ function drawBridge(c, b) {
   const jit = (pt, k) => [pt[0] + (r() - 0.5) * k, pt[1] + (r() - 0.5) * k];
   const wornPlank = (a, d, ramp) => {
     const roll = r();
-    let aL = jit(a[0], 1.6), aR = jit(a[1], 1.6), dL = jit(d[0], 1.6), dR = jit(d[1], 1.6);
+    let aL = jit(a[0], 2.1), aR = jit(a[1], 2.1), dL = jit(d[0], 2.1), dR = jit(d[1], 2.1);
     if (roll < 0.04) { poly(c, [a[0], d[0], d[1], a[1]], "rgba(18,12,10,0.75)"); return; }                          // a missing plank: a dark gap
-    if (roll < 0.13) { const cut = 0.45 + r() * 0.4, fromLeft = r() < 0.5; if (fromLeft) { aR = mix(aL, aR, cut); dR = mix(dL, dR, cut + (r() - 0.5) * 0.1); } else { aL = mix(aR, aL, cut); dL = mix(dR, dL, cut + (r() - 0.5) * 0.1); }
+    if (roll < 0.17) { const cut = 0.45 + r() * 0.4, fromLeft = r() < 0.5; if (fromLeft) { aR = mix(aL, aR, cut); dR = mix(dL, dR, cut + (r() - 0.5) * 0.1); } else { aL = mix(aR, aL, cut); dL = mix(dR, dL, cut + (r() - 0.5) * 0.1); }
       const other = fromLeft ? [mix(a[0], a[1], cut), a[1], d[1], mix(d[0], d[1], cut)] : [a[0], mix(a[0], a[1], 1 - cut), mix(d[0], d[1], 1 - cut), d[0]];
       poly(c, other, "rgba(18,12,10,0.6)"); }                                                                        // a broken plank: only part of it is left
     const tone = TONES[Math.floor(r() * TONES.length)];
     poly(c, [aL, dL, dR, aR], tone, "rgba(40,26,22,0.6)", 0.8);
     const across = (t, u) => mix(mix(aL, dL, t), mix(aR, dR, t), u);
-    for (let g = 0; g < 1 + Math.floor(r() * 3); g++) { const t = 0.15 + r() * 0.7, p0 = across(t, 0.05 + r() * 0.3), p1 = across(t, 0.55 + r() * 0.4); line(c, p0[0], p0[1], p1[0], p1[1], "rgba(62,39,35,0.25)", 0.8); }   // grain
-    if (r() < 0.35) {                                                                                                // a crack, zigzagging across the plank
+    for (let g = 0, n = 2 + Math.floor(r() * 3); g < n; g++) { const t = 0.15 + r() * 0.7, p0 = across(t, 0.05 + r() * 0.3), p1 = across(t, 0.55 + r() * 0.4); line(c, p0[0], p0[1], p1[0], p1[1], "rgba(62,39,35,0.25)", 0.8); }   // grain
+    if (r() < 0.5) {                                                                                                 // a crack, zigzagging across the plank
       let u = 0.1 + r() * 0.5, t = 0.2 + r() * 0.6, pt = across(t, u); c.strokeStyle = "rgba(20,12,10,0.7)"; c.lineWidth = 0.9; c.beginPath(); c.moveTo(pt[0], pt[1]);
       for (let k = 0; k < 4; k++) { u += 0.12 + r() * 0.1; t += (r() - 0.5) * 0.25; pt = across(Math.min(0.95, Math.max(0.05, t)), Math.min(1, u)); c.lineTo(pt[0], pt[1]); } c.stroke(); }
     if (r() < 0.25) { const k = across(0.3 + r() * 0.4, 0.15 + r() * 0.7); circle(c, k[0], k[1], 1 + r() * 1.3, "rgba(45,28,22,0.6)"); }                  // a knot
     if (r() < 0.22) { const k = across(0.5, 0.2 + r() * 0.6); ellipse(c, k[0], k[1], 3 + r() * 5, 2 + r() * 3, "rgba(25,35,25,0.28)"); }                    // a damp, dark stain
     if (r() < 0.14) { const k = across(0.5, r() < 0.5 ? 0.1 : 0.9); ellipse(c, k[0], k[1], 2.5 + r() * 3, 1.6 + r() * 1.6, "rgba(90,140,60,0.5)"); }        // moss
-    if (r() < 0.12) { const k = across(0.5, 0.2 + r() * 0.6); ellipse(c, k[0], k[1], 4 + r() * 5, 2 + r() * 2, "rgba(220,205,185,0.16)"); }              // sun-bleached patch
+    if (r() < 0.22) { const k = across(0.5, 0.2 + r() * 0.6); ellipse(c, k[0], k[1], 4 + r() * 5, 2 + r() * 2, "rgba(220,205,185,0.16)"); }              // sun-bleached patch
     for (const side of [0.08, 0.92]) if (r() < 0.8) { const k = across(0.5, side); circle(c, k[0], k[1], 0.7, r() < 0.2 ? "rgba(120,60,30,0.7)" : "rgba(40,30,28,0.7)"); }   // nails, some rusted
-    if (r() < 0.1) { const k = across(r() < 0.5 ? 0.04 : 0.96, 0.1 + r() * 0.8); ellipse(c, k[0], k[1], 3 + r() * 3, 1.2, "rgba(20,12,10,0.45)"); }       // a chipped end
+    if (r() < 0.24) { const k = across(r() < 0.5 ? 0.04 : 0.96, 0.1 + r() * 0.8); ellipse(c, k[0], k[1], 3 + r() * 3, 1.2, "rgba(20,12,10,0.45)"); }       // a chipped end
   };
   // Ramps: at each end the deck's own planks run on and slope down to the road, widening as they go, with
   // a shading that darkens toward the ground (no seam where they meet the level deck)
@@ -1329,6 +1330,18 @@ function drawBridge(c, b) {
   poly(c, deck, "#8d6e63");                                                                 // base
   for (let i = 0; i < edges.length - 1; i++) wornPlank([edges[i].L, edges[i].R], [edges[i + 1].L, edges[i + 1].R], false);
   for (let k = 0; k < Math.round(b.span / 25); k++) { const e = edges[Math.floor(r() * edges.length)], pt = mix(e.L, e.R, 0.1 + r() * 0.8); ellipse(c, pt[0], pt[1], 4 + r() * 8, 3 + r() * 5, r() < 0.5 ? "rgba(20,28,22,0.2)" : "rgba(210,195,175,0.12)"); }   // big stains and bleached stretches across planks
+  c.lineCap = "round"; c.lineJoin = "round";
+  for (const u of [0.22, 0.4, 0.6, 0.78]) {                                                 // where the carts' wheels run the timber is worn pale, in broken stretches
+    c.strokeStyle = "rgba(226,208,184,0.13)"; c.lineWidth = 2.6; c.beginPath();
+    edges.forEach((e, i) => { const pt = mix(e.L, e.R, u); if (i && r() < 0.88) c.lineTo(pt[0], pt[1]); else c.moveTo(pt[0], pt[1]); });
+    c.stroke();
+  }
+  const strewn = [[0.3, fallenLeaves], [0.16, looseGravel], [0.06, sunkStone], [0.03, fallenBranch]];   // what lies on the road lies on the deck too
+  for (let i = 0; i < edges.length - 1; i++) for (const [rate, lay] of strewn) {
+    if (r() >= rate) continue;
+    const t = r(), pt = mix(mix(edges[i].L, edges[i + 1].L, t), mix(edges[i].R, edges[i + 1].R, t), 0.12 + r() * 0.76);
+    lay(c, { x: pt[0], y: pt[1] }, r);
+  }
   poly(c, deck, null, "#4e342e", 1.5);                                                      // deck outline
   for (const side of [left, right]) {                                                       // low rails on upright posts along each edge
     const RISE = 6;                                                                         // how high the rail stands above the deck, as seen from above
@@ -2420,6 +2433,7 @@ function drawPaifang(c, g) {
 
 // A Moorish gate for the desert palace: cream posts with turquoise tile bands and onion-dome caps tipped
 // with gold; when the posts stand side by side a horseshoe arch spans the road between them.
+const GOLD_EDGE = "#8a6a1e";                                     // the edge of the palace's gold: a deeper gold, so the tips and the crescent stand out crisply against the sky and the trees
 // An onion dome of teal tile on a round foot, crowned with a gold tip (the palace and its gate): the foot curves toward the viewer at the buildings' tilt
 function onionDome(c, cx, cy, r) {
   const teal = "#2a9d8f", tealDark = "#1b6f66", tealLight = "#5fc4b6", gold = "#e9c55a", goldDark = "#b8902a", ry = r * 0.16, g = c.createLinearGradient(cx - r, 0, cx + r, 0);
@@ -2432,7 +2446,8 @@ function onionDome(c, cx, cy, r) {
   for (let k = -2; k <= 2; k++) line(c, cx + k * r * 0.3, cy - 1 + ry * Math.sqrt(1 - (k * 0.3) ** 2), cx + k * r * 0.12, cy - r * 1.4, "rgba(27,111,102,0.45)", Math.min(1, r / 8));   // ribs
   ellipse(c, cx - r * 0.42, cy - r * 0.75, r * 0.16, r * 0.42, "rgba(255,255,255,0.2)");                                       // the light on its near shoulder
   c.beginPath(); c.ellipse(cx, cy, r, ry, 0, 0, Math.PI); c.strokeStyle = goldDark; c.lineWidth = 1.2; c.stroke();            // gold band round its foot
-  line(c, cx, cy - r * 1.95, cx, cy - r * 2.2, goldDark, 1.5); circle(c, cx, cy - r * 2.25, 1.6, gold, goldDark, 0.6);   // gold tip
+  line(c, cx, cy - r * 1.95, cx, cy - r * 2.2, goldDark, 1.5); circle(c, cx, cy - r * 2.25, 1.6, gold, GOLD_EDGE, 0.7);  // gold tip, crisply edged ...
+  c.save(); c.beginPath(); c.arc(cx, cy - r * 2.25, 1.6, 0, 6.3); c.clip(); circle(c, cx + 0.9, cy - r * 2.25 + 0.9, 1.6, "rgba(150,108,28,0.6)"); c.restore();   // ... and in shade below and to the right
 }
 export const MOORISH_POST = 8.5;                                 // half the width of a post of the palace's gate (its dome is as wide, and its glint follows in draw.js)
 function drawMoorishGate(c, g) {
@@ -2574,8 +2589,8 @@ function drawPalace(c, x, y, r) {
   c.fillStyle = gold; c.beginPath();
   c.arc(gx, cy0, 3.4, Math.PI * 0.25, Math.PI * 1.75);                     // outer edge of the crescent
   c.arc(gx + 1.8, cy0 - 0.8, 2.9, Math.PI * 1.6, Math.PI * 0.4, true);     // inner edge, curving back
-  c.closePath(); c.fill(); c.strokeStyle = goldDark; c.lineWidth = 0.6; c.stroke();
-  line(c, gx, cy0 + 3.4, gx, cy0 + 7, goldDark, 1.2);                         // its little stem
+  c.closePath(); c.fill(); c.strokeStyle = GOLD_EDGE; c.lineWidth = 0.8; c.stroke();
+  line(c, gx, cy0 + 3.4, gx, cy0 + 7, GOLD_EDGE, 1.3);                         // its little stem
   // The near parapet, then the face of the main block over its foot
   scallops(x - 44, y - 36, 88, wall, SIDE);
   face(x - 44, y - 36, 88, 40); courses(x - 44, y - 36, 88, 40);
