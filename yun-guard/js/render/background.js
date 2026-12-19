@@ -56,6 +56,7 @@ function drawBlurredMask(c, source, sigma) {
 const GRASS_TILE = 256;                                          // world px to a side
 const GRASS_GREENS = ["rgba(38,100,28,0.3)", "rgba(58,128,36,0.3)", "rgba(86,156,50,0.3)", "rgba(130,196,84,0.3)", "rgba(168,206,96,0.3)"];   // dark to pale
 const TURF_EARTH = "#a1703f";                                    // the earth the grass grows from: the road's own brown
+const ROOT_SHADE = "rgba(18,58,16,0.26)";                        // the dusk at a blade's foot, so the grass darkens toward the earth and reads as standing up
 let turf = null;                                                 // the grass as a fill, for the ground being painted now
 let keptTile = null, keptTileSize = 0;                           // the last one painted: a restart or another map at the same sharpness reuses it
 function grassTile(res) {
@@ -64,7 +65,7 @@ function grassTile(res) {
   const T = GRASS_TILE, tile = createCanvas(size, size), c = tile.getContext("2d");
   c.setTransform(size / T, 0, 0, size / T, 0, 0);
   const cols = Math.round(T / 1.997), rows = Math.round(T / 1.498), SX = T / cols, SY = T / rows;   // tufts stand on a shaken grid, close enough that no ground is left bare
-  const paths = GRASS_GREENS.map(() => []);
+  const paths = GRASS_GREENS.map(() => []), roots = [];
   // Row by row from the far side, one path per colour filled once per row, so nearer rows lie over farther ones.
   // The rows past either end are the first and last rows again, for the blades that reach over the edge.
   for (let r = -1; r < rows + Math.ceil(10 / SY); r++) {
@@ -74,8 +75,7 @@ function grassTile(res) {
       for (let k = 0; k < n; k++) {
         const bx = x + (gr() - 0.5) * 5.5, len = 3.6 + gr() * 5.5, lean = len * (gr() - 0.5) * 0.9, w = 0.65 + gr() * 0.26;
         const list = paths[Math.max(0, Math.min(4, Math.floor(2 + (gr() - 0.5) * 4)))];
-        list.push(bx, y, lean, len, w);
-        if (bx < 8) list.push(bx + T, y, lean, len, w); else if (bx > T - 8) list.push(bx - T, y, lean, len, w);
+        for (const at of bx < 8 ? [bx, bx + T] : bx > T - 8 ? [bx, bx - T] : [bx]) { list.push(at, y, lean, len, w); roots.push(at, y, lean, len, w); }
       }
     }
     for (let k = 0; k < paths.length; k++) {
@@ -91,9 +91,43 @@ function grassTile(res) {
       c.fill();
       list.length = 0;
     }
+    c.fillStyle = ROOT_SHADE;
+    c.beginPath();
+    for (let q = 0; q < roots.length; q += 5) { const bx = roots[q], y = roots[q + 1], w = roots[q + 4]; c.moveTo(bx - w, y); c.lineTo(bx + roots[q + 2] * 0.3, y - roots[q + 3] * 0.5); c.lineTo(bx + w, y); }
+    c.fill();
+    roots.length = 0;
   }
   keptTile = tile; keptTileSize = size;
   return tile;
+}
+
+// The turf is one square repeated, so by itself the ground reads as a carpet. Over it go broad uneven patches where the grass is lusher
+// or drier, and loose clumps of taller grass, each with a dark foot: thick in the lush patches, thin elsewhere. Every colour here stays
+// green enough for liftGrass to count it as grass. Drawn from numbers of its own, so the rest of the ground is painted as before.
+const CLUMP_GREENS = ["rgba(44,104,32,0.8)", "rgba(66,134,42,0.8)", "rgba(100,166,58,0.8)"];   // shaded, plain, lit
+function unevenGrass(c, area) {
+  const r = rng(4321), lush = [];
+  for (let i = 0; i < 46 * area; i++) {
+    const dry = r() < 0.4, x = r() * W, y = r() * H, tint = dry ? `rgba(196,192,96,${0.05 + r() * 0.05})` : `rgba(30,98,30,${0.05 + r() * 0.05})`;
+    for (let k = 0, n = 3 + Math.floor(r() * 3); k < n; k++) {                                         // a few lobes each, so no patch is a plain oval
+      const lobe = [x + (r() - 0.5) * 110, y + (r() - 0.5) * 60, 34 + r() * 56];
+      ellipse(c, lobe[0], lobe[1], lobe[2], lobe[2] * (0.45 + r() * 0.2), tint);
+      if (!dry) lush.push(lobe);
+    }
+  }
+  const feet = new Path2D(), blades = CLUMP_GREENS.map(() => new Path2D());                            // one fill per colour for the whole map
+  for (let i = 0; i < 2600 * area; i++) {
+    const [lx, ly, lr] = lush.length && r() < 0.7 ? pick(lush, r) : [r() * W, r() * H, 0], a = r() * Math.PI * 2, d = Math.sqrt(r()) * lr;
+    const x = lx + Math.cos(a) * d, y = ly + Math.sin(a) * d * 0.55;
+    feet.moveTo(x + 3.2, y + 0.3); feet.ellipse(x + 0.6, y + 0.3, 2.6, 0.9, 0, 0, Math.PI * 2);
+    for (let k = 0, n = 5 + Math.floor(r() * 4); k < n; k++) {
+      const bx = x + (r() - 0.5) * 3.6, len = 4 + r() * 3.5, lean = len * (r() - 0.5) * 1.1, w = 0.55 + r() * 0.2;
+      const path = blades[Math.min(2, Math.floor(r() * 2 + (lean < 0 ? 0.8 : 0)))];                    // the blades leaning toward the light are the lit ones
+      path.moveTo(bx - w, y); path.quadraticCurveTo(bx - w + lean * 0.2, y - len * 0.6, bx + lean, y - len); path.quadraticCurveTo(bx + w + lean * 0.3, y - len * 0.55, bx + w, y);
+    }
+  }
+  c.fillStyle = "rgba(20,62,18,0.22)"; c.fill(feet);
+  blades.forEach((path, k) => { c.fillStyle = CLUMP_GREENS[k]; c.fill(path); });
 }
 
 // The scenery never changes, so we draw it once onto a hidden canvas
@@ -138,6 +172,8 @@ export function buildBackground(res = 1) {                      // res: device p
     const x = rand() * W, y = Y0 + rand() * HH, r = 9 + rand() * 20;
     ellipse(c, x, y, r, r * (0.45 + rand() * 0.25), rand() < 0.5 ? `rgba(38,96,30,${0.05 + rand() * 0.05})` : `rgba(196,200,92,${0.05 + rand() * 0.05})`);
   }
+
+  unevenGrass(c, area);
 
   // Ponds and rivers run under the road
   for (const p of map.ponds) drawPond(c, p);

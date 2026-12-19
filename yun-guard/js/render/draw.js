@@ -335,7 +335,7 @@ function padLook(s, i) {
         const a = r() * 6.28, kink = (r() - 0.5) * 0.9;
         return [at(a, R * (0.2 + r() * 0.25)), at(a + kink, R * (0.45 + r() * 0.2)), at(a + kink * 0.3, R * (0.68 + r() * 0.22))];
       }),
-      tufts: some(5 + Math.floor(r() * 4), () => [...at(r() * 6.28, R * 0.97), 2.5 + r() * 2.5]),
+      tufts: some(8 + Math.floor(r() * 5), () => { const [px, py] = at(r() * 6.28, R * 1.03); return [px, py + 4 * Math.min(1, Math.max(0, py / (R * 0.3))), 2.5 + r() * 2.5]; }),   // rooted in the ground round the slab: those in front stand below its front edge
     });
   }
   return padLooks.get(s);
@@ -364,7 +364,7 @@ function drawSpot(s, i, occupied, hovered) {
   g.addColorStop(0, hovered ? "#d0cabf" : "#b0b2a0");                  // greener, duller stone when idle
   g.addColorStop(1, hovered ? "#a8a297" : "#8c9280");
   padPath(x, y, look.rim, 1 - 1 / R); ctx.fillStyle = g; ctx.fill();
-  ctx.strokeStyle = "rgba(70,75,60,0.7)"; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.strokeStyle = "rgba(70,75,60,0.45)"; ctx.lineWidth = 1; ctx.stroke();
   // Weathering: lighter and darker blotches, then pits with a lit lower lip
   for (const [bx, by, br, pale] of look.blotches) circle(ctx, x + bx, y + by, br, pale ? "rgba(226,222,206,0.16)" : "rgba(64,70,54,0.16)");
   for (const [px, py, pr] of look.pits) {
@@ -379,7 +379,7 @@ function drawSpot(s, i, occupied, hovered) {
     pts.forEach(([px, py], j) => (j ? ctx.lineTo(x + px, y + py) : ctx.moveTo(x + px, y + py)));
     ctx.stroke();
   });
-  // Grass creeping over the edge
+  // Grass growing against the slab
   for (const [px, py, h] of look.tufts) for (let j = -1; j <= 1; j++) line(ctx, x + px, y + py, x + px + j * 2, y + py - h, "#3f7a2a", 1.3);
   // Small engraved plus; a soft gold ring only when hovered
   const m = R * 0.22;
