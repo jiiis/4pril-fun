@@ -383,7 +383,7 @@ const WOLF_SIZE = 1.08, WOLF_HEAD = 0.96, WOLF_GROUND = 8.4, WOLF_STRIDE = 5, WO
 // the screen than its rump and its far side (turn: the sine of the angle. depth: how much of the ground's depth shows as height). pitch: how far
 // its back climbs on the screen from rump to shoulders, which is its slope less the fall of its nearer front
 const WOLF_TURN = 0.71, WOLF_NARROW = 0.71, WOLF_DEPTH = 0.4, WOLF_PITCH = WOLF_SLOPE - WOLF_TURN * WOLF_DEPTH, WOLF_GAIT = gaitOf(WOLF_STRIDE, WOLF_SIZE * WOLF_NARROW);
-const OWN_GAIT = new Set(["goblin", "wolf", "orc", "skeleton"]);                     // monsters whose drawing rises and falls with its own steps, not with the shared bob
+const OWN_GAIT = new Set(["goblin", "wolf", "orc", "skeleton", "shaman"]);                     // monsters whose drawing rises and falls with its own steps, not with the shared bob
 // What one monster looks like among its kind, drawn once from its own number, so its corpse keeps the same look
 const looks = new WeakMap();
 function lookOf(e, make) {
@@ -529,6 +529,87 @@ const skeletonLook = (r, pick) => {
     bone: pick(BONES), cloth: pick(CREW_DRESSES), paint: pick(CREW_DRESSES), weapon: pick(SKELETON_WEAPONS), helm: helm < 0.3 ? "pot" : helm < 0.55 ? "nasal" : helm < 0.8 ? "kettle" : null,
     shield: shield < 0.3 ? "whole" : shield < 0.5 ? "chipped" : shield < 0.75 ? "kite" : null, gap: r() < 0.35 ? 1 + Math.floor(r() * 3) : -1,   // paint: the colour of its scarf and its kite shield. gap: which rib is gone
     tabard: r() < 0.3, scarf: r() < 0.25, pauldron: r() < 0.25, longRag: r() < 0.35, jawless: r() < 0.12,
+  };
+};
+
+// Shamans are goblins (their skins and ears) and differ in the robe and the feathers, dyed in the towers' palette (CREW_DRESSES), in the mask (plain, horned,
+// toothed or painted), in what crowns the staff, what the near hand shakes and what is strung about the neck, and in the odds and ends: a fur mantle, a dyed band
+// above the hem, a patch, a flask for the pouch, a beard, a tooth in the ear.
+const GOURD = ["#b08a4a", "#c9a563", "#8c6a34", "#5e4520"];
+// What crowns a shaman's staff, drawn from the top of the shaft upward (bone colours, and its feathers, to hang one from it)
+const SHAMAN_STAFFS = [
+  (bone, boneLit, boneRim, feathers) => {                           // a small skull, lashed on, with a feather hanging from the lashing
+    const [plume] = feathers[0][2];
+    piece([[-0.4, 0.6], [-2.2, 3.6], [-1.6, 6], [-0.6, 3.8], [0.2, 1.2]], plume, DRESS_EDGE.get(plume), 0.35);
+    blob([[-2.6, -2.2], [-2, -4.8], [0.2, -5.8], [2.2, -4.8], [2.7, -2.6], [1.7, -0.8], [1.2, 0.5], [-0.8, 0.5], [-1.4, -0.8]], bone, boneRim, 0.5); blob([[-2, -3], [-1.4, -4.6], [0.2, -5.2], [-0.4, -3.6], [-1.2, -2.4]], boneLit);
+    for (const [x, w] of [[-0.8, 0.62], [1.2, 0.5]]) circle0(ctx, x, -2.8, w, "#211d18"); circle0(ctx, -0.8, -2.8, 0.26, "#b6d86a"); trace([[0.2, -1.6], [0.3, -1]], "#211d18", 0.35);
+    for (const y of [0.6, 1.3]) trace([[-0.9, y], [0.9, y + 0.2]], HIDE_EDGE, 0.45);
+  },
+  (bone, boneLit, boneRim) => {                                     // a forked branch hung with bones on strings
+    for (const tine of [[[0, 0.4], [-1.2, -2.4], [-3.4, -4.4], [-3.6, -6.8]], [[0, 0.4], [0.8, -2.8], [2.6, -4.8], [2.2, -7.4]], [[-1.2, -2.4], [-0.4, -5.4]]]) { trace(tine, WOOD_EDGE, 1.5); trace(tine, WOOD, 0.8); }
+    for (const [x, y, l] of [[-3.5, -5], [2.5, -5.4], [-0.4, -4.6]].map(([x, y], i) => [x, y, 2.4 + i * 0.7])) { trace([[x, y], [x, y + l]], HIDE_EDGE, 0.25); piece([[x - 0.5, y + l], [x + 0.5, y + l], [x + 0.3, y + l + 1.7], [x - 0.3, y + l + 1.7]], bone, boneRim, 0.3); }
+  },
+  (bone, boneLit, boneRim, feathers) => {                           // a dried gourd, feathers bound under it
+    for (const [i, [, , dye]] of feathers.slice(0, 2).entries()) piece([[0, 0.4], [(i ? 2.6 : -2.6), 2.2], [(i ? 2.2 : -2.2), 4.8], [(i ? 0.9 : -0.9), 2.6]], dye[0], DRESS_EDGE.get(dye[0]), 0.35);
+    toned([[-1, 0.4], [-2.6, -1.6], [-2.8, -4.2], [-1.2, -6], [0, -7.4], [1.2, -6], [2.8, -4.2], [2.6, -1.6], [1, 0.4]], GOURD, [[-2.2, -2], [-2.2, -4.2], [-0.8, -5.6], [-0.4, -3.4]], [[2.8, -4.2], [2.6, -1.6], [1, 0.4], [1.2, -1.6]], 0.5);
+    for (const y of [0.5, 1.2]) trace([[-0.9, y], [0.9, y + 0.2]], HIDE_EDGE, 0.45); for (const [x, y] of [[-1, -3], [0.8, -2.2], [0.2, -4.6]]) circle0(ctx, x, y, 0.3, GOURD[3]);
+  },
+  (bone, boneLit, boneRim) => {                                     // a pair of horns bound to the shaft, a tooth hung between them
+    for (const side of [-1, 1]) blob([[side * 0.3, 0.4], [side * 2.4, -1.2], [side * 3.4, -4], [side * 2.6, -7], [side * 2.2, -4.2], [side * 1.2, -2.2], [0, -1]], bone, boneRim, 0.45);
+    for (const y of [0.4, 1.1]) trace([[-0.9, y], [0.9, y + 0.2]], HIDE_EDGE, 0.45);
+    trace([[0, -1], [0, -2.6]], HIDE_EDGE, 0.25); piece([[-0.5, -2.7], [0.5, -2.6], [0.1, -4.4]], boneLit, boneRim, 0.3);
+  },
+];
+// What a shaman shakes in its near hand, drawn along +x from the grip
+const SHAMAN_CHARMS = [
+  () => {                                                         // a gourd rattle with a tuft of feathers
+    piece([[-1.6, -0.45], [3.2, -0.5], [3.2, 0.5], [-1.6, 0.45]], WOOD, WOOD_EDGE, 0.4);
+    toned([[3, -1.5], [5.4, -2.3], [7.4, -1.3], [7.9, 0.6], [6.4, 2.1], [4, 1.9], [2.8, 0.4]], GOURD, [[3.6, -1.2], [5.4, -1.9], [6, -0.8], [4.2, -0.2]], [[7.9, 0.6], [6.4, 2.1], [4, 1.9], [5.8, 1], [7, -0.2]], 0.5);
+    for (const [x, y] of [[4.6, 0.6], [6, -0.4], [6.4, 1]]) circle0(ctx, x, y, 0.28, GOURD[3]);
+    for (const a of [-0.5, 0.3]) trace([[7.6, 0.2], [9.8, 0.2 + a * 2.6]], TOOTH, 0.5);
+  },
+  () => {                                                         // a tied bundle of smouldering herbs, a thread of smoke rising from it
+    piece([[-1.6, -0.9], [6.4, -1.3], [7.4, -0.3], [6.6, 1.1], [-1.6, 0.9]], "#8a9466", "#4f5a34", 0.45); for (const x of [0.6, 2.6, 4.6]) trace([[x, -1], [x + 0.4, 1]], "#c9b88a", 0.4);
+    blob([[6.6, -0.8], [7.8, -0.5], [7.8, 0.6], [6.8, 0.9]], "#3a342c"); circle0(ctx, 7.5, 0, 0.35, "#e07a3a");
+    bend([7.8, 0], [10.4, -1.2], [11.6, 1.2], "rgba(236,236,226,0.4)", 0.6); bend([11.6, 1.2], [12.8, 3], [15, 2], "rgba(236,236,226,0.25)", 0.5);
+  },
+  () => {                                                         // a long bone hung with teeth on strings
+    blob([[-1.6, -0.5], [5.6, -0.6], [6.4, -1.3], [7.4, -0.9], [7.3, 0], [7.5, 0.9], [6.5, 1.2], [5.6, 0.6], [-1.6, 0.5]], BONES[0][0], BONES[0][3], 0.4);
+    for (const [x, l] of [[1.6, 1.6], [3.4, 2.4], [5.2, 1.8]]) { trace([[x, 0.5], [x, 0.5 + l]], HIDE_EDGE, 0.25); piece([[x - 0.45, 0.4 + l], [x + 0.45, 0.4 + l], [x, 2 + l]], TOOTH, "#8c8672", 0.3); }
+  },
+];
+// What a shaman strings about its neck: each is drawn at one place on the string (bone colours, and a dye for a bead)
+const SHAMAN_STRINGS = [
+  (x, y) => piece([[x - 0.5, y - 0.6], [x + 0.5, y - 0.5], [x + 0.1, y + 1.3]], TOOTH, "#8c8672", 0.3),
+  (x, y, bone, boneRim, dye) => { circle0(ctx, x, y + 0.2, 0.75, DRESS_EDGE.get(dye)); circle0(ctx, x, y + 0.2, 0.5, dye); },
+  (x, y, bone, boneRim) => piece([[x - 0.4, y - 0.4], [x + 0.4, y - 0.4], [x + 0.5, y + 1.5], [x - 0.5, y + 1.5]], bone, boneRim, 0.3),
+];
+// The parts of a shaman that never move, and are not the goblin's
+const SHAMAN = {
+  robe: [[-5.4, -3.6], [-1, -5.3], [4.6, -4.2], [7, 0], [8.2, 6], [8.7, 12.2], [6.6, 11.2], [4.9, 13.2], [2.6, 11.7], [0.6, 13.6], [-1.6, 11.9], [-3.8, 13.4], [-5.8, 11.7], [-6.9, 6], [-6.4, 0]],
+  robeLit: [[-5.2, -3], [-1.6, -4.6], [-0.8, 0], [-1.6, 6], [-5.8, 6.4], [-5.8, 0]], robeShade: [[6, -3.6], [8.8, 2], [9.4, 13], [4.4, 14], [6, 8], [6.2, 2]],
+  opening: [[1.6, -4.8], [2.6, 0], [3.6, 5], [4.2, 12.2]], rope: [[-6.9, 4.6], [0.6, 6], [8, 4.8]], pouch: [[3.2, 5.6], [5.8, 5.4], [6.4, 7.6], [5.6, 9.4], [3.6, 9.4], [2.8, 7.6]],
+  teeth: [[-1.8, -3], [0, -2.2], [1.8, -2], [3.6, -2.6], [-3, -3.9]], trim: [[-7, 8.6], [0.6, 10.2], [9, 9]],
+  flask: [[3.6, 5.6], [5, 5.6], [5.2, 6.6], [6.4, 7.8], [6.2, 9.6], [4.4, 10.2], [2.8, 9.4], [2.6, 7.8], [3.6, 6.6]], flaskLit: [[3.2, 7.6], [4, 7], [4.2, 8.6], [3.4, 9]], stopper: [[3.8, 4.8], [4.8, 4.8], [4.9, 5.7], [3.7, 5.7]],
+  mantle: [[-6.4, -2.6], [-3.4, -5.2], [1, -5.9], [5.2, -4.7], [7.5, -1.8], [6.9, 0.3], [5.2, -0.5], [3.4, 0.9], [1.2, -0.5], [-1.2, 0.9], [-3.4, -0.3], [-5.4, 1], [-7, -0.6]],
+  mantleLit: [[-5.8, -2.6], [-3.2, -4.6], [0.6, -5.2], [-0.6, -3.4], [-4, -2]], mantleTufts: [[-4.6, -2], [-2, -3], [0.8, -2.6], [3.4, -3], [5.6, -2], [-0.6, -1.2], [2.4, -1], [-3, -0.8]],
+  beard: [[2.8, -4.5], [6.8, -4.3], [6.2, -2.4], [5.4, -0.6], [4.7, 0.6], [4.1, -0.8], [3.3, -2.6]],
+  nearHand: [[-11.6, 3.2], [-9.9, 3], [-9.1, 4.2], [-9.7, 5.6], [-11.3, 5.8], [-12.1, 4.5]],
+  mask: [[-1.4, -14.4], [3.4, -15.5], [8.2, -14.1], [10.6, -11.5], [10.9, -8.6], [10.2, -6.2], [8.6, -6], [7.4, -7], [5, -7.4], [2, -7.8], [0, -9.2], [-1.6, -11.6]],
+  maskLit: [[-1, -13.6], [2.6, -14.8], [4.6, -14], [1.6, -12.4], [-0.6, -10.4]], maskShade: [[8.6, -14.4], [11.4, -11.4], [11.2, -5.6], [8.6, -5.6], [9.6, -9]],
+  slit: [[8.2, -8.6], [9, -8.9], [9.3, -7.4], [8.5, -7.2]], crack: [[2.4, -15.2], [2.9, -13.8], [2.3, -12.8]],
+  horns: [[[-0.6, -13.8], [-2.4, -17.2], [-1.8, -19.8], [-0.4, -17.2], [1.2, -14.6]], [[6.8, -14.5], [8.2, -17.4], [9.8, -19], [9.2, -16.4], [8.6, -14]]],
+  stripes: [[[0.2, -9], [2.2, -8.2]], [[0.4, -10.2], [1.4, -9.8]], [[5.6, -13.8], [6, -12.6]], [[6.8, -13.6], [7.2, -12.5]]],
+  band: [[-4.9, -11.4], [-4.3, -13.5], [2, -15], [8.8, -13.9], [10.4, -12], [10.2, -11.2], [8.4, -12.6], [2, -13.6], [-4.4, -12.2]],
+};
+const SHAMAN_STRIDE = 3.3, SHAMAN_GAIT = gaitOf(SHAMAN_STRIDE);
+const shamanLook = (r, pick) => {
+  const mask = r(), plumes = 2 + Math.floor(r() * 3);
+  return {
+    skin: pick(GOBLIN_SKINS), cloth: pick(CREW_DRESSES), staff: pick(SHAMAN_STAFFS), charm: pick(SHAMAN_CHARMS), string: pick(SHAMAN_STRINGS),
+    mask: mask < 0.3 ? "plain" : mask < 0.55 ? "horned" : mask < 0.75 ? "toothed" : "painted",
+    feathers: Array.from({ length: plumes }, (_, i) => [-1.6 + i * (7.4 / plumes) + r(), (r() - 0.7) * 2.4, pick(CREW_DRESSES)]),   // each: where it stands in the band, how it leans, its dye
+    strung: 3 + Math.floor(r() * 3), patch: r() < 0.35, mantle: r() < 0.35, trim: r() < 0.4 ? pick(CREW_DRESSES)[0] : null, flask: r() < 0.4, beard: r() < 0.3, earring: r() < 0.4,
   };
 };
 
@@ -776,35 +857,64 @@ const CREATURES = {
     ctx.restore(); ctx.restore();
   },
 
-  // A goblin shaman in a bone mask, feathers and a glowing skull staff
-  shaman(phase, still) {
-    const sw = still ? 0 : Math.sin(phase) * 3.5;
-    const chant = Math.sin(phase * 1.2) * 1.5;                       // staff bobs as it chants
-    line(ctx, -3, 6, -3 + sw, 14, "#2e7d32", 3); line(ctx, 3, 6, 3 - sw, 14, "#2e7d32", 3);
-    poly(ctx, [[-7, -4], [7, -4], [9, 12], [-9, 12]], "#4e342e", "#3e2723", 1);   // ragged robe
-    for (const rx of [-7, -3, 1, 5]) line(ctx, rx, 12, rx + 1, 15, "#4e342e", 1.5);   // frayed hem
-    line(ctx, -4, -1, 4, 2, "#8d6e63", 1); line(ctx, -4, 3, 4, 6, "#8d6e63", 1);   // stitches
-    for (const [bx, by] of [[-3, 1], [0, 2.5], [3, 1]]) circle(ctx, bx, by, 1.1, "#eeeeee");   // bone necklace
-    line(ctx, -5, -2, -11, 4, "#43a047", 2.5);                        // arm with rattle
-    circle(ctx, -12, 6, 2.5, "#8d6e63", "#4e342e", 0.8); for (const a of [0.8, 2.3, 3.9]) line(ctx, -12, 6, -12 + Math.cos(a) * 4, 6 + Math.sin(a) * 4, "#eeeeee", 1);
-    line(ctx, 5, -2, 11, 2 + chant * 0.3, "#43a047", 2.5);            // staff arm
-    line(ctx, 12, 12, 12, -16 + chant, "#5d4037", 2.5);               // staff
-    circle(ctx, 12, -19 + chant, 3.5, "#eeeeee", "#9e9e9e", 0.8);     // skull on top
-    circle(ctx, 11, -19.5 + chant, 0.8, "#212121"); circle(ctx, 13, -19.5 + chant, 0.8, "#212121");
-    const g = ctx.createRadialGradient(12, -19 + chant, 1, 12, -19 + chant, 9);
-    g.addColorStop(0, "rgba(118,255,3,0.7)"); g.addColorStop(1, "rgba(118,255,3,0)");
-    circle(ctx, 12, -19 + chant, 9, g);
-    poly(ctx, [[-5, -10], [-13, -17], [-4, -5]], "#66bb6a", "#1b5e20", 1);   // ears
-    poly(ctx, [[8, -10], [16, -17], [8, -5]], "#66bb6a", "#1b5e20", 1);
-    body(2, -9, 7, 7, "#a5d6a7", "#43a047", "#1b5e20");               // head
-    poly(ctx, [[-4, -14], [8, -14], [9, -4], [2, -1], [-5, -4]], "#efebe9", "#8d6e63", 1);   // bone mask
-    circle(ctx, 0, -10, 1.8, "#212121"); circle(ctx, 5, -10, 1.8, "#212121");
-    circle(ctx, 0.4, -10, 0.7, "#76ff03"); circle(ctx, 5.4, -10, 0.7, "#76ff03");
-    line(ctx, 1, -5, 4, -5, "#8d6e63", 1);
-    for (const [fx, col] of [[-2, "#e53935"], [1, "#ffeb3b"], [4, "#1e88e5"]]) {   // feathers in a headband
-      line(ctx, fx, -14, fx - 1, -24, col, 2.5); line(ctx, fx, -14, fx - 1, -24, "#3e2723", 0.6);
+  // A goblin shaman, turned 45 degrees toward us as the goblin is: an old goblin in a ragged robe, a bone mask over its eyes and feathers in its headband,
+  // chanting as it walks with a charm-hung staff in its far hand and a rattle or a smoking bundle of herbs in its near one. No two are quite alike (see shamanLook).
+  shaman(phase, still, e) {
+    const gait = still ? 0 : phase * SHAMAN_GAIT, chant = Math.sin(phase * 1.2), shake = Math.sin(phase * 4) * 0.5;   // chant: its staff rises and falls as it chants. shake: its near hand
+    const step = (lead) => (still ? [0, 0] : footfall(gait, lead, SHAMAN_STRIDE, 1.5, e));
+    const look = lookOf(e, shamanLook), G = GOBLIN, H = SHAMAN, [skin, lit, shaded, rim] = look.skin, [cloth, clothLit] = look.cloth, clothRim = DRESS_EDGE.get(cloth), [bone, boneLit, boneShade, boneRim] = BONES[0];
+    for (const [x, lead, deep] of [[3.4, 0.5, -0.8], [-1.8, 0, 0.8]]) {                                               // its feet, in the goblins' curled shoes, under the hem of the robe: the far one first
+      const [d, up] = step(lead), fx = x + d, fy = 14.7 + up + deep;
+      piece([[fx - 1.4, fy - 4], [fx + 0.8, fy - 4], [fx + 0.6, fy - 1.1], [fx - 1.6, fy - 1.1]], shaded, rim);
+      blob(G.shoe.map(([a, b]) => [fx + a, fy + b]), HIDE, HIDE_EDGE, 0.5);
     }
-    rect(ctx, -4, -15, 12, 2, "#6d4c41");
+    ctx.save(); ctx.translate(0, 9 - Math.sin(gait) ** 2 * 0.7);                                                // the body rises over each planted foot and sinks between steps, ...
+    if (!still) ctx.rotate(0.03 + Math.sin(gait) * 0.015); ctx.translate(0, -9);                                  // ... leaning into its walk
+    piece(G.ear, skin, rim, 0.7); piece(G.fold, lit); trace(G.crease, shaded, 0.4);                              // ears, behind the head, a tooth hung from the near one
+    if (look.earring) { trace([[-6.5, -16.2], [-6.7, -14.6]], HIDE_EDGE, 0.3); piece([[-7.2, -14.7], [-6.2, -14.6], [-6.6, -12.6]], TOOTH, "#8c8672", 0.3); }
+    piece(G.farEar, skin, rim, 0.7); piece(G.farFold, lit); trace(G.farCrease, shaded, 0.4);
+    const sx = 11.8, top = -15 - chant * 1.2, hx = 11, hy = 1.2 - chant * 0.5;                                  // the staff, held upright in its far hand, and what crowns it
+    piece([[sx - 0.75, 14.2], [sx + 0.75, 14.2], [sx + 0.55, top], [sx - 0.55, top]], WOOD, WOOD_EDGE, 0.5); trace([[sx - 0.2, 13], [sx - 0.15, top + 1]], WOOD_LIT, 0.3);
+    for (const y of [6.4, -4.2]) trace([[sx - 0.8, y], [sx + 0.7, y + 0.5]], WOOD_EDGE, 0.4);
+    ctx.save(); ctx.translate(sx, top); look.staff(bone, boneLit, boneRim, look.feathers); ctx.restore();
+    circle0(ctx, sx, top - 2.6, 6.5, "rgba(150,220,90,0.1)"); circle0(ctx, sx, top - 2.6, 3.6, "rgba(170,230,110,0.16)");   // a faint green glow about it
+    const farArm = limb([[4.4, -2.6], [6.6, 0.2], [8.6, 1.2], [hx, hy]], [2.1, 1.9, 1.6, 1.2]);
+    blob(farArm, cloth); blob(farArm, "rgba(20,14,10,0.18)"); edged(farArm, 0, 7, clothRim, 0.6);               // its far sleeve, in shade
+    blob([[hx - 1.2, hy - 1.5], [hx + 1, hy - 1.7], [hx + 1.9, hy - 0.4], [hx + 1.5, hy + 1.2], [hx, hy + 1.7], [hx - 1.4, hy + 0.9]], skin, rim, 0.5);
+    piece(H.robe, cloth, clothRim, 0.7); within(H.robe, () => { blob(H.robeShade, "rgba(20,14,10,0.2)"); blob(H.robeLit, clothLit); });   // a ragged robe, frayed at the hem, ...
+    trace(H.opening, clothRim, 0.45); for (let i = 0; i < 4; i++) trace([[2.2 + i * 0.35, -1.6 + i * 3], [3.3 + i * 0.35, -1.2 + i * 3]], clothRim, 0.35);   // ... sewn up its front
+    if (look.trim) within(H.robe, () => { trace(H.trim, look.trim, 1); trace(H.trim.map(([x, y]) => [x, y - 1.3]), look.trim, 0.35); });   // a dyed band above the hem
+    if (look.patch) { piece([[-4.6, 5.4], [-2.4, 5], [-2.2, 7.6], [-4.4, 8]], "#7f6a4c", clothRim, 0.4); trace([[-4.2, 5.9], [-3.4, 5.7]], "#d9cfae", 0.3); trace([[-3.4, 7.4], [-2.6, 7.2]], "#d9cfae", 0.3); }
+    trace(H.rope, "#3e2c1c", 1.5); trace(H.rope, "#a58a5c", 0.8);                                               // a rope belt, and a pouch or a gourd flask on it
+    if (look.flask) { toned(H.flask, GOURD, H.flaskLit, null, 0.45); piece(H.stopper, WOOD, WOOD_EDGE, 0.3); }
+    else { blob(H.pouch, SACK[0], SACK[3], 0.45); trace([[3.6, 5.6], [5.4, 5.4]], SACK[3], 0.4); }
+    if (look.mantle) {                                                                                         // a mantle of fur over its shoulders
+      toned(H.mantle, FUR, H.mantleLit, null, 0.6);
+      for (const [x, y] of H.mantleTufts) trace([[x, y], [x - 0.4, y + 1.3]], FUR[3], 0.35);
+    }
+    bend([-3.4, -4.6], [1.4, -1], [5.4, -3.8], HIDE_EDGE, 0.4);                                                 // a string of teeth, of beads or of small bones
+    for (const [i, [x, y]] of H.teeth.slice(0, look.strung).entries()) look.string(x, y, bone, boneRim, look.feathers[i % look.feathers.length][2][0]);
+    const nearArm = limb([[-4.8, -2.8], [-6.6, 0.2], [-8.6, 2.6], [-10.6, 4 + shake]], [2.1, 1.9, 1.6, 1.2]);
+    blob(nearArm, cloth); edged(nearArm, 7, 14, clothRim, 0.6);                                                 // its near sleeve, and what it shakes as it chants
+    held(-10.8, 4.2 + shake, -2 + shake * 0.2, look.charm);
+    blob(H.nearHand.map(([x, y]) => [x, y + shake]), skin, rim, 0.5);
+    blob(G.head, skin); blob(G.jaw, shaded); edged(G.head, 12, 25, rim, 0.7);                                   // the goblin's head, its mouth working under the mask
+    bend([0.4, -5.6], [4.4, -3.8 - Math.max(0, chant) * 0.5], [9, -5.4], rim, 0.85); piece(G.fang, TOOTH, "#8c8672", 0.4); piece(G.farFang, TOOTH, "#8c8672", 0.4);
+    if (look.beard) { piece(H.beard, "#d8d4c4", "#8c8672", 0.4); for (const x of [3.9, 4.8, 5.6]) trace([[x, -3.6], [x + 0.1, -1.4]], "#a8a494", 0.25); }   // a wisp of white beard
+    for (const [x, lean, dye] of look.feathers) {                                                              // feathers standing in its headband
+      const [plume, plumeLit] = dye, quill = [[x, -13.4], [x - 0.4 + lean * 0.5, -18.6], [x - 0.6 + lean, -23.4]];
+      piece([[x - 0.6, -13.4], [x - 1.9 + lean * 0.5, -18.4], [x - 0.6 + lean, -23.6], [x + 1 + lean * 0.6, -18.8], [x + 0.6, -13.4]], plume, DRESS_EDGE.get(plume), 0.4);
+      trace(quill, plumeLit, 0.4); for (const t of [0.35, 0.6]) trace([[x - 1.5 + lean * t, -13.4 - 10 * t], [x - 0.5 + lean * t, -13.9 - 10 * t]], DRESS_EDGE.get(plume), 0.25);
+    }
+    blob(H.mask, bone); within(H.mask, () => { blob(H.maskShade, boneShade); blob(H.maskLit, boneLit); }); blob(H.mask, null, boneRim, 0.6);   // a bone mask over its eyes and nose
+    if (look.mask === "horned") for (const horn of H.horns) piece(horn, boneShade, boneRim, 0.45);
+    if (look.mask === "toothed") for (const x of [2.6, 4.4, 6.2]) piece([[x - 0.6, -7.8 + (x - 2.6) * 0.1], [x + 0.6, -7.6 + (x - 2.6) * 0.1], [x + 0.1, -5.9 + (x - 2.6) * 0.1]], boneLit, boneRim, 0.3);
+    if (look.mask === "painted") { const [paint] = look.feathers[0][2]; for (const stripe of H.stripes) trace(stripe, paint, 0.7); }
+    blob(G.eye, "#211d18"); blob(G.farEye, "#211d18"); piece(H.slit, "#211d18");
+    if (phase % 9 >= 0.35) { circle0(ctx, 4.3, -10, 0.62, "#b6d86a"); circle0(ctx, 9.1, -10, 0.45, "#b6d86a"); }  // its eyes, deep in the mask (it blinks)
+    trace(H.crack, boneRim, 0.3);
+    piece(H.band, HIDE, HIDE_EDGE, 0.5); for (const x of [-2.4, 1, 4.6, 7.8]) circle0(ctx, x, -13.4 + Math.abs(x - 2.6) * 0.09, 0.4, TOOTH);   // a hide headband sewn with beads
+    ctx.restore();
   },
 
   // A stone golem, boulders bound by glowing magic
