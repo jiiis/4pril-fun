@@ -536,46 +536,52 @@ const skeletonLook = (r, pick) => {
 // toothed or painted), in what crowns the staff, what the near hand shakes and what is strung about the neck, and in the odds and ends: a fur mantle, a dyed band
 // above the hem, a patch, a flask for the pouch, a beard, a tooth in the ear.
 const GOURD = ["#b08a4a", "#c9a563", "#8c6a34", "#5e4520"];
-// What crowns a shaman's staff, drawn from the top of the shaft upward (bone colours, and its feathers, to hang one from it)
+// Something hung on a string of length l from (x, y), swinging by `swing` radians about straight down: `draw` draws it from the end of the string
+const hung = (x, y, l, swing, draw) => held(x, y, swing, () => { trace([[0, 0], [0, l]], HIDE_EDGE, 0.25); ctx.translate(0, l); draw(); });
+const hungTooth = () => piece([[-0.45, -0.1], [0.45, -0.1], [0, 1.6]], TOOTH, "#8c8672", 0.3);
+// What crowns a shaman's staff, drawn from the top of the shaft upward (bone colours, its feathers to hang one from it, and the time t that stirs whatever hangs)
 const SHAMAN_STAFFS = [
-  (bone, boneLit, boneRim, feathers) => {                           // a small skull, lashed on, with a feather hanging from the lashing
-    const [plume] = feathers[0][2];
-    piece([[-0.4, 0.6], [-2.2, 3.6], [-1.6, 6], [-0.6, 3.8], [0.2, 1.2]], plume, DRESS_EDGE.get(plume), 0.35);
+  (bone, boneLit, boneRim, feathers, t) => {                        // a small skull, lashed on, its sockets smouldering, with a feather swaying from the lashing
+    const [plume] = feathers[0][2], glint = 0.55 + 0.45 * Math.sin(t * 1.3);
+    held(-0.4, 0.6, Math.sin(t * 1.7) * 0.25, () => piece([[0, 0], [-1.8, 3], [-1.2, 5.4], [-0.2, 3.2], [0.6, 0.6]], plume, DRESS_EDGE.get(plume), 0.35));
     blob([[-2.6, -2.2], [-2, -4.8], [0.2, -5.8], [2.2, -4.8], [2.7, -2.6], [1.7, -0.8], [1.2, 0.5], [-0.8, 0.5], [-1.4, -0.8]], bone, boneRim, 0.5); blob([[-2, -3], [-1.4, -4.6], [0.2, -5.2], [-0.4, -3.6], [-1.2, -2.4]], boneLit);
-    for (const [x, w] of [[-0.8, 0.62], [1.2, 0.5]]) circle0(ctx, x, -2.8, w, "#211d18"); circle0(ctx, -0.8, -2.8, 0.26, "#b6d86a"); trace([[0.2, -1.6], [0.3, -1]], "#211d18", 0.35);
-    for (const y of [0.6, 1.3]) trace([[-0.9, y], [0.9, y + 0.2]], HIDE_EDGE, 0.45);
+    for (const [x, w] of [[-0.8, 0.62], [1.2, 0.5]]) { circle0(ctx, x, -2.8, w, "#211d18"); circle0(ctx, x, -2.8, w * 0.5, `rgba(182,216,106,${glint})`); }
+    trace([[0.2, -1.6], [0.3, -1]], "#211d18", 0.35); for (const y of [0.6, 1.3]) trace([[-0.9, y], [0.9, y + 0.2]], HIDE_EDGE, 0.45);
   },
-  (bone, boneLit, boneRim) => {                                     // a forked branch hung with bones on strings
+  (bone, boneLit, boneRim, feathers, t) => {                        // a forked branch, bones swinging from it on strings
     for (const tine of [[[0, 0.4], [-1.2, -2.4], [-3.4, -4.4], [-3.6, -6.8]], [[0, 0.4], [0.8, -2.8], [2.6, -4.8], [2.2, -7.4]], [[-1.2, -2.4], [-0.4, -5.4]]]) { trace(tine, WOOD_EDGE, 1.5); trace(tine, WOOD, 0.8); }
-    for (const [x, y, l] of [[-3.5, -5], [2.5, -5.4], [-0.4, -4.6]].map(([x, y], i) => [x, y, 2.4 + i * 0.7])) { trace([[x, y], [x, y + l]], HIDE_EDGE, 0.25); piece([[x - 0.5, y + l], [x + 0.5, y + l], [x + 0.3, y + l + 1.7], [x - 0.3, y + l + 1.7]], bone, boneRim, 0.3); }
+    for (const [i, [x, y]] of [[-3.5, -5], [2.5, -5.4], [-0.4, -4.6]].entries())
+      hung(x, y, 2.4 + i * 0.7, Math.sin(t * 1.9 + i * 1.3) * 0.3, () => piece([[-0.5, 0], [0.5, 0], [0.3, 1.7], [-0.3, 1.7]], bone, boneRim, 0.3));
   },
-  (bone, boneLit, boneRim, feathers) => {                           // a dried gourd, feathers bound under it
-    for (const [i, [, , dye]] of feathers.slice(0, 2).entries()) piece([[0, 0.4], [(i ? 2.6 : -2.6), 2.2], [(i ? 2.2 : -2.2), 4.8], [(i ? 0.9 : -0.9), 2.6]], dye[0], DRESS_EDGE.get(dye[0]), 0.35);
+  (bone, boneLit, boneRim, feathers, t) => {                        // a dried gourd, feathers bound under it and stirring
+    for (const [i, [, , dye]] of feathers.slice(0, 2).entries()) { const side = i ? 1 : -1; held(0, 0.4, side * Math.sin(t * 1.6 + i) * 0.2, () => piece([[0, 0], [side * 2.6, 1.8], [side * 2.2, 4.4], [side * 0.9, 2.2]], dye[0], DRESS_EDGE.get(dye[0]), 0.35)); }
     toned([[-1, 0.4], [-2.6, -1.6], [-2.8, -4.2], [-1.2, -6], [0, -7.4], [1.2, -6], [2.8, -4.2], [2.6, -1.6], [1, 0.4]], GOURD, [[-2.2, -2], [-2.2, -4.2], [-0.8, -5.6], [-0.4, -3.4]], [[2.8, -4.2], [2.6, -1.6], [1, 0.4], [1.2, -1.6]], 0.5);
     for (const y of [0.5, 1.2]) trace([[-0.9, y], [0.9, y + 0.2]], HIDE_EDGE, 0.45); for (const [x, y] of [[-1, -3], [0.8, -2.2], [0.2, -4.6]]) circle0(ctx, x, y, 0.3, GOURD[3]);
   },
-  (bone, boneLit, boneRim) => {                                     // a pair of horns bound to the shaft, a tooth hung between them
+  (bone, boneLit, boneRim, feathers, t) => {                        // a pair of horns bound to the shaft, a tooth swinging from a cord strung between their tips
     for (const side of [-1, 1]) blob([[side * 0.3, 0.4], [side * 2.4, -1.2], [side * 3.4, -4], [side * 2.6, -7], [side * 2.2, -4.2], [side * 1.2, -2.2], [0, -1]], bone, boneRim, 0.45);
     for (const y of [0.4, 1.1]) trace([[-0.9, y], [0.9, y + 0.2]], HIDE_EDGE, 0.45);
-    trace([[0, -1], [0, -2.6]], HIDE_EDGE, 0.25); piece([[-0.5, -2.7], [0.5, -2.6], [0.1, -4.4]], boneLit, boneRim, 0.3);
+    bend([-2.6, -6.6], [0, -4.4], [2.6, -6.6], HIDE_EDGE, 0.25); hung(0, -5.5, 0.9, Math.sin(t * 2.1) * 0.4, hungTooth);
   },
 ];
-// What a shaman shakes in its near hand, drawn along +x from the grip
+// What a shaman shakes in its near hand, drawn along +x from the grip (the time t stirs it)
 const SHAMAN_CHARMS = [
-  () => {                                                         // a gourd rattle with a tuft of feathers
+  (t) => {                                                        // a gourd rattle, its tuft of quills flicking as it is shaken
     piece([[-1.6, -0.45], [3.2, -0.5], [3.2, 0.5], [-1.6, 0.45]], WOOD, WOOD_EDGE, 0.4);
     toned([[3, -1.5], [5.4, -2.3], [7.4, -1.3], [7.9, 0.6], [6.4, 2.1], [4, 1.9], [2.8, 0.4]], GOURD, [[3.6, -1.2], [5.4, -1.9], [6, -0.8], [4.2, -0.2]], [[7.9, 0.6], [6.4, 2.1], [4, 1.9], [5.8, 1], [7, -0.2]], 0.5);
     for (const [x, y] of [[4.6, 0.6], [6, -0.4], [6.4, 1]]) circle0(ctx, x, y, 0.28, GOURD[3]);
-    for (const a of [-0.5, 0.3]) trace([[7.6, 0.2], [9.8, 0.2 + a * 2.6]], TOOTH, 0.5);
+    for (const a of [-0.5, 0.3]) trace([[7.6, 0.2], [9.8, 0.2 + a * 2.6 + Math.sin(t * 4 + a) * 0.6]], TOOTH, 0.5);
   },
-  () => {                                                         // a tied bundle of smouldering herbs, a thread of smoke rising from it
+  (t) => {                                                        // a tied bundle of smouldering herbs: its ember breathes, and a thread of smoke wavers up from it in puffs
+    const ember = 0.5 + 0.5 * Math.sin(t * 2.6), waver = Math.sin(t * 1.5) * 0.9;
     piece([[-1.6, -0.9], [6.4, -1.3], [7.4, -0.3], [6.6, 1.1], [-1.6, 0.9]], "#8a9466", "#4f5a34", 0.45); for (const x of [0.6, 2.6, 4.6]) trace([[x, -1], [x + 0.4, 1]], "#c9b88a", 0.4);
-    blob([[6.6, -0.8], [7.8, -0.5], [7.8, 0.6], [6.8, 0.9]], "#3a342c"); circle0(ctx, 7.5, 0, 0.35, "#e07a3a");
-    bend([7.8, 0], [10.4, -1.2], [11.6, 1.2], "rgba(236,236,226,0.4)", 0.6); bend([11.6, 1.2], [12.8, 3], [15, 2], "rgba(236,236,226,0.25)", 0.5);
+    blob([[6.6, -0.8], [7.8, -0.5], [7.8, 0.6], [6.8, 0.9]], "#3a342c"); circle0(ctx, 7.5, 0, 0.32 + ember * 0.12, "#e07a3a"); circle0(ctx, 7.5, 0, 0.16, `rgba(255,214,140,${ember})`);
+    bend([7.8, 0], [10.4, -1.2 + waver], [11.6, 1.2 - waver * 0.5], "rgba(236,236,226,0.4)", 0.6); bend([11.6, 1.2 - waver * 0.5], [12.8, 3 - waver], [15, 2 + waver * 0.6], "rgba(236,236,226,0.25)", 0.5);
+    for (const lead of [0, 0.5]) { const u = (t * 0.25 + lead) % 1; circle0(ctx, 9 + u * 8, Math.sin(u * 5 + lead * 4) * 1.4, 0.5 + u * 0.9, `rgba(236,236,226,${(1 - u) * 0.28})`); }
   },
-  () => {                                                         // a long bone hung with teeth on strings
+  (t) => {                                                        // a long bone, teeth jangling from it on strings
     blob([[-1.6, -0.5], [5.6, -0.6], [6.4, -1.3], [7.4, -0.9], [7.3, 0], [7.5, 0.9], [6.5, 1.2], [5.6, 0.6], [-1.6, 0.5]], BONES[0][0], BONES[0][3], 0.4);
-    for (const [x, l] of [[1.6, 1.6], [3.4, 2.4], [5.2, 1.8]]) { trace([[x, 0.5], [x, 0.5 + l]], HIDE_EDGE, 0.25); piece([[x - 0.45, 0.4 + l], [x + 0.45, 0.4 + l], [x, 2 + l]], TOOTH, "#8c8672", 0.3); }
+    for (const [i, [x, l]] of [[1.6, 1.6], [3.4, 2.4], [5.2, 1.8]].entries()) hung(x, 0.5, l, 1.5 + Math.sin(t * 4 + i * 1.7) * 0.35, hungTooth);   // 1.5: the bone is held upright, so down is along it
   },
 ];
 // What a shaman strings about its neck: each is drawn at one place on the string (bone colours, and a dye for a bead)
@@ -876,8 +882,14 @@ const CREATURES = {
     const sx = 11.8, top = -15 - chant * 1.2, hx = 11, hy = 1.2 - chant * 0.5;                                  // the staff, held upright in its far hand, and what crowns it
     piece([[sx - 0.75, 14.2], [sx + 0.75, 14.2], [sx + 0.55, top], [sx - 0.55, top]], WOOD, WOOD_EDGE, 0.5); trace([[sx - 0.2, 13], [sx - 0.15, top + 1]], WOOD_LIT, 0.3);
     for (const y of [6.4, -4.2]) trace([[sx - 0.8, y], [sx + 0.7, y + 0.5]], WOOD_EDGE, 0.4);
-    ctx.save(); ctx.translate(sx, top); look.staff(bone, boneLit, boneRim, look.feathers); ctx.restore();
-    circle0(ctx, sx, top - 2.6, 6.5, "rgba(150,220,90,0.1)"); circle0(ctx, sx, top - 2.6, 3.6, "rgba(170,230,110,0.16)");   // a faint green glow about it
+    ctx.save(); ctx.translate(sx, top); look.staff(bone, boneLit, boneRim, look.feathers, phase); ctx.restore();
+    const glow = 0.5 + 0.5 * Math.sin(phase * 1.2);                                                             // a faint green glow about it, swelling as it chants, ...
+    circle0(ctx, sx, top - 2.6, 6 + glow, `rgba(150,220,90,${0.07 + glow * 0.06})`); circle0(ctx, sx, top - 2.6, 3.4 + glow * 0.5, `rgba(170,230,110,${0.12 + glow * 0.08})`);
+    for (let i = 0; i < 3; i++) {                                                                              // ... and motes of it drifting up and fading
+      const u = (phase * 0.2 + i / 3) % 1;
+      circle0(ctx, sx + Math.sin(u * 6.3 + i * 2.1) * 2.4, top - 3 - u * 9, 0.5 - u * 0.2, `rgba(196,238,128,${Math.sin(u * Math.PI) * 0.75})`);
+    }
+    addLight(ctx, sx, top - 2.6, 8, "green");
     const farArm = limb([[4.4, -2.6], [6.6, 0.2], [8.6, 1.2], [hx, hy]], [2.1, 1.9, 1.6, 1.2]);
     blob(farArm, cloth); blob(farArm, "rgba(20,14,10,0.18)"); edged(farArm, 0, 7, clothRim, 0.6);               // its far sleeve, in shade
     blob([[hx - 1.2, hy - 1.5], [hx + 1, hy - 1.7], [hx + 1.9, hy - 0.4], [hx + 1.5, hy + 1.2], [hx, hy + 1.7], [hx - 1.4, hy + 0.9]], skin, rim, 0.5);
@@ -896,7 +908,7 @@ const CREATURES = {
     for (const [i, [x, y]] of H.teeth.slice(0, look.strung).entries()) look.string(x, y, bone, boneRim, look.feathers[i % look.feathers.length][2][0]);
     const nearArm = limb([[-4.8, -2.8], [-6.6, 0.2], [-8.6, 2.6], [-10.6, 4 + shake]], [2.1, 1.9, 1.6, 1.2]);
     blob(nearArm, cloth); edged(nearArm, 7, 14, clothRim, 0.6);                                                 // its near sleeve, and what it shakes as it chants
-    held(-10.8, 4.2 + shake, -2 + shake * 0.2, look.charm);
+    held(-10.8, 4.2 + shake, -2 + shake * 0.2, () => look.charm(phase));
     blob(H.nearHand.map(([x, y]) => [x, y + shake]), skin, rim, 0.5);
     blob(G.head, skin); blob(G.jaw, shaded); edged(G.head, 12, 25, rim, 0.7);                                   // the goblin's head, its mouth working under the mask
     bend([0.4, -5.6], [4.4, -3.8 - Math.max(0, chant) * 0.5], [9, -5.4], rim, 0.85); piece(G.fang, TOOTH, "#8c8672", 0.4); piece(G.farFang, TOOTH, "#8c8672", 0.4);
