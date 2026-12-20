@@ -56,7 +56,7 @@ export function spawnEnemy(type) {
   });
 }
 
-// A monster that appears mid-road: slimelings from a burst slime, or a skeleton a necromancer has raised.
+// A monster that appears mid-road: the young of a slain brood spider, or a skeleton a necromancer has raised.
 // It takes over the route and progress of the monster it came from.
 export function spawnEnemyAt(type, from, hpFactor = 1, at = from) {
   const def = ENEMIES[type];

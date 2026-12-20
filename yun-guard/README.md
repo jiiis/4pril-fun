@@ -91,7 +91,7 @@ Barracks specializations promote the existing defense in place, preserving wound
 | Shaman | Warded healer; physical attacks counter it. |
 | Golem | Slow, Fortified, immune to frost. Siege works best; Arcane is resisted. |
 | Troll | The boss: huge health, crushing attacks. |
-| Slime | Bursts into two bouncy slimelings when killed. |
+| Spider | A wolf spider carrying her brood: two spiderlings run on when she is killed. |
 | Thief | Very fast. Costs no lives, but runs off with 25 gold if it reaches the castle. Drops good loot when caught. |
 | Necromancer | Warded; raises a skeleton from a nearby fallen monster every few seconds. Physical attacks counter it. |
 | Wyvern | A big Plated flying dragon; ranged towers, Cloud Monastery spirits, Brood adults and aerial companions can hit it. Arcane counters its plating; Cloud spears remain resisted. |

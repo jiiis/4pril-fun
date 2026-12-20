@@ -76,8 +76,8 @@ Stats are constant across levels. Waves change counts and composition; gold rewa
 | Shaman | Warded | 10% | 998 | 17 | 36 | Heals other monsters for 6 HP/s within 70; physical focus |
 | Golem | Fortified | 70% | 4712 | 9 | 90 | Frost immune; Siege counter, high melee threat |
 | Troll | Light | 30% | 8156 | 9 | 153 | Boss health and melee damage; sustained damage and support |
-| Slime | Light | 0% | 635 | 19 | 13 | Splits into two Slimelings; keep crowd damage available |
-| Slimeling | Light | 0% | 200 | 29 | 5 | Fast offspring; no corpse |
+| Spider | Light | 0% | 635 | 19 | 13 | Splits into two Spiderlings; keep crowd damage available |
+| Spiderling | Light | 0% | 200 | 29 | 5 | Fast offspring; no corpse |
 | Thief | Light | 0% | 500 | 38 | 36 | Steals 25 gold on escape instead of lives |
 | Necromancer | Warded | 10% | 1450 | 14 | 62 | Raises a 70%-HP Skeleton from a nearby corpse every 5s when available; physical focus |
 | Wyvern | Plated | 20% | 2538 | 21 | 82 | Armored flyer; anti-air Arcane damage |
@@ -230,7 +230,7 @@ Every Earthbreaker rank now increases damage/area/target cap without reducing ra
 
 Starting gold = 360 + 7× level. Kill reward multiplier = 1 + 0.012× (level − 1), with individual rewards rounded. Winning carries 75% of remaining gold plus 10 per remaining life to the next level, capped at 600. Early wave calls also award gold. Waves start at 7 at level 1 and rise evenly to 21 at level 81, remaining at 21 thereafter: `min(21, 7 + floor(14 × (level − 1) / 80))`. Counts increase by one every 5–6 levels. This shortens introductory levels and spreads longer battles across progression, replacing the old 9-wave start and 15-wave cap from level 25. Added waves follow the existing wave-composition and reward formulas, extending later-level duration, pressure and earning opportunities. Enemy stats do not scale.
 
-Potential starting gold plus all scheduled kill rewards, including Slimelings but excluding carryover, early calls, hunting, and resurrected monsters: level 1 ≈2,375; level 30 ≈12,485; level 100 ≈49,526. Actual earned gold depends on kills and escapes. Before specialization work, twenty fully upgraded towers cost 5,600–13,600; the other four families still have that original spending ceiling. This mismatch is a major candidate explanation for reaching full development long before a level ends.
+Potential starting gold plus all scheduled kill rewards, including Spiderlings but excluding carryover, early calls, hunting, and resurrected monsters: level 1 ≈2,375; level 30 ≈12,485; level 100 ≈49,526. Actual earned gold depends on kills and escapes. Before specialization work, twenty fully upgraded towers cost 5,600–13,600; the other four families still have that original spending ceiling. This mismatch is a major candidate explanation for reaching full development long before a level ends.
 
 Other concerns: specialization power spikes; insufficiently distinct roles; map routes with very different lengths/exposure; concentration at shared entrances; opening overload; and long late-wave cleanup. Browser observations are a small sample, not proof of global tower or legend rankings. Economy, waves, enemy HP, costs, and skills have not been retuned in this armor pass.
 
@@ -260,6 +260,10 @@ The three Archer and three Barracks designs are now playable as specified above.
 Future control mechanics require resistance, cooldowns, and stacking limits; summons require population caps. Skills must reinforce identities without removing every weakness. Candidate combinations: Colossus + Faultline; Rift + Ember Orchard; Skyhook + Prism. Eight new monster designs are a later workstream; none are added by this pass.
 
 ## Change record
+
+### 2026-12-20 — The Slime becomes the Spider
+
+- The Slime and Slimeling are redrawn and renamed as the Spider (a wolf spider carrying her brood) and the Spiderling. Their numbers are unchanged.
 
 ### 2026-12-20 — Slower trolls
 

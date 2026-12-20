@@ -53,7 +53,7 @@ export function hurt(e, dmg, type, flash = true, source = null) {
     // A few drops of blood on the ground, and sometimes a death cry (trolls always roar)
     addBlood(e.x, e.y, e.def.size);
     const cry = { goblin: "dieGoblin", wolf: "dieWolf", orc: "dieOrc", troll: "dieTroll", bat: "dieBat", skeleton: "dieSkeleton", shaman: "dieShaman", golem: "dieGolem",
-      slime: "dieSlime", slimeling: "dieSlime", thief: "dieGoblin", necromancer: "dieNecro", wyvern: "dieWyvern" }[e.type] || "die";
+      spider: "dieSlime", spiderling: "dieSlime", thief: "dieGoblin", necromancer: "dieNecro", wyvern: "dieWyvern" }[e.type] || "die";
     if (e.type === "troll" || e.type === "golem" || e.type === "wyvern" || Math.random() < 0.5) sfx(cry, 0.15);
     sfx("coin", 0.12);
   }

@@ -458,7 +458,7 @@ export function update(dt) {
   state.shots = state.shots.filter((s) => !s.done);
 
   // --- Clean up ---
-  for (const e of state.enemies) if (e.dead && e.def.split)                 // a slain slime bursts into smaller slimes
+  for (const e of state.enemies) if (e.dead && e.def.split)                 // a slain brood spider's young run on
     for (let i = 0; i < e.def.split.count; i++) spawnEnemyAt(e.def.split.type, e, 1, { x: e.x + (i ? 9 : -9), y: e.y + (i ? 3 : -3) });
   state.enemies = state.enemies.filter((e) => !e.dead);
   for (const f of state.fires) f.life -= dt;

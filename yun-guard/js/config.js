@@ -300,8 +300,8 @@ export const ENEMIES = {
   //   split       - when killed, bursts into that many smaller monsters
   //   steals      - instead of costing lives, it runs off with this much gold if it reaches the castle
   //   raise       - necromancers turn a nearby corpse into a skeleton every few seconds
-  slime:      { hp: 635,  speed: 19,  armor: 0,   armorClass: "light", gold: 13,  lives: 1, attack: 17,  size: 19, split: { type: "slimeling", count: 2 }, noCorpse: true },
-  slimeling:  { hp: 200,  speed: 29,  armor: 0,   armorClass: "light", gold: 5,  lives: 1, attack: 10,  size: 11, noCorpse: true },
+  spider:     { hp: 635,  speed: 19,  armor: 0,   armorClass: "light", gold: 13,  lives: 1, attack: 17,  size: 19, split: { type: "spiderling", count: 2 }, noCorpse: true },
+  spiderling: { hp: 200,  speed: 29,  armor: 0,   armorClass: "light", gold: 5,  lives: 1, attack: 10,  size: 11, noCorpse: true },
   thief:      { hp: 500,  speed: 38,  armor: 0,   armorClass: "light", gold: 36, lives: 0, attack: 17,  size: 18, steals: 25 },
   necromancer:{ hp: 1450, speed: 14,  armor: 0.1, armorClass: "warded", gold: 62, lives: 2, attack: 29,  size: 22, raise: { every: 5, range: 90 } },
   wyvern:     { hp: 2538, speed: 21,  armor: 0.2, armorClass: "plated", gold: 82, lives: 3, attack: 58, size: 30, flying: true },
@@ -316,7 +316,7 @@ export function makeWave(n, d = { count: 1, shift: 0 }) {
   add("goblin", 3 + n, 1.6);
   if (m >= 2) add("wolf", Math.ceil(m / 2) + 1, 1.0);
   if (m >= 3) add("bat", Math.ceil(m / 3) + 1, 1.2);
-  if (m >= 5) add("slime", Math.ceil(m / 4), 1.8);
+  if (m >= 5) add("spider", Math.ceil(m / 4), 1.8);
   if (m >= 4) add("thief", 1 + Math.floor(m / 8), 1.6);
   if (m >= 4) add("orc", Math.ceil(m / 3), 2.4);
   if (m >= 6) add("skeleton", Math.ceil(m / 4), 2.0);
