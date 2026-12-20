@@ -1,6 +1,6 @@
 import { ctx, rect, circle, ellipse, poly, line, createCanvas, withCtx } from "./gfx.js";
 import { state } from "../state.js";
-import { SPOT_SQUASH, REACH_WIDE, SLANT } from "../config.js";
+import { SPOT_SQUASH, REACH_WIDE, SLANT, flightHeight } from "../config.js";
 import { rng } from "../util.js";
 import { addLight } from "./lights.js";
 import { depthScale } from "./scenery.js";
@@ -1143,6 +1143,6 @@ export function drawMoonShot(shot) {
 
 export function drawArmorRend(enemy) {
   if (!enemy.armorRend) return;
-  const x = enemy.x + enemy.def.size * 0.5 + 4, y = enemy.y - enemy.def.size * 0.6 - (enemy.def.flying ? 18 : 0);
+  const x = enemy.x + enemy.def.size * 0.5 + 4, y = enemy.y - enemy.def.size * 0.6 - flightHeight(enemy);
   for (let i = 0; i < 3; i++) line(ctx, x - 3 + i * 3, y + 3, x + i * 3, y - 3, "#edc786", 1.3);
 }

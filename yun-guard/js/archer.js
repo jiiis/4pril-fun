@@ -2,7 +2,7 @@ import { state } from "./state.js";
 import { map } from "./map.js";
 import { specializationDef, skillRank, foundationDamage, foundationRate, foundationRange, shotOrigin, crewSlots, falconPerch, moonbowOrigin, moonAim, moonAimAt, crewAim, bowShot } from "./towers.js";
 import { closestPointOnPath, pointsAlongPath, dist, groundDist, clamp } from "./util.js";
-import { SPOT_SQUASH, SHOT_SPEED } from "./config.js";
+import { SPOT_SQUASH, SHOT_SPEED, flightHeight } from "./config.js";
 import { hurt, addBurst, enemyAhead, leadAim } from "./combat.js";
 import { suited, matchup } from "./damage.js";
 import { sfx } from "./audio.js";
@@ -65,7 +65,7 @@ function updateFalcons(tower, spec, dt) {
       tower.lastShot = state.time;
     }
     const enemy = bird.target;
-    const aim = enemy ? { x: enemy.x, y: enemy.y - (enemy.def.flying ? 24 : 8) } : falconPerch(tower, index);
+    const aim = enemy ? { x: enemy.x, y: enemy.y - 8 - flightHeight(enemy) } : falconPerch(tower, index);
     const distance = dist(bird, aim), step = spec.speed * dt;
     if (distance > step) {
       bird.x += (aim.x - bird.x) / distance * step;

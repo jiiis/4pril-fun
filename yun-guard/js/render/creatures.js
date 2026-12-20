@@ -37,16 +37,16 @@ const ellipse = (c, x, y, rx, ry, fill, stroke, lw = 1.5) => ellipse0(c, x, y, r
 const poly = (c, pts, fill, stroke, lw = 2) => poly0(c, pts, fill, soft(stroke), lw * 0.7);
 import { state } from "../state.js";
 import { addLight } from "./lights.js";
-import { ENEMY_SCALE, FISH_DECAY } from "../config.js";
+import { ENEMY_SCALE, FISH_DECAY, flightHeight } from "../config.js";
 import { rng } from "../util.js";
 
 // Monsters are drawn with shapes and animated by their walking "phase".
 // Each drawing faces right; we flip the canvas when a monster walks left.
 // How high each kind's head (or whatever it carries highest) stands above its feet, or above its middle if it flies: its health bar floats that far up, and a little more
-const HEAD = { goblin: 10.4, wolf: 7.5, bat: 6.5, orc: 20, skeleton: 15.2, shaman: 17.3, golem: 18.4, troll: 23.6, spider: 7.5, spiderling: 1.5, thief: 10.4, necromancer: 25.5, wyvern: 23 }, BAR_GAP = 3;
+const HEAD = { goblin: 10.4, wolf: 7.5, bat: 6.5, orc: 20, skeleton: 15.2, shaman: 17.3, golem: 18.4, troll: 23.6, spider: 7.5, spiderling: 1.5, thief: 10.4, necromancer: 25.5, wyvern: 23.5 }, BAR_GAP = 3;
 export function drawEnemy(e) {
   const flying = !!e.def.flying;
-  const lift = flying ? 18 + Math.sin(e.phase * 0.7) * 3 : 0;   // flyers hover above the road
+  const lift = flying ? flightHeight(e) + Math.sin(e.phase * 0.7) * 3 : 0;   // flyers hover above the road
   const bob = OWN_GAIT.has(e.type) ? 0 : Math.sin(e.phase) * 1.5;
   if (flying) airShadow(ctx, e.x, e.y + e.def.size * 0.45, e.def.size * 0.3, e.def.size * 0.16);
   else shadow(ctx, e.x, e.y + e.def.size * 0.45, e.def.size * 0.45, e.def.size * 0.16, e.def.size * 0.9);
@@ -163,7 +163,7 @@ function drawPoison(e) {
 
 // Curse: a violet skull hovering over the monster, with dark motes orbiting it
 function drawCurse(e) {
-  const s = e.def.size, t = (state.time * 1000) / 400, sy = e.y - s * 0.95 - (e.def.flying ? 18 : 0) - 8 + Math.sin(t * 2) * 1.5;
+  const s = e.def.size, t = (state.time * 1000) / 400, sy = e.y - s * 0.95 - flightHeight(e) - 8 + Math.sin(t * 2) * 1.5;
   const fade = Math.min(1, e.cursed / 0.5);
   ctx.globalAlpha = 0.9 * fade;
   circle(ctx, e.x, sy, 4, "#ce93d8", "#7b1fa2", 0.8);
@@ -217,33 +217,6 @@ function drawFlames(e) {
 }
 
 // ---------- Shared helpers ----------
-// Rounded body with a highlight on the top-left so it looks solid instead of flat.
-const bodyGradients = new WeakMap();
-function body(x, y, rx, ry, light, dark, stroke, animated = false) {
-  let gradients = bodyGradients.get(ctx);
-  if (!gradients) { gradients = new Map(); bodyGradients.set(ctx, gradients); }
-  // Only fixed geometry is retained. Breathing, swaying and stretching keep their exact live shading.
-  const key = animated ? null : `${x},${y},${rx},${ry},${light},${dark}`;
-  let g = key === null ? null : gradients.get(key);
-  if (!g) {
-    g = ctx.createRadialGradient(x - rx * 0.35, y - ry * 0.45, 1, x, y, Math.max(rx, ry) * 1.25);
-    g.addColorStop(0, light);
-    g.addColorStop(1, dark);
-    if (key !== null) gradients.set(key, g);
-  }
-  ellipse(ctx, x, y, rx, ry, g, stroke, 1.2);
-}
-// Eyes blink every few seconds.
-function eye(x, y, r, iris, phase, pupil = "#000") {
-  if (phase % 9 < 0.35) { line(ctx, x - r, y, x + r, y, "#1b1b1b", 1.2); return; }
-  circle(ctx, x, y, r, "#fff");
-  circle(ctx, x + r * 0.25, y, r * 0.6, iris);
-  circle(ctx, x + r * 0.35, y, r * 0.3, pupil);
-  circle(ctx, x + r * 0.05, y - r * 0.35, r * 0.2, "rgba(255,255,255,0.9)");   // glint
-}
-function fang(x, y, h, up = true) {
-  poly(ctx, [[x - 1, y], [x + 1, y], [x, y + (up ? -h : h)]], "#fff", "#9e9e9e", 0.5);
-}
 function dust(phase, size) {
   const k = (phase / (Math.PI * 2)) % 1;
   ctx.globalAlpha = 0.18 * (1 - k);
@@ -1062,6 +1035,53 @@ const necroLook = (r, pick) => {
     glint: r() < 0.7 ? GHOST : "236,226,170", stole: r() < 0.6, peak: r() < 0.5, beard: r() < 0.4, scar: r() < 0.2, clasp: r() < 0.4, mud: r() < 0.35, patch: r() < 0.4, raven: r() < 0.2,
   };
 };
+// Wyverns differ in hide (the towers' colours but straw, which is lost against the road), in their horns, in how tall the crest
+// stands, in the eye, and a few in dark bands, a torn wing, a scarred brow or a breath of smoke. Hides are [plain, lit, shaded, edge, belly, wing skin, far wing skin].
+const WYVERN_HIDES = [
+  ["#c9503a", "#db6a52", "#9c3a2b", "#5c1f17", "#e6cfa2", "#a8443a", "#83342e"],   // terracotta
+  ["#5f7f9c", "#7c9ab4", "#48637c", "#293a4a", "#d6d8c8", "#52708c", "#40586f"],   // slate blue
+  ["#4f7a52", "#699568", "#3a5d3e", "#213824", "#d8d2a4", "#456b4c", "#36543c"],   // pine green
+  ["#6b6f78", "#878b94", "#50545c", "#2c2f35", "#cfc7ae", "#5d6068", "#494c53"],   // charcoal
+  ["#3f8f87", "#5aaaa1", "#2e6f69", "#184340", "#d6dcc0", "#377d77", "#2b625d"],   // teal
+  ["#e6dcc3", "#f4ecd8", "#bfb497", "#7d745c", "#f6f0de", "#cbbfa2", "#a89d82"],   // ivory
+];
+const HORN = ["#3d3632", "#5e544d", "#1e1a18"];   // [plain, lit, edge]
+const WYVERN_SIZE = 1.26, WYVERN_HEAD = 1.14, WYVERN_NEAR_WING = 1.2, WYVERN_FAR_WING = 0.7, WYVERN_TILT = 0.28, WYVERN_BEAT = 1.7, WYVERN_SWEEP = 1.4, WYVERN_LEAN = 0.2;
+// A wyvern's horns: called behind the head for the far horn and over it for the near one. Each grows out of the head with no line across its root
+const spike = (line, widths, fill, edge) => { const pts = limb(line, widths); blob(pts, fill); edged(pts, 0, pts.length - 2, edge, 0.45); };   // a horn tapering to a point, edged all round but its root
+const WYVERN_HORNS = [
+  (nub, bend, [horn, lit, rim], far) => {                           // swept back
+    if (far) nub([[18.4, -21], [20.4, -21.4], [18, -24.2], [14.6, -26.6], [16.6, -23.4]], rim, rim);
+    else { nub([[15.2, -19.6], [17.6, -20.8], [14.6, -23.6], [10.4, -25.6], [12.6, -22.4]], horn, rim, 0.45); bend([15.8, -20.8], [13.6, -23], [11.6, -24.6], lit, 0.4); }
+  },
+  (nub, bend, [horn, lit, rim], far) => {                           // curled forward to a sharp point
+    if (far) spike([[19.4, -21], [17.8, -24.8], [19.2, -27.2], [23, -27.4]], [1, 0.9, 0.6, 0.1], rim, rim);
+    else { spike([[16.4, -20.2], [12.8, -24.4], [14, -27.8], [19.4, -28.4]], [1.5, 1.3, 0.9, 0.1], horn, rim); bend([15.6, -21.4], [12.8, -24.6], [14.4, -27.2], lit, 0.4); }
+  },
+  (nub, bend, [horn, lit, rim], far) => {                           // the far one broken short
+    if (far) nub([[18.4, -21], [20.4, -21.4], [19, -23.2], [17.4, -23.4], [17.2, -22.6]], rim, rim);
+    else { nub([[15.2, -19.6], [17.6, -20.8], [14.6, -23.6], [10.4, -25.6], [12.6, -22.4]], horn, rim, 0.45); bend([15.8, -20.8], [13.6, -23], [11.6, -24.6], lit, 0.4); }
+  },
+];
+// The parts of a wyvern that never change shape
+const WYVERN = {
+  shoulder: [2.4, -5.6], farShoulder: [6.6, -6.4], tip: [[0, -0.8], [2, -0.75], [4, -0.5], [6.4, 0], [4, 0.5], [2, 0.75], [0, 0.8]],   // tip: the tapering end of the tail, along +x from where the rest of it stops
+  body: [[-10, 0.6], [-6.4, -4.4], [-0.6, -6.6], [5.6, -6.4], [10.2, -3.6], [11.6, 0.4], [9.4, 4.6], [4.4, 7.4], [-1.6, 8], [-6.8, 6.2], [-10.4, 3.6]],
+  bodyShade: [[-11.6, 2.4], [-5, 5], [3, 5.6], [10, 2.6], [12.6, 6], [4, 9.6], [-11, 8]], bodyLit: [[-9, -0.8], [-5.8, -4.2], [-0.4, -6.2], [4.6, -5.8], [1.6, -3.6], [-4.4, -2.2]],
+  belly: [[0.6, 8.4], [5.4, 7], [9.6, 4.2], [11.6, 0.6], [11, -3], [8.6, 0.2], [5.6, 3.6], [1.6, 5.8], [-3.6, 6.8], [-3, 8.6]],
+  plates: [[8.9, 0.6], [7, 3], [4.6, 4.8], [1.8, 6], [-1.2, 6.8]], scales: [[-5.6, -1.2], [-2, -2.8], [2, -3.2], [-3.6, 1.2], [0.6, 0.2], [4.6, -0.8]],
+  bands: [[-6.6, -1], [-2.6, -2.6], [1.6, -3.2], [5.6, -3]], spines: [[-5.6, -4.2, 1.8], [-1.8, -5.9, 2.2], [2.2, -6.2, 2.4]],
+  toes: [[2.8, 0.6, 1], [2.3, 2, 1], [0.9, 2.7, 0.6], [-1.7, 0.9, 0]],   // toes: [how far across, how far down, how much it is curled]
+  head: [[14.6, -17.2], [15.4, -20.4], [18.4, -22], [21.6, -21.4], [24, -19.8], [26.4, -18.6], [28, -17.2], [28.2, -15.6], [26.8, -14.6], [23, -14.2], [19.4, -13.9], [16.2, -14.8]],
+  headShade: [[14, -15.4], [19, -14.6], [24, -15.2], [28.8, -15.8], [28.4, -13], [16, -12.4]], headLit: [[15.2, -19.8], [18.2, -21.5], [21.4, -20.9], [23.6, -19.6], [21.6, -19.4], [17.4, -19.6]],
+  jaw: [[17.6, -14.6], [19.2, -13.5], [22, -13.1], [25.2, -13.5], [26.8, -14.2], [25.4, -14.7], [21, -14.7]],
+  ridge: [[22.9, -18.9], [24.2, -18.7], [25.7, -18.3]], snout: [[22.4, -18.7], [24.2, -18.75], [25.9, -18.4], [27, -18], [25.6, -17], [22.6, -17.2]],
+  cheeks: [[[16, -17.4], [15.8, -15.4], [12.8, -16.8]], [[16.2, -15.2], [16.8, -13.8], [13.8, -13.6]]],
+};
+const wyvernLook = (r, pick) => ({
+  coat: pick(WYVERN_HIDES), horns: pick(WYVERN_HORNS), crest: 0.6 + r() * 0.8, eye: pick(["#e8b63a", "#d8d24a", "#e07a2e"]),
+  banded: r() < 0.35, torn: r() < 0.3, scar: r() < 0.25, smoke: r() < 0.6, beat: r() * 30,
+});
 // Wolves differ in coat, and a few in a torn ear, a scar, pale paws or the tip of the tail. Coats are [plain, dark back, pale belly, edge].
 const WOLF_COATS = [["#9a9c9e", "#626466", "#c6c7c5", "#3c3e40"], ["#cfcabc", "#a6a192", "#f0ede3", "#6f6a5c"], ["#887261", "#59493e", "#c6b7a5", "#3a2f27"]];
 const wolfLook = (r, pick) => ({ coat: pick(WOLF_COATS), paleTip: r() < 0.5, torn: r() < 0.25, scar: r() < 0.3, socks: r() < 0.3, eye: r() < 0.5 ? "#f5bd2a" : "#e8d24a", beat: r() * 30 });   // beat: when in its own time it pants and wags
@@ -1752,38 +1772,99 @@ const CREATURES = {
     ctx.restore(); ctx.restore();
   },
 
-  // A wyvern: a big crimson two-legged dragon with huge beating wings, a barbed tail and a horned head
-  wyvern(phase, still) {
-    const flap = Math.sin(phase * 1.6);
-    const wingY = flap * 10, wingTip = flap * 16;
-    const wing = (side) => {
-      const pts = [[-4, -6], [-10 + side * 4, -14 - wingY], [-6 + side * 14, -22 - wingTip], [10 + side * 16, -16 - wingY * 0.6], [14 + side * 10, -6], [4, -2]];
-      poly(ctx, pts, side > 0 ? "#b71c1c" : "#7f0000", "#4a0000", 1.2);
-      for (let i = 1; i < 4; i++) line(ctx, -4, -6, pts[i][0], pts[i][1], "#4a0000", 1);  // wing fingers
-      poly(ctx, [[-4, -6], pts[1], pts[2]], side > 0 ? "rgba(255,138,128,0.35)" : "rgba(0,0,0,0.15)");   // membrane shade
+  // A wyvern, turned 45 degrees toward us as it flies: a two-legged dragon on great skin wings (the far one the smaller and darker), its long neck
+  // carried ahead, hind legs tucked under it and a barbed tail trailing. Its parts run into one another with no line between. No two are quite alike (see wyvernLook).
+  wyvern(phase, still, e) {
+    const look = lookOf(e, wyvernLook), W = WYVERN, [hide, lit, shaded, rim, belly, skin, farSkin] = look.coat, [horn, hornLit, hornRim] = HORN;
+    const turn = phase * WYVERN_BEAT, stroke = turn - 0.4 * Math.sin(turn), beat = Math.sin(stroke);                // the wings' beat: up slowly, down fast
+    const [arm, hand, tips, skirt] = [0, 0.35, 0.8, 1.4].map((lag) => Math.sin(stroke - lag) * WYVERN_SWEEP);   // each part of the wing follows the one inside it: the arm leads, the hand and then the finger tips trail, and the skin's loose edge comes last
+    const reach = Math.abs(tips) / WYVERN_SWEEP, fold = Math.max(0, Math.cos(stroke - 0.3)), span = 1 - fold * 0.4, tuck = 1 - fold * 0.08, sweep = Math.max(0, Math.cos(stroke + 0.1)) * 0.36 - 0.06;   // as they rise they fold: the whole wing drawn in toward the body (span) and the fingers in toward the wrist (tuck); full spread as they beat down. sweep: from the moment they start to fold they lunge forward into the wind, then spread and beat down and a little back
+    const sway = Math.sin(stroke - 1.2), nod = Math.sin(stroke - 0.6) * 0.7, gape = Math.max(0, Math.sin(phase * 0.45)) ** 6 * 2;   // the tail and the head follow the body's heave; now and then it opens its jaws
+    const spell = phase * 0.09 + look.beat + Math.sin(phase * 0.05 + look.beat) * 0.35, facing = (k) => Math.sin(k * 12.9898 + look.beat * 78.233);   // it holds its head one way for a few seconds (spells of uneven length), then
+    const ease = Math.min(1, (spell % 1) / 0.25), turned = facing(Math.floor(spell) - 1) + (facing(Math.floor(spell)) - facing(Math.floor(spell) - 1)) * ease * ease * (3 - 2 * ease);   // turns it a little to face another: toward us (1) or away (-1)
+    const nub = (pts, fill, edge, lw = 0.4) => { blob(pts, fill); edged(pts, 1, pts.length - 1, edge, lw); };    // something growing out of it: edged all round but its root (the side from the first point to the second)
+    const claw = (x, y, dx, dy) => nub([[x - dy * 0.35, y + dx * 0.35], [x + dy * 0.35, y - dx * 0.35], [x + dx, y + dy]], TOOTH, "#8c8672", 0.3);
+    const fin = (x, y, h, lean = 0) => nub([[x - 1.1, y + 0.6], [x + 1.1, y + 0.5], [x - 0.6 + lean, y - h]], horn, hornRim);   // one of the crest down its back
+    const wing = (side, width, root, tone, torn) => {
+      const at = (x, y) => [root[0] + side * x * width * span + x * sweep, root[1] + y - x * WYVERN_TILT], toward = (a, b, to, pull) => [(a[0] + b[0]) / 2 * (1 - pull) + to[0] * pull, (a[1] + b[1]) / 2 * (1 - pull) + to[1] * pull];
+      const shoulder = at(0, 0), upper = at(4, -3 - arm), elbow = at(8.4, -3.4 - arm * 2.4), fore = at(10.4, -8.6 - hand * 4.4), wrist = at(14.4, -11.4 - hand * 6.4);
+      const edge = [at((30 - reach * 8) * tuck, -8 - tips * 15), at((27 - reach * 5) * tuck, 3.4 - tips * 7 - skirt * 4), at(20 * tuck, 9.6 - skirt * 6), at(11.6, 10.4 - hand * 3.4), at(2.6, 8.6)];   // the three finger tips, the elbow's spur, then where the skin joins the flank
+      const web = new Path2D();                                                                                  // left open from the flank back to the shoulder, where it joins the body
+      web.moveTo(...shoulder); web.quadraticCurveTo(...upper, ...elbow); web.quadraticCurveTo(...fore, ...wrist); web.quadraticCurveTo(...at(22 * tuck, -13.6 - (hand + tips) * 5.5), ...edge[0]);
+      for (let i = 1; i < edge.length; i++) {
+        const from = i < 3 ? wrist : elbow;                                                                       // each scallop sags toward the joint its skin hangs from
+        if (torn && i === 2) { web.lineTo(...toward(edge[1], edge[2], from, 0.5)); web.lineTo(...edge[2]); }      // a rent in the trailing edge
+        else web.quadraticCurveTo(...toward(edge[i - 1], edge[i], from, 0.28), ...edge[i]);
+      }
+      ctx.fillStyle = tone; ctx.fill(web);
+      piece([wrist, edge[1], toward(edge[1], edge[2], wrist, 0.2), edge[2]], "rgba(255,255,255,0.07)");            // one panel catches the light, and the skin by the body lies in its shade
+      piece([shoulder, elbow, edge[3], toward(edge[3], edge[4], elbow, 0.25), edge[4]], "rgba(20,10,10,0.18)");
+      ctx.strokeStyle = rim; ctx.lineWidth = 0.7; ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.stroke(web);
+      for (const tip of edge.slice(0, 3)) { const mid = [(wrist[0] + tip[0]) / 2 + side * 0.8, (wrist[1] + tip[1]) / 2 - 1]; bend(wrist, mid, tip, rim, 1); bend(wrist, mid, tip, shaded, 0.5); }   // the fingers
+      bend(elbow, [(elbow[0] + edge[3][0]) / 2 + side, (elbow[1] + edge[3][1]) / 2], edge[3], rim, 0.45);
+      claw(wrist[0], wrist[1] - 0.6, side * 1.4, -2);                                                             // the claw at its wrist
+      bend(shoulder, upper, elbow, rim, 3.4); bend(elbow, fore, wrist, rim, 2.7); bend(shoulder, upper, elbow, hide, 2.4); bend(elbow, fore, wrist, hide, 1.8);   // the arm, ...
+      circle0(ctx, ...elbow, 1.2, hide); circle0(ctx, ...wrist, 0.9, hide); circle0(ctx, ...shoulder, 2.4, hide);   // ... running into the shoulder and through its joints with no line across
+      bend(shoulder, [upper[0], upper[1] - 0.5], elbow, lit, 0.7);
     };
-    wing(-1);                                                                               // far wing
-    // Tail whipping behind
-    ctx.strokeStyle = "#b71c1c"; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-10, 4);
-    ctx.quadraticCurveTo(-20, 8 + flap * 3, -28, -2 + flap * 6); ctx.stroke();
-    poly(ctx, [[-28, -2 + flap * 6], [-33, -8 + flap * 6], [-25, -7 + flap * 6]], "#4a0000");   // barbed tip
-    body(0, 2, 13, 9, "#e53935", "#8e0000", "#4a0000");                                      // body
-    ellipse(ctx, 2, 6, 8, 4, "#ffcc80");                                                     // pale belly
-    for (let i = 0; i < 4; i++) line(ctx, -4 + i * 3.5, 4, -4 + i * 3.5, 8, "#ef9a9a", 1);   // belly ridges
-    for (const [lx, d] of [[-3, 1], [5, -1]]) {                                               // tucked legs with talons
-      line(ctx, lx, 8, lx + 2 * d, 15 + flap, "#8e0000", 3.5);
-      for (let i = -1; i <= 1; i++) line(ctx, lx + 2 * d, 15 + flap, lx + 2 * d + i * 2.5 + d, 18 + flap, "#ffe082", 1.4);
-    }
-    // Long neck and horned head
-    ctx.strokeStyle = "#e53935"; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(9, -2); ctx.quadraticCurveTo(15, -8, 17, -14 + flap * 1.5); ctx.stroke();
-    body(19, -16 + flap * 1.5, 7, 5.5, "#ef5350", "#b71c1c", "#4a0000", true);                    // head
-    poly(ctx, [[24, -17 + flap * 1.5], [31, -14 + flap * 1.5], [24, -13 + flap * 1.5]], "#ef5350", "#4a0000", 1);   // snout
-    line(ctx, 24.5, -13.5 + flap * 1.5, 30, -14 + flap * 1.5, "#4a0000", 1);
-    fang(27, -13.5 + flap * 1.5, 2, false); fang(29, -13.8 + flap * 1.5, 1.5, false);
-    for (const [hx, hy] of [[15, -20], [18, -21]]) line(ctx, hx, hy + flap * 1.5, hx - 4, hy - 7 + flap * 1.5, "#3e2723", 2.2);   // horns
-    eye(21, -17 + flap * 1.5, 1.8, "#ffeb3b", phase, "#000");
-    for (let i = 0; i < 3; i++) { const k = (phase * 0.5 + i / 3) % 1; ctx.globalAlpha = 0.6 * (1 - k); circle(ctx, 31 + k * 6, -14 + flap * 1.5 + (i - 1) * 1.5, 1 + k, "#9e9e9e"); }   // smoke from the nostrils
-    ctx.globalAlpha = 1;
-    wing(1);                                                                                // near wing
+    ctx.save(); ctx.scale(WYVERN_SIZE, WYVERN_SIZE); ctx.translate(0, beat * 0.9); ctx.rotate(WYVERN_LEAN);   // it sinks as its wings rise and lifts as they beat down, and flies leaning forward, its body near level
+    wing(1, WYVERN_FAR_WING, W.farShoulder, farSkin);
+    const tailLine = [[-5, 0.9], [-9.6, 1.9], [-15.4, 4.4 + sway * 0.4], [-21.4, 4.4 + sway * 1.1], [-27.4, 0.6 + sway * 2]], tail = limb(tailLine, [3.4, 3.4, 2.5, 1.6, 0.8]), [tx, ty] = tailLine[4];
+    for (const [i, t] of [0.22, 0.4, 0.58].entries()) { const [x, y] = along([[-8.6, -0.6], [-17, 3.4 + sway * 0.6], [-27.4, -0.2 + sway * 2]], t); fin(x, y, (1.9 - i * 0.4) * look.crest, -0.5); }
+    blob(tail, hide); within(tail, () => {                                                                     // the tail, as thick as the rump where it leaves it, a low crest along it, tapering to a point
+      blob([[-4, 2.4], [-10, 3.6], [-16, 6 + sway * 0.4], [-22, 5.6 + sway], [-28, 1.8 + sway * 2], [-28, 7 + sway * 2], [-4, 9]], shaded);
+      if (look.banded) for (const t of [0.25, 0.45, 0.65, 0.82]) { const [x, y] = along([tailLine[1], [-17, 6.4 + sway * 0.6], tailLine[4]], t); trace([[x + 0.6, y - 3.4], [x - 0.6, y + 3.4]], rim, 0.9); }
+    });
+    edged(tail, 0, 3, rim, 0.7); edged(tail, 5, 8, rim, 0.7);
+    held(tx, ty, Math.atan2(ty - tailLine[3][1], tx - tailLine[3][0]), () => { piece(W.tip, hide); trace(W.tip, rim, 0.45); trace([[0.4, 0], [5.6, 0]], shaded, 0.4); });
+    const leg = (x, lead, tone) => {                                                                           // a hind leg, drawn up under it: one line from a heavy thigh through the knee and the hock to a foot of three curled toes and a hind one, each clawed
+      const hang = Math.sin(stroke + lead * 2) * 0.6, fx = x + 2.2, fy = 13.6 + hang;
+      const limbs = limb([[x - 0.6, 3.6], [x + 0.9, 7], [x + 1.5, 9.6], [x + 0.3, 11.8 + hang * 0.6], [fx, fy]], [3.7, 3.3, 2.2, 1.5, 1.2]);
+      const toes = W.toes.map(([dx, dy, curl]) => limb([[fx, fy], [fx + dx * 0.55, fy + dy * 0.55 - curl * 0.3], [fx + dx, fy + dy]], [0.85, 0.7, 0.5]));
+      for (const toe of toes) blob(toe, tone, rim, 0.6);
+      blob(limbs, tone); within(limbs, () => blob(limbs.map(([a, b]) => [a - 1.7, b - 1.2]), "rgba(255,255,255,0.08)")); edged(limbs, 0, 3, rim, 0.65); edged(limbs, 5, 8, rim, 0.65);   // (open above, where it leaves the body, and below, at the foot)
+      circle0(ctx, fx, fy, 1.25, tone);
+      for (const [i, toe] of toes.entries()) { const [dx, dy] = W.toes[i]; blob(toe, tone); nub([[fx + dx - 0.5, fy + dy - 0.4], [fx + dx + 0.4, fy + dy + 0.4], [fx + dx + (dx > 0 ? 0.5 : -0.9), fy + dy + 1.7]], TOOTH, "#8c8672", 0.3); }
+    };
+    leg(6.2, 0.5, shaded);
+    for (const [i, [x, y, h]] of W.spines.entries()) fin(x, y, h * look.crest, -0.4 + i * 0.1);
+    blob(W.body, hide); within(W.body, () => {                                                                 // the body: scaled above, plated below
+      blob(W.bodyShade, shaded); blob(W.bodyLit, lit); blob(W.belly, belly);
+      for (const [x, y] of W.plates) bend([x - 1.4, y - 1.6], [x + 0.4, y - 0.2], [x - 0.6, y + 2.2], "rgba(60,40,20,0.35)", 0.4);
+      for (const [x, y] of W.scales) bend([x - 0.9, y], [x, y + 0.9], [x + 0.9, y], rim, 0.3);
+      if (look.banded) for (const [x, y] of W.bands) bend([x - 1, y - 2.6], [x + 0.6, y], [x - 0.6, y + 2.6], rim, 1);
+    });
+    edged(W.body, 0, 3, rim, 0.8); edged(W.body, 5, 9, rim, 0.8);                                               // (open where the tail and the neck leave it)
+    leg(-0.6, 0, hide);
+    const hx = nod * 0.6, hy = nod, neckLine = [[8.4, -3.2], [12.6, -7.4 + hy * 0.3], [14.6, -11.8 + hy * 0.7], [17 + hx, -15 + hy]], neck = limb(neckLine, [3.7, 3, 2.5, 2.3]);
+    for (const [i, t] of [0.3, 0.55, 0.8].entries()) { const [x, y] = along([[6.6, -6.4], [10.4, -9.6 + hy * 0.4], [14.8 + hx, -17 + hy]], t); fin(x, y, (2 - i * 0.3) * look.crest, -0.9); }
+    blob(neck, hide); within(neck, () => {                                                                     // the neck, pale down its throat
+      blob(limb(neckLine.map(([x, y]) => [x + 1.9, y + 1.1]), [1.6, 1.3, 1.2, 1.1]), belly); blob(limb(neckLine.map(([x, y]) => [x - 2.2, y - 0.8]), [1.2, 1, 0.9, 0.8]), lit);
+      for (const t of [0.2, 0.4, 0.6, 0.8]) { const [x, y] = along([neckLine[0], neckLine[1], neckLine[3]], t); trace([[x + 0.6, y + 1.2], [x + 3.4, y + 0.2]], "rgba(60,40,20,0.35)", 0.35); }
+    });
+    edged(neck, 0, 2, rim, 0.75); edged(neck, 4, 6, rim, 0.75);
+    ctx.save(); ctx.translate(17 + hx, -15 + hy); ctx.rotate(-WYVERN_LEAN * 0.6); ctx.scale(WYVERN_HEAD * (1 - turned * (turned > 0 ? 0.2 : 0.08)), WYVERN_HEAD); ctx.translate(-17, 15);   // the head: horned, round-eyed, its jaws opening now and then (turned toward us the muzzle is foreshortened, turned away it lengthens a little)
+    look.horns(nub, bend, HORN, true);
+    for (const frill of W.cheeks) nub(frill, horn, hornRim);
+    const jaw = W.jaw.map(([x, y], i) => [x, y + (i > 0 && i < 5 ? gape * (i === 2 || i === 3 ? 1 : 0.5) : 0)]);
+    if (gape > 0.3) blob([[19, -14.3], [25.4, -14.6], [26.4, -13.6 + gape], [21.6, -13 + gape * 0.7]], "#5a1e22");
+    blob(jaw, shaded); edged(jaw, 0, 4, rim, 0.65);
+    blob(W.head, hide); within(W.head, () => { blob(W.headShade, shaded); blob(W.headLit, lit); }); edged(W.head, 0, 10, rim, 0.75);   // (open behind, where it sits on the neck)
+    for (const x of [24.6, 26.2]) piece([[x - 0.5, -14.5], [x + 0.5, -14.6], [x + 0.1, -13.4]], TOOTH, "#8c8672", 0.25);   // two fangs
+    look.horns(nub, bend, HORN, false);
+    bend([18.6, -19.4], [20.6, -20.5], [22.6, -19.5], rim, 0.5);                                                // its brow
+    const eye = (x, y, w) => {                                                                                 // an eye of width w: both close together when it blinks
+      if (phase % 13 < 0.4) return bend([x - w, y + 0.1 * w], [x, y + 0.55 * w], [x + w, y - 0.1 * w], rim, 0.5);
+      ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.88, 0.1, 0, 6.2832); paint(look.eye, rim, 0.4);
+      ctx.beginPath(); ctx.ellipse(x + w * 0.2, y + 0.05, w * 0.34, w * 0.66, 0.1, 0, 6.2832); paint("#17110c"); circle0(ctx, x - w * 0.25, y - w * 0.4, w * 0.25, "#fff");
+    };
+    eye(24.3, -19, 0.85); blob(W.snout, hide);                                                               // the far eye, half hidden past the ridge of its snout, ...
+    eye(20.7, -17.7, 1.6);                                                                                     // ... and the near one
+    trace(W.ridge, rim, 0.4); circle0(ctx, 26.7, -17.3, 0.38, "#17110c"); circle0(ctx, 27.6, -16.6, 0.3, "#17110c");
+    if (look.scar) { trace([[19.4, -20.4], [20.4, -19.4]], "#e8d8cc", 0.35); trace([[21.6, -15.8], [22.4, -15]], "#e8d8cc", 0.35); }
+    if (look.smoke) for (let i = 0; i < 4; i++) { const k = (phase * 0.3 + i / 4) % 1; circle0(ctx, 28.2 + k * 6.5, -17.4 - k * 5.5 + Math.sin(k * 5 + i) * 0.9, 0.8 + k * 2, `rgba(132,128,124,${0.62 * (1 - k)})`); }   // smoke curling from its nostrils
+    ctx.restore();
+    wing(-1, WYVERN_NEAR_WING, W.shoulder, skin, look.torn);
+    ctx.restore();
   },
 };

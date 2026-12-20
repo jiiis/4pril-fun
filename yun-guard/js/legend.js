@@ -1,5 +1,5 @@
 import { state } from "./state.js";
-import { LEGEND_KINDS, DOG, EAGLE, DRAGON, BEAR, LOONG, LION, W, H } from "./config.js";
+import { LEGEND_KINDS, DOG, EAGLE, DRAGON, BEAR, LOONG, LION, W, H, flightHeight } from "./config.js";
 import { map } from "./map.js";
 import { hurt, addFloater, addBurst, addGroundBurst, addSmoke } from "./combat.js";
 import { predictPosition } from "./update.js";
@@ -483,7 +483,7 @@ function updateFlyer(dt) {
     const e = g.dive.target;
     if (e.dead || e.reached) { g.dive = null; }
     else if (!g.dive.struck) {
-      goal = { x: e.x, y: e.y - (e.def.flying ? 16 : 4) };
+      goal = { x: e.x, y: e.y - 4 - flightHeight(e) };
       if (dist(g, goal) < 8) { hurt(e, companionDamage(F, owner), "physical", true, owner); g.dive.struck = true; sfx("clash", 0.15); }
     } else {
       goal = { x: home.x, y: home.y - hover };

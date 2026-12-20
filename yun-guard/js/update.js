@@ -1,5 +1,5 @@
 import { state } from "./state.js";
-import { ROAD_WIDTH, depthScale } from "./config.js";
+import { ROAD_WIDTH, depthScale, flightHeight } from "./config.js";
 import { map, onWater } from "./map.js";
 import { TOWERS, FIRE_ARROW, ARROW_ARC, arrowArc, SHOT_SPEED, FISH_BEACHED, FISH_DECAY } from "./config.js";
 import { beginWave, spawnEnemy, spawnEnemyAt, waveFinished, canCallWave } from "./waves.js";
@@ -37,7 +37,7 @@ function flyArrow(s, dt) {
   if (gl > most) { f.bx += gx / gl * most; f.by += gy / gl * most; } else { f.bx += gx; f.by += gy; }
   const k = Math.min(1, f.t / f.T), l = Math.hypot(f.bx - f.x0, f.by - f.y0) || 1;
   const wasX = s.x, wasY = s.y - s.z;
-  s.x = f.x0 + (f.bx - f.x0) * k; s.y = f.y0 + (f.by - f.y0) * k; s.z = 4 * f.arc * k * (1 - k) + (e.def.flying ? 18 : 0) * k;   // (flyers hover above their place on the road)
+  s.x = f.x0 + (f.bx - f.x0) * k; s.y = f.y0 + (f.by - f.y0) * k; s.z = 4 * f.arc * k * (1 - k) + flightHeight(e) * k;   // (flyers hover above their place on the road)
   if (s.x !== wasX || s.y - s.z !== wasY) s.angle = Math.atan2(s.y - s.z - wasY, s.x - wasX);   // it points the way it is flying on screen, up its arc and down again
   s.ux = (f.bx - f.x0) / l; s.uy = (f.by - f.y0) / l; s.tx = f.bx; s.ty = f.by;
   if (k < 1 && Math.hypot(e.x - s.x, e.y - s.y) > e.def.size * 0.35) return false;
@@ -84,7 +84,7 @@ function fireLightning(t, first) {
   let cur = first, dmg = towerDamage(t);
   while (cur && struck.length < hops) {
     struck.push(cur);
-    pts.push({ x: cur.x, y: cur.y - cur.def.size * 0.3 - (cur.def.flying ? 18 : 0) });
+    pts.push({ x: cur.x, y: cur.y - cur.def.size * 0.3 - flightHeight(cur) });
     hurt(cur, dmg, "magic");
     addBurst(cur.x, cur.y - 4, 10, "rgba(129,212,250,0.9)");
     dmg *= t.def.chainFalloff;
@@ -110,7 +110,7 @@ function fireBallista(t, target) {
   const hits = [];
   for (const e of state.enemies) {
     if (e.dead) continue;
-    const ex = e.x - o.x, ey = e.y - (e.def.flying ? 18 : 0) - o.y, along = ex * dx + ey * dy, across = Math.abs(ex * dy - ey * dx);
+    const ex = e.x - o.x, ey = e.y - flightHeight(e) - o.y, along = ex * dx + ey * dy, across = Math.abs(ex * dy - ey * dx);
     if (along > 0 && along <= reach && across <= t.def.lineWidth + e.def.size * 0.35) hits.push({ e, along });
   }
   hits.sort((a, b) => a.along - b.along);
@@ -433,7 +433,7 @@ export function update(dt) {
       else sfx("arrowHit", 0.06);
       if (arrow && !s.target.dead) {                         // its head is buried well inside the body, a little short of the middle along the way it came, wherever it landed: never a gap between them
         const e = s.target, deep = e.def.size * 0.15, a = s.angle ?? Math.atan2(s.uy ?? 0, s.ux ?? 1);
-        s.done = false; s.trail.length = 0; s.z = e.def.flying ? 18 : 0;
+        s.done = false; s.trail.length = 0; s.z = flightHeight(e);
         s.stuck = { dx: -Math.cos(a) * deep, dy: -Math.sin(a) * deep, life: STUCK_TIME + STUCK_FADE };
         s.x = e.x + s.stuck.dx; s.y = e.y + s.stuck.dy;
       }   // it stays in the monster: nothing but the springald's bolt goes through

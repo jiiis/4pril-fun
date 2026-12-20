@@ -1,5 +1,5 @@
 import { state } from "./state.js";
-import { TOWERS, W, H, WORLD_BASE, SPOT_RADIUS } from "./config.js";
+import { TOWERS, W, H, WORLD_BASE, SPOT_RADIUS, flightHeight } from "./config.js";
 import { MAX_LEVEL, saveLevel, saveCarry } from "./levels.js";
 import { map } from "./map.js";
 import { upgradeCost, sellValue, canUpgrade, canSpecialise, abilityCost, createTower, skillCost, specialize, trainSkill, archerHeight, mageHeight, teslaHeight, ballistaHeight, visLevel, towerSize } from "./towers.js";
@@ -290,7 +290,7 @@ export function placeMenu() {
     const halfWidth = state.inspectedEnemy ? 24 : tower ? 32 : SPOT_RADIUS;
     const width = menu.offsetWidth, sideGap = halfWidth * artScale + 24;
     const lv = tower ? visLevel(tower) : 1;
-    const topExtent = state.inspectedEnemy ? point.def.size + (point.def.flying ? 18 : 0)
+    const topExtent = state.inspectedEnemy ? point.def.size + flightHeight(point)
       : !tower ? SPOT_RADIUS * 0.62
       : tower.def === TOWERS.archer ? archerHeight(lv) + (tower.specialization ? 48 : 30)
       : tower.def === TOWERS.mage ? mageHeight(lv) + 44

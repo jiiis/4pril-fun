@@ -1,4 +1,4 @@
-import { TOWERS, MAX_LEVEL, UPGRADE_COST_FACTOR, ABILITIES, ABILITY_COST_FACTOR, W, H, SPOT_SQUASH, arrowArc } from "./config.js";
+import { TOWERS, MAX_LEVEL, UPGRADE_COST_FACTOR, ABILITIES, ABILITY_COST_FACTOR, W, H, SPOT_SQUASH, arrowArc, flightHeight } from "./config.js";
 import { leadAim } from "./combat.js";
 import { closestPointOnPath, groundDist, clamp } from "./util.js";
 import { map, roadDistance } from "./map.js";
@@ -161,7 +161,7 @@ function shoulder(t) {
 export function bowShot(t, target, speed) {
   const [x, y, k] = shoulder(t);
   let o = { x, y };
-  for (let i = 0; i < 2; i++) { const aim = leadAim(o, target, speed), rise = 4 * arrowArc(Math.hypot(aim.x - o.x, aim.y - o.y)) + (target.def.flying ? 18 : 0); t.bowAngle = Math.atan2(aim.y - rise - o.y, aim.x - o.x); o = bowAt(t, x, y, k); }
+  for (let i = 0; i < 2; i++) { const aim = leadAim(o, target, speed), rise = 4 * arrowArc(Math.hypot(aim.x - o.x, aim.y - o.y)) + flightHeight(target); t.bowAngle = Math.atan2(aim.y - rise - o.y, aim.x - o.x); o = bowAt(t, x, y, k); }
   return o;
 }
 

@@ -291,7 +291,7 @@ export const ENEMIES = {
   // Speeds are slow (a goblin takes a long while to cross the map); the kinds still differ a lot.
   goblin:   { hp: 362,  speed: 21,  armor: 0,   armorClass: "light", gold: 10,  lives: 1, attack: 19,  size: 18 },
   wolf:     { hp: 273,  speed: 30,  armor: 0,   armorClass: "light", gold: 13,  lives: 1, attack: 25,  size: 21 },
-  bat:      { hp: 254,  speed: 33,  armor: 0,   armorClass: "light", gold: 13,  lives: 1, attack: 12,  size: 18, flying: true },
+  bat:      { hp: 254,  speed: 33,  armor: 0,   armorClass: "light", gold: 13,  lives: 1, attack: 12,  size: 18, flying: true, flight: 18 },
   orc:      { hp: 1269, speed: 16,  armor: 0.4, armorClass: "plated", gold: 26, lives: 2, attack: 46, size: 25 },
   skeleton: { hp: 815,  speed: 18,  armor: 0.6, armorClass: "plated", gold: 23, lives: 1, attack: 32, size: 23, frostImmune: true },
   shaman:   { hp: 998, speed: 17,  armor: 0.1, armorClass: "warded", gold: 36, lives: 1, attack: 24,  size: 20, healAura: 6, healRange: 70 },
@@ -304,8 +304,15 @@ export const ENEMIES = {
   spiderling: { hp: 200,  speed: 29,  armor: 0,   armorClass: "light", gold: 5,  lives: 1, attack: 10,  size: 11, noCorpse: true },
   thief:      { hp: 500,  speed: 38,  armor: 0,   armorClass: "light", gold: 36, lives: 0, attack: 17,  size: 18, steals: 25 },
   necromancer:{ hp: 1450, speed: 14,  armor: 0.1, armorClass: "warded", gold: 62, lives: 2, attack: 29,  size: 22, raise: { every: 5, range: 90 } },
-  wyvern:     { hp: 2538, speed: 21,  armor: 0.2, armorClass: "plated", gold: 82, lives: 3, attack: 58, size: 30, flying: true },
+  wyvern:     { hp: 2538, speed: 21,  armor: 0.2, armorClass: "plated", gold: 82, lives: 3, attack: 58, size: 30, flying: true, flight: 30, drift: 8 },
 };
+// How high a monster is above its place on the road just now: a flyer keeps its own height (`flight`), and one that drifts wanders above and below
+// it in its own time
+export function flightHeight(e) {
+  if (!e.def.flying) return 0;
+  const t = e.phase * 0.2 + (e.look || 0) * 40;
+  return e.def.flight + Math.sin(t) * Math.sin(t * 0.37 + 2) * (e.def.drift || 0);
+}
 
 // What appears in each wave, weakest kinds first and the nastiest last. n = wave number (1, 2, 3 ...).
 // Levels get harder only through what shows up and how many: on higher levels the tougher kinds are

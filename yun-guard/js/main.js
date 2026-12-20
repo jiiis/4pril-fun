@@ -1,6 +1,6 @@
 import { canvas } from "./render/gfx.js";
 import { state } from "./state.js";
-import { W, H, setWorld, SPOT_RADIUS, SPOT_SQUASH, ENEMY_SCALE, TOWERS, LEGEND_KINDS, LEGEND_TINT, ORDER_TINT } from "./config.js";
+import { W, H, setWorld, SPOT_RADIUS, SPOT_SQUASH, ENEMY_SCALE, flightHeight, TOWERS, LEGEND_KINDS, LEGEND_TINT, ORDER_TINT } from "./config.js";
 import { dist } from "./util.js";
 import { map } from "./map.js";
 import { requestMap, requestBackground } from "./map-loader.js";
@@ -370,7 +370,7 @@ canvas.addEventListener("click", (ev) => {
     if (i >= 0) { if (state.selected === i) closeMenu(); else { openMenu(i); sfx("click"); } }
     else {
       const enemy = state.enemies.find((e) => !e.dead && !e.reached
-        && dist(p, { x: e.x, y: e.y - (e.def.flying ? 18 : 0) }) <= Math.max(12, e.def.size * ENEMY_SCALE));
+        && dist(p, { x: e.x, y: e.y - flightHeight(e) }) <= Math.max(12, e.def.size * ENEMY_SCALE));
       if (enemy) openEnemyInfo(enemy);
       else closeMenu();
     }

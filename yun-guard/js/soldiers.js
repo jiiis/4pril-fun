@@ -1,5 +1,5 @@
 import { state } from "./state.js";
-import { SOLDIER_RESPAWN, ENGAGE_RANGE } from "./config.js";
+import { SOLDIER_RESPAWN, ENGAGE_RANGE, flightHeight } from "./config.js";
 import { hurt, addBurst, addGroundBurst } from "./combat.js";
 import { matchup } from "./damage.js";
 import { soldierDamage, soldierRate, soldierCount, soldierHp, specializationDef, skillRank } from "./towers.js";
@@ -95,7 +95,7 @@ export function updateSoldiers(t, dt) {
         }
         s.cd = 1 / (s.hatchling ? spec.hatchling.rate : soldierRate(t));
         s.swing = colossus ? 0.45 : 0.2;
-        if (cloud) { s.recovery = spec.skills.cloudstep.recovery[stepRank]; addBurst(target.x, target.y - (target.def.flying ? 18 : 0), 12, "rgba(179,229,252,0.7)"); }
+        if (cloud) { s.recovery = spec.skills.cloudstep.recovery[stepRank]; addBurst(target.x, target.y - flightHeight(target), 12, "rgba(179,229,252,0.7)"); }
         sfx("clash", 0.12);
       }
       if (!target.dead && d <= 16) {
