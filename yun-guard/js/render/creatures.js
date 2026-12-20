@@ -1983,7 +1983,7 @@ const CREATURES = {
     };
     eye(24.3, -19, 0.85); blob(W.snout, hide);                                                               // the far eye, half hidden past the ridge of its snout, ...
     eye(20.7, -17.7, 1.6);                                                                                     // ... and the near one
-    trace(W.ridge, rim, 0.4); circle0(ctx, 26.7, -17.3, 0.38, "#17110c"); circle0(ctx, 27.6, -16.6, 0.3, "#17110c");
+    trace(W.ridge, rim, 0.4); circle0(ctx, 26.15, -17.4, 0.4, "#17110c"); circle0(ctx, 26.95, -17.9, 0.27, "#17110c");   // its nostrils, side by side across the end of its snout: the far one the smaller, up past the ridge
     if (look.scar) { trace([[19.4, -20.4], [20.4, -19.4]], "#e8d8cc", 0.35); trace([[21.6, -15.8], [22.4, -15]], "#e8d8cc", 0.35); }
     if (look.smoke) for (let i = 0; i < 4; i++) { const k = (phase * 0.3 + i / 4) % 1; circle0(ctx, 28.2 + k * 6.5, -17.4 - k * 5.5 + Math.sin(k * 5 + i) * 0.9, 0.8 + k * 2, `rgba(132,128,124,${0.62 * (1 - k)})`); }   // smoke curling from its nostrils
     ctx.restore();
