@@ -49,12 +49,12 @@ export function hurt(e, dmg, type, flash = true, source = null) {
     addBurst(e.x, e.y, e.def.size * 0.7, "rgba(255,255,255,0.7)");
     // Every corpse falls differently: random direction, pose, and a unique scatter of bones
     const r = Math.random;
-    if (!e.def.noCorpse) state.corpses.push(makeCorpse(e.x, e.y, e.type, e.def, e.dir, e.phase, { look: e.look }));
-    // A few drops of blood on the ground, and sometimes a death cry (trolls always roar)
-    addBlood(e.x, e.y, e.def.size);
+    // (one that bursts leaves its pieces instead; a few drops of blood on the ground, and sometimes a death cry: trolls always roar)
+    if (e.def.bursts) { state.burstBodies.push({ x: e.x, y: e.y, def: e.def, look: e.look, kin: e.kin, seed: Math.random(), age: 0, young: e.def.split ? e : null, sac: !!e.def.split }); addBlood(e.x, e.y, e.def.size, 1, 0.35, true); }
+    else { state.corpses.push(makeCorpse(e.x, e.y, e.type, e.def, e.dir, e.phase, { look: e.look })); addBlood(e.x, e.y, e.def.size); }
     const cry = { goblin: "dieGoblin", wolf: "dieWolf", orc: "dieOrc", troll: "dieTroll", bat: "dieBat", skeleton: "dieSkeleton", shaman: "dieShaman", golem: "dieGolem",
-      spider: "dieSlime", spiderling: "dieSlime", thief: "dieGoblin", necromancer: "dieNecro", wyvern: "dieWyvern" }[e.type] || "die";
-    if (e.type === "troll" || e.type === "golem" || e.type === "wyvern" || Math.random() < 0.5) sfx(cry, 0.15);
+      spider: "dieSpider", spiderling: "dieSpider", thief: "dieGoblin", necromancer: "dieNecro", wyvern: "dieWyvern" }[e.type] || "die";
+    if (e.type === "troll" || e.type === "golem" || e.type === "wyvern" || e.def.bursts || Math.random() < 0.5) sfx(cry, 0.15);
     sfx("coin", 0.12);
   }
 }
@@ -125,15 +125,15 @@ export function addSmoke(x, y, count, spread = 6) {
 }
 
 // A small, subtle splash: a handful of dark red drops that soak away over time
-export function addBlood(x, y, size, amount = 1, seep = 0) {   // amount: under 1 for a smaller, subtler stain; seep: seconds it takes to appear, 0 for at once
+export function addBlood(x, y, size, amount = 1, seep = 0, ichor = false) {   // amount: under 1 for a smaller, subtler stain; seep: seconds it takes to appear, 0 for at once; ichor: the green of a burst spider, splashed wider
   // One main pool under the body plus a spray of drops around it
   const drops = [{ x: 0, y: 2 * amount, r: (3 + size * 0.12) * amount }];
-  const n = 4 + Math.floor(Math.random() * 4);
+  const reach = ichor ? 1.9 : 1, n = Math.round((4 + Math.floor(Math.random() * 4)) * reach);
   for (let i = 0; i < n; i++) {
-    const a = Math.random() * Math.PI * 2, d = size * 0.15 + Math.random() * size * 0.5;
+    const a = Math.random() * Math.PI * 2, d = (size * 0.15 + Math.random() * size * 0.5) * reach;
     drops.push({ x: Math.cos(a) * d, y: Math.sin(a) * d * 0.6, r: (1.5 + Math.random() * (1.5 + size * 0.06)) * amount });
   }
-  state.blood.push({ x, y, drops, life: 5, maxLife: 5, seep });   // gone before the bones are (CORPSE_TIME)
+  state.blood.push({ x, y, drops, life: 5, maxLife: 5, seep, ichor });   // gone before the bones are (CORPSE_TIME)
 }
 
 export function addScorch(x, y, r) {

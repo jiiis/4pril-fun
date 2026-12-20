@@ -37,26 +37,30 @@ const ellipse = (c, x, y, rx, ry, fill, stroke, lw = 1.5) => ellipse0(c, x, y, r
 const poly = (c, pts, fill, stroke, lw = 2) => poly0(c, pts, fill, soft(stroke), lw * 0.7);
 import { state } from "../state.js";
 import { addLight } from "./lights.js";
-import { ENEMY_SCALE, FISH_DECAY, flightHeight } from "../config.js";
+import { ENEMY_SCALE, FISH_DECAY, BURST_BODY_TIME, SAC_DROP, SAC_TIME, SAC_LIFE, HATCH_TIME, hatching, flightHeight } from "../config.js";
 import { rng } from "../util.js";
 
 // Monsters are drawn with shapes and animated by their walking "phase".
 // Each drawing faces right; we flip the canvas when a monster walks left.
 // How high each kind's head (or whatever it carries highest) stands above its feet, or above its middle if it flies: its health bar floats that far up, and a little more
 const HEAD = { goblin: 10.4, wolf: 7.5, bat: 6.5, orc: 20, skeleton: 15.2, shaman: 17.3, golem: 18.4, troll: 23.6, spider: 7.5, spiderling: 1.5, thief: 10.4, necromancer: 25.5, wyvern: 23.5 }, BAR_GAP = 3;
+const NOT_HATCHING = { climb: 0, away: 0 };
 export function drawEnemy(e) {
   const flying = !!e.def.flying;
   const lift = flying ? flightHeight(e) + Math.sin(e.phase * 0.7) * 3 : 0;   // flyers hover above the road
   const bob = OWN_GAIT.has(e.type) ? 0 : Math.sin(e.phase) * 1.5;
-  if (flying) airShadow(ctx, e.x, e.y + e.def.size * 0.45, e.def.size * 0.3, e.def.size * 0.16);
-  else shadow(ctx, e.x, e.y + e.def.size * 0.45, e.def.size * 0.45, e.def.size * 0.16, e.def.size * 0.9);
+  const { climb, away } = e.hatch > 0 ? hatching(e) : NOT_HATCHING;            // one just hatched climbs up out of the hole in its mother's sac, then crawls off
+  const x = away ? e.x + (e.nest.x - e.x) * away : e.x, y = away ? e.y + (e.nest.y - e.y) * away : e.y, small = 1 - away * 0.3;
+  if (flying) airShadow(ctx, x, y + e.def.size * 0.45, e.def.size * 0.3, e.def.size * 0.16);
+  else if (!climb) shadow(ctx, x, y + e.def.size * 0.45, e.def.size * 0.45 * small, e.def.size * 0.16 * small, e.def.size * 0.9);
 
   ctx.save();
-  ctx.translate(e.x, e.y - lift);
+  if (climb) { ctx.beginPath(); ctx.rect(x - e.def.size, y - e.def.size * 2, e.def.size * 2, e.def.size * 2 + 3); ctx.clip(); }   // (only what is above the lip of the hole shows)
+  ctx.translate(x, y - lift + climb * e.def.size * 0.45);
   ctx.scale(e.dir, 1);
-  if (!e.wasBlocked && !flying) dust(e.phase, e.def.size);   // little puffs of dust behind the feet while walking
+  if (!e.wasBlocked && !flying && !away) dust(e.phase, e.def.size);   // little puffs of dust behind the feet while walking
   ctx.translate(0, bob);
-  ctx.scale(ENEMY_SCALE, ENEMY_SCALE);                                        // smaller monsters, same artwork
+  ctx.scale(ENEMY_SCALE * small, ENEMY_SCALE * small);                         // smaller monsters, same artwork
   const body = () => CREATURES[e.type](e.phase, e.wasBlocked, e);
   if (e.hitFlash > 0) drawTinted(e.def.size, "rgba(255,255,255,0.5)", body);
   else if (e.frost) drawTinted(e.def.size, "rgba(150,210,240,0.5)", body);   // chilled: a pale, bluish tint
@@ -74,10 +78,100 @@ export function drawEnemy(e) {
   drawArmorRend(e);
 
   // Health bar
-  const w = e.def.size, x = e.x - w / 2, y = e.y - lift - HEAD[e.type] - BAR_GAP - HEALTH_BAR;   // just over its head, whatever its kind and however high it flies
+  if (climb) return;
+  const w = e.def.size, bx = x - w / 2, by = y - lift - HEAD[e.type] - BAR_GAP - HEALTH_BAR;   // just over its head, whatever its kind and however high it flies
   const pct = Math.max(e.hp / e.maxHp, 0);
-  rect(ctx, x, y, w, HEALTH_BAR, "#222");
-  rect(ctx, x, y, w * pct, HEALTH_BAR, pct > 0.5 ? "#66bb6a" : pct > 0.25 ? "#ffa726" : "#ef5350");
+  rect(ctx, bx, by, w, HEALTH_BAR, "#222");
+  rect(ctx, bx, by, w * pct, HEALTH_BAR, pct > 0.5 ? "#66bb6a" : pct > 0.25 ? "#ffa726" : "#ef5350");
+}
+
+// A monster that burst apart when slain (ENEMIES.bursts: the spiders): green ichor bursts out of its shell and splashes round (the stain it leaves is
+// drawn with the blood), with her legs and the pieces of her shell thrown clear to lie a moment. The same every frame, different for each.
+export const ICHOR = ["#7ea634", "#4a6b1e", "#a9c95a"];   // [plain, dark, lit]
+// The pieces of a burst spider, each drawn about its own middle in her coat [plain, lit, shaded, edge, pale] and to her own measure: the two halves of
+// her abdomen, the carapace with her eyes and the stumps of three legs, a few shards, and her legs, some curled as a dead spider's are.
+// A half of the abdomen: its dome, where along the dome it broke (from, to), the far wall of the hollow seen through the break, and its lit patch
+const shellHalf = (dome, from, to, wall, sheen) => ([plain, lit, shade, rim, pale]) => {
+  const crack = dome.slice(from, to + 1), hollow = [...crack, ...wall], cx = hollow.reduce((n, p) => n + p[0], 0) / hollow.length, cy = hollow.reduce((n, p) => n + p[1], 0) / hollow.length;
+  piece(hollow, shade, rim, 0.45); blob(hollow.map(([x, y]) => [cx + (x - cx) * 0.66, cy + (y - cy) * 0.66]), ICHOR[1]); circle0(ctx, cx - 0.5, cy - 0.9, 0.55, ICHOR[2]);   // wet inside
+  piece(dome, plain); within(dome, () => blob(sheen, lit)); piece(dome, null, rim, 0.5); trace(crack, pale, 0.35);                    // (the pale line: the thickness of the shell)
+};
+const shard = (pts) => ([plain, lit, , rim, pale]) => { piece(pts, plain, rim, 0.45); piece([pts[0], pts[1], [(pts[1][0] + pts[3][0]) / 2, (pts[1][1] + pts[3][1]) / 2]], lit); trace(pts.slice(-2), pale, 0.3); };
+const lostLeg = (joints, widths = [1.3, 1.1, 0.75, 0.3]) => ([plain, lit, , rim]) => {
+  const leg = limb(joints, widths);
+  piece(leg, plain); trace([...leg, leg[0]], rim, 0.4);
+  for (const [x, y] of joints.slice(1, -1)) circle0(ctx, x, y, 0.55, lit);                                                           // its knees
+  circle0(ctx, joints[0][0], joints[0][1], 0.9, ICHOR[0]); circle0(ctx, joints[0][0] - 0.2, joints[0][1] - 0.3, 0.35, ICHOR[2]);        // torn off at the hip
+};
+const carapace = ([plain, lit, shade, rim, pale]) => {
+  for (const stump of [[[2.6, 2.6], [4.2, 5.2], [3.4, 6.6]], [[0.4, 3.4], [0.8, 6.2]], [[-2, 3], [-3.4, 5.4]]]) { const leg = limb(stump, [1.2, 1, 0.8]); piece(leg, shade); trace(leg, rim, 0.4); circle0(ctx, ...stump.at(-1), 0.7, ICHOR[0]); }
+  const shell = [[-4.6, -2.6], [-3.2, -4], [1, -4.4], [4.6, -2.4], [5.6, 0.6], [3.8, 3.4], [-0.4, 4.2], [-4.2, 2.8], [-5.6, 1.4], [-4.4, 0], [-5.8, -1.2]];
+  piece([[-4.6, -2.6], [-5.8, -1.2], [-4.4, 0], [-5.6, 1.4], [-4.2, 2.8], [-6.6, 1.8], [-7.2, -0.6], [-6.2, -2.4]], ICHOR[1]);          // what she was torn from
+  piece(shell, plain); within(shell, () => { blob([[-3.4, -2.4], [-1, -4.2], [2.4, -3.6], [0, -2]], lit); blob([[-4.4, 1.8], [0, 2.4], [5, 1.2], [4.4, 4.6], [-1, 5.2]], shade); });
+  piece([[-4, -1], [-0.4, -1.9], [3.2, -1.4], [-0.4, -0.4]], pale); piece(shell, null, rim, 0.5);
+  for (const [x, y, w] of [[2.5, -1.1, 1.1], [4.6, -0.1, 1.05], [0.8, -2.9, 0.6], [3.3, -2.6, 0.55], [2, 0.7, 0.38], [3, 1, 0.38], [4, 1.2, 0.38]]) { circle0(ctx, x, y, w, "#17110d"); if (w > 1) circle0(ctx, x - 0.3, y - 0.35, 0.3, pale); }
+  trace([[3.4, 2.4], [4.2, 3.6]], rim, 0.6); trace([[4.8, 1.8], [5.6, 3]], rim, 0.6);                                                    // her jaws
+};
+// (the first three are the heavy ones: they fall nearer)
+const SHELL = [
+  shellHalf([[-3.8, 0.2], [-2, -4.8], [2.4, -6.6], [3.8, -4.2], [2, -2.4], [4, -0.4], [2.2, 1.6], [3.8, 3.8], [2.6, 6.4], [-2, 4.8]], 2, 8, [[5, 4.6], [6, 0.4], [5, -4.4]], [[-2.6, -1.8], [-0.6, -5], [2.2, -5.2], [0.6, -2.2]]),
+  shellHalf([[-3.2, -6.6], [-2, -4.2], [-3.8, -2.4], [-1.8, -0.4], [-3.6, 1.6], [-2, 3.8], [-3.2, 6.6], [1.6, 5], [3.8, 0], [1.6, -4.6]], 0, 6, [[-5.4, 4.6], [-6.2, 0.2], [-5.2, -4.6]], [[-1, -3.4], [1, -4.6], [2.6, -1.8], [0.4, -1.4]]),
+  carapace,
+  shard([[-2.6, -0.6], [0.4, -2.2], [2.6, -0.4], [1.4, 1.8], [-1.6, 1.4]]), shard([[-1.8, -1], [1.6, -1.4], [2.2, 0.6], [-0.4, 1.6]]), shard([[-1.4, -0.4], [0.8, -1.4], [1.6, 0.8], [-0.8, 1]]),
+  lostLeg([[-8, 2], [-2.5, -3.2], [2.6, -0.6], [8, 3]]), lostLeg([[-7, 1.6], [-1.6, -2.8], [2.8, 0.4], [6.6, 3.2]]), lostLeg([[-6.5, -1], [-1, -2.6], [3.6, -0.6], [7.4, 2.2]]),
+  lostLeg([[-4, -2], [1.6, -3], [3.4, 0.6], [0.4, 2.8]]), lostLeg([[-3.4, 2], [-0.6, -2.2], [2.6, -1.4], [1.6, 1.8]]), lostLeg([[-3.6, 0.6], [0.6, -1.6], [3.8, 0.8]], [1.1, 0.75, 0.3]),
+];
+function burstBody(b, draw) {
+  const s = b.def.size / 19 * ENEMY_SCALE, r = rng(Math.floor(b.seed * 1e6) + 1);
+  ctx.save(); ctx.translate(b.x, b.y); draw(s, r); ctx.restore(); ctx.globalAlpha = 1;
+}
+export function drawBurstBody(b) {
+  if (b.age >= BURST_BODY_TIME) return;
+  const coat = lookOf(b, spiderLook).coat, k = b.age / BURST_BODY_TIME;
+  burstBody(b, (s, r) => {
+    const air = Math.min(1, k / 0.35), flown = 1 - (1 - air) ** 2;                 // everything flies out, slowing, and has landed a third of the way through
+    const flung = () => { const a = r() * 6.2832, far = (10 + r() * 30) * s * flown, up = (8 + r() * 26) * s * 4 * air * (1 - air); return [Math.cos(a) * far, Math.sin(a) * far * 0.55 - up, a]; };
+    if (k < 0.16) { ctx.globalAlpha = 1 - k / 0.16; circle0(ctx, 0, -4 * s, (5 + k * 70) * s, ICHOR[2]); circle0(ctx, 0, -4 * s, (3 + k * 45) * s, ICHOR[0]); }   // the burst itself
+    ctx.globalAlpha = 1;
+    for (let i = 0; i < 26; i++) {                                                  // the ichor: gouts and drops, each gone into the stain as it lands
+      const [x, y, a] = flung(), w = (0.9 + r() * 2.2) * s * (1 - air * 0.4);
+      if (air < 1) held(x, y, a, () => { ctx.scale(1 + (1 - air) * 1.6, 1); circle0(ctx, 0, 0, w, i % 3 ? ICHOR[0] : ICHOR[1]); circle0(ctx, -w * 0.3, -w * 0.3, w * 0.4, ICHOR[2]); });
+    }
+    ctx.globalAlpha = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
+    const hop = Math.min(1, Math.max(0, k - 0.35) / 0.15), rolled = flown + hop * (2 - hop) * 0.12;   // each piece lands, skips once and rolls a little on
+    SHELL.forEach((part, i) => {                                                    // what is left of her: thrown clear, to lie where it drops and fade
+      const a = r() * 6.2832, far = (i < 3 ? 7 + r() * 9 : 12 + r() * 24) * s * rolled, high = (8 + r() * 22) * s * 4, turn = r() * 6.2832 + (r() - 0.5) * 9 * rolled;
+      held(Math.cos(a) * far, Math.sin(a) * far * 0.55 - high * (air * (1 - air) + hop * (1 - hop) * 0.2), turn, () => { ctx.scale(s, s); part(coat); });
+    });
+  });
+}
+// The strands wound round a brood sac, each a bend from one edge to another (the last three lie low enough to show on the torn one too)
+const SAC_WRAPS = [
+  [[-7.6, -2.4], [-3, -1.6], [0.8, -6.4]], [[-4.6, -4.8], [0.6, -2.6], [6, -3.8]], [[-1.6, -4.8], [3, -2], [8.6, -1.2]], [[2.6, -6], [3.8, -1.4], [8, 1.6]],
+  [[-8.4, 0.6], [-2.6, 1.6], [3.2, 4.8]], [[-6.4, 3.6], [-0.6, 0.8], [5.6, 3.2]], [[-3.6, 4.6], [1.6, 2.4], [8.4, 0.6]],
+];
+// The silk sac a brood spider drops as she bursts: her young stir inside it (SAC_TIME), then tear their way out, and the sac sags flat as they leave it and lies torn till it fades
+export function drawBroodSac(b) {
+  burstBody(b, (s) => {
+    const drop = Math.min(1, b.age / SAC_DROP);                                // it falls out of her as she bursts, and settles
+    ctx.globalAlpha = Math.min(1, (SAC_LIFE - b.age) / 1);
+    const spent = Math.min(1, Math.max(0, b.age - SAC_TIME) / (HATCH_TIME * 1.3)), sag = spent * spent * (3 - 2 * spent);   // it sinks and shrinks as they leave it, to lie flat and empty
+    shadow(ctx, 0, 4.5 * s, 9.5 * s * drop * (1 - sag * 0.2), 3.4 * s * drop * (1 - sag * 0.2), (9 - sag * 6) * s);
+    ctx.scale(s * 1.25, s * 1.25); ctx.translate(0, 1 - (1 - drop) ** 2 * 7);
+    for (const [x, y, tx, ty] of [[-7, 1], [7, 1.4], [-4, 4], [4.6, 4.2]].map(([x, y]) => [x, y, x * 1.7, y * 1.5 + 1])) trace([[x, y], [tx, ty]], SILK[3], 0.3);   // threads holding it to the ground
+    if (b.age < SAC_TIME) {
+      const stir = (n) => drop < 1 ? 0 : Math.sin(b.age * 30 + n * 2.1) * 0.8;                    // it bulges here and there as they push at it
+      toned([[-8.8, 1 + stir(0)], [-8, -2.6], [-5.2, -5.2], [-2.4, -5 + stir(1)], [0.6, -6.8], [4.4, -6.2], [6.2, -3.6], [9, -2 + stir(2)], [8.6, 1.8], [5.8, 3.6], [3.4, 5.4 + stir(3)], [-1, 4.4], [-4.8, 5.2], [-7.6, 3.6]], SILK,
+        [[-7, -1.8], [-4.8, -4.4], [-2.2, -4], [0.6, -5.8], [2.6, -5], [-0.6, -3], [-4.4, -1]], [[-8.6, 2], [-3, 2.6], [2, 3.6], [8.8, 0.8], [6, 4.4], [3.4, 5.6], [-4.8, 5.4]], 0.55);
+      SAC_WRAPS.forEach(([a, mid, to], i) => bend(a, [mid[0], mid[1] + stir(i) * 0.5], to, SILK[3], 0.3));
+    } else {
+      ctx.translate(0, 5); ctx.scale(1 - sag * 0.2, 1.3 - sag * 0.6); ctx.translate(0, -5);
+      toned([[-9, 1.4], [-7.8, -1.2], [-5, -2.8], [-2.2, -2.4], [0.8, -3.8], [4.4, -3.4], [6, -1.6], [9, -0.4], [8.6, 2.4], [5.8, 3.8], [3.4, 5.2], [-1, 4.4], [-4.8, 5.2], [-7.6, 3.8]], SILK, null, [[-9, 2.4], [-3, 3], [2, 3.8], [9, 1.6], [6, 4.4], [3.4, 5.4], [-4.8, 5.4]], 0.55);
+      for (const [a, mid, to] of SAC_WRAPS.slice(4)) bend(a, mid, to, SILK[3], 0.3);
+      piece([[-3.6, -0.6], [-1.4, -2], [0.4, -0.8], [2.4, -1.8], [4, 0.2], [2.4, 1.8], [0.2, 1], [-1.8, 2.2]], "#3a352c", SILK[3], 0.4);   // the hole they tore
+      for (const flap of [[[-3.6, -0.6], [-5.4, -2.6], [-2.6, -2.2]], [[2.4, -1.8], [4.6, -3.2], [4.2, -0.6]], [[-1.8, 2.2], [-2.6, 4], [0, 2.4]]]) piece(flap, SILK[1], SILK[3], 0.35);
+    }
+  });
 }
 
 // A fallen monster: first it lies on the road, then only its bones remain, then it fades.
@@ -281,7 +375,7 @@ function held(x, y, angle, draw) { ctx.save(); ctx.translate(x, y); ctx.rotate(a
 const mirrored = (pts, axis) => pts.map(([x, y]) => [axis - x, y]);
 
 // Goblins differ: each has its own skin, vest, weapon, load and headgear, and a few marks of its own. Their cloth is dyed in the
-// towers' palette (CREW_DRESSES). Skin colours are [plain, lit, shaded, edge].
+// towers' palette (DYES). Skin colours are [plain, lit, shaded, edge].
 const GOBLIN_SKINS = [["#7fae62", "#9cc67e", "#62904a", "#3d6630"], ["#86a85a", "#a2c074", "#688a44", "#445e2c"], ["#74a468", "#90be84", "#59884e", "#386034"], ["#8fb062", "#aac67c", "#70914a", "#4a6430"], ["#7aa85e", "#96c07a", "#5e8a46", "#3c622e"]];
 const WOOD = "#8a6240", WOOD_LIT = "#a27a54", WOOD_EDGE = "#573a24", IRON = "#aab0ae", IRON_LIT = "#d2d7d5", IRON_EDGE = "#666c6a", HIDE = "#5a3d2a", HIDE_EDGE = "#33201a", TOOTH = "#f2ecd6";
 const BELT = ["#4a3424", "#6a4c34", "#2c1e14"];   // [plain, lit, edge]
@@ -338,7 +432,7 @@ const GOBLIN = (() => {
     brow: [[0.2, -13.4], [3.8, -13.4], [7, -12.1], [6.6, -11.1], [3.6, -12.2], [0.5, -12.2]], farBrow: [[7.6, -12], [9.2, -12.9], [10.3, -12.5], [9.7, -11.8], [8.4, -11.3]],
     eye: [[1.5, -10], [3, -11.7], [5.2, -11.5], [6.3, -10], [4.8, -8.6], [2.6, -8.5]], farEye: [[7.8, -10.1], [8.4, -11.3], [9.4, -11.2], [10, -10], [9.3, -8.9], [8.2, -8.9]],
     nose: [[7.4, -9.8], [8.6, -9.4], [10.2, -7.6], [10, -6.3], [8.6, -6.1], [7.4, -7]],
-    fang: [[1.6, -5], [3.4, -4.4], [3.1, -3.2], [2.6, -2.2], [2.2, -3.4]], farFang: [[4.9, -4.2], [6.5, -4.6], [5.9, -3.4], [5.5, -2.6]], tongue: [[3.2, -3.9], [4.6, -3.9], [4.9, -3.1], [4, -2.6], [3.2, -3]],
+    fang: [[4.5, -4.6], [6.3, -4.6], [6.2, -3.4], [5.7, -2.3], [5.1, -3.5]], farFang: [[8.5, -5.3], [9.6, -5.7], [9.4, -4.5], [9, -3.8]], tongue: [[6.6, -4.3], [8, -4.5], [8.2, -3.7], [7.4, -3.2], [6.6, -3.5]],
   };
 })();
 // A walking monster's feet stay where they are planted: a foot reaches `stride` ahead of and behind its place, so the monster covers four
@@ -363,22 +457,24 @@ const WOLF_TURN = 0.71, WOLF_NARROW = 0.71, WOLF_DEPTH = 0.4, WOLF_PITCH = WOLF_
 const OWN_GAIT = new Set(["goblin", "wolf", "orc", "skeleton", "shaman", "golem", "troll", "spider", "spiderling", "thief", "necromancer"]);                     // monsters whose drawing rises and falls with its own steps, not with the shared bob
 // What one monster looks like among its kind, drawn once from its own number, so its corpse keeps the same look
 const looks = new WeakMap();
+const DYES = CREW_DRESSES.filter(([plain]) => plain !== "#d2a84a");   // what monsters dye their cloth with: the towers' palette but straw, which is too near the brown of the road
+function lookFrom(n, make, e) { const r = rng(Math.floor((n || 0) * 1e6) + 1); return make(r, (list) => list[Math.floor(r() * list.length)], e); }   // the look that a number stands for
 function lookOf(e, make) {
   let look = looks.get(e);
-  if (!look) { const r = rng(Math.floor((e.look || 0) * 1e6) + 1); look = make(r, (list) => list[Math.floor(r() * list.length)]); looks.set(e, look); }
+  if (!look) { look = lookFrom(e.look, make, e); looks.set(e, look); }
   return look;
 }
 const goblinLook = (r, pick) => {
   const load = r(), top = r();
   return {
-    skin: pick(GOBLIN_SKINS), vest: pick(CREW_DRESSES), band: pick(CREW_DRESSES), weapon: pick(GOBLIN_WEAPONS), load: load < 0.5 ? "sack" : load < 0.7 ? "shield" : null,
+    skin: pick(GOBLIN_SKINS), vest: pick(DYES), band: pick(DYES), weapon: pick(GOBLIN_WEAPONS), load: load < 0.5 ? "sack" : load < 0.7 ? "shield" : null,
     top: top < 0.35 ? "tufts" : top < 0.55 ? "cap" : top < 0.75 ? "band" : null, hair: r() < 0.5 ? ["#3a4a26", "#232e15"] : ["#5a4326", "#33240f"],
     notch: r() < 0.25, scar: r() < 0.2, ring: r() < 0.2, tongue: r() < 0.4, snaggle: r() < 0.25, warts: r() < 0.6, patch: r() < 0.3,
   };
 };
 
 // Orcs differ in skin, weapon, hair and outfit: a spiked iron pauldron, a fur mantle or a bare shoulder; one studded strap, two crossed through a ring, or a
-// jerkin; a ragged cloth at the hips, some with leather strips over it. Its cloth is dyed in the towers' palette (CREW_DRESSES). A few have an ear ring, a notched ear, a scar,
+// jerkin; a ragged cloth at the hips, some with leather strips over it. Its cloth is dyed in the towers' palette (DYES). A few have an ear ring, a notched ear, a scar,
 // a chipped tusk or a skull on a cord.
 const FUR = ["#7a6652", "#94806a", "#5e4e3e", "#43362a"];
 const ORC_SKINS = [["#6f8f4e", "#8aa968", "#56733a", "#33491f"], ["#7b8c58", "#96a674", "#5f7042", "#3a4626"], ["#648a5a", "#80a676", "#4c6e44", "#2c4628"], ["#768a4a", "#92a664", "#5a6e36", "#38461e"]];
@@ -440,7 +536,7 @@ const ORC_STRIDE = 4.4, ORC_GAIT = gaitOf(ORC_STRIDE);
 const orcLook = (r, pick) => {
   const top = r(), wear = r(), gear = r();
   return {
-    skin: pick(ORC_SKINS), cloth: pick(CREW_DRESSES), weapon: pick(ORC_WEAPONS), top: top < 0.3 ? "knot" : top < 0.55 ? "strip" : top < 0.8 ? "crest" : null, hair: r() < 0.6 ? ["#2c2f2e", "#151716"] : ["#4a3320", "#2a1c10"],
+    skin: pick(ORC_SKINS), cloth: pick(DYES), weapon: pick(ORC_WEAPONS), top: top < 0.3 ? "knot" : top < 0.55 ? "strip" : top < 0.8 ? "crest" : null, hair: r() < 0.6 ? ["#2c2f2e", "#151716"] : ["#4a3320", "#2a1c10"],
     notch: r() < 0.25, scar: r() < 0.35, ring: r() < 0.4, chipped: r() < 0.25, skull: r() < 0.5,
     shoulder: wear < 0.5 ? "iron" : wear < 0.8 ? "fur" : null, chest: gear < 0.4 ? "strap" : gear < 0.7 ? "cross" : "jerkin", strips: r() < 0.4, sandals: r() < 0.6,
   };
@@ -448,7 +544,7 @@ const orcLook = (r, pick) => {
 
 // Skeletons differ in the colour of their bones, weapon, helm (a pot helm, one with a nasal bar, a brimmed kettle hat, or a cracked bare skull) and shield
 // (round and whole or chipped, a painted kite shield, or none), and in what is left of their clothes: a rag at the hips, short or long, and on some a
-// tattered tabard, a scarf or a rusted pauldron, the cloth dyed in the towers' palette (CREW_DRESSES). Some have lost a rib, a few the jaw.
+// tattered tabard, a scarf or a rusted pauldron, the cloth dyed in the towers' palette (DYES). Some have lost a rib, a few the jaw.
 // Bone and old iron are [plain, lit, shaded, edge].
 const BONES = [["#e2dac2", "#f3eddc", "#b9af95", "#776e57"], ["#d8c9a0", "#eadfbe", "#b0a078", "#6f6444"], ["#c9c6b8", "#dedccf", "#a19e90", "#66645a"]], OLD_IRON = ["#8f8a82", "#b0aba2", "#6c6760", "#55504a"], RUST = "#8a5232";
 // What a skeleton fights with: the angle it is held at, and its drawing along +x from the grip
@@ -506,13 +602,13 @@ const SKELETON_SIZE = 1.15, SKELETON_GROUND = 16.6, SKELETON_STRIDE = 3.6, SKELE
 const skeletonLook = (r, pick) => {
   const helm = r(), shield = r();
   return {
-    bone: pick(BONES), cloth: pick(CREW_DRESSES), paint: pick(CREW_DRESSES), weapon: pick(SKELETON_WEAPONS), helm: helm < 0.3 ? "pot" : helm < 0.55 ? "nasal" : helm < 0.8 ? "kettle" : null,
+    bone: pick(BONES), cloth: pick(DYES), paint: pick(DYES), weapon: pick(SKELETON_WEAPONS), helm: helm < 0.3 ? "pot" : helm < 0.55 ? "nasal" : helm < 0.8 ? "kettle" : null,
     shield: shield < 0.3 ? "whole" : shield < 0.5 ? "chipped" : shield < 0.75 ? "kite" : null, gap: r() < 0.35 ? 1 + Math.floor(r() * 3) : -1,   // paint: the colour of its scarf and its kite shield. gap: which rib is gone
     tabard: r() < 0.3, scarf: r() < 0.25, pauldron: r() < 0.25, longRag: r() < 0.35, jawless: r() < 0.12,
   };
 };
 
-// Shamans are goblins (their skins and ears) and differ in the robe and the feathers, dyed in the towers' palette (CREW_DRESSES), in the mask (plain, horned,
+// Shamans are goblins (their skins and ears) and differ in the robe and the feathers, dyed in the towers' palette (DYES), in the mask (plain, horned,
 // toothed or painted), in what crowns the staff, what the near hand shakes and what is strung about the neck, and in the odds and ends: a fur mantle, a dyed band
 // above the hem, a patch, a flask for the pouch, a beard, a tooth in the ear.
 const GOURD = ["#b08a4a", "#c9a563", "#8c6a34", "#5e4520"];
@@ -592,10 +688,10 @@ const SHAMAN_STRIDE = 3.3, SHAMAN_GAIT = gaitOf(SHAMAN_STRIDE);
 const shamanLook = (r, pick) => {
   const mask = r(), plumes = 2 + Math.floor(r() * 3);
   return {
-    skin: pick(GOBLIN_SKINS), cloth: pick(CREW_DRESSES), staff: pick(SHAMAN_STAFFS), charm: pick(SHAMAN_CHARMS), string: pick(SHAMAN_STRINGS),
+    skin: pick(GOBLIN_SKINS), cloth: pick(DYES), staff: pick(SHAMAN_STAFFS), charm: pick(SHAMAN_CHARMS), string: pick(SHAMAN_STRINGS),
     mask: mask < 0.3 ? "plain" : mask < 0.55 ? "horned" : mask < 0.75 ? "toothed" : "painted",
-    feathers: Array.from({ length: plumes }, (_, i) => [-1.6 + i * (7.4 / plumes) + r(), (r() - 0.7) * 2.4, pick(CREW_DRESSES)]),   // each: where it stands in the band, how it leans, its dye
-    strung: 3 + Math.floor(r() * 3), patch: r() < 0.35, mantle: r() < 0.35, trim: r() < 0.4 ? pick(CREW_DRESSES)[0] : null, flask: r() < 0.4, beard: r() < 0.3, earring: r() < 0.4,
+    feathers: Array.from({ length: plumes }, (_, i) => [-1.6 + i * (7.4 / plumes) + r(), (r() - 0.7) * 2.4, pick(DYES)]),   // each: where it stands in the band, how it leans, its dye
+    strung: 3 + Math.floor(r() * 3), patch: r() < 0.35, mantle: r() < 0.35, trim: r() < 0.4 ? pick(DYES)[0] : null, flask: r() < 0.4, beard: r() < 0.3, earring: r() < 0.4,
   };
 };
 
@@ -669,7 +765,7 @@ const golemLook = (r, pick) => {
 };
 
 // Trolls differ in their hide ([plain, lit, shaded, edge, the pale of the belly]), in their hair, in the club they drag, in what they wear at the hips (a
-// ragged hide, a torn cloth dyed in the towers' palette (CREW_DRESSES), dry grass or strips of leather) and what hangs from the rope there, in how warty
+// ragged hide, a torn cloth dyed in the towers' palette (DYES), dry grass or strips of leather) and what hangs from the rope there, in how warty
 // they are, in the thin hair on their backs, and a few in an old shackle. Each has a face of its own: its mood (a grin, a scowl, or dull and slack), the
 // shape of the nose, two teeth or three, and perhaps a beard, a ring in the nose, a bone through the ear, a scar or a torn ear. One in five has a second,
 // smaller head on the far shoulder, in another mood and with a tuft of hair left on its crown.
@@ -686,10 +782,18 @@ const TREE_ROOTLETS = [[[32, -10.6], [33.6, -10.2], [34.4, -11.4]], [[34.8, -3.6
 const TREE_BARK = [[[-4, 0.4], [0, 0.9], [4, 0.5]], [[5, -0.6], [8, -0.1], [11.6, -0.5]], [[7, 1.2], [11, 1.6], [14, 1.2]], [[18, 0.6], [21, 1.6], [24.4, 1.4]], [[17.6, -1.4], [21, -1.9], [24.6, -2.8]], [[20, 2.4], [23, 3], [25, 3.9]], [[-2, -0.6], [1, -0.9], [3, -0.6]]];
 const TREE_BREAK = [[12.76, -6.04], [13.5, -6.9], [14.2, -8.8], [14.7, -7.5], [15.9, -8.6], [15.6, -7], [16.8, -6.7], [15, -5.7], [14.04, -4.76]];   // the splintered end of its snapped limb, from one side of the limb round to the other
 const TROLL_CLUBS = [   // each drawn along +x from the grip
-  () => {                                                         // a log, thick at the head and driven with iron spikes
-    for (const spike of [[[17.6, -5], [19.2, -8.8], [20.8, -5.2]], [[23.4, -5], [25.6, -8.2], [26, -4.4]], [[28, -1.6], [31.6, -0.2], [28.2, 1.6]], [[23.4, 5], [25, 8.4], [26, 4.4]], [[17.8, 5], [19, 8.6], [20.8, 5.2]]]) piece(spike, IRON_LIT, IRON_EDGE, 0.4);
-    piece([[-5, -1.4], [13, -2.3], [16, -4.6], [22, -5.4], [27, -4], [28.6, 0], [27, 4], [22, 5.4], [16, 4.6], [13, 2.3], [-5, 1.4]], WOOD, WOOD_EDGE, 0.8); piece([[13, -2.3], [16, -4.6], [22, -5.4], [27, -4], [21, -3], [13, -0.8]], WOOD_LIT);
-    trace([[15, 1], [21, 2], [27, 1.2]], WOOD_EDGE, 0.4); trace([[16, -1.4], [24, -1.8]], WOOD_EDGE, 0.4); for (const x of [-3, -1, 1]) trace([[x, -1.4], [x + 0.8, 1.4]], HIDE_EDGE, 0.5);
+  () => {                                                         // a knotted log, thick at the head: hooped with iron and driven through with spikes
+    const log = [[-6, -1.3], [2, -1.8], [9, -1.9], [13.6, -3.2], [18, -5.2], [23, -5.9], [27.2, -4.6], [29, 0.2], [27.2, 4.7], [22.6, 5.7], [17.6, 4.9], [13.4, 3], [9, 2.2], [2, 1.6], [-6, 1.3], [-7, 0]];
+    for (const [x, y, a] of [[19, -4.6, -1.75], [24.4, -4.6, -1.3], [28, -0.4, 0.05], [24.6, 4.6, 1.3], [19, 4.4, 1.7]]) held(x, y, a, () => { piece([[-0.6, -1], [4.8, 0], [-0.6, 1]], IRON, IRON_EDGE, 0.4); trace([[0, -0.4], [3.6, -0.1]], IRON_LIT, 0.4); });   // the spikes that stand out of it, their roots in the wood
+    blob(log, WOOD); within(log, () => { blob([[-7, -3], [9, -3], [18, -6.4], [28, -6], [27, -3], [20, -3.4], [12, -1], [-7, -0.3]], WOOD_LIT); blob([[10, 2.6], [18, 3.4], [25, 3.6], [29, 1.4], [29, 6.4], [10, 6.4]], WOOD_EDGE + "66"); });
+    blob(log, null, WOOD_EDGE, 0.8);
+    for (const groove of [[[-3, 0.4], [1, 0.8], [5, 0.4]], [[6, -0.6], [9, -0.2], [12, -0.8]], [[19.6, 1.8], [22.6, 2.6], [26, 2]], [[20, -2.2], [23, -2.8], [26.4, -2.2]], [[22, 0], [24.6, 0.4], [27.4, -0.2]]]) bend(...groove, WOOD_EDGE, 0.4);
+    blob([[20.2, -0.6], [21.6, -1.6], [23.2, -1], [22.8, 0.4], [21, 0.6]], WOOD_EDGE); blob([[21, -0.6], [21.8, -1.1], [22.6, -0.7], [22.3, 0], [21.4, 0.1]], WOOD_LIT);   // a knot
+    const hoop = [[14.4, -3.9], [16.6, -4.8], [17.2, 4.8], [15, 3.9]];                                              // the hoop, rusted where it bites
+    piece(hoop, OLD_IRON[0], OLD_IRON[3], 0.5); piece([[14.6, -3.6], [16.4, -4.4], [16.5, -2.4], [14.8, -1.9]], OLD_IRON[1]); for (const y of [-2.6, 0.2, 2.8]) circle0(ctx, 15.8, y, 0.42, OLD_IRON[3]); trace([[15, 2.2], [16.8, 3.2]], RUST, 0.6);
+    for (const [x, y] of [[19.4, -0.8], [24.8, 1.6], [25.4, -1.6]]) { piece([[x - 1, y], [x, y - 1.2], [x + 1, y], [x, y + 1.2]], IRON, IRON_EDGE, 0.35); piece([[x - 0.6, y - 0.1], [x, y - 0.8], [x + 0.3, y - 0.1]], IRON_LIT); }   // ... and the ones that point at us
+    for (const x of [-4.6, -2.6, -0.6, 1.4]) bend([x, -1.6], [x + 1.2, 0], [x + 0.6, 1.6], HIDE_EDGE, 1.3); for (const x of [-4.6, -2.6, -0.6, 1.4]) bend([x, -1.4], [x + 1.2, 0], [x + 0.6, 1.4], HIDE, 0.7);   // a hide wound round the grip, its end hanging
+    bend([1.6, 1.4], [3, 3.4], [2.4, 5.4], HIDE_EDGE, 1.1); bend([1.6, 1.4], [3, 3.4], [2.4, 5.4], HIDE, 0.5);
   },
   () => {                                                         // a young tree torn up by the roots: a bowed trunk in rough bark, a snapped limb, a twig still in leaf, earth in its roots
     const trunk = [[-6, -1.2], [2, -1.9], [10, -1.5], [17, -2.5], [22, -3.3], [25.6, -5.2], [26.6, 0], [25.6, 5.2], [22, 3.5], [16, 2.5], [9, 2.3], [2, 1.5], [-6, 1.2], [-7, 0]];
@@ -705,14 +809,34 @@ const TROLL_CLUBS = [   // each drawn along +x from the grip
     piece([[14.1, -7.1], [15.1, -7.4], [15.4, -6.4], [14.7, -5.9]], WOOD_LIT); trace(TREE_BREAK, WOOD_EDGE, 0.45);   // ... and ending in splinters round the pale wood of the break
     blob([[14, 0.2], [15.4, -0.9], [17.4, -0.4], [17, 1], [15, 1.3]], WOOD_EDGE); blob([[14.9, 0.2], [15.7, -0.4], [16.7, -0.1], [16.4, 0.6], [15.3, 0.8]], WOOD_LIT);   // a knot
   },
-  () => {                                                         // the thigh bone of something greater than itself
-    blob([[-5, -1.3], [20, -1.8], [22, -4.6], [25.4, -4.6], [26.4, -1.6], [25, 0], [26.4, 1.6], [25.4, 4.6], [22, 4.6], [20, 1.8], [-5, 1.3], [-6.4, 0]], BONES[0][0], BONES[0][3], 0.7);
-    trace([[-3, -0.6], [19, -1]], BONES[0][1], 0.6); trace([[6, 0.9], [15, 1.1]], BONES[0][2], 0.4);
+  () => {                                                         // the thigh bone of something greater than itself: old, cracked and stained, held by its ball end
+    const [bone, lit, shade, rim] = BONES[0], shaft = limb([[-5, 0], [4, -0.6], [13, -0.4], [21, 0.5]], [1.7, 1.3, 1.45, 2.6]);
+    const knuckles = [[19.6, -2], [21.4, -4.9], [24.6, -5.6], [27.2, -3.8], [27.4, -1.4], [26, -0.2], [27.6, 1.6], [27.6, 4], [25.4, 5.6], [22.2, 5.2], [19.8, 2.8]];   // the two knuckles of its knee end
+    const ball = [[-4, -1.8], [-5.6, -3.6], [-8.4, -3.9], [-10.2, -2], [-9.6, 0.4], [-8.6, 2.2], [-6.2, 2.6], [-4, 1.7]];                                            // the ball of its hip end, and the knob beside it
+    blob(knuckles, bone); blob(ball, bone); blob(shaft, bone);
+    within(shaft, () => blob([[-6, 0.5], [6, 0.3], [20, 1.4], [20, 3.4], [-6, 2.4]], shade));
+    within(knuckles, () => { blob([[19, 1.6], [24, 2.6], [28, 1.4], [28, 6], [19, 6]], shade); blob([[20.6, -3.6], [22.4, -5], [25, -4.9], [23.6, -3.4]], lit); });
+    within(ball, () => { blob([[-10.4, 0.4], [-7, 1.2], [-4, 0.8], [-4, 3], [-10, 3]], shade); blob([[-9.4, -2.2], [-7.8, -3.4], [-6, -3.2], [-7.4, -2]], lit); });
+    edged(knuckles, 0, 9, rim, 0.6); edged(ball, 0, 6, rim, 0.6); edged(shaft, 0, 2, rim, 0.6); edged(shaft, 4, 6, rim, 0.6);   // (no line where the shaft runs into its ends)
+    bend([-3, -0.9], [6, -1.3], [18, -1], lit, 0.5); bend([25.4, -0.4], [24, 0.2], [22.6, 0], rim, 0.4);
+    for (const crack of [[[7, -1.2], [8, -0.2], [7.6, 0.4], [8.6, 1.1]], [[14.6, 1.2], [15.6, 0.4], [16.8, 0.6]], [[22.4, -3.6], [23.4, -2.6], [23, -1.8]]]) trace(crack, rim, 0.3);
+    for (const [x, y, w] of [[2, 0.3, 0.35], [11, -0.4, 0.3], [24.6, 3, 0.4], [-7.6, -0.8, 0.35]]) circle0(ctx, x, y, w, shade);
+    piece([[17.2, -1.9], [18.4, -1.7], [17.9, -0.9]], rim);                                                        // a chip out of its edge
   },
-  () => {                                                         // a boulder lashed to a pole
-    piece([[-5, -1.4], [20, -1.7], [20, 1.7], [-5, 1.4]], WOOD, WOOD_EDGE, 0.7); trace([[-4, -0.6], [16, -0.8]], WOOD_LIT, 0.5);
-    rock([[15.4, -3.4], [17.6, -6.6], [22, -7.6], [26.4, -6], [28.8, -1.6], [28.2, 3], [25, 6.4], [19.6, 6.8], [16, 4]], STONES[0], [[15.4, -3.4], [17.6, -6.6], [22, -7.6], [26.4, -6], [21.6, -3]], [[28.8, -1.6], [28.2, 3], [25, 6.4], [19.6, 6.8], [23.6, 2.4]]);
-    for (const x of [18.6, 21, 23.4]) { trace([[x, -7], [x - 0.8, 6.6]], "#3e2c1c", 1.3); trace([[x, -7], [x - 0.8, 6.6]], "#a58a5c", 0.7); }
+  () => {                                                         // a boulder lashed into the fork of a rough pole
+    const pole = limb([[-6, 0], [3, -0.5], [11, 0.2], [17.6, -0.2]], [1.4, 1.55, 1.7, 2.3]);
+    for (const tine of [[[15.6, -1.4], [18.6, -5.4], [22.4, -7.6]], [[15.6, 1.4], [18.4, 5.2], [22, 7]]]) { const horn = limb(tine, [1.5, 1.2, 0.8]); blob(horn, WOOD); edged(horn, 0, 4, WOOD_EDGE, 0.5); }   // the fork that cradles it
+    blob(pole, WOOD); within(pole, () => blob([[-7, -2], [17, -2.6], [17, -0.6], [-7, -0.2]], WOOD_LIT)); edged(pole, 0, 2, WOOD_EDGE, 0.7); edged(pole, 4, 7, WOOD_EDGE, 0.7);
+    for (const groove of [[[-3, 0.5], [0, 0.9], [3, 0.5]], [[5, -0.5], [8, -0.1], [11, -0.6]], [[8, 1.1], [11, 1.5], [14, 1.1]]]) bend(...groove, WOOD_EDGE, 0.4);
+    const stone = [[16.8, -2.6], [17.4, -5.6], [20.2, -7.4], [23.6, -7.9], [26.8, -6.4], [28.9, -3.2], [29.5, 0.4], [28.3, 3.9], [25.5, 6.6], [21.7, 7.3], [18.2, 5.7], [16.6, 2.6]];
+    rock(stone, STONES[0], [[17.4, -5.6], [20.2, -7.4], [23.6, -7.9], [26.8, -6.4], [23.6, -4.4], [19.6, -3.6]], [[29.5, 0.4], [28.3, 3.9], [25.5, 6.6], [21.7, 7.3], [18.2, 5.7], [21.6, 4], [25.6, 2.8]]);
+    piece([[23.6, -4.4], [26.8, -6.4], [28.9, -3.2], [26.2, -1.6]], STONES[0][0]); trace([[19.6, -3.6], [23.6, -4.4], [26.2, -1.6], [25.6, 2.8], [21.6, 4]], STONES[0][3], 0.35);   // its facets
+    for (const crack of [[[20.4, -1.6], [21.6, -0.2], [21.2, 1], [22.4, 2.4]], [[26.4, -1.4], [27.4, -0.2], [27, 1]]]) trace(crack, STONES[0][3], 0.3);
+    blob([[18.4, 4.6], [19.8, 3.6], [21.6, 4.4], [21.2, 5.9], [19.4, 6]], MOSS[0]); blob([[19, 4.6], [19.9, 4], [20.8, 4.5]], MOSS[1]);
+    const cord = (a, b, c) => { bend(a, b, c, "#3e2c1c", 1.3); bend(a, b, c, "#a58a5c", 0.7); };                    // the lashing: round the stone, crossed over its face, and bound to the pole
+    cord([19, -7], [20.6, 0], [18.8, 6.2]); cord([23.4, -7.9], [25.2, -0.4], [23, 7.2]); cord([17.2, -4.6], [22.6, -1.6], [28.4, 3.6]); cord([17, 3], [22.4, 0.6], [28.2, -4.2]);
+    for (const x of [12.6, 13.8, 15]) cord([x, -2], [x + 0.9, 0], [x + 0.3, 2]);
+    circle0(ctx, 22.5, -0.5, 1.15, "#3e2c1c"); circle0(ctx, 22.5, -0.5, 0.7, "#a58a5c"); cord([22.6, 0.4], [23.6, 2.6], [22.8, 4.4]); cord([22, 0.4], [20.8, 2], [21.2, 3.8]);   // the knot, its ends hanging
   },
 ];
 // What hangs from the rope at a troll's hips
@@ -791,7 +915,7 @@ const trollLook = (r, pick) => {
   const face = (tuft, not) => ({ mood: pick(Object.keys(TROLL.moods).filter((mood) => mood !== not)), tuft, nose: Math.floor(r() * 3), teeth: r() < 0.5 ? 2 : 1, beard: r() < 0.5, ring: r() < 0.3, earBone: r() < 0.3, scar: r() < 0.3, torn: r() < 0.3 });
   const first = face(false);
   return {
-    skin: pick(TROLL_SKINS), hair: pick(TROLL_HAIR), club: pick(TROLL_CLUBS), skirt: pick(TROLL_SKIRTS), cloth: pick(CREW_DRESSES), warts: 2 + Math.floor(r() * 6),
+    skin: pick(TROLL_SKINS), hair: pick(TROLL_HAIR), club: pick(TROLL_CLUBS), skirt: pick(TROLL_SKIRTS), cloth: pick(DYES), warts: 2 + Math.floor(r() * 6),
     trophy: trophy < 0.6 ? TROLL_TROPHIES[Math.floor(trophy / 0.6 * 3)] : null, shackle: r() < 0.25, heads: twin ? [first, face(true, first.mood)] : [first],
     hairs: Array.from({ length: 16 + Math.floor(r() * 12) }, () => {   // each: its root (on the back or a little way in from it), its length, and how far it leans back
       const u = r() * 2.999, i = Math.floor(u), [ax, ay] = TROLL.back[i], [bx, by] = TROLL.back[i + 1], x = ax + (bx - ax) * (u - i), y = ay + (by - ay) * (u - i), inset = 0.02 + r() * r() * 0.3;
@@ -822,9 +946,9 @@ const SPIDER = {
   jaws: [[7.2, -4.8], [9.4, -4.4]], palps: [[[9.8, -5.2], [12, -5.4], [13.4, -3.4]], [[8.2, -3.6], [10.2, -2.8], [11.4, -0.8]]],
   eyes: [[7.5, -7.7, 1.1], [9.6, -6.7, 1.05], [5.8, -9.5, 0.6], [8.3, -9.2, 0.55], [7, -5.9, 0.38], [8, -5.6, 0.38], [9, -5.4, 0.38], [9.9, -5.4, 0.36]],
 };
-const spiderLook = (r, pick) => {
-  const brood = r();
-  return { coat: pick(SPIDER_COATS), mark: pick(["lance", "chevrons", "spots", "plain"]), bristly: r() < 0.5, knees: r() < 0.5, sac: brood < 0.25, young: 4 + Math.floor(r() * 6), stir: r() * 9 };
+const spiderLook = (r, pick, e) => {                                // (her young wear her coat: `kin` is their mother's look)
+  const brood = r(), own = pick(SPIDER_COATS);
+  return { coat: e?.kin === undefined ? own : lookFrom(e.kin, spiderLook).coat, mark: pick(["lance", "chevrons", "spots", "plain"]), bristly: r() < 0.5, knees: r() < 0.5, sac: brood < 0.25, young: 4 + Math.floor(r() * 6), stir: r() * 9 };
 };
 function drawSpider(phase, still, e, young) {
   const look = lookOf(e, spiderLook), S = SPIDER, [coat, lit, shade, rim, pale] = look.coat, size = young ? YOUNG_SPIDER : SPIDER_SIZE;
@@ -917,9 +1041,9 @@ const THIEF = {
   tip: [[-4.6, -15.8], [-8.6, -16.6], [-12.6, -14], [-9.8, -13.6], [-6.6, -11.6]],
 };
 const thiefLook = (r, pick) => {
-  const mask = r(), garb = pick(CREW_DRESSES);
+  const mask = r(), garb = pick(DYES);
   return {
-    skin: pick(GOBLIN_SKINS), garb, dye: pick(CREW_DRESSES.filter((d) => d !== garb)), mask: mask < 0.5 ? "kerchief" : mask < 0.85 ? "band" : null, loot: pick(THIEF_LOOT),
+    skin: pick(GOBLIN_SKINS), garb, dye: pick(DYES.filter((d) => d !== garb)), mask: mask < 0.5 ? "kerchief" : mask < 0.85 ? "band" : null, loot: pick(THIEF_LOOT),
     notch: r() < 0.3, ring: r() < 0.3, scar: r() < 0.25, snaggle: r() < 0.3, patch: r() < 0.5, gold: r() < 0.4,
   };
 };
@@ -928,7 +1052,6 @@ const thiefLook = (r, pick) => {
 const NECRO_SKINS = [["#c9c1b0", "#ddd6c6", "#a39b8a", "#6a6254"], ["#d2c2ac", "#e4d6c2", "#ab9b85", "#70624f"], ["#bfc0b6", "#d5d6cc", "#989a90", "#606258"]];
 const NECRO_DUSK = "rgba(26,20,34,0.46)", GHOST = "190,236,214";   // the gloom laid over the robe's dye; the colour of corpse-light, as r,g,b
 const STAFF = ["#4f3a2a", "#6e5540", "#2c1e14"];   // blackthorn: [plain, lit, edge]
-const NECRO_CLOTHS = CREW_DRESSES.filter(([plain]) => plain !== "#d2a84a");   // every dye but straw, which under the gloom is the brown of the road
 const NECRO_SIZE = 1.12, NECRO_STRIDE = 2.6, NECRO_GAIT = gaitOf(NECRO_STRIDE, NECRO_SIZE);
 let weaving = null;
 const weave = () => {                                                  // the coarse weave of his cloth, laid over whatever shape is being painted
@@ -1029,9 +1152,9 @@ const NECRO = {
   raven: [[-9.6, -8.4], [-8.6, -11.4], [-6, -12.6], [-4.6, -11.2], [-5.2, -9], [-7.4, -8]], ravenWing: [[-9.2, -8.8], [-8.2, -11], [-6.2, -10.8], [-6.8, -8.8]], ravenHead: [[-6, -12.4], [-5.2, -14], [-3.9, -13.6], [-3.9, -12.2], [-5, -11.6]],
 };
 const necroLook = (r, pick) => {
-  const cloth = pick(NECRO_CLOTHS);
+  const cloth = pick(DYES);
   return {
-    skin: pick(NECRO_SKINS), cloth, dye: pick(CREW_DRESSES.filter((d) => d !== cloth)), bone: Math.floor(r() * BONES.length), staff: pick(NECRO_STAFFS), trinket: pick(NECRO_TRINKETS), hold: pick(NECRO_HOLDS),
+    skin: pick(NECRO_SKINS), cloth, dye: pick(DYES.filter((d) => d !== cloth)), bone: Math.floor(r() * BONES.length), staff: pick(NECRO_STAFFS), trinket: pick(NECRO_TRINKETS), hold: pick(NECRO_HOLDS),
     glint: r() < 0.7 ? GHOST : "236,226,170", stole: r() < 0.6, peak: r() < 0.5, beard: r() < 0.4, scar: r() < 0.2, clasp: r() < 0.4, mud: r() < 0.35, patch: r() < 0.4, raven: r() < 0.2,
   };
 };

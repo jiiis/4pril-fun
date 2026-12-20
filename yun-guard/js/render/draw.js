@@ -9,7 +9,7 @@ import { buildBackground, setGround, drawSign, CASTLE_STYLES, gatePillars, STONE
 import { drawTower, drawRuin, flag } from "./towers.js";
 import { drawTowerBadge } from "./tower-badges.js";
 import { drawBramblePatches, drawArcherAir, drawMoonShot, roofColours } from "./archer.js";
-import { drawEnemy, drawCorpse } from "./creatures.js";
+import { drawEnemy, drawCorpse, drawBroodSac, drawBurstBody, ICHOR } from "./creatures.js";
 import { drawSoldier } from "./soldiers.js";
 import { drawCritter, drawWaterBird, drawButterfly, drawFrogs } from "./critters.js";
 import { drawLegend, drawOrderMark, drawDog, drawEagle } from "./legend.js";
@@ -430,6 +430,17 @@ function drawSpot(s, i, occupied, hovered) {
   ctx.restore();
 }
 
+// A splash of blood, or of a burst spider's green ichor, soaking into the ground
+function drawStain(b) {
+  if (!seen(b.x, b.y, 50)) return;
+  const fade = Math.min(1, b.life / 3, b.seep ? (b.maxLife - b.life) / b.seep : 1), [wet, dark] = b.ichor ? ICHOR : ["#8e1b1b", "#5a0f0f"];
+  ctx.globalAlpha = 0.55 * fade;
+  for (const d of b.drops) circle(ctx, b.x + d.x, b.y + d.y, d.r, wet);
+  ctx.globalAlpha = 0.35 * fade;                                   // darker centres so the drops look wet
+  for (const d of b.drops) circle(ctx, b.x + d.x, b.y + d.y, d.r * 0.55, dark);
+  ctx.globalAlpha = 1;
+}
+
 const ARROW_SIZE = 0.5;    // an arrow in flight beside the art it was drawn for: about three quarters of an archer's bow
 const STUCK_FADE = 0.2;    // seconds an arrow takes to fade out of the monster it stuck in
 export function draw() {
@@ -485,6 +496,8 @@ export function draw() {
   for (const tower of state.towers) drawBramblePatches(tower);
   // Fallen monsters lie on the road under everything else
   for (const c of state.corpses) if (seen(c.x, c.y, 90)) drawCorpse(c);
+  for (const b of state.blood) if (b.ichor) drawStain(b);                                   // (a burst spider's ichor lies under the sac she drops, and under her young)
+  for (const b of state.burstBodies) if (b.sac && seen(b.x, b.y, 60)) drawBroodSac(b);
 
   // Build spots: stone pads set into the grass
   map.spots.forEach((s, i) => drawSpot(s, i, state.towers.some((t) => t.spot === i), state.hover === i));
@@ -814,15 +827,7 @@ export function draw() {
   }
 
   // Blood splashes soak into the ground
-  for (const b of state.blood) {
-    if (!seen(b.x, b.y, 50)) continue;
-    const fade = Math.min(1, b.life / 3, b.seep ? (b.maxLife - b.life) / b.seep : 1);
-    ctx.globalAlpha = 0.55 * fade;
-    for (const d of b.drops) circle(ctx, b.x + d.x, b.y + d.y, d.r, "#8e1b1b");
-    ctx.globalAlpha = 0.35 * fade;                                   // darker centres so the drops look wet
-    for (const d of b.drops) circle(ctx, b.x + d.x, b.y + d.y, d.r * 0.55, "#5a0f0f");
-    ctx.globalAlpha = 1;
-  }
+  for (const b of state.blood) if (!b.ichor) drawStain(b);
 
   drawEagle();                                               // airborne, so always on top
 
@@ -857,6 +862,7 @@ export function draw() {
   }
 
   // Bursts (explosions, hits, deaths)
+  for (const b of state.burstBodies) if (seen(b.x, b.y, 60)) drawBurstBody(b);
   for (const b of state.bursts) {
     const p = 1 - b.life / b.maxLife;
     ctx.globalAlpha = 1 - p;

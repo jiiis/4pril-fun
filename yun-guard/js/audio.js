@@ -93,7 +93,7 @@ const SFX = {
   dieShaman: () => { tone({ freq: 300, end: 600, type: "triangle", dur: 0.25, vol: 0.09 }); tone({ freq: 600, end: 150, type: "triangle", dur: 0.35, vol: 0.09, delay: 0.25 }); },   // wail
   dieGolem:  () => { noise({ dur: 0.8, vol: 0.3, filter: 300, filterEnd: 40 }); for (let i = 0; i < 4; i++) noise({ dur: 0.08, vol: 0.15, filter: 1200, filterEnd: 300, delay: 0.2 + i * 0.12 }); },   // crumbling stone
   screech:   () => { tone({ freq: 1400, end: 2600, type: "sawtooth", dur: 0.12, vol: 0.05 }); tone({ freq: 2600, end: 1600, type: "sawtooth", dur: 0.18, vol: 0.05, delay: 0.12 }); },   // eagle
-  dieSlime:  () => { noise({ dur: 0.18, vol: 0.18, filter: 900, filterEnd: 200 }); tone({ freq: 500, end: 180, type: "sine", dur: 0.2, vol: 0.1 }); },   // wet squelch
+  dieSpider: () => { noise({ dur: 0.05, vol: 0.2, filter: 3400, filterEnd: 1400 }); noise({ dur: 0.18, vol: 0.16, filter: 900, filterEnd: 200, delay: 0.03 }); tone({ freq: 420, end: 160, type: "sine", dur: 0.16, vol: 0.07, delay: 0.03 }); },   // its shell cracks, then a wet burst
   dieNecro:  () => { tone({ freq: 220, end: 60, type: "sawtooth", dur: 0.6, vol: 0.1 }); tone({ freq: 440, end: 110, type: "triangle", dur: 0.5, vol: 0.06, delay: 0.1 }); },   // fading moan
   dieWyvern: () => { tone({ freq: 900, end: 1500, type: "sawtooth", dur: 0.2, vol: 0.08 }); tone({ freq: 1500, end: 300, type: "sawtooth", dur: 0.5, vol: 0.1, delay: 0.2 }); noise({ dur: 0.4, vol: 0.12, filter: 700, filterEnd: 100, delay: 0.3 }); },   // screech and crash
   zap:       () => { noise({ dur: 0.12, vol: 0.22, filter: 6000, filterEnd: 2000, type: "highpass" }); tone({ freq: 2400, end: 300, type: "square", dur: 0.1, vol: 0.06 }); },   // lightning crack

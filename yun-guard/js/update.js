@@ -1,5 +1,5 @@
 import { state } from "./state.js";
-import { ROAD_WIDTH, depthScale, flightHeight } from "./config.js";
+import { ROAD_WIDTH, depthScale, flightHeight, hatching, HATCH_TIME, SAC_TIME, SAC_LIFE, BURST_BODY_TIME } from "./config.js";
 import { map, onWater } from "./map.js";
 import { TOWERS, FIRE_ARROW, ARROW_ARC, arrowArc, SHOT_SPEED, FISH_BEACHED, FISH_DECAY } from "./config.js";
 import { beginWave, spawnEnemy, spawnEnemyAt, waveFinished, canCallWave } from "./waves.js";
@@ -222,6 +222,7 @@ export function update(dt) {
   // --- Monsters walk (unless a soldier is blocking them) ---
   for (const e of state.enemies) {
     if (e.hitFlash > 0) e.hitFlash -= dt;
+    if (e.hatch > 0) e.hatch -= dt;
     if (e.armorRend && (e.armorRend.time -= dt) <= 0) e.armorRend = null;
     if (e.thornRootCd > 0) e.thornRootCd = Math.max(0, e.thornRootCd - dt);
     if (e.burn) {                                            // set alight by a fire arrow
@@ -277,7 +278,7 @@ export function update(dt) {
     const c = { x: e.cx ?? e.x, y: e.cy ?? e.y };
     let d = dist(c, target);
     const slowMul = (e.frost ? 1 - e.frost.slow : 1) * (e.poison ? 1 - e.poison.slow : 1) * (e.staticSlow > 0 ? 0.75 : 1) * (e.pin ? 1 - e.pin.slow : 1);
-    const step = e.def.speed * (e.pace || 1) * slowMul * dt;
+    const step = e.def.speed * (e.pace || 1) * slowMul * (e.hatch > 0 ? hatching(e).pace : 1) * dt;
     let ux = 0, uy = 0;
     if (d <= step) {
       c.x = target.x; c.y = target.y; e.next++;
@@ -458,8 +459,6 @@ export function update(dt) {
   state.shots = state.shots.filter((s) => !s.done);
 
   // --- Clean up ---
-  for (const e of state.enemies) if (e.dead && e.def.split)                 // a slain brood spider's young run on
-    for (let i = 0; i < e.def.split.count; i++) spawnEnemyAt(e.def.split.type, e, 1, { x: e.x + (i ? 9 : -9), y: e.y + (i ? 3 : -3) });
   state.enemies = state.enemies.filter((e) => !e.dead);
   for (const f of state.fires) f.life -= dt;
   state.fires = state.fires.filter((f) => f.life > 0);
@@ -467,6 +466,14 @@ export function update(dt) {
   state.bolts = state.bolts.filter((b) => b.life > 0);
   for (const f of state.floaters) { f.life -= dt; f.y -= 30 * dt; }
   state.floaters = state.floaters.filter((f) => f.life > 0);
+  for (const b of state.burstBodies) {
+    b.age += dt;
+    if (b.young && b.age >= SAC_TIME) {                                       // a slain brood spider's young crawl out of her sac, in her colours, and run on
+      for (let i = 0; i < b.def.split.count; i++) spawnEnemyAt(b.def.split.type, b.young, 1, b, { kin: b.look, hatch: HATCH_TIME * (1 + i * 0.3), nest: { x: b.x, y: b.y } });   // (one after the other)
+      b.young = null;
+    }
+  }
+  state.burstBodies = state.burstBodies.filter((b) => b.age < (b.sac ? SAC_LIFE : BURST_BODY_TIME));
   for (const b of state.bursts) b.life -= dt;
   state.bursts = state.bursts.filter((b) => b.life > 0);
   for (const p of state.smoke) { if (p.wait > 0) { p.wait -= dt; continue; } p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += 10 * dt; }

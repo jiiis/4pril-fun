@@ -77,7 +77,7 @@ Stats are constant across levels. Waves change counts and composition; gold rewa
 | Golem | Fortified | 70% | 4712 | 9 | 90 | Frost immune; Siege counter, high melee threat |
 | Troll | Light | 30% | 8156 | 9 | 153 | Boss health and melee damage; sustained damage and support |
 | Spider | Light | 0% | 635 | 19 | 13 | Splits into two Spiderlings; keep crowd damage available |
-| Spiderling | Light | 0% | 200 | 29 | 5 | Fast offspring; no corpse |
+| Spiderling | Light | 0% | 200 | 29 | 5 | Fast offspring; hatches from the sac a slain Spider drops |
 | Thief | Light | 0% | 500 | 38 | 36 | Steals 25 gold on escape instead of lives |
 | Necromancer | Warded | 10% | 1450 | 14 | 62 | Raises a 70%-HP Skeleton from a nearby corpse every 5s when available; physical focus |
 | Wyvern | Plated | 20% | 2538 | 21 | 82 | Armored flyer; anti-air Arcane damage |
@@ -260,6 +260,10 @@ The three Archer and three Barracks designs are now playable as specified above.
 Future control mechanics require resistance, cooldowns, and stacking limits; summons require population caps. Skills must reinforce identities without removing every weakness. Candidate combinations: Colossus + Faultline; Rift + Ember Orchard; Skyhook + Prism. Eight new monster designs are a later workstream; none are added by this pass.
 
 ## Change record
+
+### 2026-12-21 — Spiderlings hatch from a sac
+
+- A slain Spider bursts and drops a silk sac. Her two Spiderlings no longer run on at once: they tear out of the sac about 1.35 s after she dies, climb out one after the other (the second about 0.4 s behind the first), and take about 0.65 s more to reach their full speed. Until they tear out they cannot be hit. Their health, speed, gold and numbers are unchanged.
 
 ### 2026-12-20 — The Slime becomes the Spider
 

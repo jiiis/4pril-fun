@@ -26,6 +26,7 @@ export const state = {
   butterflies: [],   // butterflies flitting between the flowers (see critters.js)
   frogs: [],         // frogs on the ponds' lily pads (see critters.js)
   corpses: [],       // fallen monsters that fade into skeletons
+  burstBodies: [],   // monsters that burst apart when slain: their pieces, flying and fading
   legends: [],        // all legend units (see legend.js)
   legend: null,        // the chosen legend
   dog: null,         // ground companion: Max, Bramble or Leon (see legend.js)

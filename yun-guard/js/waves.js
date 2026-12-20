@@ -58,7 +58,7 @@ export function spawnEnemy(type) {
 
 // A monster that appears mid-road: the young of a slain brood spider, or a skeleton a necromancer has raised.
 // It takes over the route and progress of the monster it came from.
-export function spawnEnemyAt(type, from, hpFactor = 1, at = from) {
+export function spawnEnemyAt(type, from, hpFactor = 1, at = from, more) {   // more: anything else it is to carry
   const def = ENEMIES[type];
   const maxHp = Math.round(def.hp * hpFactor);
   const lane = (from.lane || 0) + (Math.random() - 0.5) * 0.6;
@@ -66,7 +66,7 @@ export function spawnEnemyAt(type, from, hpFactor = 1, at = from) {
     type, def, hp: maxHp, maxHp, path: from.path,
     x: at.x, y: at.y, cx: from.cx ?? at.x, cy: from.cy ?? at.y, next: from.next, travelled: from.travelled,
     lane, laneTo: lane, laneT: 1 + Math.random() * 4, pace: 0.9 + Math.random() * 0.2,
-    phase: Math.random() * 6, dir: from.dir || 1, hitFlash: 0, look: Math.random(),
+    phase: Math.random() * 6, dir: from.dir || 1, hitFlash: 0, look: Math.random(), ...more,
   });
 }
 
@@ -74,7 +74,7 @@ export function spawnEnemyAt(type, from, hpFactor = 1, at = from) {
 // (call it early for bonus gold); the last wave is won once every monster is gone.
 export function waveFinished() {
   if (state.wave >= state.totalWaves) {
-    if (state.enemies.length === 0) endGame(true);
+    if (state.enemies.length === 0 && !state.burstBodies.some((b) => b.young)) endGame(true);   // (none left, nor any still to hatch)
     return;
   }
   state.countdown = WAVE_BREAK;

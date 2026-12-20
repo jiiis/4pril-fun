@@ -131,6 +131,13 @@ export const ARROW_ARC = 14;   // how high arrows rise mid-flight, at most
 export const arrowArc = (far) => Math.min(ARROW_ARC, far * 0.06);   // a short shot flies flatter: it rises this share of its length, so it never leaves the bow in a steep lob
 export const FIRE_ARROW = { burnTime: 3, burnDps: 7 };   // Arcane burning: bypasses armor amount; class resistance still applies
 export const UPGRADE_COST_FACTOR = 0.6;   // upgrade price = tower cost × this × current level
+export const BURST_BODY_TIME = 1.4, SAC_DROP = 0.35, SAC_TIME = SAC_DROP + 1, SAC_LIFE = 5, HATCH_TIME = 1.3;   // seconds a burst monster's pieces fly and fade; when the sac it drops comes to rest, when its young (after stirring in it a second) tear it open, how long the sac lasts, and seconds each takes to climb out of it and crawl off
+// How far along its hatching a spiderling is: for the first half it climbs up out of the hole in the sac (climb 1 to 0), for the second it crawls off to
+// its place on the road (away 1 to 0), gathering speed (pace 0 to 1)
+export function hatching(e) {
+  const h = Math.min(1, Math.max(0, e.hatch || 0) / HATCH_TIME), run = Math.min(1, h * 2);
+  return { climb: Math.max(0, h * 2 - 1), away: run * run * (3 - 2 * run), pace: 1 - run };
+}
 export const CORPSE_TIME = 7;             // seconds a fallen monster stays on the road
 
 // April: click her, then click anywhere to send her there. She fights whatever comes close.
@@ -298,10 +305,11 @@ export const ENEMIES = {
   golem:    { hp: 4712, speed: 9,  armor: 0.7, armorClass: "fortified", gold: 90, lives: 3, attack: 90, size: 34, frostImmune: true, brambleResistance: 0.5 },
   troll:    { hp: 8156, speed: 9,   armor: 0.3, armorClass: "light", gold: 153, lives: 5, attack: 113, size: 38, brambleResistance: 0.5 },
   //   split       - when killed, bursts into that many smaller monsters
+  //   bursts      - when killed it bursts apart in a splash of green, leaving no body (see drawBurstBody); its young, if any, hatch from the sac it drops
   //   steals      - instead of costing lives, it runs off with this much gold if it reaches the castle
   //   raise       - necromancers turn a nearby corpse into a skeleton every few seconds
-  spider:     { hp: 635,  speed: 19,  armor: 0,   armorClass: "light", gold: 13,  lives: 1, attack: 17,  size: 19, split: { type: "spiderling", count: 2 }, noCorpse: true },
-  spiderling: { hp: 200,  speed: 29,  armor: 0,   armorClass: "light", gold: 5,  lives: 1, attack: 10,  size: 11, noCorpse: true },
+  spider:     { hp: 635,  speed: 19,  armor: 0,   armorClass: "light", gold: 13,  lives: 1, attack: 17,  size: 19, split: { type: "spiderling", count: 2 }, bursts: true },
+  spiderling: { hp: 200,  speed: 29,  armor: 0,   armorClass: "light", gold: 5,  lives: 1, attack: 10,  size: 11, bursts: true },
   thief:      { hp: 500,  speed: 38,  armor: 0,   armorClass: "light", gold: 36, lives: 0, attack: 17,  size: 18, steals: 25 },
   necromancer:{ hp: 1450, speed: 14,  armor: 0.1, armorClass: "warded", gold: 62, lives: 2, attack: 29,  size: 22, raise: { every: 5, range: 90 } },
   wyvern:     { hp: 2538, speed: 21,  armor: 0.2, armorClass: "plated", gold: 82, lives: 3, attack: 58, size: 30, flying: true, flight: 30, drift: 8 },
