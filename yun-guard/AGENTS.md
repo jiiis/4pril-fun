@@ -2,6 +2,13 @@
 
 Whenever changing gameplay balance, update `BALANCE.md` in the same change. Document current values, tower and monster properties, counters, upgrade costs and behavior, and the reason for the change. Keep implemented mechanics separate from proposed designs. Update the player-facing README when its guidance changes.
 
+# Tower targeting
+
+Towers prioritize the monsters they are good at. Every tower, crew, falcon and soldier that chooses a target does so through `matchup` (or `suited`) in `js/damage.js`: of the monsters in reach, the one its damage type hurts most, and among equals the one furthest along the road. This rule always applies:
+
+- Any new tower, specialization or attack that picks a target must use it; do not write a new "furthest along" or "nearest" picker for a tower. A special preference (Quarry's support enemies, Cloud Monastery's flyers) may rank above it, never replace it.
+- It is computed from `ARMOR_CLASSES` and `DAMAGE_TYPES`, so rebalancing monsters or towers needs no change to targeting. Do not hard-code which tower prefers which monster.
+
 # UI spacing
 
 Prefer multiples of 6px for new or adjusted margins and padding. Do not restyle unrelated existing spacing solely to follow this preference.

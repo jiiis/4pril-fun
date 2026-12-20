@@ -1592,6 +1592,7 @@ const FINE_PLANTS = [
     for (const lean of [-0.5, -0.1, 0.35, 0.7]) { const at = bend(x, y, lean, (11 + r() * 2) * s, 1.2 * s); trail(k, at, "#8a9a55", 0.4 * s); leafDab(k, ...at(1), 1.7 * s, "#e6d9a8", lean - Math.PI / 2, 0.3); }
   },
   function lavender(k, x, y, s, r) {                                     // a grey-green mound of fine stems, thin stalks rising out of it to purple spikes
+    s *= 0.6;                                                                // a low plant: well under the shrubs it grows among
     for (const lean of fanOf(r, 34, 2.4)) line(k, x + lean * 1.5 * s, y, ...bend(x, y, lean, (8 + r() * 4) * s, 1.5 * s)(1), ["#6f9a78", "#7fa888", "#5d8a69"][Math.floor(r() * 3)], 0.7 * s);
     for (const lean of fanOf(r, 15, 2)) {
       const len = (13 + r() * 5) * s, neck = bend(x, y, lean, len - 4.5 * s, s)(1);

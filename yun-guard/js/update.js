@@ -10,6 +10,7 @@ import { updateLegend } from "./legend.js";
 import { slayCritter } from "./critters.js";
 import { updateWeather } from "./weather.js";
 import { hurt, enemyAhead, leadAim, addFloater, addBurst, addGroundBurst, addSmoke, addScorch, addBlood, makeCorpse, SELL_TIME, underConstruction } from "./combat.js";
+import { matchup } from "./damage.js";
 import { towerRange, towerDamage, towerRate, shotOrigin, bowShot, archerSlots, abilityDef, crewAim } from "./towers.js";
 import { dist, groundDist, clamp } from "./util.js";
 import { refreshHud, setWaveButton, endGame } from "./ui.js";
@@ -341,11 +342,11 @@ export function update(dt) {
     t.cd -= dt;
     const ready = t.cd <= 0, archers = t.def === TOWERS.archer;
     if (!ready && !archers) continue;         // archers keep their eyes on the target between shots
-    // Target the monster furthest along the road, like Kingdom Rush.
+    // Target the monster this tower's damage is best against; among equals, the one furthest along the road.
     let best = null;
     for (const e of state.enemies) {
       if (t.def.splash && e.def.flying) continue;            // cannonballs can't reach flying monsters
-      if (groundDist(t, e) <= towerRange(t) && (!best || e.travelled > best.travelled)) best = e;
+      if (groundDist(t, e) <= towerRange(t) && (!best || matchup(t.def.type, e, best) > 0)) best = e;
     }
     if (best) {
       t.angle = archers ? crewAim(t, best) : Math.atan2(best.y - t.y, best.x - t.x);

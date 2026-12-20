@@ -43,7 +43,7 @@ import { rng } from "../util.js";
 // Monsters are drawn with shapes and animated by their walking "phase".
 // Each drawing faces right; we flip the canvas when a monster walks left.
 // How high each kind's head (or whatever it carries highest) stands above its feet, or above its middle if it flies: its health bar floats that far up, and a little more
-const HEAD = { goblin: 10.4, wolf: 7.5, bat: 6.5, orc: 20, skeleton: 15.2, shaman: 17.3, golem: 16.5, troll: 27, slime: 8, slimeling: 5, thief: 13.6, necromancer: 21, wyvern: 23 }, BAR_GAP = 3;
+const HEAD = { goblin: 10.4, wolf: 7.5, bat: 6.5, orc: 20, skeleton: 15.2, shaman: 17.3, golem: 18.4, troll: 27, slime: 8, slimeling: 5, thief: 13.6, necromancer: 21, wyvern: 23 }, BAR_GAP = 3;
 export function drawEnemy(e) {
   const flying = !!e.def.flying;
   const lift = flying ? 18 + Math.sin(e.phase * 0.7) * 3 : 0;   // flyers hover above the road
@@ -271,6 +271,8 @@ function blob(pts, fill, stroke, lw = 0.6) {                      // the outline
   for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % n]; ctx.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); }
   ctx.closePath(); paint(fill, stroke, lw);
 }
+// A hard-cornered shape in three flat tones, as `toned` is a rounded one: a rock, with a lit face and a shaded one (both drawn inside it)
+function rock(pts, [base, lit, shade, edge], light, dark, lw = 0.7) { piece(pts, base); if (dark) piece(dark, shade); if (light) piece(light, lit); piece(pts, null, edge, lw); }
 // A rounded shape in three flat tones: its own colour, a lit patch and a shaded one (both drawn inside it), then its edge
 function edged(pts, from, to, stroke, lw) {                       // part of a blob's outline only: from the side after point `from` round to the side after point `to`, leaving the rest open where it joins another part
   const n = pts.length, mid = (i) => [(pts[i % n][0] + pts[(i + 1) % n][0]) / 2, (pts[i % n][1] + pts[(i + 1) % n][1]) / 2];
@@ -383,7 +385,7 @@ const WOLF_SIZE = 1.08, WOLF_HEAD = 0.96, WOLF_GROUND = 8.4, WOLF_STRIDE = 5, WO
 // the screen than its rump and its far side (turn: the sine of the angle. depth: how much of the ground's depth shows as height). pitch: how far
 // its back climbs on the screen from rump to shoulders, which is its slope less the fall of its nearer front
 const WOLF_TURN = 0.71, WOLF_NARROW = 0.71, WOLF_DEPTH = 0.4, WOLF_PITCH = WOLF_SLOPE - WOLF_TURN * WOLF_DEPTH, WOLF_GAIT = gaitOf(WOLF_STRIDE, WOLF_SIZE * WOLF_NARROW);
-const OWN_GAIT = new Set(["goblin", "wolf", "orc", "skeleton", "shaman"]);                     // monsters whose drawing rises and falls with its own steps, not with the shared bob
+const OWN_GAIT = new Set(["goblin", "wolf", "orc", "skeleton", "shaman", "golem"]);                     // monsters whose drawing rises and falls with its own steps, not with the shared bob
 // What one monster looks like among its kind, drawn once from its own number, so its corpse keeps the same look
 const looks = new WeakMap();
 function lookOf(e, make) {
@@ -616,6 +618,75 @@ const shamanLook = (r, pick) => {
     mask: mask < 0.3 ? "plain" : mask < 0.55 ? "horned" : mask < 0.75 ? "toothed" : "painted",
     feathers: Array.from({ length: plumes }, (_, i) => [-1.6 + i * (7.4 / plumes) + r(), (r() - 0.7) * 2.4, pick(CREW_DRESSES)]),   // each: where it stands in the band, how it leans, its dye
     strung: 3 + Math.floor(r() * 3), patch: r() < 0.35, mantle: r() < 0.35, trim: r() < 0.4 ? pick(CREW_DRESSES)[0] : null, flask: r() < 0.4, beard: r() < 0.3, earring: r() < 0.4,
+  };
+};
+
+// Golems differ in their stone (a few bedded in seams), in the colour of the fire inside, in where they have cracked, in the shape of the head, in how
+// much moss has taken (green or dried), and in what else has grown on them: lichen, ivy, something rooted on the near shoulder, quartz on the far one.
+// A few have a chipped shoulder, carved marks, an old iron band on the arm with or without its chain, or an eye gone out.
+const STONES = [["#8f9290", "#aaadab", "#6d706f", "#444746"], ["#a3927c", "#bcab94", "#7f6f5b", "#51463a"], ["#6d7178", "#878c93", "#4f5359", "#303338"], ["#8c9384", "#a6ad9d", "#6a7162", "#434a3e"]];   // granite, sandstone, basalt, weathered limestone
+const FIRES = [["255,152,0", "255,235,59"], ["255,112,40", "255,214,120"], ["255,190,70", "255,244,170"]];   // [the glow, its bright heart], as r,g,b
+const MOSS = ["#5f8038", "#7f9f4c", "#405c26"], DRY_MOSS = ["#8c8a44", "#a9a55a", "#5e5c2c"], QUARTZ = ["#c3d8da", "#e8f3f3", "#6f888c"];
+// What has rooted on a golem's near shoulder (the time t stirs it)
+const GOLEM_GROWTHS = [
+  (t) => { for (const [x, l, lean] of [[-15.6, 3.4, -1], [-14.6, 4.6, -0.3], [-13.6, 4, 0.5], [-12.6, 3, 1.1]]) bend([x, -12.4], [x + lean * 0.3, -12.4 - l * 0.6], [x + lean + Math.sin(t * 1.4 + x) * 0.4, -12.4 - l], MOSS[x > -14 ? 1 : 0], 0.5); },   // a tuft of grass
+  (t) => {                                                         // a sapling, two leaves on it
+    const sway = Math.sin(t * 1.2) * 0.5; bend([-14.4, -12.4], [-14.8, -15], [-14 + sway, -17.6], "#6b4f33", 0.6);
+    for (const [x, y, side] of [[-14.5, -15.2, -1], [-14 + sway, -17.4, 1]]) blob([[x, y], [x + side * 1.6, y - 1.5], [x + side * 3, y - 0.9], [x + side * 1.6, y + 0.4]], MOSS[1], MOSS[2], 0.35);
+  },
+  () => { for (const [x, y, w] of [[-15.4, -12.6, 1.5], [-12.8, -12.9, 1.1]]) { trace([[x, y + 0.4], [x, y - 1.2]], "#e6dcc0", 0.7); blob([[x - w, y - 1.2], [x - w * 0.6, y - 2.6], [x + w * 0.6, y - 2.6], [x + w, y - 1.2]], "#b9805a", "#6e4630", 0.35); } },   // two mushrooms
+];
+// The parts of a golem (the legs and arms are drawn where its stride puts them)
+const GOLEM = {
+  belly: [[-9.4, 6], [9.4, 5], [11.4, 9.6], [8.6, 14], [1, 15.2], [-6.4, 14.6], [-10.4, 10.6]], bellyLit: [[-9.4, 6], [-3, 5.8], [-4.4, 10.4], [-10.4, 10.6]], bellyShade: [[9.4, 5], [11.4, 9.6], [8.6, 14], [1, 15.2], [3.4, 10]],
+  chest: [[-12.4, -8.6], [-9, -11.6], [-5, -13.2], [0.6, -12.6], [5.4, -13.4], [9.6, -11.4], [12.6, -8.4], [14.4, -4], [15.2, 0.4], [13.4, 4.6], [10.4, 8], [4, 9.6], [-3, 9], [-9.6, 8.4], [-13, 5], [-15, 0], [-14, -5]],
+  chestLit: [[-12.4, -8.6], [-9, -11.6], [-5, -13.2], [0.6, -12.6], [5.4, -13.4], [1, -7], [-8, -3], [-15, 0], [-14, -5]], chestShade: [[14.4, -4], [15.2, 0.4], [13.4, 4.6], [10.4, 8], [4, 9.6], [-3, 9], [1, 5.6], [9, 3]],
+  facets: [[[1, -7], [9, 3]], [[-8, -3], [1, 5.6]], [[1, -7], [12.6, -8.4]], [[-8, -3], [-13, 5]], [[9, 3], [15.2, 0.4]], [[-8, -3], [-9, -11.6]]],
+  chips: [[[-5, -13.2], [-2.4, -11.2], [0.6, -12.6]], [[13.4, 4.6], [11.2, 4.6], [10.4, 8]], [[-15, 0], [-12.8, 1.6], [-13, 5]]],
+  pits: [[-10.4, -5.6, 0], [-3.6, -9.4, 0], [-11, 2.4, 1], [6.4, 6.4, 0], [11.4, -3.4, 1], [-1.4, 3.4, 0], [7.6, -9.6, 1]],
+  cracks: [[[1, -7], [2.6, -3.6], [4, -1]], [[4, -1], [7, 0.6], [9, 3], [10.6, 6.4]], [[4, -1], [2.6, 2.6], [1, 5.6]], [[-8, -3], [-5.4, -0.6], [-4.6, 2.6]], [[4, -1], [-0.6, -1.4], [-3, -3.6]], [[9, 3], [12.6, 2]]],
+  runes: [[[-10.6, 2.2], [-9, 4], [-10.6, 5.8]], [[-7.4, 2.4], [-7.4, 6.4]], [[-5.6, 2.8], [-4.2, 4.6], [-5.6, 6.4]], [[-5.6, 4.6], [-4.2, 4.6]]],
+  leg: [[-4.6, 12.2], [4.6, 11.8], [5.2, 20.4], [-4.2, 20.8]], legLit: [[-4.6, 12.2], [-1.4, 12.1], [-1.2, 20.7], [-4.2, 20.8]], legShade: [[2.6, 11.9], [4.6, 11.8], [5.2, 20.4], [3, 20.5]],
+  knee: [[-5.6, 14.6], [-1, 13.8], [3.4, 14], [6, 15.2], [5.8, 17.6], [2.6, 18.6], [-5.2, 18]], kneeLit: [[-5.6, 14.6], [-1, 13.8], [3.4, 14], [6, 15.2], [2.4, 16], [-5.5, 16]], kneeShade: [[6, 15.2], [5.8, 17.6], [2.6, 18.6], [2.4, 16]],
+  foot: [[-5.4, 19.4], [2.6, 18.8], [6.8, 19.8], [9.4, 21.6], [9, 23.6], [5.4, 24.6], [-2, 24.2], [-5.8, 23]], footLit: [[-5.4, 19.4], [2.6, 18.8], [6.8, 19.8], [9.4, 21.6], [4.6, 22], [-5.7, 21.4]], footShade: [[9.4, 21.6], [9, 23.6], [5.4, 24.6], [4.6, 22]],
+  toes: [[[4.6, 22], [5.4, 24.6]], [[6.3, 21.9], [6.8, 24.2]], [[7.9, 21.8], [8.2, 23.9]]],
+  collar: [[-0.4, -13.8], [9.4, -14], [10.6, -11.2], [-1, -10.8]], jaw: [[0.4, -14.4], [11.6, -14.8], [11.4, -12.2], [8.4, -10.6], [3, -10.4], [-0.2, -12]], jawShade: [[11.6, -14.8], [11.4, -12.2], [8.4, -10.6], [7.6, -13]],
+  heads: [
+    { pts: [[-2, -21], [0.6, -22.6], [3, -23.5], [6.4, -22.6], [9, -22.5], [11.2, -20.8], [12, -18.5], [11.8, -14.2], [5, -13.4], [-1, -13.8], [-3, -17]], lit: [[-2, -21], [0.6, -22.6], [3, -23.5], [6.4, -22.6], [9, -22.5], [5, -19.6], [-3, -17]] },                            // a block
+    { pts: [[-2.4, -20], [0.6, -23.2], [5.6, -24.4], [10, -22.6], [12, -18.5], [11.8, -14.2], [5, -13.4], [-1, -13.8], [-3, -17]], lit: [[-2.4, -20], [0.6, -23.2], [5.6, -24.4], [10, -22.6], [5, -19.6], [-3, -17]] },   // a dome
+    { pts: [[-2, -21], [1.4, -23], [3.4, -20.8], [5.8, -23.2], [9, -22.5], [12, -18.5], [11.8, -14.2], [5, -13.4], [-1, -13.8], [-3, -17]], lit: [[-2, -21], [1.4, -23], [3.4, -20.8], [5.8, -23.2], [9, -22.5], [5, -19.6], [-3, -17]] },   // a block with a piece knocked out of its crown
+  ],
+  headShade: [[12, -18.5], [11.8, -14.2], [7.6, -13.7], [7.4, -16]], cheek: [[5, -19.6], [7.4, -16]], mouth: [[1.4, -13.7], [5, -13.3], [11, -14.1]],
+  brow: [[-0.8, -19], [4, -19.6], [8, -19.2], [12.4, -19.4], [12.6, -17.2], [8.4, -16.8], [6.4, -17.4], [0, -16.6]],
+  shoulder: [[-19, -8], [-18, -11], [-16, -12.5], [-10, -12.5], [-7.6, -10.4], [-7, -8], [-8, -4.6], [-9, -3], [-15, -2], [-18, -4.4]],
+  chippedShoulder: [[-19, -8], [-18, -11], [-16, -12.5], [-12.6, -12.5], [-11.4, -10.4], [-8.6, -10.2], [-7, -8], [-8, -4.6], [-9, -3], [-15, -2], [-18, -4.4]],
+  shoulderLit: [[-19, -8], [-18, -11], [-16, -12.5], [-12.6, -12.5], [-12.4, -8.2]], shoulderShade: [[-7, -8], [-8, -4.6], [-9, -3], [-15, -2], [-12, -5.8]], shoulderFacet: [[-12.4, -8.2], [-12, -5.8], [-18, -4.4]],
+  nearArm: [[-17.6, -3.4], [-10.4, -3.2], [-10.8, 1], [-11.8, 7.2], [-19.2, 6.6], [-18.6, 1.4]], nearArmShade: [[-13.6, -3.3], [-10.4, -3.2], [-10.8, 1], [-11.8, 7.2], [-14.6, 7]], band: [[-18.6, 1.2], [-11.2, 1.5], [-11.5, 3.7], [-18.8, 3.3]],
+  fist: [[-22, 7], [-19, 5.8], [-16, 5.5], [-13.4, 6.4], [-11.5, 8], [-10.8, 11], [-11, 13.6], [-14, 15], [-20.6, 15.4], [-22.8, 14], [-23.5, 12], [-23, 9]],
+  fistLit: [[-22, 7], [-19, 5.8], [-16, 5.5], [-13.4, 6.4], [-14.6, 9.6], [-20.4, 11], [-23.5, 12], [-23, 9]], fistShade: [[-10.8, 11], [-11, 13.6], [-14, 15], [-20.6, 15.4], [-17, 12.6]],
+  fingers: [[[-19.4, 14], [-16.6, 14.2], [-16.2, 17.6], [-19, 17.4]], [[-16.4, 14], [-13.6, 13.6], [-13.2, 17.2], [-16, 17.8]], [[-13.4, 13.2], [-10.8, 12.6], [-10.4, 16], [-13, 16.8]]],   // each from its knuckle down
+  thumb: [[-12.4, 7.6], [-9.6, 9], [-9.4, 12.4], [-11.6, 12.8]],
+  farShoulder: [[9, -9], [12, -12], [15, -12.2], [17, -11], [19, -7], [18, -4.6], [16, -3.5], [11, -4]], farShoulderLit: [[9, -9], [12, -12], [15, -12.2], [14, -8.6]], farArm: [[11.4, -4.6], [16.6, -4.4], [17.8, 0.6], [18.4, 6], [13, 6.6]],
+  farFist: [[12, 7], [14.6, 5.8], [17, 5.5], [19.6, 6.6], [21, 8.5], [21.6, 11.4], [21, 14], [17.5, 17], [12.5, 15.5], [11, 11]], farFistShade: [[21, 8.5], [21.6, 11.4], [21, 14], [17.5, 17], [17, 12]],
+  farFingers: [[[14, 12.4], [14.4, 16]], [[17, 12], [17.5, 17]], [[14, 12.4], [21.6, 11.4]]],
+  strata: [[[-13.4, -6.4], [-6, -7.8], [0.4, -9]], [[-14.4, 1.6], [-8.4, 0.2], [-2.6, 1.2]], [[-9.8, 11.4], [-3, 10.4], [4, 11.8]], [[5, 7.6], [10, 6.4], [12.6, 6.8]]],
+  crystals: [[[12.6, -11.4], [14.4, -16.6], [16, -11.6]], [[15.2, -11.4], [18, -15], [17.8, -10.6]], [[10.8, -11], [11.4, -14], [13, -11.4]]],   // each: a foot, the tip, the other foot
+  lichen: [[[6.6, -8.4], [9, -9.4], [10.8, -7.4], [8.4, -5.8]], [[-13.2, -1.6], [-10.6, -2.2], [-9.8, 0], [-12.4, 0.8]], [[7.8, -21.6], [10, -21.6], [10.6, -19.8], [8.4, -19.6]]],
+  ivy: [[-9.6, -11.4], [-4.6, -8], [-6.4, -3], [-8.6, 2.4], [-3.4, 6.4]], ivyLeaves: [[-7.6, -9.6, 1], [-5.6, -6.4, -1], [-6.4, -2.6, 1], [-7.4, 1, -1], [-5, 5, 1]],
+  moss: [   // each: the patch, then the strands hanging from it [x, y, length]
+    [[[-18, -10.4], [-15.8, -13], [-11.6, -12.9], [-10.4, -11.2], [-13.6, -10]], [[-17, -10.4, 2.2], [-14.4, -10.2, 1.6]]],
+    [[[-11.4, -8.8], [-6.2, -12.8], [-0.8, -13], [-2.8, -10.2], [-8, -7.6]], [[-9.4, -8, 2.4], [-5.6, -9.4, 1.8], [-3.4, -10, 1.4]]],
+    [[[-0.6, -21.4], [2.6, -23.8], [7, -23.2], [5.4, -21.6], [2, -20.6]], [[1, -21, 1.4]]],
+    [[[10.6, 5.6], [13.6, 4.4], [13.4, 7.6], [11, 9.4]], [[12.4, 8.2, 1.6]]],
+  ],
+};
+const GOLEM_SIZE = 1.1, GOLEM_GROUND = 24, GOLEM_STRIDE = 3.6, GOLEM_GAIT = gaitOf(GOLEM_STRIDE, GOLEM_SIZE);
+const golemLook = (r, pick) => {
+  const growth = r(), band = r(), eye = r(), split = [0, 1, 2, 3, 4, 5].filter(() => r() < 0.55);
+  return {
+    stone: pick(STONES), fire: pick(FIRES), head: Math.floor(r() * 3), cracks: (split.length ? split : [0]).map((i) => GOLEM.cracks[i]),
+    moss: Math.floor(r() * 5), mossy: r() < 0.7 ? MOSS : DRY_MOSS, growth: growth < 0.55 ? GOLEM_GROWTHS[Math.floor(growth / 0.55 * 3)] : null, chipped: r() < 0.3, runes: r() < 0.3,
+    band: band < 0.2 ? "band" : band < 0.38 ? "chain" : null, deadEye: eye < 0.08 ? 0 : eye < 0.16 ? 1 : -1, strata: r() < 0.3, lichen: r() < 0.4, ivy: r() < 0.25, crystals: r() < 0.25,
   };
 };
 
@@ -929,33 +1000,69 @@ const CREATURES = {
     ctx.restore();
   },
 
-  // A stone golem, boulders bound by glowing magic
-  golem(phase, still) {
-    const sw = still ? 0 : Math.sin(phase) * 4;
-    const pulse = 0.5 + Math.sin(phase * 2) * 0.5;
-    const glow = `rgba(255,152,0,${0.5 + pulse * 0.5})`;
-    rect(ctx, -11 + sw, 12, 9, 12, "#616161", "#37474f", 1.2);         // slab legs
-    rect(ctx, 2 - sw, 12, 9, 12, "#616161", "#37474f", 1.2);
-    line(ctx, -7 + sw, 16, -5 + sw, 20, glow, 1.2); line(ctx, 6 - sw, 15, 4 - sw, 21, glow, 1.2);
-    body(0, 0, 16, 14, "#9e9e9e", "#616161", "#37474f");               // boulder torso
-    poly(ctx, [[-14, -4], [-10, -9], [-4, -6], [-7, 0]], "#8d8d8d", "#37474f", 0.8);   // stone facets
-    poly(ctx, [[2, -11], [9, -9], [11, -2], [4, -3]], "#8d8d8d", "#37474f", 0.8);
-    poly(ctx, [[-6, 4], [2, 3], [4, 11], [-5, 10]], "#8d8d8d", "#37474f", 0.8);
-    line(ctx, -4, -6, -7, 0, glow, 1.5); line(ctx, 4, -3, 2, 3, glow, 1.5); line(ctx, -2, 5, 1, 10, glow, 1.2);   // glowing cracks
-    circle(ctx, 0, 1, 3.5, glow); circle(ctx, 0, 1, 1.8, "#ffeb3b");                           // core
-    addLight(ctx, 0, 1, 14 + pulse * 4, "flame");
-    body(-15, -6, 6, 6, "#9e9e9e", "#616161", "#37474f");             // boulder shoulders
-    body(15, -6, 6, 6, "#9e9e9e", "#616161", "#37474f");
-    line(ctx, -15, -2, -20 + sw * 0.5, 12, "#757575", 6);              // arms
-    rect(ctx, -24 + sw * 0.5, 10, 9, 8, "#616161", "#37474f", 1);      // fists
-    line(ctx, 15, -2, 20 - sw * 0.5, 12, "#757575", 6);
-    rect(ctx, 15 - sw * 0.5, 10, 9, 8, "#616161", "#37474f", 1);
-    body(0, -17, 8, 7, "#9e9e9e", "#616161", "#37474f");               // head
-    rect(ctx, -6, -19, 12, 2.5, "#616161");                            // heavy brow
-    circle(ctx, -3, -16, 1.8, glow); circle(ctx, 3, -16, 1.8, glow);    // glowing eyes
-    addLight(ctx, -3, -16, 5, "flame"); addLight(ctx, 3, -16, 5, "flame");
-    line(ctx, -3, -12, 3, -12, "#424242", 1.5);
-    for (const [mx, my] of [[-9, -9], [8, 5], [-6, 10]]) { circle(ctx, mx, my, 2, "#558b2f"); circle(ctx, mx + 1, my - 1, 1.2, "#7cb342"); }   // moss
+  // A stone golem, turned 45 degrees toward us as the others are: split and chipped boulders for a body, slab legs with a block for each knee, great stone
+  // fists, a fire banked inside it that shows at its eyes, its mouth, its heart and along its cracks, and moss and weeds grown on it while it stood idle.
+  // No two are quite alike (see golemLook).
+  golem(phase, still, e) {
+    const gait = still ? 0 : phase * GOLEM_GAIT, arm = still ? 0 : Math.sin(gait) * 2.2, pulse = 0.5 + 0.5 * Math.sin(phase * 2);
+    const step = (lead) => (still ? [0, 0] : footfall(gait, lead, GOLEM_STRIDE, 1.5, e));
+    const look = lookOf(e, golemLook), S = GOLEM, tones = look.stone, [base, lit, shade, rim] = tones, far = [shade, base, rim, rim], [fire, heart] = look.fire;
+    const ember = `rgba(${fire},${0.55 + pulse * 0.45})`, moved = (pts, dx, dy = 0) => pts.map(([x, y]) => [x + dx, y + dy]);
+    const crack = (pts, w) => { trace(pts, rim, w + 0.9); trace(pts, ember, w); };                                // a crack with the fire showing through it
+    const leg = (x, [d, up], deep, stone) => {                                                                   // a slab leg: thigh and shin in one, a block for the knee, a foot turned as the body is
+      const at = (pts) => moved(pts, x + d, up + deep);
+      rock(at(S.leg), stone, at(S.legLit), at(S.legShade)); rock(at(S.knee), stone, at(S.kneeLit), at(S.kneeShade));
+      rock(at(S.foot), stone, at(S.footLit), at(S.footShade)); for (const toe of S.toes) trace(at(toe), stone[3], 0.45);
+    };
+    ctx.save(); ctx.translate(0, GOLEM_GROUND * (1 - GOLEM_SIZE)); ctx.scale(GOLEM_SIZE, GOLEM_SIZE);                 // its feet on the road, whatever its size
+    rock(moved(S.farFist, -arm * 0.8), far, null, moved(S.farFistShade, -arm * 0.8)); for (const line of S.farFingers) trace(moved(line, -arm * 0.8), rim, 0.45);   // its far arm, behind the body
+    rock(moved(S.farArm, -arm * 0.4), far);
+    if (look.crystals) for (const shard of S.crystals) { piece(shard, QUARTZ[0], QUARTZ[2], 0.45); piece([shard[0], shard[1], [(shard[0][0] + shard[2][0]) / 2, shard[0][1]]], QUARTZ[1]); }   // quartz grown out of its far shoulder
+    rock(S.farShoulder, far, S.farShoulderLit);
+    leg(6.5, step(0.5), -0.8, far); leg(-4.5, step(0), 0.6, tones);                                               // the far leg first
+    crack(moved([[-1.4, 14.2], [0.2, 15.4]], -4.5 + step(0)[0], step(0)[1] + 0.6), 0.5);
+    ctx.save(); ctx.translate(0, 12 - Math.sin(gait) ** 2 * 0.8); if (!still) ctx.rotate(Math.sin(gait) * 0.025); ctx.translate(0, -12);   // it rocks from foot to foot as it lumbers
+    rock(S.belly, tones, S.bellyLit, S.bellyShade);                                                              // a boulder for its belly, a greater one for its chest, split into facets, ...
+    rock(S.chest, tones, S.chestLit, S.chestShade);
+    if (look.strata) for (const seam of S.strata) trace(seam, shade, 0.5);                                       // (some are of bedded stone, its seams showing)
+    for (const facet of S.facets) trace(facet, rim, 0.45);
+    for (const chip of S.chips) piece(chip, shade, rim, 0.45);                                                  // ... chipped and pitted, ...
+    for (const [x, y, bright] of S.pits) circle0(ctx, x, y, 0.4, bright ? lit : rim);
+    for (const line of look.cracks) crack(line, 0.7);                                                           // ... and cracked, the fire at its heart showing through
+    if (look.runes) for (const rune of S.runes) trace(rune, rim, 0.55);
+    circle0(ctx, 4, -1, 6.4 + pulse * 1.6, `rgba(${fire},${0.1 + pulse * 0.1})`); circle0(ctx, 4, -1, 4.4 + pulse * 0.8, `rgba(${fire},${0.16 + pulse * 0.14})`);   // its heart, a soft glow breathing about it
+    circle0(ctx, 4, -1, 3.3, rim); circle0(ctx, 4, -1, 2.8, ember); circle0(ctx, 4, -1, 1.5, `rgba(${heart},${0.7 + pulse * 0.3})`);
+    addLight(ctx, 4, -1, 12 + pulse * 3, "flame");
+    const head = S.heads[look.head];
+    rock(S.collar, far); rock(S.jaw, tones, null, S.jawShade);                                                   // its head: a block on a collar of stone, a slab of a jaw, ...
+    rock(head.pts, tones, head.lit, S.headShade); trace(S.cheek, rim, 0.45);
+    trace(S.mouth, rim, 1.3); trace(S.mouth, ember, 0.45);                                                      // ... the fire showing between its jaws, ...
+    piece(S.brow, shade, rim, 0.6); trace([S.brow[0], S.brow[1], S.brow[2], S.brow[3]], base, 0.4);              // ... and two coals for eyes, deep under a heavy brow
+    for (const [i, [x, w]] of [[4, 1.5], [9.3, 1.1]].entries()) {                                                // (one may have gone out)
+      circle0(ctx, x, -15.5, w + 0.45, rim); if (i === look.deadEye) continue;
+      circle0(ctx, x, -15.5, w, ember); circle0(ctx, x, -15.5, w * 0.45, `rgba(${heart},0.9)`); addLight(ctx, x, -15.5, 4, "flame");
+    }
+    rock(moved(S.nearArm, arm * 0.4), tones, null, moved(S.nearArmShade, arm * 0.4));                             // its near arm: shoulder, arm and a fist like a boulder
+    if (look.band) {                                                                                           // an old iron band on the arm, a few links of broken chain swinging from some
+      const band = moved(S.band, arm * 0.4); piece(band, OLD_IRON[0], OLD_IRON[3], 0.5); trace([band[0], band[1]], OLD_IRON[1], 0.4); for (const x of [-17, -14.6, -12.4]) circle0(ctx, x + arm * 0.4, 2.4, 0.4, OLD_IRON[3]);
+      if (look.band === "chain") for (let i = 0; i < 3; i++) { const cx = -18 + arm * (0.4 - i * 0.22), cy = 4.4 + i * 1.9; blob([[cx - 0.75, cy], [cx, cy - 1.2], [cx + 0.75, cy], [cx, cy + 1.2]], null, OLD_IRON[3], 0.9); blob([[cx - 0.75, cy], [cx, cy - 1.2], [cx + 0.75, cy], [cx, cy + 1.2]], null, OLD_IRON[0], 0.4); }
+    }
+    rock(look.chipped ? S.chippedShoulder : S.shoulder, tones, S.shoulderLit, S.shoulderShade); trace(S.shoulderFacet, rim, 0.45);
+    rock(moved(S.thumb, arm), far); rock(moved(S.fist, arm), tones, moved(S.fistLit, arm), moved(S.fistShade, arm));
+    for (const finger of S.fingers) rock(moved(finger, arm), tones, moved([finger[0], finger[1], [finger[1][0], finger[1][1] + 1.2], [finger[0][0], finger[0][1] + 1.2]], arm));
+    crack(moved([[-19.6, 9.4], [-17.6, 10.8], [-18, 13]], arm), 0.5);
+    if (look.lichen) for (const patch of S.lichen) { blob(patch, "rgba(214,206,136,0.8)"); circle0(ctx, patch[1][0], patch[1][1] + 1, 0.45, "rgba(226,150,74,0.85)"); }   // lichen, ...
+    const [moss, mossLit, mossRim] = look.mossy;
+    for (const [patch, strands] of S.moss.slice(0, look.moss)) {                                                 // ... moss on its upper faces, hanging in strands, ...
+      blob(patch, moss, mossRim, 0.4); blob(patch.map(([x, y]) => [x * 0.5 + patch[1][0] * 0.5, y * 0.5 + patch[1][1] * 0.5 - 0.2]), mossLit);
+      for (const [x, y, l] of strands) trace([[x, y], [x + 0.3, y + l]], mossRim, 0.45);
+    }
+    if (look.ivy) {                                                                                            // ... ivy creeping down its chest, ...
+      bend(S.ivy[0], S.ivy[1], S.ivy[2], MOSS[2], 0.5); bend(S.ivy[2], S.ivy[3], S.ivy[4], MOSS[2], 0.5);
+      for (const [x, y, side] of S.ivyLeaves) blob([[x, y], [x + side * 1.1, y - 1.3], [x + side * 2.3, y - 0.5], [x + side * 1.5, y + 0.9]], MOSS[1], MOSS[2], 0.3);
+    }
+    if (look.growth) look.growth(phase);                                                                       // ... and whatever has rooted on its near shoulder
+    ctx.restore(); ctx.restore();
   },
 
   // A brute of an orc, turned 45 degrees toward us as the goblin is: a barrel chest under a studded strap, a spiked iron pauldron on its near shoulder,

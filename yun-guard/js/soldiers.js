@@ -1,6 +1,7 @@
 import { state } from "./state.js";
 import { SOLDIER_RESPAWN, ENGAGE_RANGE } from "./config.js";
 import { hurt, addBurst, addGroundBurst } from "./combat.js";
+import { matchup } from "./damage.js";
 import { soldierDamage, soldierRate, soldierCount, soldierHp, specializationDef, skillRank } from "./towers.js";
 import { dist, groundDist } from "./util.js";
 import { sfx } from "./audio.js";
@@ -57,7 +58,7 @@ export function updateSoldiers(t, dt) {
     const acquisitionRange = (enemy) => brood && !s.hatchling && enemy.def.flying ? spec.airRange : engage;
     if (!s.target || (s.target.def.flying && !antiAir) || s.target.dead || s.target.reached || groundDist(s.target, s.home) > acquisitionRange(s.target)) {
       const near = state.enemies.filter((e) => !e.dead && !e.reached && (antiAir || !e.def.flying) && groundDist(e, s.home) <= acquisitionRange(e));
-      near.sort((a, b) => (cloud ? Number(!!b.def.flying) - Number(!!a.def.flying) : 0) || b.travelled - a.travelled);
+      near.sort((a, b) => (cloud ? Number(!!b.def.flying) - Number(!!a.def.flying) : 0) || matchup(spec?.type || t.def.type, b, a));   // the one its blows are best against first
       s.target = near.find((e) => !t.soldiers.some((o) => o !== s && o.hp > 0 && o.target === e)) || near[0] || null;
     }
     const recovering = cloud && s.recovery > 0;

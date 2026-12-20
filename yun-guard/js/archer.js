@@ -4,6 +4,7 @@ import { specializationDef, skillRank, foundationDamage, foundationRate, foundat
 import { closestPointOnPath, pointsAlongPath, dist, groundDist, clamp } from "./util.js";
 import { SPOT_SQUASH, SHOT_SPEED } from "./config.js";
 import { hurt, addBurst, enemyAhead, leadAim } from "./combat.js";
+import { suited, matchup } from "./damage.js";
 import { sfx } from "./audio.js";
 
 const alive = (enemy) => !enemy.dead && !enemy.reached;
@@ -16,7 +17,7 @@ function falconTarget(tower, spec, bird) {
     if (!alive(enemy) || groundDist(tower, enemy) > spec.range) continue;
     const reserved = tower.falcons.some(other => other !== bird && other.target === enemy);
     const priority = (skillRank(tower, "quarry") && support(enemy) ? 2 : 0) + (reserved ? 0 : 1);
-    if (priority > bestPriority || priority === bestPriority && enemy.travelled > best.travelled) {
+    if (priority > bestPriority || priority === bestPriority && matchup(spec.type, enemy, best) > 0) {
       best = enemy; bestPriority = priority;
     }
   }
@@ -28,7 +29,7 @@ function updateFoundationArrows(tower, dt) {
   tower.foundationCd = Math.max(0, (tower.foundationCd || 0) - dt);
   let target = null;
   for (const enemy of state.enemies) {
-    if (alive(enemy) && groundDist(tower, enemy) <= foundationRange(tower) && (!target || enemy.travelled > target.travelled)) target = enemy;
+    if (alive(enemy) && groundDist(tower, enemy) <= foundationRange(tower) && (!target || matchup(tower.def.type, enemy, target) > 0)) target = enemy;
   }
   if (!target) return;
   tower.angle = crewAim(tower, target);                    // the crew keeps its eyes on the target between shots
@@ -130,8 +131,8 @@ function updateBrambles(tower, spec, dt) {
 const turned = (from, to) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 function aimMoonbow(tower, spec, dt) {
   let first = null;
-  for (const enemy of state.enemies) {                               // the most powerful enemy in range (the most health when whole); among equals, the one furthest along the road
-    if (alive(enemy) && groundDist(tower, enemy) <= spec.range && (!first || enemy.maxHp > first.maxHp || enemy.maxHp === first.maxHp && enemy.travelled > first.travelled)) first = enemy;
+  for (const enemy of state.enemies) {                               // the enemy in range its bolt is best against; among equals the most powerful (the most health when whole), then the one furthest along the road
+    if (alive(enemy) && groundDist(tower, enemy) <= spec.range && (!first || (suited(spec.type, enemy, first) || enemy.maxHp - first.maxHp || enemy.travelled - first.travelled) > 0)) first = enemy;
   }
   moonAim(tower); tower.moonTurning = false;
   if (!first) { tower.moonSpin = (tower.moonSpin || 0) * Math.max(0, 1 - 8 * dt); tower.moonTip = (tower.moonTip || 0) * Math.max(0, 1 - 8 * dt); return null; }
