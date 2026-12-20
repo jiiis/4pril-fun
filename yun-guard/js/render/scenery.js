@@ -62,7 +62,7 @@ export function buildScenery(res) {
       : d.type === "bush" || d.type === "rock" ? [-36, -42, 65, 36] : [-28, -38, 44, 22];
     return { kind: "deco", index, bounds: bounds.map((v, i) => (i % 2 ? d.y : d.x) + v * size), paint(c) {
       c.translate(d.x, d.y); c.scale(scale, scale); c.translate(-d.x, -d.y);
-      drawDecoItem(c, d);
+      drawDecoItem(c, d, scale);
     } };
   });
   map.castles.forEach((k, index) => objects.push({ kind: "castle", index,

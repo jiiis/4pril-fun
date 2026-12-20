@@ -1,4 +1,4 @@
-import { canvas, ctx, circle, ellipse, reachOval, rect, line, poly } from "./gfx.js";
+import { canvas, ctx, circle, ellipse, reachOval, rect, line, poly, SHADOW_STYLE } from "./gfx.js";
 import { state } from "../state.js";
 import { rng } from "../util.js";
 import { view, viewport, pageW, pageH, zoomShare } from "../ui.js";
@@ -125,7 +125,7 @@ function setScenery(cache) {
     const tree = cached("deco", i, () => {
       const scale = decoScale(d);
       ctx.save(); ctx.translate(d.x, d.y); ctx.scale(scale, scale); ctx.translate(-d.x, -d.y);
-      drawDecoItem(ctx, d); ctx.restore();
+      drawDecoItem(ctx, d, scale); ctx.restore();
     });
     return { y: d.y + (d.type === "flower" ? 6 * d.s : 0), bounds: bounds("deco", i), draw: sheds(d) ? () => { tree(); drawTreeFall(d); } : tree };
   });
@@ -376,6 +376,7 @@ function drawSpot(s, i, occupied, hovered) {
   const ds = depthScale(y); ctx.translate(x, y); ctx.scale(ds, ds); ctx.translate(-x, -y);
   // Seen from the front and above: the pad is a foreshortened slab with a visible front edge
   ctx.translate(x, y); ctx.scale(1, SPOT_SQUASH); ctx.translate(-x, -y);
+  ellipse(ctx, x + 2, y + 5.5, R * 1.08, R * 1.08, `rgba(${SHADOW_STYLE.color},0.22)`);   // a slab this low throws only a sliver of shadow, to its lower right: an oval as other shadows are (squashed with the pad)
   ctx.globalAlpha = 0.5; padPath(x, y + 3, look.rim, 1 + 1 / R); ctx.fillStyle = "#2e4a1c"; ctx.fill();
   ctx.globalAlpha = 1;
   padPath(x, y + 3, look.rim); ctx.fillStyle = "#6f7a62"; ctx.fill();   // the slab's front edge, showing below the top face

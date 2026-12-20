@@ -911,13 +911,14 @@ function scatterDeco(rand) {
   // with the odd stranger, or a mixed wood; it may reach round a road or a pad, which simply stay clear.
   // Where the bushes of a thicket stand: not spread evenly, but gathered in a few knots of their own with gaps between,
   // some pressed together and some apart, and the odd one off by itself.
+  const ALIKE = 0.92;                                                    // how many of a thicket's shrubs are the kind and colour of the rest
   const thicket = (p, far) => {
     const knots = Array.from({ length: 1 + Math.floor(rand() * 3 + far / 45) }, () => { const a = rand() * Math.PI * 2, d = rand() * far * 0.65; return { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d * 0.7 }; });
     return () => {
       const a = rand() * Math.PI * 2;
       if (rand() < 0.15) { const d = far * Math.sqrt(rand()); return { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d * 0.7, gap: 20 + rand() * 8 }; }   // a loner
-      const k = knots[Math.floor(rand() * knots.length)], d = (6 + rand() * rand() * far * 0.5);
-      return { x: k.x + Math.cos(a) * d, y: k.y + Math.sin(a) * d * 0.7, gap: 13 + rand() * 8 };
+      const k = knots[Math.floor(rand() * knots.length)], d = (5 + rand() * rand() * far * 0.4);
+      return { x: k.x + Math.cos(a) * d, y: k.y + Math.sin(a) * d * 0.7, gap: 9 + rand() * 6 };   // (close enough that neighbours touch and overlap)
     };
   };
   const stand = (type, far, n, gap, size, variantOf, spread = 0.5) => {       // spread: 0.5 fills the ground evenly; higher crowds the middle and thins toward the edge
@@ -930,11 +931,12 @@ function scatterDeco(rand) {
     }
     if (!best) return;
     const area = { x: best.x, y: best.y, r: far + 8 }; map.areas.push(area);
-    const bushAt = type === "bush" ? thicket(best, far) : null;
+    const bushAt = type === "bush" ? thicket(best, far) : null, kin = bushAt ? 1 + Math.floor(rand() * 1e6) : 0;
     for (let k = 0, tries = 0; k < n && tries < n * 6; tries++) {
       const a = rand() * Math.PI * 2, d = far * rand() ** spread * (0.8 + rand() * 0.2), q = bushAt ? bushAt() : { x: best.x + Math.cos(a) * d, y: best.y + Math.sin(a) * d * 0.7 };
       if (q.x < 20 || q.x > W - 20 || q.y < 20 || q.y > H - 20 || !clear(q, { deco: q.gap || gap, own: area })) continue;
-      out.push({ type, x: q.x, y: q.y, s: size(), variant: variantOf(), seed: Math.floor(rand() * 1e6) });
+      const alike = kin > 0 && rand() < ALIKE;                              // (as in a small thicket: `kin` names the kind and colour most of its shrubs share)
+      out.push({ type, x: q.x, y: q.y, s: size(), variant: variantOf(alike), seed: Math.floor(rand() * 1e6), ...(alike && { kin }) });
       k++;
     }
   };
@@ -945,7 +947,7 @@ function scatterDeco(rand) {
     const thick = rand(), count = bare ? 3 + Math.floor(rand() * 3) : Math.min(60, Math.round(far * far * (0.0004 + thick * 0.0009)));
     stand("tree", far, count, bare ? 30 : (kind === 1 && !mixed ? 22 : 31) + (1 - thick) * 14,   /* round crowns are wide: even a close wood leaves them room, while pines can stand tighter */ () => 0.95 + rand() * 0.4, woodOf(kind, mixed), 0.5 + rand() * 0.45);
   }
-  if (rand() < 0.4) { const kind = Math.floor(rand() * 3); const far = 55 + rand() * 35; stand("bush", far, Math.min(32, Math.round(far * far * (0.0028 + rand() * 0.0012))), 17, () => 0.75 + rand() * 0.4, () => rand() < 0.8 ? kind : Math.floor(rand() * 3)); }
+  if (rand() < 0.4) { const kind = Math.floor(rand() * 3); const far = 55 + rand() * 35; stand("bush", far, Math.min(32, Math.round(far * far * (0.0028 + rand() * 0.0012))), 17, () => 0.75 + rand() * 0.4, (alike) => alike ? kind : Math.floor(rand() * 3)); }
   for (let i = 0; i < 800 * ground && placed < 54 * ground; i++) {
     const p = { x: 20 + rand() * (W - 40), y: 20 + rand() * (H - 40) };
     if (!clear(p, { deco: 40 })) continue;
@@ -966,7 +968,7 @@ function scatterDeco(rand) {
     const big = rand() < 0.13 && !(type === "tree" && item.variant >= 5);   // (leafless trees keep to small groups)
     const group = type === "tree" && (big || rand() < 0.55) ? (big ? { n: 7 + Math.floor(rand() * 7), near: 34, far: 125, gap: 31, s: () => 0.95 + rand() * 0.4 } : { n: 2 + Math.floor(rand() * 3), near: 34, far: 70, gap: 31, s: () => 0.95 + rand() * 0.4 })
       : type === "flower" && (big || rand() < 0.75) ? (big ? { n: 14 + Math.floor(rand() * 12), near: 10, far: 80, gap: 8, s: () => 0.45 + rand() * 0.2 } : { n: 3 + Math.floor(rand() * 5), near: 10, far: 34, gap: 8, s: () => 0.45 + rand() * 0.2 })
-      : type === "bush" && (big ? true : rand() < 0.45) ? (big ? { n: 6 + Math.floor(rand() * 5), near: 10, far: 52, gap: 17, s: () => 0.75 + rand() * 0.4 } : { n: 2 + Math.floor(rand() * 4), near: 10, far: 32, gap: 16, s: () => 0.7 + rand() * 0.4 }) : null;   // thickets grow close: neighbours just touch
+      : type === "bush" && (big ? true : rand() < 0.7) ? (big ? { n: 6 + Math.floor(rand() * 5), near: 10, far: 52, gap: 17, s: () => 0.75 + rand() * 0.4 } : { n: 2 + Math.floor(rand() * 4), near: 10, far: 32, gap: 16, s: () => 0.7 + rand() * 0.4 }) : null;   // thickets grow close: neighbours just touch
     if (group && map.areas.some((g) => dist(p, g) < g.r + group.far + 34)) { out.length = startLen; placed--; continue; }   // would run into another group: not here
     if (group) {
       const area = { x: p.x, y: p.y, r: group.far + 8 }; map.areas.push(area);
@@ -976,7 +978,7 @@ function scatterDeco(rand) {
         const q = bushAt ? bushAt() : { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d * 0.7 };
         if (q.x < 20 || q.x > W - 20 || q.y < 20 || q.y > H - 20 || !clear(q, { deco: q.gap || group.gap, own: area })) continue;
         // Trees in a wood mostly match their neighbours (a birch grove, a pine stand); the odd different one slips in
-        const alike = type === "bush" && rand() < 0.8;                    // shrubs in a thicket are mostly the same kind and colour as the first, `kin` naming it
+        const alike = type === "bush" && rand() < ALIKE;                   // shrubs in a thicket are mostly the same kind and colour as the first, `kin` naming it
         const variant = treeOf ? treeOf() : alike ? item.variant : Math.floor(rand() * 3);
         out.push({ type, x: q.x, y: q.y, s: group.s(), variant, seed: Math.floor(rand() * 1e6), ...(alike && { kin: item.seed }) });
         k++;

@@ -1368,8 +1368,10 @@ function drawBridge(c, b) {
 
 // ---------- Scenery ----------
 // Every function gets a size, a variant (0-2) and its own random generator, so no two pieces look alike.
-export function drawDecoItem(c, d) {
+let decoWorld = [0, 0, 1];                                       // where the thing being painted stands on the map, and how many map px to one of its own (it is drawn scaled about that spot)
+export function drawDecoItem(c, d, scale = 1) {
   const s = d.s || 1;
+  decoWorld = [d.x, d.y, scale];
   DRAW_DECO[d.type](c, d.x, d.y, s, d.variant || 0, rng(d.seed || 1), rng(d.kin || d.seed || 1));   // the last: what kind of thing it is, drawn from its own seed or from that of the one it grows beside
 }
 // Age marks on a wall region: a hairline crack or two, a damp stain, a few chipped flecks and moss at the foot
@@ -1530,11 +1532,12 @@ function rimmed(c, [x0, y0, x1, y1], edge, weight, paint) {
   return result;
 }
 
-// The grass standing in front of something's foot: the turf's own blades, as thin and in the same greens but shorter, `half`
-// either side of x and rooted at y or just in front of it, never above (y: a height, or the foot's height at each x, see paintedFoot), thinning out toward both ends. Over the turf they vanish into it; over the thing's foot they hide
-// it as real grass would, so it grows out of the grass and the grass reads as standing blades, not as a pattern on a floor.
+// The grass standing in front of something's foot: the turf's own blades, as thin but shorter, `half` either side of x and rooted at y or just in
+// front of it, never above (y: a height, or the foot's height at each x, see paintedFoot), thinning out toward both ends. Each blade is the ground's
+// own grass from just in front of it, as along the roads and round worn earth, a little darkened as in the foot's shade: so it has that grass's
+// every shade and runs into the turf without a seam, hiding the thing's foot as real grass would.
 // tall: how long the blades are against the turf's (less in front of something small, which they would hide).
-const FOOT_GREENS = ["rgba(31,74,22,0.85)", "rgba(37,83,26,0.85)", "rgba(44,92,30,0.85)", "rgba(52,102,35,0.85)"];   // the greens the turf's see-through blades add up to in a foot's shade, near solid so little shows through
+const FOOT_SHADE = "rgba(14,34,8,0.3)", FOOT_GREEN = "rgb(44,92,30)";   // the shade laid over those blades; and their colour where there is no ground to take them from
 const bladePath = (k, px, py, len, lean, w) => { k.moveTo(px - w, py); k.quadraticCurveTo(px - w + lean * 0.2, py - len * 0.6, px + lean, py - len); k.quadraticCurveTo(px + w + lean * 0.3, py - len * 0.55, px + w, py); };   // one blade rooted at px, py, on a canvas or a path
 // The grass standing along the near edge of bare ground (a road, a bank, worn earth): the blades of the turf in front rise over the edge, so
 // the grass ends in standing blades and not in a line cut out of a carpet. roots: points along that edge; the blades come back as one
@@ -1553,13 +1556,18 @@ function paintedFoot(k, x0, x1, y0, y1, pad = 0) {
   return (x) => { const low = lows[Math.round(m.a * x + m.e) - left]; return low >= 0 ? (top + low + 1 - m.f) / m.d + pad : null; };
 }
 function grassFringe(c, x, y, half, r, tall = 1) {
+  const blades = new Path2D();
   for (let row = 0; row <= 2; row++) for (let dx = -half; dx <= half; dx += 0.38 + r() * 0.38) {   // from the far row to the near one, close enough to leave no gap at the foot
     if (r() > 2 * (1 - Math.abs(dx / half))) continue;
     const len = (1.9 + r() * 2.4) * tall, lean = len * (r() - 0.5) * 0.9, w = 0.6 + r() * 0.22, px = x + dx, foot = typeof y === "function" ? y(px) : y;
-    const down = (row * 0.8 + r() * 0.6) * tall, green = pick(FOOT_GREENS, r);   // (every blade takes its numbers whether or not it is drawn, so one left out changes no other)
-    if (foot === null) continue;                                           // nothing stands above this spot
-    c.fillStyle = green; c.beginPath(); bladePath(c, px, foot + down, len, lean, w); c.fill();
+    const down = (row * 0.8 + r() * 0.6) * tall;                           // (every blade takes its numbers whether or not it is drawn, so one left out changes no other)
+    if (foot !== null) bladePath(blades, px, foot + down, len, lean, w);   // (null: nothing stands above this spot)
   }
+  const [wx, wy, scale] = decoWorld;
+  c.save(); c.clip(blades);
+  if (ground) { c.save(); c.translate(wx, wy); c.scale(1 / scale, 1 / scale); c.translate(-wx, -wy); c.drawImage(ground, 0, -(2 + 3 * tall), W, H); c.restore(); }
+  c.fillStyle = ground ? FOOT_SHADE : FOOT_GREEN; c.fillRect(x - half - 6, wy - 60, half * 2 + 12, 120);
+  c.restore();
 }
 
 // A palette cut down to three flat tones, one shaded, one plain and one sunlit, as the buildings are painted: no speckle of near shades
@@ -1998,7 +2006,7 @@ const DRAW_DECO = {
         }
       });
     }
-    grassFringe(c, x, y + 3.6 * s, 5.5 * s, r);
+    grassFringe(c, x, y + 3.6 * s, 5.5 * s, r, 0.6);
   },
   leaves(c, x, y, s, v, r) {                                                 // a drift of fallen leaves lying flat on the grass
     const pal = [["#cf6424", "#dd8f3c", "#ad4a22", "#deae4c"], ["#d1a235", "#dcbd55", "#d2742c", "#b56a35"], ["#ab3f3a", "#c35f33", "#d6835a", "#d1a235"]][v];
@@ -2065,9 +2073,11 @@ const DRAW_DECO = {
         onLeaves(k, () => { k.fillStyle = dusk; k.fillRect(x - 22 * s, foot - 6 * s, 44 * s, 12 * s); });       // darker toward its foot, down in the grass
         return paintedFoot(k, x - 3.4 * s, x + 3.4 * s, y - 24 * s, y + 10 * s, 0.22 * s);
       });
-      grassFringe(c, x, front, 3.4 * s, r, 0.4);                           // rooted where its lowest leaves really reach, so no grass floats above them
+      grassFringe(c, x, front, 3.4 * s, r, 0.28);                          // rooted where its lowest leaves really reach, so no grass floats above them
       return;
     }
+    const fine = s;                                                          // (its berries and blossom keep to the size they have on any shrub)
+    s *= 1.2 + r() * 0.45;                                                   // a mound of leaves is the largest of the shrubs, and they differ widely
     shadow(c, x, y + 5 * s, 13.5 * s, 4.4 * s);
     const RX = (10 + r() * 3.5) * s, H = (14 + r() * 3.5) * s, base = y + 5 * s, count = 1 + Math.floor(r() * 3);
     const humps = Array.from({ length: count }, (_, i) => [(i + 0.5) / count - 0.5 + (r() - 0.5) * 0.15, 0.5 + r() * 0.15, 0.75 + r() * 0.25]);   // each: its middle, half its width, its height
@@ -2086,13 +2096,13 @@ const DRAW_DECO = {
     const fruit = r(), spot = () => sprays[Math.floor(r() * sprays.length)];
     if (fruit < 0.55) for (let i = 0, ripe = fruit < 0.35 ? "#d8402f" : "#3f4fa8"; i < 4; i++) {         // red berries, or blue ones
       const [fx, fy] = spot();
-      circle(c, fx + 0.3 * s, fy + 0.4 * s, 1.3 * s, `rgba(${shade},0.5)`); circle(c, fx, fy, 1.2 * s, ripe); circle(c, fx - 0.35 * s, fy - 0.35 * s, 0.4 * s, "rgba(255,255,255,0.5)");
+      circle(c, fx + 0.3 * fine, fy + 0.4 * fine, 1.3 * fine, `rgba(${shade},0.5)`); circle(c, fx, fy, 1.2 * fine, ripe); circle(c, fx - 0.35 * fine, fy - 0.35 * fine, 0.4 * fine, "rgba(255,255,255,0.5)");
     } else if (fruit < 0.75) for (let i = 0; i < 5; i++) {                                               // or small white blossom
       const [fx, fy] = spot();
-      for (let k = 0; k < 5; k++) circle(c, fx + Math.cos(k * 1.257) * 0.85 * s, fy + Math.sin(k * 1.257) * 0.85 * s, 0.62 * s, "#fbf5ee");
-      circle(c, fx, fy, 0.45 * s, "#f2c230");
+      for (let k = 0; k < 5; k++) circle(c, fx + Math.cos(k * 1.257) * 0.85 * fine, fy + Math.sin(k * 1.257) * 0.85 * fine, 0.62 * fine, "#fbf5ee");
+      circle(c, fx, fy, 0.45 * fine, "#f2c230");
     }
-    grassFringe(c, x, front, RX * 0.6, r, 0.4);
+    grassFringe(c, x, front, RX * 0.6, r, 0.28);
   },
   flower(c, x, y, s, v, r) {
     beginSmallPlant(c, x, y);
