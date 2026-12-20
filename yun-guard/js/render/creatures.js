@@ -43,7 +43,7 @@ import { rng } from "../util.js";
 // Monsters are drawn with shapes and animated by their walking "phase".
 // Each drawing faces right; we flip the canvas when a monster walks left.
 // How high each kind's head (or whatever it carries highest) stands above its feet, or above its middle if it flies: its health bar floats that far up, and a little more
-const HEAD = { goblin: 10.4, wolf: 7.5, bat: 6.5, orc: 20, skeleton: 15.2, shaman: 17.3, golem: 18.4, troll: 23.6, spider: 7.5, spiderling: 1.5, thief: 10.4, necromancer: 21, wyvern: 23 }, BAR_GAP = 3;
+const HEAD = { goblin: 10.4, wolf: 7.5, bat: 6.5, orc: 20, skeleton: 15.2, shaman: 17.3, golem: 18.4, troll: 23.6, spider: 7.5, spiderling: 1.5, thief: 10.4, necromancer: 25.5, wyvern: 23 }, BAR_GAP = 3;
 export function drawEnemy(e) {
   const flying = !!e.def.flying;
   const lift = flying ? 18 + Math.sin(e.phase * 0.7) * 3 : 0;   // flyers hover above the road
@@ -387,7 +387,7 @@ const WOLF_SIZE = 1.08, WOLF_HEAD = 0.96, WOLF_GROUND = 8.4, WOLF_STRIDE = 5, WO
 // the screen than its rump and its far side (turn: the sine of the angle. depth: how much of the ground's depth shows as height). pitch: how far
 // its back climbs on the screen from rump to shoulders, which is its slope less the fall of its nearer front
 const WOLF_TURN = 0.71, WOLF_NARROW = 0.71, WOLF_DEPTH = 0.4, WOLF_PITCH = WOLF_SLOPE - WOLF_TURN * WOLF_DEPTH, WOLF_GAIT = gaitOf(WOLF_STRIDE, WOLF_SIZE * WOLF_NARROW);
-const OWN_GAIT = new Set(["goblin", "wolf", "orc", "skeleton", "shaman", "golem", "troll", "spider", "spiderling", "thief"]);                     // monsters whose drawing rises and falls with its own steps, not with the shared bob
+const OWN_GAIT = new Set(["goblin", "wolf", "orc", "skeleton", "shaman", "golem", "troll", "spider", "spiderling", "thief", "necromancer"]);                     // monsters whose drawing rises and falls with its own steps, not with the shared bob
 // What one monster looks like among its kind, drawn once from its own number, so its corpse keeps the same look
 const looks = new WeakMap();
 function lookOf(e, make) {
@@ -948,6 +948,118 @@ const thiefLook = (r, pick) => {
   return {
     skin: pick(GOBLIN_SKINS), garb, dye: pick(CREW_DRESSES.filter((d) => d !== garb)), mask: mask < 0.5 ? "kerchief" : mask < 0.85 ? "band" : null, loot: pick(THIEF_LOOT),
     notch: r() < 0.3, ring: r() < 0.3, scar: r() < 0.25, snaggle: r() < 0.3, patch: r() < 0.5, gold: r() < 0.4,
+  };
+};
+// Necromancers differ in the dye of the robe and of the stole (if any), in pallor, in the bone they carry, in what crowns the staff, in what hangs
+// from the cord, in what the near hand does, in the hood (a few have a tail down the back), and a few in a beard, a scar, a clasp, a muddy hem or a raven.
+const NECRO_SKINS = [["#c9c1b0", "#ddd6c6", "#a39b8a", "#6a6254"], ["#d2c2ac", "#e4d6c2", "#ab9b85", "#70624f"], ["#bfc0b6", "#d5d6cc", "#989a90", "#606258"]];
+const NECRO_DUSK = "rgba(26,20,34,0.46)", GHOST = "190,236,214";   // the gloom laid over the robe's dye; the colour of corpse-light, as r,g,b
+const STAFF = ["#4f3a2a", "#6e5540", "#2c1e14"];   // blackthorn: [plain, lit, edge]
+const NECRO_CLOTHS = CREW_DRESSES.filter(([plain]) => plain !== "#d2a84a");   // every dye but straw, which under the gloom is the brown of the road
+const NECRO_SIZE = 1.12, NECRO_STRIDE = 2.6, NECRO_GAIT = gaitOf(NECRO_STRIDE, NECRO_SIZE);
+let weaving = null;
+const weave = () => {                                                  // the coarse weave of his cloth, laid over whatever shape is being painted
+  if (!weaving) { weaving = new Path2D(); const r = rng(7); for (let y = -22; y < 17; y += 1.5) for (let x = -12 + (y % 3 ? 0.8 : 0); x < 12; x += 1.6) { const a = x + r() * 0.9, b = y + r() * 0.9, l = 0.5 + r() * 0.6; weaving.moveTo(a, b); weaving.lineTo(a + l, b - l * 0.6); } }
+  ctx.strokeStyle = "rgba(10,8,14,0.3)"; ctx.lineWidth = 0.3; ctx.lineCap = "round"; ctx.stroke(weaving);
+};
+const skull = (x, y, s, [bone, boneLit, boneShade, boneRim]) => {      // a human skull without its jaw, turned as its bearer is
+  blob([[x - 2.6 * s, y - 2.4 * s], [x - 0.6 * s, y - 3.4 * s], [x + 2 * s, y - 2.8 * s], [x + 3 * s, y - 0.6 * s], [x + 2.6 * s, y + 1.4 * s], [x + 1.8 * s, y + 2.6 * s], [x - 0.2 * s, y + 2.6 * s], [x - 1 * s, y + 1.2 * s], [x - 2.8 * s, y + 0.2 * s]], bone, boneRim, 0.45);
+  blob([[x - 2.2 * s, y - 2 * s], [x - 0.6 * s, y - 2.9 * s], [x + 0.6 * s, y - 2.4 * s], [x - 0.8 * s, y - 1.2 * s]], boneLit);
+  blob([[x - 0.2 * s, y - 0.9 * s], [x + 0.9 * s, y - 1.1 * s], [x + 1.1 * s, y + 0.1 * s], [x + 0.1 * s, y + 0.3 * s]], "#1c1a20"); blob([[x + 1.7 * s, y - 0.9 * s], [x + 2.5 * s, y - 0.9 * s], [x + 2.6 * s, y + 0.1 * s], [x + 1.8 * s, y + 0.2 * s]], "#1c1a20");
+  piece([[x + 1.2 * s, y + 0.5 * s], [x + 1.7 * s, y + 0.5 * s], [x + 1.5 * s, y + 1.3 * s]], "#1c1a20");
+  for (const dx of [0.3, 1, 1.7]) trace([[x + dx * s, y + 1.9 * s], [x + dx * s, y + 2.6 * s]], boneRim, 0.25);
+};
+const corpseLight = (x, y, phase, r) => {                              // a pale flame, wavering, with motes of it drifting up and fading
+  const f = Math.sin(phase * 5) * 0.3, g = 0.5 + 0.5 * Math.sin(phase * 1.3);
+  circle0(ctx, x, y - 1, r * 3 + g, `rgba(${GHOST},${0.07 + g * 0.05})`);
+  blob([[x - r * 0.7, y], [x - r * 0.5, y - r * 1.2], [x + f, y - r * 2.6 - g * 0.4], [x + r * 0.6, y - r * 1.1], [x + r * 0.6, y]], `rgba(${GHOST},0.85)`);
+  blob([[x - r * 0.3, y], [x - r * 0.2, y - r * 0.8], [x + f * 0.5, y - r * 1.5], [x + r * 0.3, y - r * 0.6]], "rgba(244,255,248,0.95)");
+  for (let i = 0; i < 3; i++) { const u = (phase * 0.17 + i / 3) % 1; circle0(ctx, x + Math.sin(u * 6.3 + i * 2.1) * 2, y - r * 2 - u * 8, 0.45 - u * 0.2, `rgba(${GHOST},${Math.sin(u * Math.PI) * 0.7})`); }
+  addLight(ctx, x, y - 1, r * 5, "green");
+};
+// What crowns a necromancer's staff, drawn from its top (the time t stirs it; `bone` is its bearer's)
+const NECRO_STAFFS = [
+  (t, bone) => {                                                    // a skull lashed on, a candle guttering on its crown
+    trace([[-0.9, 1.6], [0.9, 2.2]], HIDE_EDGE, 0.5); trace([[-0.9, 2.6], [0.9, 3.1]], HIDE_EDGE, 0.5); skull(-0.4, -2.2, 1, bone);
+    piece([[-1.1, -6.6], [0.1, -6.6], [0.2, -5.2], [-1.2, -5.2]], "#e6dfc6", "#8c8672", 0.3); trace([[-1.2, -5.6], [-1.5, -4.6]], "#e6dfc6", 0.4);
+    corpseLight(-0.5, -6.8, t, 0.75);
+  },
+  (t) => {                                                          // an iron lantern swinging from a crook, a pale flame in it
+    bend([0, 1], [-0.6, -5], [3.4, -4.2], "#2c1e14", 1.5); bend([0, 1], [-0.6, -5], [3.4, -4.2], "#4f3a2a", 0.8);
+    hung(3.4, -4.2, 1.2, Math.sin(t * 1.1) * 0.16, () => {
+      blob([[-1.5, 0.4], [1.5, 0.4], [1.7, 4.2], [-1.7, 4.2]], "rgba(190,236,214,0.22)"); corpseLight(0, 3.8, t, 0.6);
+      piece([[-1.9, 0], [1.9, 0], [1.3, -0.9], [-1.3, -0.9]], OLD_IRON[2], OLD_IRON[3], 0.35); piece([[-1.9, 4.2], [1.9, 4.2], [1.6, 5], [-1.6, 5]], OLD_IRON[2], OLD_IRON[3], 0.35);
+      for (const x of [-1.6, 0, 1.6]) trace([[x, 0], [x, 4.2]], OLD_IRON[3], 0.4);
+      piece([[-0.9, -0.9], [0.9, -0.9], [0.3, -1.7], [-0.3, -1.7]], OLD_IRON[2], OLD_IRON[3], 0.3); trace([[-1.2, -0.75], [0.2, -0.75]], OLD_IRON[1], 0.25); trace([[-1.7, 2.1], [1.7, 2.1]], OLD_IRON[3], 0.3);
+    });
+  },
+  (t, bone) => {                                                    // a ram's skull, its horns curled, a light far back in its eye
+    const [b, lit, shade, rim] = bone;
+    blob([[-2.4, -3.6], [0.4, -4.4], [2.6, -3.4], [3.4, -1], [3.6, 2], [2.6, 3.4], [1.4, 2.6], [0.6, 0.4], [-1.6, -0.6]], b, rim, 0.45); blob([[-1.8, -3.2], [0.2, -3.9], [1.2, -3.2], [-0.6, -2.2]], lit);
+    for (const [ox, k] of [[-1.6, 1], [1.6, 0.8]]) { bend([ox, -3.4], [ox - 4.6 * k, -6.6], [ox - 4.4 * k, -1.6], rim, 1.9 * k); bend([ox, -3.4], [ox - 4.6 * k, -6.6], [ox - 4.4 * k, -1.6], shade, 1.2 * k); bend([ox - 4.4 * k, -1.6], [ox - 3.8 * k, 0.6], [ox - 2.4 * k, -0.8], shade, 0.9 * k); }
+    blob([[0.6, -2.2], [1.8, -2.4], [2, -1.2], [0.9, -1]], "#1c1a20"); circle0(ctx, 1.4, -1.7, 0.4, `rgba(${GHOST},${0.55 + Math.sin(t * 1.3) * 0.3})`);
+    trace([[2.8, 1.4], [3.3, 2.6]], rim, 0.3); addLight(ctx, 1.4, -1.7, 4, "green");
+  },
+  (t, bone) => {                                                    // a crook hung with a bell and a string of finger bones, swinging as he walks
+    bend([0, 1], [-0.4, -5.6], [3.8, -3.8], "#2c1e14", 1.5); bend([0, 1], [-0.4, -5.6], [3.8, -3.8], "#4f3a2a", 0.8);
+    hung(3.8, -3.8, 1, Math.sin(t * 1.4) * 0.3, () => { blob([[-0.6, 0], [0.6, 0], [1.5, 2.4], [-1.5, 2.4]], "#9a7a3a", "#5e4520", 0.4); trace([[-0.9, 1.2], [-0.5, 0.4]], "#c9a563", 0.3); circle0(ctx, 0, 2.8, 0.45, "#5e4520"); });
+    hung(1.6, -4.6, 0.6, Math.sin(t * 1.4 + 1) * 0.2, () => { for (const y of [0, 1.5, 3]) piece([[-0.35, y], [0.35, y], [0.3, y + 1.2], [-0.3, y + 1.2]], bone[0], bone[3], 0.25); });
+  },
+];
+// What hangs from a necromancer's cord (drawn from the end of its string), and what the near hand may hold instead of beckoning
+const NECRO_TRINKETS = [
+  (bone) => skull(-0.6, 1.4, 0.55, bone),
+  () => { blob([[-0.7, 0], [0.7, 0], [0.7, 0.9], [1.4, 2], [1.2, 3.6], [-1.2, 3.6], [-1.4, 2], [-0.7, 0.9]], "#5d7a70", "#2e4038", 0.4); blob([[-0.9, 2.2], [0.9, 2.2], [0.9, 3.3], [-0.9, 3.3]], `rgba(${GHOST},0.7)`); piece([[-0.5, -0.6], [0.5, -0.6], [0.5, 0.1], [-0.5, 0.1]], WOOD, WOOD_EDGE, 0.3); },   // a phial
+  () => { circle0(ctx, 0, 0.9, 0.9, OLD_IRON[3]); circle0(ctx, 0, 0.9, 0.5, "#3a3440"); for (const [a, l] of [[-0.3, 3.6], [0.25, 3]]) { trace([[a, 1.7], [a * 3, 1.7 + l]], OLD_IRON[3], 0.6); trace([[a * 3, 1.7 + l], [a * 3 + 0.7, 1.5 + l]], OLD_IRON[3], 0.5); } },   // keys on a ring
+];
+const NECRO_HOLDS = [
+  null, null,
+  (x, y, t, bone, dye, dyeRim, fist) => {                           // an open book, held up before him and read from as he walks
+    blob([[x + 0.6, y - 3], [x + 4.6, y - 1.9], [x + 4.4, y + 1.4], [x + 0.4, y + 0.4]], dye, dyeRim, 0.45); blob([[x + 0.9, y - 3.5], [x + 4.3, y - 2.5], [x + 4.1, y + 0.7], [x + 0.7, y - 0.3]], "#e2dac2", "#776e57", 0.35);
+    trace([[x + 2.6, y - 3], [x + 2.4, y + 0.2]], "#776e57", 0.3); for (const d of [0, 0.8, 1.6]) { trace([[x + 1.2, y - 2.6 + d], [x + 2.2, y - 2.3 + d]], "#776e57", 0.22); trace([[x + 3, y - 2.1 + d], [x + 3.9, y - 1.8 + d]], "#776e57", 0.22); }
+    fist(x + 1.2, y + 0.6);
+  },
+  (x, y, t, bone, dye, dyeRim, fist) => {                           // a string of knuckle bones hanging from his fist, told over as he walks
+    hung(x + 1.5, y + 0.9, 0.9, Math.sin(t * 1.5) * 0.22, () => { for (const d of [0, 1.3, 2.6]) piece([[-0.4, d], [0.4, d], [0.35, d + 1], [-0.35, d + 1]], bone[0], bone[3], 0.25); skull(-0.3, 4.8, 0.4, bone); });
+    fist(x + 1.4, y + 0.1);
+  },
+];
+// The parts of a necromancer that never move
+const NECRO = {
+  shoe: [[-2.2, -1.5], [0.6, -1.7], [2.8, -0.6], [3.2, 0.3], [-2.2, 0.4]],
+  robe: [[-5.6, -8.6], [-1, -10], [4.6, -9], [6.6, -4], [7.2, 2], [8.4, 8], [9.2, 13], [7.6, 12.2], [6, 13.8], [4, 12.4], [2.2, 14], [0, 12.6], [-2, 14], [-4, 12.4], [-6, 13.6], [-7.6, 12.6], [-7.4, 8], [-6.6, 2], [-6.4, -4]],
+  robeShade: [[5.4, -8.6], [7.6, -3], [8.8, 6], [10.4, 15], [5.2, 15.4], [6.2, 8], [5.8, 0]],
+  folds: [[[-2.8, 3.6], [-3.2, 8], [-3.9, 12.8]], [[0.8, 4], [1, 9], [0.7, 13.2]], [[5, 3], [5.9, 8], [6.9, 12.6]]], mud: [[-8, 12], [-3, 11.4], [3, 12.4], [10, 11.6], [10, 16], [-8, 16]],
+  stole: [[0.8, -8], [3.4, -8.4], [4.4, -2], [5.4, 4], [5.9, 10.4], [2.4, 10], [2, 4], [1.4, -2]], stoleLit: [[0.8, -8], [2, -8.2], [2.8, 0], [3.6, 10], [2.2, 10], [1.6, 0]],
+  cord: [[-6.6, 0.4], [0.4, 1.9], [7.2, 0.7]],
+  cowl: [[-6.8, -7.4], [-4, -10.4], [0.8, -11.2], [5.4, -10], [7.8, -7], [7, -4.8], [4.8, -5.8], [2.2, -4.4], [-0.6, -5.6], [-3.4, -4.2], [-6.2, -5.4]],
+  staff: [[11.3, 15], [13, 15], [12.7, 9], [13.1, 2], [12.6, -6], [12.9, -13], [12.7, -19.6], [11.7, -19.6], [11.6, -13], [11.2, -6], [11.7, 2], [11.2, 9]],
+  staffLit: [[11.9, 14], [11.8, 9], [12.2, 2], [11.8, -6], [12.1, -13], [12, -18.6]], knots: [[12.9, 6.6], [11.3, -8.8], [13, -14.6]], split: [[12.4, 13.6], [12.2, 11], [12.5, 9.4]],
+  farCuff: [[9.4, -6.2], [10.8, -5.6], [11, -3], [10, -1.2], [8.8, -2.6]], farHand: [[10.8, -5.6], [12.3, -5.7], [13, -3.8], [12.6, -1.8], [11.2, -1.4], [10.2, -3.2]],
+  under: [[-7, 9], [9, 9], [10, 14.4], [8.6, 13.8], [7.4, 15.2], [5.4, 14], [3.4, 15.4], [1.2, 14.2], [-1, 15.4], [-3, 14], [-5.2, 15.2], [-7, 14], [-8.2, 14.8]],
+  wrap: [[2.6, -8.6], [1.2, -3], [-0.4, 1.4], [-1.6, 7], [-2.2, 13.6]], patch: [[-5.6, 6], [-3.2, 5.4], [-2.8, 8.4], [-5.4, 9]], patchStitches: [[-5.4, 6.6], [-4.2, 5.8], [-3.3, 7], [-4.6, 8.7], [-5.5, 8]],
+  tears: [[-4.9, 13], [-0.9, 13.2], [3.1, 13.2], [6.9, 13], [8.4, 12.6]].map(([x, y], i) => [x, y, 1.6 + (i % 2) * 1.2]), knot: [[-3.2, 0.6], [-1.6, 0.9], [-1.2, 2.2], [-2.6, 2.6], [-3.6, 1.8]],
+  cowlFolds: [[[-4.6, -8], [-3.2, -6], [-3.4, -4.6]], [[-0.4, -10.6], [0.6, -7.6], [-0.6, -5.8]], [[4.4, -9.6], [5.2, -7.4], [4.8, -6]]],
+  hoodFolds: [[[-1.2, -20], [0.4, -18.6], [0.6, -17.2]], [[-3, -16], [-1.6, -13], [-0.6, -10.4]], [[-2.6, -10.2], [-0.2, -8.6], [2.4, -7.6]], [[10, -12], [10.3, -14.6], [10.1, -16.6]]],
+  browLine: [[3.5, -15.5], [4.9, -16], [6.1, -15.4]], farBrowLine: [[7.3, -15.5], [8.1, -15.8], [8.8, -15.3]], cheekLine: [[5.9, -11.9], [5.5, -11], [5.7, -10.3]], nostril: [[6.3, -12.2], [6.6, -11.7], [7.2, -11.6], [7.8, -11.8], [7.9, -12.3]],
+  wrinkles: [[[3.4, -16.6], [5.2, -17], [7.2, -16.7]], [[4.2, -13.3], [5.2, -13.1], [6, -13.4]], [[8.1, -11.9], [8.3, -11]], [[3.4, -11.6], [3.9, -10.4]]],
+  hood: [[-3.6, -8.2], [-3.9, -11.8], [-3.6, -15.6], [-2.6, -19], [-1.4, -20.8], [-1, -20.8], [1.6, -21], [4.6, -20.7], [8.4, -19.6], [10.6, -17.4], [10.5, -14.6], [10.7, -11.6], [9.8, -8.6], [8, -6.4], [6, -5], [3, -6.6], [-1.2, -7.6]],
+  hoodShade: [[8.6, -19.6], [11.4, -17], [11, -8], [6.6, -5], [8.6, -9], [9.6, -13]],
+  peak: [[-2.7, -18.8], [-4.2, -18.6], [-5.2, -15.6], [-5.4, -11.4], [-4.4, -12.4], [-3.6, -14], [-3.1, -16]],
+  mouth: [[0.9, -17.4], [2.6, -18.9], [4.8, -19.2], [5.5, -19.9], [6.3, -19.1], [8.6, -18.2], [9.9, -16.4], [9.7, -13.6], [9.9, -11.4], [9.2, -9.2], [7.7, -7.3], [6, -5.9], [4.6, -7.2], [2.4, -8], [1, -10.2], [0.6, -12.8], [0.2, -15.2]],
+  face: [[2.2, -17], [4.6, -17.8], [7, -17.4], [8.5, -16.2], [9, -14.8], [8.8, -13.4], [8.9, -12.2], [8.6, -10.6], [7.8, -9], [6.4, -8.3], [4.6, -8.8], [3, -10.1], [2, -12.6], [1.8, -15]],
+  cheek: [[1.6, -14], [3.4, -13], [4.6, -11.4], [5.4, -9.6], [4, -8.4], [1.6, -10.4]], gloom: [[0, -20], [10, -19.4], [9.6, -16.2], [5.6, -16.9], [1, -15.8]],
+  socket: [[3.9, -14.9], [5.3, -15.2], [6.1, -14.6], [5.2, -13.8], [4, -13.9]], farSocket: [[7.4, -14.8], [8.2, -15], [8.7, -14.4], [8.2, -13.8], [7.5, -13.9]],
+  nose: [[6.3, -15], [6.9, -15], [7.6, -13], [8, -12.2], [7.4, -11.5], [6.5, -11.6], [6.1, -12.2], [6.4, -13.2]], noseShade: [[6.9, -14.8], [7.6, -13], [8, -12.2], [7.5, -11.7], [7.2, -12.6]],
+  hair: [[2.6, -16.4, 3], [3.2, -16.9, 2.2], [2.2, -15, 3.4]],
+  beard: [[4.7, -9], [8.1, -9.2], [7.8, -6.8], [6.7, -4.2], [5.7, -6.4], [4.8, -7.8]],
+  raven: [[-9.6, -8.4], [-8.6, -11.4], [-6, -12.6], [-4.6, -11.2], [-5.2, -9], [-7.4, -8]], ravenWing: [[-9.2, -8.8], [-8.2, -11], [-6.2, -10.8], [-6.8, -8.8]], ravenHead: [[-6, -12.4], [-5.2, -14], [-3.9, -13.6], [-3.9, -12.2], [-5, -11.6]],
+};
+const necroLook = (r, pick) => {
+  const cloth = pick(NECRO_CLOTHS);
+  return {
+    skin: pick(NECRO_SKINS), cloth, dye: pick(CREW_DRESSES.filter((d) => d !== cloth)), bone: Math.floor(r() * BONES.length), staff: pick(NECRO_STAFFS), trinket: pick(NECRO_TRINKETS), hold: pick(NECRO_HOLDS),
+    glint: r() < 0.7 ? GHOST : "236,226,170", stole: r() < 0.6, peak: r() < 0.5, beard: r() < 0.4, scar: r() < 0.2, clasp: r() < 0.4, mud: r() < 0.35, patch: r() < 0.4, raven: r() < 0.2,
   };
 };
 // Wolves differ in coat, and a few in a torn ear, a scar, pale paws or the tip of the tail. Coats are [plain, dark back, pale belly, edge].
@@ -1553,35 +1665,91 @@ const CREATURES = {
     ctx.restore(); ctx.restore();
   },
 
-  // A gaunt necromancer in tattered violet robes, skull-topped staff crackling with green magic
-  necromancer(phase, still) {
-    const sw = still ? 0 : Math.sin(phase) * 2;
-    const hover = Math.sin(phase * 0.9) * 1.2;
-    const glow = 0.55 + Math.sin(phase * 3) * 0.25;
-    ctx.save(); ctx.translate(0, hover);
-    poly(ctx, [[-8, -4], [8, -4], [11 + sw, 16], [-11 - sw, 16]], "#4a148c", "#2a0a4e", 1);     // long robe
-    for (const rx of [-9, -5, -1, 3, 7]) poly(ctx, [[rx, 16], [rx + 3, 16], [rx + 1.5 + sw * 0.3, 19]], "#4a148c");   // tattered hem
-    line(ctx, -5, 0, 5, 3, "#7b1fa2", 1); line(ctx, -5, 6, 5, 9, "#7b1fa2", 1);               // folds
-    poly(ctx, [[-3, -4], [3, -4], [2, 10], [-2, 10]], "#1a0533");                           // dark front panel
-    for (const by of [-1, 3, 7]) circle(ctx, 0, by, 1.1, `rgba(118,255,3,${glow})`);         // glowing runes
-    ellipse(ctx, -9, 1, 4, 3, "#4a148c", "#2a0a4e", 1);                                     // wide sleeves
-    line(ctx, -11, 3, -14, 9, "#cfd8dc", 1.8); for (let i = 0; i < 3; i++) line(ctx, -14, 9, -16 + i * 1.5, 12, "#cfd8dc", 1.2);   // bony hand
-    ellipse(ctx, 9, 0, 4, 3, "#4a148c", "#2a0a4e", 1);
-    line(ctx, 11, 2, 13, -2, "#cfd8dc", 1.8);
-    line(ctx, 13, 16, 13, -20, "#3e2723", 2.5);                                             // staff
-    circle(ctx, 13, -23, 4, "#eeeeee", "#9e9e9e", 0.8);                                     // skull
-    circle(ctx, 11.8, -23.5, 1, "#1b1b1b"); circle(ctx, 14.2, -23.5, 1, "#1b1b1b"); line(ctx, 11.5, -20.5, 14.5, -20.5, "#9e9e9e", 1);
-    const g = ctx.createRadialGradient(13, -23, 1, 13, -23, 11);
-    g.addColorStop(0, `rgba(118,255,3,${glow * 0.8})`); g.addColorStop(1, "rgba(118,255,3,0)");
-    circle(ctx, 13, -23, 11, g);
-    for (let i = 0; i < 3; i++) { const k = (phase * 0.3 + i / 3) % 1; ctx.globalAlpha = 1 - k; circle(ctx, 13 + Math.sin(phase * 2 + i * 2) * 5, -23 - k * 14, 1.2, "#b9f6ca"); }   // rising sparks
-    ctx.globalAlpha = 1;
-    poly(ctx, [[-7, -8], [7, -8], [1, -26], [-1, -26]], "#2a0a4e", "#1a0533", 1);           // tall hood
-    body(0, -11, 5.5, 5, "#b0bec5", "#78909c", "#37474f");                                  // gaunt grey face
-    poly(ctx, [[-5.5, -13], [6, -13], [5, -9], [-4.5, -9]], "#1a0533");                      // shadow under the hood
-    circle(ctx, 1.5, -11, 1.3, `rgba(118,255,3,${glow + 0.2})`); circle(ctx, 4.5, -11, 1.3, `rgba(118,255,3,${glow + 0.2})`);   // burning green eyes
-    line(ctx, 1, -7, 4.5, -7, "#37474f", 1);
-    ctx.restore();
+  // A necromancer, turned 45 degrees toward us: a gaunt old man deep in a hooded robe, shuffling along behind a tall staff, his near hand
+  // raised and beckoning to the dead (or holding a book or a string of bones). No two are quite alike (see necroLook).
+  necromancer(phase, still, e) {
+    const gait = still ? 0 : phase * NECRO_GAIT, breath = Math.sin(phase * 0.9), beckon = Math.sin(phase * 1.6);
+    const look = lookOf(e, necroLook), N = NECRO, [skin, skinLit, skinShade, skinRim] = look.skin, [cloth, clothLit] = look.cloth, clothRim = DRESS_EDGE.get(cloth), [dye, dyeLit] = look.dye, dyeRim = DRESS_EDGE.get(dye);
+    const finger = (pts) => { trace(pts, skinRim, 1.1); trace(pts, skin, 0.6); };
+    ctx.save(); ctx.scale(NECRO_SIZE, NECRO_SIZE); ctx.translate(0, 15 / NECRO_SIZE - 15);
+    for (const [x, lead, deep] of [[3.6, 0.5, -0.7], [-2.2, 0, 0.7]]) {                                           // the toes of his shoes, under the hem: the far one first
+      const [d, up] = still ? [0, 0] : footfall(gait, lead, NECRO_STRIDE, 1.1, e);
+      blob(N.shoe.map(([a, b]) => [x + d + a, 15.5 + up + deep + b]), HIDE, HIDE_EDGE, 0.5);
+    }
+    ctx.save(); ctx.translate(0, 12 - Math.sin(gait) ** 2 * 0.5); ctx.rotate(still ? 0 : 0.015 + Math.sin(gait) * 0.012); ctx.translate(0, -12);   // stooped, rising over each planted foot
+    const sx = 12.2, top = -19.5, hx = 11.6, hy = -3.4;                                                         // the staff, planted ahead of him in his far hand, and what crowns it
+    blob(N.staff, STAFF[0], STAFF[2], 0.5); trace(N.staffLit, STAFF[1], 0.3);                                    // a gnarled length of blackthorn, knotted and split
+    for (const [x, y] of N.knots) { blob([[x - 0.7, y - 0.5], [x + 0.5, y - 0.7], [x + 0.8, y + 0.4], [x - 0.4, y + 0.7]], STAFF[0], STAFF[2], 0.35); circle0(ctx, x, y, 0.25, STAFF[2]); }
+    trace(N.split, STAFF[2], 0.3);
+    ctx.save(); ctx.translate(sx, top); look.staff(phase, BONES[look.bone]); ctx.restore();
+    const farArm = limb([[4.6, -8.2], [7.4, -5.6], [9.6, -3.6], [hx, hy]], [2.6, 2.6, 2.2, 1.5]);
+    blob(farArm, cloth); blob(farArm, NECRO_DUSK); blob(farArm, "rgba(14,10,18,0.2)"); edged(farArm, 0, 7, clothRim, 0.6);   // his far sleeve, in shade
+    blob(N.farCuff, "#17141c"); blob(N.farHand, skinShade); edged(N.farHand, 1, 5, skinRim, 0.5);               // the dark mouth of the sleeve, and the hand out of it, its thin fingers round the staff
+    for (const [i, y] of [-5, -4, -3, -2.1].entries()) finger([[hx + 0.1, y + 0.2], [hx + 1.3, y - 0.2], [hx + 1.8 - i * 0.1, y + 0.5]]);
+    blob(N.under, cloth, clothRim, 0.6); blob(N.under, "rgba(14,10,18,0.62)");                                  // the hem of an older robe under it
+    blob(N.robe, cloth); within(N.robe, () => {                                                                // a long robe, dusky and ragged at the hem, ...
+      blob(N.robe, NECRO_DUSK); blob(N.robeShade, "rgba(14,10,18,0.26)"); weave();
+      for (const fold of N.folds) trace(fold, clothRim, 0.4);
+      trace(N.wrap, clothRim, 0.5);   // where it wraps over itself
+      if (look.patch) { blob(N.patch, cloth); blob(N.patch, "rgba(14,10,18,0.22)", clothRim, 0.4); for (const [x, y] of N.patchStitches) trace([[x, y], [x + 0.7, y - 0.3]], "#b9af95", 0.25); }
+      for (const [x, y, l] of N.tears) trace([[x, y], [x + 0.2, y - l]], "#17141c", 0.45);                         // rents in the hem
+      if (look.mud) blob(N.mud, "rgba(86,66,44,0.5)");
+    });
+    blob(N.robe, null, clothRim, 0.7);
+    if (look.stole) {                                                                                          // ... a stole in another dye hung down the front of it, banded and fringed, ...
+      blob(N.stole, dye, dyeRim, 0.5); within(N.stole, () => { blob(N.stoleLit, dyeLit); for (const y of [4.4, 6.2]) trace([[1, y], [5.6, y + 0.5]], TOOTH, 0.45); });
+      for (const x of [2.6, 3.4, 4.2, 5]) trace([[x, 10.2 + (x - 2.6) * 0.14], [x + 0.1, 11.5 + (x - 2.6) * 0.14]], dyeRim, 0.3);
+    }
+    trace(N.cord, "#2c1e14", 1.5); trace(N.cord, "#8a7650", 0.8); blob(N.knot, "#8a7650", "#2c1e14", 0.35);
+    for (const [x, l] of [[-2.9, 3.4], [-1.9, 2.6]]) { trace([[x + 0.4, 1.9], [x, 1.5 + l]], "#2c1e14", 1.1); trace([[x + 0.4, 1.9], [x, 1.5 + l]], "#8a7650", 0.6); for (const d of [-0.4, 0, 0.4]) trace([[x, 1.5 + l], [x + d, 2.5 + l]], "#8a7650", 0.25); }   // ... and a knotted cord about his waist, with something hung from it
+    hung(4.6, 1.8, 1.6, Math.sin(gait + 1) * 0.12, () => look.trinket(BONES[look.bone]));
+    toned(N.cowl, [cloth, clothLit, cloth, clothRim], null, null, 0.6); within(N.cowl, () => { blob(N.cowl, NECRO_DUSK); weave(); for (const fold of N.cowlFolds) trace(fold, clothRim, 0.35); });   // the cowl over his shoulders, in heavy folds
+    if (look.clasp) { circle0(ctx, 3.4, -7.2, 1.1, OLD_IRON[3]); circle0(ctx, 3.4, -7.2, 0.7, OLD_IRON[1]); }
+    if (look.raven) {                                                                                          // a raven on his near shoulder, looking about
+      const nod = Math.sin(phase * 0.7) > 0.6 ? 0.5 : 0;
+      blob(N.raven, "#26262c", "#0e0e12", 0.5); blob(N.ravenWing, "#34343c"); trace([[-8.6, -8.6], [-9.4, -7.2]], "#0e0e12", 0.4);
+      blob(N.ravenHead.map(([x, y]) => [x + nod, y + nod * 0.4]), "#26262c", "#0e0e12", 0.45); piece([[-4 + nod, -13.2 + nod * 0.4], [-2.2 + nod, -12.6 + nod * 0.4], [-4 + nod, -12.2 + nod * 0.4]], "#4a4a52", "#0e0e12", 0.3);
+      circle0(ctx, -4.7 + nod, -13.3 + nod * 0.4, 0.3, "#d8d8dc");
+    }
+    const lift = look.hold ? 0 : beckon * 0.6, nx = -6.2, ny = 0.2 - lift;                                      // his near arm, bent forward at the elbow in a wide ragged sleeve, ...
+    const sleeve = [[-3.4, -9], [-6.2, -8.2], [-8.8, -5.2], [-9.8, -1.4], [-9, 2.2 - lift * 0.4], [-7.4, 4.8 - lift * 0.6], [-5.6, 5.2 - lift], [nx + 0.7, ny + 3], [nx + 0.5, ny - 2.1], [-4.6, -3.6]];
+    blob(sleeve, cloth); within(sleeve, () => { blob(sleeve, NECRO_DUSK); weave(); bend([-5.6, -6.6], [-8.4, -3], [-7.6, 1.6 - lift * 0.4], clothRim, 0.35); bend([-4.6, -5], [-7, -1.6], [-6.4, 3.4 - lift * 0.6], clothRim, 0.35); });
+    edged(sleeve, 0, 8, clothRim, 0.6);
+    blob([[nx + 0.3, ny - 2.2], [nx + 1.1, ny], [nx + 0.7, ny + 3], [nx - 0.5, ny + 4.6], [nx - 1.2, ny + 1], [nx - 0.8, ny - 1.4]], "#17141c");   // ... the dark mouth of the sleeve, frayed below, ...
+    for (const dx of [0.4, 1.2, 2]) trace([[nx - dx, ny + 4.8 - dx * 0.1], [nx - dx - 0.1, ny + 6 - dx * 0.1]], clothRim, 0.35);
+    const fist = (x, y) => {                                                                                   // a hand closed on something: the fingers wrap over it toward us
+      const hand = [[x - 1.4, y - 1.1], [x + 0.5, y - 1.5], [x + 1.7, y - 0.7], [x + 1.8, y + 0.7], [x + 0.5, y + 1.5], [x - 1.4, y + 1.1]];
+      blob(hand, skin); edged(hand, 0, 4, skinRim, 0.5);
+      for (const dy of [-0.8, -0.1, 0.6]) finger([[x + 0.1, y + dy + 0.1], [x + 1.5, y + dy - 0.1], [x + 1.2, y + dy + 0.6]]);
+      finger([[x - 0.6, y - 1.1], [x + 0.4, y - 1.9], [x + 1.3, y - 1.5]]);
+    };
+    if (look.hold) look.hold(nx, ny, phase, BONES[look.bone], dye, dyeRim, fist);                                // ... and what its hand holds,
+    else {                                                                                                     // or a long bony hand held out palm up, its fingers curling back to beckon
+      const palm = [[nx - 0.2, ny - 1.1], [nx + 1.6, ny - 1.5], [nx + 3, ny - 0.9], [nx + 3.2, ny + 0.6], [nx + 1.6, ny + 1.5], [nx - 0.2, ny + 1.2]];
+      blob(palm, skin); edged(palm, 0, 4, skinRim, 0.5); trace([[nx + 1, ny - 0.6], [nx + 2.2, ny + 0.5]], skinShade, 0.3);
+      for (let i = 0; i < 4; i++) { const curl = (1 + Math.sin(phase * 1.6 - i * 0.5)) * 0.5, y = ny - 0.9 + i * 0.5; finger([[nx + 2.8, y], [nx + 4.5, y - 0.3 - curl * 0.5], [nx + 5.3 - curl * 1.3, y - 1.7 - curl * 0.9]]); }
+      finger([[nx + 1, ny - 1.3], [nx + 1.8, ny - 2.5], [nx + 2.9, ny - 2.4]]);                                   // the thumb
+    }
+    blob(N.hood, cloth); within(N.hood, () => { blob(N.hood, NECRO_DUSK); blob(N.hoodShade, "rgba(14,10,18,0.22)"); weave(); });   // the hood: a deep cowl drawn forward over his face, creased from its point, a few with a tail hanging down the back, ...
+    if (look.peak) { blob(N.peak, cloth); within(N.peak, () => blob(N.peak, NECRO_DUSK)); edged(N.peak, 0, 4, clothRim, 0.6); }
+    within(N.hood, () => { for (const fold of N.hoodFolds) trace(fold, clothRim, 0.35); });
+    blob(N.hood, null, clothRim, 0.7);
+    piece(N.mouth, "#17141c", clothRim, 1.5); piece(N.mouth, null, cloth, 0.9); piece(N.mouth, null, "rgba(26,20,34,0.3)", 0.9);   // its turned-back rim,                                                                                  // ... the dark inside it, and his face far back in there
+    blob(N.face, skin); within(N.face, () => { blob(N.cheek, skinShade); blob(N.gloom, "rgba(14,10,18,0.3)"); });
+    edged(N.face, 3, 15, skinRim, 0.5);
+    for (const [x, y, l] of N.hair) trace([[x, y], [x - 0.3, y + l * 0.5], [x + 0.1, y + l]], "#c9c6b8", 0.3);       // thin grey hair at his temple
+    blob(N.socket, skinShade); blob(N.farSocket, skinShade);                                                   // deep-set eyes under grey brows: he blinks slowly
+    if (phase % 11 >= 0.4) {
+      for (const [x, y, w] of [[5, -14.4, 0.62], [8, -14.3, 0.44]]) { ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.6, -0.1, 0, 6.2832); paint("#e9e6da"); circle0(ctx, x + w * 0.3, y, w * 0.55, "#2a2622"); circle0(ctx, x + w * 0.35, y - 0.05, w * 0.22, `rgba(${look.glint},${0.75 + breath * 0.2})`); }
+      trace([[4.1, -14.6], [5, -15], [5.9, -14.6]], skinRim, 0.35); trace([[7.5, -14.6], [8, -14.8], [8.5, -14.5]], skinRim, 0.3);
+    } else { trace([[4.2, -14.3], [5, -14.1], [5.8, -14.3]], skinRim, 0.35); trace([[7.6, -14.2], [8.4, -14.2]], skinRim, 0.3); }
+    trace(N.browLine, "#c9c6b8", 0.75); trace(N.farBrowLine, "#c9c6b8", 0.6);
+    blob(N.nose, skin); blob(N.noseShade, skinShade); edged(N.nose, 1, 4, skinRim, 0.4); trace(N.nostril, skinRim, 0.35);   // a long nose down the middle of his face, its far side in shade, ...
+    trace(N.cheekLine, skinRim, 0.3); bend([5.8, -10.2], [6.9, -9.9 + Math.max(0, beckon) * 0.25], [8, -10.3], skinRim, 0.45);   // ... the line down from it, and a thin mouth muttering
+    for (const line of N.wrinkles) trace(line, skinShade, 0.25);
+    if (look.beard) { blob(N.beard, "#c9c6b8", "#77746a", 0.4); for (const x of [5.5, 6.4, 7.3]) trace([[x, -8.6], [x - 0.2, -5.4 + Math.abs(x - 6.4)]], "#9a978a", 0.25); }
+    if (look.scar) trace([[3.2, -14.4], [3.8, -12.6], [3.4, -11.4]], skinRim, 0.3);
+    ctx.restore(); ctx.restore();
   },
 
   // A wyvern: a big crimson two-legged dragon with huge beating wings, a barbed tail and a horned head
