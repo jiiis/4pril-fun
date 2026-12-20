@@ -43,7 +43,7 @@ import { rng } from "../util.js";
 // Monsters are drawn with shapes and animated by their walking "phase".
 // Each drawing faces right; we flip the canvas when a monster walks left.
 // How high each kind's head (or whatever it carries highest) stands above its feet, or above its middle if it flies: its health bar floats that far up, and a little more
-const HEAD = { goblin: 10.4, wolf: 7.5, bat: 6.5, orc: 20, skeleton: 15.2, shaman: 17.3, golem: 18.4, troll: 23.6, spider: 7.5, spiderling: 1.5, thief: 13.6, necromancer: 21, wyvern: 23 }, BAR_GAP = 3;
+const HEAD = { goblin: 10.4, wolf: 7.5, bat: 6.5, orc: 20, skeleton: 15.2, shaman: 17.3, golem: 18.4, troll: 23.6, spider: 7.5, spiderling: 1.5, thief: 10.4, necromancer: 21, wyvern: 23 }, BAR_GAP = 3;
 export function drawEnemy(e) {
   const flying = !!e.def.flying;
   const lift = flying ? 18 + Math.sin(e.phase * 0.7) * 3 : 0;   // flyers hover above the road
@@ -387,7 +387,7 @@ const WOLF_SIZE = 1.08, WOLF_HEAD = 0.96, WOLF_GROUND = 8.4, WOLF_STRIDE = 5, WO
 // the screen than its rump and its far side (turn: the sine of the angle. depth: how much of the ground's depth shows as height). pitch: how far
 // its back climbs on the screen from rump to shoulders, which is its slope less the fall of its nearer front
 const WOLF_TURN = 0.71, WOLF_NARROW = 0.71, WOLF_DEPTH = 0.4, WOLF_PITCH = WOLF_SLOPE - WOLF_TURN * WOLF_DEPTH, WOLF_GAIT = gaitOf(WOLF_STRIDE, WOLF_SIZE * WOLF_NARROW);
-const OWN_GAIT = new Set(["goblin", "wolf", "orc", "skeleton", "shaman", "golem", "troll", "spider", "spiderling"]);                     // monsters whose drawing rises and falls with its own steps, not with the shared bob
+const OWN_GAIT = new Set(["goblin", "wolf", "orc", "skeleton", "shaman", "golem", "troll", "spider", "spiderling", "thief"]);                     // monsters whose drawing rises and falls with its own steps, not with the shared bob
 // What one monster looks like among its kind, drawn once from its own number, so its corpse keeps the same look
 const looks = new WeakMap();
 function lookOf(e, make) {
@@ -895,6 +895,61 @@ function drawSpider(phase, still, e, young) {
   for (const l of S.near) leg(l, coat);
   ctx.restore();
 }
+// Thieves are goblins, and differ as they do in skin and marks, and in the colour of their clothes and of their sash and kerchief (two different
+// dyes of the towers' palette, CREW_DRESSES), their mask (a kerchief over the nose and mouth, a band across the eyes, or a bare face) and what
+// they have stolen.
+const GOLD = ["#d9b23c", "#f1d671", "#8a6a1c"], MASK = ["#2b2a2e", "#151417"];
+const THIEF_SIZE = GOBLIN_SIZE, THIEF_STRIDE = 4.6, THIEF_GAIT = gaitOf(THIEF_STRIDE, THIEF_SIZE);
+const coin = (x, y) => { ctx.beginPath(); ctx.ellipse(x, y, 1, 0.7, -0.3, 0, 6.2832); paint(GOLD[0], GOLD[2], 0.4); trace([[x - 0.4, y - 0.1], [x + 0.3, y - 0.3]], GOLD[1], 0.3); };
+const THIEF_LOOT = [
+  (phase) => {                                                    // coins showing through a tear, one dropping now and then
+    const fall = phase * 0.6 % 5; if (fall < 1) coin(-13.6 - fall * 2.5, 5.6 + fall * fall * 8);
+    piece([[-14, 3.4], [-11.6, 4.2], [-10.8, 6], [-12.6, 6.8], [-14.4, 5.6]], "#4a3c26"); for (const [x, y] of [[-13.2, 4.6], [-11.9, 5.3], [-12.9, 5.9]]) coin(x, y);
+  },
+  () => {                                                         // a gilt goblet standing out of the mouth of the sack
+    trace([[-7.6, -6], [-8.6, -8.6]], GOLD[2], 1.1); trace([[-7.6, -6], [-8.6, -8.6]], GOLD[0], 0.6);
+    piece([[-11, -11.2], [-7.2, -12.4], [-7, -10.4], [-7.8, -8.9], [-9.2, -8.5], [-10.4, -9.2]], GOLD[0], GOLD[2], 0.45); trace([[-10.4, -11], [-7.8, -11.8]], GOLD[1], 0.45);
+  },
+  () => {                                                         // a brass candlestick, its candle burnt down
+    trace([[-7.2, -5.6], [-10, -12]], GOLD[2], 1.2); trace([[-7.2, -5.6], [-10, -12]], GOLD[0], 0.7);
+    piece([[-11.6, -11.6], [-8.6, -12.8], [-8.4, -11.9], [-11.3, -10.7]], GOLD[0], GOLD[2], 0.4); piece([[-10.9, -12.2], [-9.7, -12.7], [-10.3, -14.4], [-11.5, -13.9]], TOOTH, "#8c8672", 0.35);
+  },
+  () => {                                                         // a string of pearls hanging out of it
+    const string = [[-6.4, -5.4], [-4.6, -2], [-6.2, 1.4]]; bend(...string, "#8c8672", 0.3);
+    for (let i = 1; i < 6; i++) circle0(ctx, ...along(string, i / 6), 0.5, TOOTH);
+  },
+];
+// The parts of a thief that are not a goblin's
+const THIEF = {
+  sack: [[-9, -7.4], [-5.2, -5.6], [-3.4, -1], [-4.4, 4], [-8, 7.2], [-12.8, 6.8], [-15.6, 3.2], [-15.9, -2], [-13.2, -6.2]],
+  sackLit: [[-14.6, -3.6], [-11.6, -6.4], [-8.6, -6.4], [-10.6, -2.6], [-13.8, 0.2]], sackShade: [[-3.4, -1], [-4.4, 4], [-8, 7.2], [-12.8, 6.8], [-15.6, 3.2], [-12, 4.4], [-8, 4], [-5.6, 0.6]],
+  sackFolds: [[[-8.2, -6], [-9.6, -3.4], [-9, -0.8]], [[-6, -4.6], [-6.6, -2], [-5.8, 0.6]], [[-12.6, 1.6], [-10.6, 3.6], [-8, 3.8]]],
+  patch: [[-13.6, -2.6], [-11, -3.2], [-10.6, -0.6], [-13.2, 0]], stitches: [[-13.8, -1.6], [-12.4, -3.2], [-10.8, -1.6], [-12.2, 0]],
+  sackNeck: [[-8.4, -6.2], [-7, -8.4], [-5.2, -7], [-3.6, -7.6], [-4.4, -4.8], [-6.2, -3.8]],
+  torso: [[-3.8, -4.6], [0.2, -5.6], [4, -4.4], [5.8, -0.6], [6.2, 4.4], [5, 8.6], [0.4, 9.8], [-4.2, 8.7], [-5.2, 4], [-4.8, -0.8]],
+  torsoLit: [[-4, -4], [-1, -5], [-0.6, 0], [-1.6, 4.6], [-4.6, 4]], torsoShade: [[4, -4.4], [5.8, -0.6], [6.2, 4.4], [5, 8.6], [3.4, 9], [4, 3], [3, -2]],
+  hem: [[-4.6, 8], [0.4, 9.2], [5.4, 7.8], [5.8, 11.2], [4.2, 10.4], [3, 12], [1, 10.8], [-1, 12.2], [-2.8, 10.8], [-4.4, 11.8]],
+  sash: limb([[-5, 7], [-2.4, 8], [0.4, 8.5], [3.2, 8.1], [5.8, 6.8]], [1.1, 1.25, 1.3, 1.25, 1.1]), sashLit: limb([[-4.8, 6.5], [-2.4, 7.4], [0, 7.8]], [0.35, 0.4, 0.3]), sashFolds: [[[-1.4, 8.9], [0.8, 9.3], [3.2, 8.8]], [[1.4, 7.6], [3.4, 7.4], [5.2, 6.6]]],
+  sashKnot: [[-4, 7.3], [-2.4, 7.4], [-1.9, 8.8], [-3, 9.7], [-4.3, 8.8]], sashEnds: [limb([[-3.5, 9], [-4, 11], [-3.4, 13]], [0.8, 0.75, 0.6]), limb([[-2.6, 9], [-2, 10.6], [-2.5, 12.2]], [0.7, 0.65, 0.5])],
+  purse: [[2.6, 10.9], [3.4, 10.2], [5, 10.1], [5.9, 10.8], [6.4, 12.4], [5.6, 13.9], [4.2, 14.3], [2.9, 13.8], [2.2, 12.4]], purseLit: [[2.6, 10.9], [3.4, 10.2], [4.6, 10.4], [3.8, 12], [2.4, 12.6]], purseShade: [[6.4, 12.4], [5.6, 13.9], [4.2, 14.3], [2.9, 13.8], [4.6, 13.2], [5.6, 11.8]],
+  purseNeck: [[3, 10.6], [3.2, 9.3], [3.9, 9.9], [4.5, 9.1], [5, 9.9], [5.7, 9.3], [5.7, 10.6]],
+  mantle: [[-5.6, -5], [0, -6.6], [5.2, -4.8], [6.6, -2.2], [4.6, -1], [2.2, -2.2], [0, -0.8], [-2.4, -2.4], [-4.6, -1], [-6.4, -2.8]], mantleLit: [[-5.6, -5], [-1.6, -6.2], [-2.4, -3], [-4.6, -1.6], [-6.2, -3]],
+  nearArm: limb([[-4.2, -2.8], [-7.6, -0.2], [-7.6, -3.6], [-6.4, -5.4]], [1.9, 1.7, 1.3, 1.1]), nearHand: [[-7.6, -6.4], [-5.8, -7], [-4.6, -5.8], [-5, -4.2], [-6.8, -3.8], [-7.9, -4.9]],
+  band: [[-4.7, -9.2], [-3.6, -12.2], [2, -13.2], [7, -12.4], [10.4, -11], [10.6, -9], [7, -8.2], [2, -8], [-2, -8.4]],
+  kerchief: [[-4.6, -7.4], [0, -8], [4, -7.9], [7.4, -8.4], [9.4, -9.3], [10.9, -8], [10.8, -6.4], [9.8, -4.6], [7.8, -2.6], [4.6, -1.2], [0.8, -1.8], [-3, -4.4]],
+  kerchiefLit: [[-4.6, -7.4], [0, -8], [4, -7.9], [3, -5.4], [-1, -5], [-4, -6]], kerchiefFolds: [[[7.6, -8.2], [8.6, -6], [7.8, -3.4]], [[1, -7.4], [2.6, -5], [1.6, -2.6]]],
+  corner: [[1.6, -2.2], [7.6, -2.8], [5.6, 1.2]], knot: [[[-4.4, -7], [-4.6, -5.8], [-8, -4.6], [-7.6, -6.4]], [[-4.4, -6.6], [-4.2, -5.6], [-6.8, -3], [-7.2, -4.6]]],
+  hood: [[-5.9, -6.6], [-6.8, -11.6], [-4.8, -15.8], [0.4, -18], [5.2, -17.4], [9.2, -15.2], [11.2, -13], [9.4, -13.3], [4, -14.8], [-0.6, -13.9], [-3, -11.4], [-3.7, -6.4]],
+  hoodLit: [[-5.6, -14], [-1.6, -17.2], [3, -17.4], [0, -15.4], [-3.4, -12.6]], hoodShade: [[-5.9, -6.6], [-6.8, -11.6], [-5.2, -12.4], [-4, -9], [-3.7, -6.4]],
+  tip: [[-4.6, -15.8], [-8.6, -16.6], [-12.6, -14], [-9.8, -13.6], [-6.6, -11.6]],
+};
+const thiefLook = (r, pick) => {
+  const mask = r(), garb = pick(CREW_DRESSES);
+  return {
+    skin: pick(GOBLIN_SKINS), garb, dye: pick(CREW_DRESSES.filter((d) => d !== garb)), mask: mask < 0.5 ? "kerchief" : mask < 0.85 ? "band" : null, loot: pick(THIEF_LOOT),
+    notch: r() < 0.3, ring: r() < 0.3, scar: r() < 0.25, snaggle: r() < 0.3, patch: r() < 0.5, gold: r() < 0.4,
+  };
+};
 // Wolves differ in coat, and a few in a torn ear, a scar, pale paws or the tip of the tail. Coats are [plain, dark back, pale belly, edge].
 const WOLF_COATS = [["#9a9c9e", "#626466", "#c6c7c5", "#3c3e40"], ["#cfcabc", "#a6a192", "#f0ede3", "#6f6a5c"], ["#887261", "#59493e", "#c6b7a5", "#3a2f27"]];
 const wolfLook = (r, pick) => ({ coat: pick(WOLF_COATS), paleTip: r() < 0.5, torn: r() < 0.25, scar: r() < 0.3, socks: r() < 0.3, eye: r() < 0.5 ? "#f5bd2a" : "#e8d24a", beat: r() * 30 });   // beat: when in its own time it pants and wags
@@ -931,6 +986,23 @@ const WOLF = {
   nose: [[11.7, -1.7], [13.6, -1.3], [14, 0.6], [12.2, 0.8]], eye: [[2.8, -2.4], [3.8, -3.6], [5.4, -3.6], [6.4, -2.4], [5.4, -1.5], [3.6, -1.5]], farEye: [[7.6, -3.5], [8.3, -4.4], [9.2, -4.2], [9.6, -3.3], [8.9, -2.6], [8, -2.7]],
 };
 
+// A goblin's face on its head: brows, eyes, nose and, unless it is `covered`, its tusked grin
+function goblinFace(look, phase, covered) {
+  const G = GOBLIN, [skin, lit, shaded, rim] = look.skin;
+  piece(G.brow, rim); piece(G.farBrow, rim);
+  if (phase % 9 < 0.35) { bend([1.5, -10], [3.8, -9], [6.3, -10], rim, 0.7); bend([7.9, -10], [9, -9.3], [10, -10], rim, 0.6); }   // a blink
+  else {
+    blob(G.eye, TOOTH); circle0(ctx, 4.3, -10, 1.3, "#dcc24a"); circle0(ctx, 4.55, -10, 0.62, "#5a1c16"); circle0(ctx, 3.9, -10.7, 0.32, "#fff"); blob(G.eye, null, rim, 0.5);
+    blob(G.farEye, TOOTH); circle0(ctx, 9.1, -10, 0.9, "#dcc24a"); circle0(ctx, 9.3, -10, 0.45, "#5a1c16"); blob(G.farEye, null, rim, 0.45);
+  }
+  bend([2, -8.2], [3.8, -7.6], [5.4, -8.2], shaded, 0.4);
+  blob(G.nose, skin); edged(G.nose, 1, 5, rim, 0.5);                                                          // the nose, open at the top where it runs up between the eyes
+  bend([8.5, -7], [9.1, -6.6], [9.7, -7], rim, 0.35); bend([7.8, -9.4], [8.8, -8.8], [9.5, -7.6], lit, 0.45);  // nostril, and the light down the nose
+  if (covered) return;                                                                                        // (a thief's kerchief hides the rest)
+  bend([0.4, -5.6], [4.4, -3.8], [9, -5.4], rim, 0.85);                                                     // grin, with tusks
+  piece(G.fang, TOOTH, "#8c8672", 0.4); if (!look.snaggle) piece(G.farFang, TOOTH, "#8c8672", 0.4);
+  if (look.tongue) blob(G.tongue, "#c9736a", "#8e4a44", 0.3);
+}
 const CREATURES = {
   // A sneaky green goblin in a ragged vest, turned 45 degrees toward us as the wolf is (its belly leads, its near side shows broad and its far side as a sliver): a big-eared head with a heavy brow and tusks, a pot belly, curled shoes. No two are quite alike (see goblinLook).
   goblin(phase, still, e) {
@@ -975,18 +1047,7 @@ const CREATURES = {
     else if (look.top === "band") { const [dye, dyeLit] = look.band, dyeRim = DRESS_EDGE.get(dye); piece(G.knot, dye, dyeRim, 0.5); piece(G.band, dye, dyeRim, 0.6); piece(G.bandLit, dyeLit); }
     if (look.warts && look.top !== "cap" && look.top !== "band") { blob([[-2.8, -13.4], [-1.6, -13.8], [-1.2, -12.6], [-2.4, -12.2]], shaded); blob([[5.6, -14.6], [6.6, -14.4], [6.4, -13.6], [5.6, -13.8]], shaded); }
     if (look.scar) { trace([[0, -8], [1.6, -5.6]], rim, 0.4); trace([[0.4, -6.6], [1.2, -7]], rim, 0.3); trace([[0.9, -5.9], [1.7, -6.3]], rim, 0.3); }
-    piece(G.brow, rim); piece(G.farBrow, rim);
-    if (phase % 9 < 0.35) { bend([1.5, -10], [3.8, -9], [6.3, -10], rim, 0.7); bend([7.9, -10], [9, -9.3], [10, -10], rim, 0.6); }   // a blink
-    else {
-      blob(G.eye, TOOTH); circle0(ctx, 4.3, -10, 1.3, "#dcc24a"); circle0(ctx, 4.55, -10, 0.62, "#5a1c16"); circle0(ctx, 3.9, -10.7, 0.32, "#fff"); blob(G.eye, null, rim, 0.5);
-      blob(G.farEye, TOOTH); circle0(ctx, 9.1, -10, 0.9, "#dcc24a"); circle0(ctx, 9.3, -10, 0.45, "#5a1c16"); blob(G.farEye, null, rim, 0.45);
-    }
-    bend([2, -8.2], [3.8, -7.6], [5.4, -8.2], shaded, 0.4);
-    blob(G.nose, skin); edged(G.nose, 1, 5, rim, 0.5);                                                          // the nose, open at the top where it runs up between the eyes
-    bend([8.5, -7], [9.1, -6.6], [9.7, -7], rim, 0.35); bend([7.8, -9.4], [8.8, -8.8], [9.5, -7.6], lit, 0.45);  // nostril, and the light down the nose
-    bend([0.4, -5.6], [4.4, -3.8], [9, -5.4], rim, 0.85);                                                     // grin, with tusks
-    piece(G.fang, TOOTH, "#8c8672", 0.4); if (!look.snaggle) piece(G.farFang, TOOTH, "#8c8672", 0.4);
-    if (look.tongue) blob(G.tongue, "#c9736a", "#8e4a44", 0.3);
+    goblinFace(look, phase);
     ctx.restore(); ctx.restore();
   },
 
@@ -1435,28 +1496,61 @@ const CREATURES = {
   spider(phase, still, e) { drawSpider(phase, still, e, false); },
   spiderling(phase, still, e) { drawSpider(phase, still, e, true); },
 
-  // A hooded goblin thief sprinting with a bulging sack of loot and a dagger in its teeth
-  thief(phase, still) {
-    const sw = still ? 0 : Math.sin(phase) * 6;
-    const lean = still ? 0 : 0.25;
-    ctx.save(); ctx.rotate(lean);
-    line(ctx, -3, 6, -4 + sw, 14, "#37474f", 3); line(ctx, 3, 6, 4 - sw, 14, "#37474f", 3);   // legs
-    ellipse(ctx, -2 + sw, 14.5, 3.5, 1.5, "#212121"); ellipse(ctx, 6 - sw, 14.5, 3.5, 1.5, "#212121");
-    body(0, 2, 6.5, 8, "#546e7a", "#263238", "#1b1b1b");                                  // dark tunic
-    rect(ctx, -6, 6, 12, 2.2, "#3e2723"); for (const px of [-3, 0, 3]) rect(ctx, px - 0.8, 6.3, 1.6, 1.6, "#ffd54f");   // belt with coin pouches
-    line(ctx, -4, -1, -11, 2, "#43a047", 2.5);                                            // back arm hoisting the sack
-    body(-13, -4, 6, 6.5, "#d7ccc8", "#8d6e63", "#5d4037");                               // sack
-    line(ctx, -13, -10, -13, -12, "#5d4037", 2); for (const [cx, cy] of [[-15, -5], [-11, -2], [-13, -7]]) circle(ctx, cx, cy, 1.2, "#ffd54f");   // coins poking out
-    line(ctx, 3, 0, 9, 4 + sw * 0.3, "#43a047", 2.5); circle(ctx, 9.5, 4.5 + sw * 0.3, 1.6, "#43a047");   // front arm
-    poly(ctx, [[-7, -6], [7, -6], [2, -20], [-2, -20]], "#263238", "#1b1b1b", 1);          // hood
-    body(2, -9, 6.5, 6, "#a5d6a7", "#43a047", "#1b5e20");                                  // face
-    poly(ctx, [[-5, -11], [9, -11], [8, -6], [-4, -6]], "#263238");                        // hood shadow across the eyes
-    rect(ctx, -3, -11, 11, 3, "#1b1b1b");                                                 // eye mask
-    circle(ctx, 1.5, -9.5, 1.3, "#ffeb3b"); circle(ctx, 5.5, -9.5, 1.3, "#ffeb3b");       // glinting eyes
-    circle(ctx, 1.9, -9.5, 0.6, "#000"); circle(ctx, 5.9, -9.5, 0.6, "#000");
-    line(ctx, -3, -4.5, 12, -3.5, "#b0bec5", 1.8); line(ctx, 10, -4, 12.5, -3, "#8d6e63", 1.5);   // dagger clenched in teeth
-    poly(ctx, [[8, -10], [16, -17], [8, -5]], "#66bb6a", "#1b5e20", 1);                    // ear sticking out
+  // A goblin thief making off with its loot, turned 45 degrees toward us as the goblin is: hooded and masked, in dark clothes, a full sack over its
+  // near shoulder and a dagger in its far hand. It runs leaning into it, the sack bouncing on its back. No two are quite alike (see thiefLook).
+  thief(phase, still, e) {
+    const gait = still ? 0 : phase * THIEF_GAIT, arm = still ? Math.sin(phase * 2) * 1.6 : Math.sin(gait) * 2, bounce = still ? 0 : Math.sin(gait * 2) * 0.7;
+    const step = (lead) => (still ? [0, 0] : footfall(gait, lead, THIEF_STRIDE, 2.4, e));
+    const look = lookOf(e, thiefLook), G = GOBLIN, T = THIEF, [skin, lit, shaded, rim] = look.skin, [garb, garbLit, garbShade] = look.garb, garbRim = DRESS_EDGE.get(garb), [dye, dyeLit] = look.dye, dyeRim = DRESS_EDGE.get(dye);
+    ctx.save(); ctx.translate(0, GOBLIN_GROUND * (1 - THIEF_SIZE)); ctx.scale(THIEF_SIZE, THIEF_SIZE);          // its soles on the road, whatever its size
+    for (const [x, hip, lead, deep] of [[3.4, 2.3, 0.5, -0.8], [-1.8, -2.5, 0, 0.8]]) {                            // legs in dark hose and soft shoes: the far one first, standing a little higher on the screen than the near one (deep)
+      ctx.save(); ctx.translate(0, deep);
+      const [d, up] = step(lead), fx = x + d, knee = d * 0.5 - up * 0.9, leg = limb([[hip, 7.4], [hip + knee, 11 + up * 0.4], [fx - 0.4, 14.4 + up]], [1.8, 1.6, 1.2]);
+      blob(leg, garbShade); edged(leg, 0, 2, garbRim, 0.6); edged(leg, 3, 5, garbRim, 0.6);
+      blob(G.shoe.map(([a, b]) => [fx + a, 14.7 + up + b]), HIDE, HIDE_EDGE, 0.5);
+      ctx.restore();
+    }
+    ctx.save(); ctx.translate(0, 9 - Math.sin(gait) ** 2 * 0.9);                                                // the body rises over each planted foot and sinks between steps, ...
+    ctx.rotate(still ? 0.03 : 0.11 + Math.sin(gait) * 0.02); ctx.translate(0, -9);                              // ... and leans hard into its run
+    ctx.save(); ctx.translate(0, bounce);                                                                       // the sack on its back, heavy with loot, ...
+    toned(T.sack, SACK, T.sackLit, T.sackShade, 0.7); for (const fold of T.sackFolds) bend(...fold, SACK[3], 0.35);
+    if (look.patch) { piece(T.patch, SACK[2], SACK[3], 0.4); for (const [x, y] of T.stitches) trace([[x, y], [x + 0.7, y - 0.3]], SACK[1], 0.3); }
+    look.loot(phase);                                                                                           // ... some of it showing
+    piece(T.sackNeck, SACK[0], SACK[3], 0.5); trace([[-7.6, -5.2], [-5.4, -4.2]], HIDE_EDGE, 0.7);
     ctx.restore();
+    piece(look.notch ? G.notched : G.ear, skin, rim, 0.7); piece(G.fold, lit); trace(G.crease, shaded, 0.4);    // ears, behind the head
+    piece(G.farEar, skin, rim, 0.7); piece(G.farFold, lit); trace(G.farCrease, shaded, 0.4);
+    if (look.ring) { ctx.beginPath(); ctx.ellipse(13.8, -11.2, 0.9, 1.2, 0, 0, 6.2832); ctx.strokeStyle = GOLD[0]; ctx.lineWidth = 0.45; ctx.stroke(); }
+    const hx = 10.4, hy = 1 + arm, farArm = limb([[4, -2.4], [5.8, 0.5 + arm * 0.2], [7.8, 2.6 + arm * 0.6], [hx, hy]], [1.8, 1.6, 1.3, 1.1]);   // the far arm, its dagger held low
+    blob(farArm, garbShade); edged(farArm, 0, 7, garbRim, 0.6);
+    held(hx, hy, ...GOBLIN_WEAPONS[0]);
+    blob([[hx - 1.3, hy - 1.6], [hx + 0.9, hy - 1.8], [hx + 1.9, hy - 0.6], [hx + 1.6, hy + 1.1], [hx + 0.1, hy + 1.8], [hx - 1.5, hy + 1]], shaded, rim, 0.5);
+    trace([[hx - 0.2, hy - 1.4], [hx - 0.5, hy + 1.4]], rim, 0.25); trace([[hx + 0.8, hy - 1.4], [hx + 0.5, hy + 1.4]], rim, 0.25);
+    piece(T.hem, garbShade, garbRim, 0.5);                                                                      // a lean body in a dark tunic, ragged at the hem, ...
+    blob(T.torso, garb); within(T.torso, () => { blob(T.torsoShade, garbShade); blob(T.torsoLit, garbLit); }); blob(T.torso, null, garbRim, 0.7);
+    for (const end of T.sashEnds) { piece(end, dye, dyeRim, 0.45); const [x, y] = end[2]; for (const dx of [-0.5, 0, 0.5]) trace([[x + dx, y - 0.2], [x + dx * 1.5, y + 0.9]], dyeRim, 0.25); }   // ... a dyed sash wound round its waist, its fringed ends hanging from the knot, ...
+    piece(T.sash, dye, dyeRim, 0.5); piece(T.sashLit, dyeLit); for (const fold of T.sashFolds) bend(...fold, dyeRim, 0.3); blob(T.sashKnot, dye, dyeRim, 0.45);
+    ctx.save(); ctx.translate(still ? 0 : Math.sin(gait) * 0.5, 0);                                             // ... and a drawstring purse swinging from it
+    for (const x of [3.5, 5.2]) trace([[x, 9.6], [x + 0.1, 8]], HIDE_EDGE, 0.35);
+    toned(T.purse, SACK, T.purseLit, T.purseShade, 0.45); bend([3.3, 12.2], [3.8, 13.2], [4.8, 13.5], SACK[3], 0.3);
+    piece(T.purseNeck, SACK[1], SACK[3], 0.4); bend([2.9, 10.5], [4.3, 11], [5.8, 10.4], HIDE_EDGE, 0.5);
+    ctx.restore();
+    piece(T.mantle, garb, garbRim, 0.6); piece(T.mantleLit, garbLit);                                           // the cape of its hood over its shoulders
+    blob(T.nearArm, garb); edged(T.nearArm, 7, 14, garbRim, 0.6);                                               // the near arm, bent up to grip the neck of the sack
+    blob(T.nearHand.map(([x, y]) => [x, y + bounce * 0.6]), skin, rim, 0.5);
+    blob(G.head, skin); blob(G.jaw, shaded); blob(G.headLit, lit); edged(G.head, 12, 25, rim, 0.7);
+    if (look.scar) { trace([[0, -8], [1.6, -5.6]], rim, 0.4); trace([[0.4, -6.6], [1.2, -7]], rim, 0.3); trace([[0.9, -5.9], [1.7, -6.3]], rim, 0.3); }
+    if (look.mask === "band") blob(T.band, MASK[0], MASK[1], 0.5);                                               // a mask across its eyes, ...
+    goblinFace(look, phase, look.mask === "kerchief");
+    if (look.mask === "kerchief") {                                                                             // ... or a kerchief over its nose and mouth, knotted behind
+      for (const tail of T.knot) piece(tail.map(([x, y], i) => [x - (i > 1 ? Math.sin(phase * 2.2 + x) * 0.5 : 0), y]), dye, dyeRim, 0.4);
+      piece(T.corner, dye, dyeRim, 0.5); blob(T.kerchief, dye); within(T.kerchief, () => blob(T.kerchiefLit, dyeLit)); blob(T.kerchief, null, dyeRim, 0.55);
+      for (const fold of T.kerchiefFolds) bend(...fold, dyeRim, 0.35);
+    } else if (look.gold) piece(G.fang, GOLD[0], GOLD[2], 0.4);                                                 // (one or two show a gold tusk)
+    const flap = still ? 0 : Math.sin(phase * 2.4) * 0.8;
+    piece(T.tip.map(([x, y], i) => [x, y + (i === 2 || i === 3 ? flap : 0)]), garbShade, garbRim, 0.5);         // its hood, the point of it trailing behind
+    blob(T.hood, garb); within(T.hood, () => { blob(T.hoodShade, garbShade); blob(T.hoodLit, garbLit); }); blob(T.hood, null, garbRim, 0.65);
+    ctx.restore(); ctx.restore();
   },
 
   // A gaunt necromancer in tattered violet robes, skull-topped staff crackling with green magic
