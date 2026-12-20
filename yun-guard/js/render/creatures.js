@@ -43,7 +43,7 @@ import { rng } from "../util.js";
 // Monsters are drawn with shapes and animated by their walking "phase".
 // Each drawing faces right; we flip the canvas when a monster walks left.
 // How high each kind's head (or whatever it carries highest) stands above its feet, or above its middle if it flies: its health bar floats that far up, and a little more
-const HEAD = { goblin: 10.4, wolf: 7.5, bat: 6.5, orc: 20, skeleton: 15.2, shaman: 17.3, golem: 18.4, troll: 27, slime: 8, slimeling: 5, thief: 13.6, necromancer: 21, wyvern: 23 }, BAR_GAP = 3;
+const HEAD = { goblin: 10.4, wolf: 7.5, bat: 6.5, orc: 20, skeleton: 15.2, shaman: 17.3, golem: 18.4, troll: 23.6, slime: 8, slimeling: 5, thief: 13.6, necromancer: 21, wyvern: 23 }, BAR_GAP = 3;
 export function drawEnemy(e) {
   const flying = !!e.def.flying;
   const lift = flying ? 18 + Math.sin(e.phase * 0.7) * 3 : 0;   // flyers hover above the road
@@ -282,6 +282,7 @@ function edged(pts, from, to, stroke, lw) {                       // part of a b
 }
 function within(pts, draw) { ctx.save(); blob(pts); ctx.clip(); draw(); ctx.restore(); }   // paint only inside a shape: its lit and shaded patches may run past its edge
 function toned(pts, [base, lit, shade, edge], light, dark, lw = 0.7) { blob(pts, base); if (dark) blob(dark, shade); if (light) blob(light, lit); blob(pts, null, edge, lw); }
+const along = ([a, b, c], t) => [(1 - t) ** 2 * a[0] + 2 * t * (1 - t) * b[0] + t * t * c[0], (1 - t) ** 2 * a[1] + 2 * t * (1 - t) * b[1] + t * t * c[1]];   // a point on the curve bend() draws
 function trace(pts, color, lw) {                                  // an open line through the points
   ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.lineJoin = "round";
   ctx.beginPath(); for (let i = 0; i < pts.length; i++) i ? ctx.lineTo(pts[i][0], pts[i][1]) : ctx.moveTo(pts[i][0], pts[i][1]); ctx.stroke();
@@ -385,7 +386,7 @@ const WOLF_SIZE = 1.08, WOLF_HEAD = 0.96, WOLF_GROUND = 8.4, WOLF_STRIDE = 5, WO
 // the screen than its rump and its far side (turn: the sine of the angle. depth: how much of the ground's depth shows as height). pitch: how far
 // its back climbs on the screen from rump to shoulders, which is its slope less the fall of its nearer front
 const WOLF_TURN = 0.71, WOLF_NARROW = 0.71, WOLF_DEPTH = 0.4, WOLF_PITCH = WOLF_SLOPE - WOLF_TURN * WOLF_DEPTH, WOLF_GAIT = gaitOf(WOLF_STRIDE, WOLF_SIZE * WOLF_NARROW);
-const OWN_GAIT = new Set(["goblin", "wolf", "orc", "skeleton", "shaman", "golem"]);                     // monsters whose drawing rises and falls with its own steps, not with the shared bob
+const OWN_GAIT = new Set(["goblin", "wolf", "orc", "skeleton", "shaman", "golem", "troll"]);                     // monsters whose drawing rises and falls with its own steps, not with the shared bob
 // What one monster looks like among its kind, drawn once from its own number, so its corpse keeps the same look
 const looks = new WeakMap();
 function lookOf(e, make) {
@@ -687,6 +688,138 @@ const golemLook = (r, pick) => {
     stone: pick(STONES), fire: pick(FIRES), head: Math.floor(r() * 3), cracks: (split.length ? split : [0]).map((i) => GOLEM.cracks[i]),
     moss: Math.floor(r() * 5), mossy: r() < 0.7 ? MOSS : DRY_MOSS, growth: growth < 0.55 ? GOLEM_GROWTHS[Math.floor(growth / 0.55 * 3)] : null, chipped: r() < 0.3, runes: r() < 0.3,
     band: band < 0.2 ? "band" : band < 0.38 ? "chain" : null, deadEye: eye < 0.08 ? 0 : eye < 0.16 ? 1 : -1, strata: r() < 0.3, lichen: r() < 0.4, ivy: r() < 0.25, crystals: r() < 0.25,
+  };
+};
+
+// Trolls differ in their hide ([plain, lit, shaded, edge, the pale of the belly]), in their hair, in the club they drag, in what they wear at the hips (a
+// ragged hide, a torn cloth dyed in the towers' palette (CREW_DRESSES), dry grass or strips of leather) and what hangs from the rope there, in how warty
+// they are, in the thin hair on their backs, and a few in an old shackle. Each has a face of its own: its mood (a grin, a scowl, or dull and slack), the
+// shape of the nose, two teeth or three, and perhaps a beard, a ring in the nose, a bone through the ear, a scar or a torn ear. One in five has a second,
+// smaller head on the far shoulder, in another mood and with a tuft of hair left on its crown.
+const TROLL_SKINS = [["#a9b8be", "#c3cfd3", "#8496a0", "#55656e", "#d3dcdf"], ["#9fae98", "#b9c6b1", "#7c8c78", "#4f5c4d", "#cbd4c0"], ["#b3a898", "#cabfae", "#8f8474", "#5d5448", "#dbd1c0"], ["#8f9aa8", "#a9b3bf", "#6c7786", "#454e5a", "#bec6cf"]];
+const TROLL_HAIR = [["#66733f", "#3f4a26"], ["#4d3d2e", "#2c2118"], ["#8a5a36", "#5a3820"], ["#8d8f88", "#5c5e58"]];   // mossy, dark, rust, grey
+// The uprooted tree some drag: its roots (each a line of joints and their half thicknesses, the forks before the roots they leave), the hairs at their
+// tips, and the grooves of its bark
+const TREE_ROOTS = [
+  [[[28.6, -2.4], [30.2, -5.2], [32.4, -6.2]], [0.8, 0.5, 0.25]], [[[28, 6.6], [30.6, 6.8], [32.2, 8.4]], [0.7, 0.45, 0.25]],
+  [[[24.6, -3.6], [27.6, -6], [29.6, -9.4], [32, -10.6]], [1.7, 1.2, 0.8, 0.3]], [[[25.6, -1.4], [29, -2.6], [32.6, -2.2], [34.8, -3.6]], [1.6, 1.1, 0.7, 0.3]],
+  [[[25.8, 1.2], [29.4, 1.8], [32, 4], [34.6, 4]], [1.6, 1.1, 0.7, 0.3]], [[[24.6, 3.6], [27, 6.4], [28.4, 9.6], [30.6, 11]], [1.7, 1.2, 0.8, 0.3]],
+];
+const TREE_ROOTLETS = [[[32, -10.6], [33.6, -10.2], [34.4, -11.4]], [[34.8, -3.6], [36, -3], [36.4, -4.4]], [[34.6, 4], [36, 4.8]], [[30.6, 11], [32, 11], [32.6, 12.2]], [[32.4, -6.2], [33.6, -7.4]]];
+const TREE_BARK = [[[-4, 0.4], [0, 0.9], [4, 0.5]], [[5, -0.6], [8, -0.1], [11.6, -0.5]], [[7, 1.2], [11, 1.6], [14, 1.2]], [[18, 0.6], [21, 1.6], [24.4, 1.4]], [[17.6, -1.4], [21, -1.9], [24.6, -2.8]], [[20, 2.4], [23, 3], [25, 3.9]], [[-2, -0.6], [1, -0.9], [3, -0.6]]];
+const TREE_BREAK = [[12.76, -6.04], [13.5, -6.9], [14.2, -8.8], [14.7, -7.5], [15.9, -8.6], [15.6, -7], [16.8, -6.7], [15, -5.7], [14.04, -4.76]];   // the splintered end of its snapped limb, from one side of the limb round to the other
+const TROLL_CLUBS = [   // each drawn along +x from the grip
+  () => {                                                         // a log, thick at the head and driven with iron spikes
+    for (const spike of [[[17.6, -5], [19.2, -8.8], [20.8, -5.2]], [[23.4, -5], [25.6, -8.2], [26, -4.4]], [[28, -1.6], [31.6, -0.2], [28.2, 1.6]], [[23.4, 5], [25, 8.4], [26, 4.4]], [[17.8, 5], [19, 8.6], [20.8, 5.2]]]) piece(spike, IRON_LIT, IRON_EDGE, 0.4);
+    piece([[-5, -1.4], [13, -2.3], [16, -4.6], [22, -5.4], [27, -4], [28.6, 0], [27, 4], [22, 5.4], [16, 4.6], [13, 2.3], [-5, 1.4]], WOOD, WOOD_EDGE, 0.8); piece([[13, -2.3], [16, -4.6], [22, -5.4], [27, -4], [21, -3], [13, -0.8]], WOOD_LIT);
+    trace([[15, 1], [21, 2], [27, 1.2]], WOOD_EDGE, 0.4); trace([[16, -1.4], [24, -1.8]], WOOD_EDGE, 0.4); for (const x of [-3, -1, 1]) trace([[x, -1.4], [x + 0.8, 1.4]], HIDE_EDGE, 0.5);
+  },
+  () => {                                                         // a young tree torn up by the roots: a bowed trunk in rough bark, a snapped limb, a twig still in leaf, earth in its roots
+    const trunk = [[-6, -1.2], [2, -1.9], [10, -1.5], [17, -2.5], [22, -3.3], [25.6, -5.2], [26.6, 0], [25.6, 5.2], [22, 3.5], [16, 2.5], [9, 2.3], [2, 1.5], [-6, 1.2], [-7, 0]];
+    for (const [joints, widths] of TREE_ROOTS) blob(limb(joints, widths), WOOD, WOOD_EDGE, 0.5);
+    for (const hair of TREE_ROOTLETS) trace(hair, WOOD_EDGE, 0.3);
+    for (const [x, y, w] of [[27.8, -2.6, 1], [28.4, 2.4, 1.1], [27, 4.8, 0.8], [29.6, -0.2, 0.7]]) { circle0(ctx, x, y, w, "#5a4630"); circle0(ctx, x - w * 0.3, y - w * 0.3, w * 0.45, "#7a6344"); }
+    trace([[4, 1.4], [5.2, 4.2], [7.6, 5.6]], WOOD_EDGE, 0.7); for (const [x, y, a] of [[5.2, 4.4, 2.2], [7.8, 5.7, 0.4], [6.6, 5.2, 1.3]]) held(x, y, a, () => blob([[0, -0.2], [1.4, -1], [3, 0], [1.4, 1]], MOSS[0], MOSS[2], 0.3));
+    blob(trunk, WOOD); within(trunk, () => blob([[-7, -3], [10, -3], [22, -5], [27, -6], [26, -2.6], [21, -1.8], [10, -0.4], [-7, -0.2]], WOOD_LIT));
+    edged(trunk, 7, 18, WOOD_EDGE, 0.8);                                                                         // (no line where the roots run out of the trunk)
+    for (const groove of TREE_BARK) bend(...groove, WOOD_EDGE, 0.4);
+    const stub = limb([[10, 0.8], [11.2, -2.4], [12.4, -4.4], [14.4, -6.4]], [3.2, 1.8, 1.2, 0.9]);              // a limb, snapped off short: it swells into the trunk, with no line across its foot, ...
+    blob(stub, WOOD); piece(TREE_BREAK, WOOD); edged(stub, 0, 2, WOOD_EDGE, 0.5); edged(stub, 4, 6, WOOD_EDGE, 0.5); bend([10.2, -2.6], [11.2, -4.4], [13, -6], WOOD_LIT, 0.5);
+    piece([[14.1, -7.1], [15.1, -7.4], [15.4, -6.4], [14.7, -5.9]], WOOD_LIT); trace(TREE_BREAK, WOOD_EDGE, 0.45);   // ... and ending in splinters round the pale wood of the break
+    blob([[14, 0.2], [15.4, -0.9], [17.4, -0.4], [17, 1], [15, 1.3]], WOOD_EDGE); blob([[14.9, 0.2], [15.7, -0.4], [16.7, -0.1], [16.4, 0.6], [15.3, 0.8]], WOOD_LIT);   // a knot
+  },
+  () => {                                                         // the thigh bone of something greater than itself
+    blob([[-5, -1.3], [20, -1.8], [22, -4.6], [25.4, -4.6], [26.4, -1.6], [25, 0], [26.4, 1.6], [25.4, 4.6], [22, 4.6], [20, 1.8], [-5, 1.3], [-6.4, 0]], BONES[0][0], BONES[0][3], 0.7);
+    trace([[-3, -0.6], [19, -1]], BONES[0][1], 0.6); trace([[6, 0.9], [15, 1.1]], BONES[0][2], 0.4);
+  },
+  () => {                                                         // a boulder lashed to a pole
+    piece([[-5, -1.4], [20, -1.7], [20, 1.7], [-5, 1.4]], WOOD, WOOD_EDGE, 0.7); trace([[-4, -0.6], [16, -0.8]], WOOD_LIT, 0.5);
+    rock([[15.4, -3.4], [17.6, -6.6], [22, -7.6], [26.4, -6], [28.8, -1.6], [28.2, 3], [25, 6.4], [19.6, 6.8], [16, 4]], STONES[0], [[15.4, -3.4], [17.6, -6.6], [22, -7.6], [26.4, -6], [21.6, -3]], [[28.8, -1.6], [28.2, 3], [25, 6.4], [19.6, 6.8], [23.6, 2.4]]);
+    for (const x of [18.6, 21, 23.4]) { trace([[x, -7], [x - 0.8, 6.6]], "#3e2c1c", 1.3); trace([[x, -7], [x - 0.8, 6.6]], "#a58a5c", 0.7); }
+  },
+];
+// What hangs from the rope at a troll's hips
+const TROLL_TROPHIES = [
+  () => { trace([[-4.4, 17.4], [-4.6, 19.6]], HIDE_EDGE, 0.4); blob([[-6.6, 20.4], [-4.6, 19.2], [-2.6, 20.4], [-2.6, 22.6], [-3.6, 24], [-5.6, 24], [-6.6, 22.6]], TOOTH, "#8c8672", 0.5); for (const x of [-5.5, -3.7]) circle0(ctx, x, 21.6, 0.6, "#3a342a"); trace([[-5, 23.2], [-4.2, 23.2]], "#8c8672", 0.35); },   // a skull
+  () => { for (const [x, l] of [[-6, 4.6], [-3.6, 5.6], [-1.2, 4.2]]) { trace([[x, 17.2 + (x + 6) * 0.14], [x, 18.6]], HIDE_EDGE, 0.4); blob([[x - 0.9, 18.6], [x + 0.9, 18.6], [x + 0.6, 18.6 + l], [x + 1, 19.6 + l], [x - 1, 19.6 + l], [x - 0.6, 18.6 + l]], BONES[0][0], BONES[0][3], 0.4); } },   // a few bones
+  () => {                                                         // a pouch, gathered and tied at the neck
+    trace([[8.6, 16.6], [8.6, 17.6]], HIDE_EDGE, 0.4); piece([[7.3, 17.4], [9.8, 17.2], [10.1, 18.4], [9.4, 19.4], [7.8, 19.5], [7, 18.5]], SACK[0], SACK[3], 0.4);
+    blob([[6.4, 19.6], [8.6, 18.9], [10.8, 19.5], [12.1, 21.8], [11.5, 24.4], [8.8, 25.5], [6.2, 24.6], [5.3, 22]], SACK[0], SACK[3], 0.5); blob([[6.4, 20.4], [8, 19.8], [8.4, 22], [7, 23.6], [5.9, 22.2]], SACK[1]);
+    for (const fold of [[[8, 19.6], [7.6, 21.4], [8, 23.6]], [[9.4, 19.6], [10, 21.2], [9.8, 23.2]], [[10.4, 19.8], [11.2, 21], [11.2, 22.4]]]) bend(...fold, SACK[3], 0.3);
+    trace([[7, 19], [10.2, 18.8]], HIDE_EDGE, 0.6);
+  },
+];
+// The parts of a troll that never move (its head is drawn about a point of its own and moved into place)
+const TROLL = {
+  foot: [[-4.6, -2.6], [1.6, -3], [4.4, -1.8], [7, -0.4], [7.6, 1.6], [5.6, 3], [0.6, 3.2], [-4, 2.2], [-5.4, 0.4]], toes: [[7, 0.4], [5.8, 1.9], [3.6, 2.7]],   // turned with the rest of it, the toes toward us
+  torso: [[-13, -8], [-9, -16], [-2, -21], [6, -21], [12, -16], [15, -8], [17, 2], [16, 12], [11, 19], [1, 21.5], [-9, 19.5], [-14, 12], [-15, 2]],
+  torsoLit: [[-14.6, 2], [-13, -8], [-9, -16], [-2, -21], [2, -18], [-3, -10], [-9, -2]], torsoShade: [[15, -10], [19, 2], [18, 13], [12, 21], [1, 23.5], [-9, 21.5], [-3, 18], [7, 15], [12, 7], [12, -2]],
+  sags: [[[-1, -5.6], [5, -2.6], [12.6, -5.4]], [[-12.6, -1], [-10.6, 2.6], [-11.4, 6.4]]],
+  belly: [[0, 0], [8.6, -1], [14, 5], [13.6, 13], [8, 18], [0.6, 17.4], [-3.4, 10.6], [-2.6, 4]],
+  warts: [[-9.6, -3, 1.3], [-11.6, 7, 1.5], [-6, 13.6, 1.3], [-12.4, 1.6, 1], [14.6, 9, 1.1], [-5, 4, 1.1], [13.6, -2, 1]],
+  hide: [[-12.6, 14.6], [1, 17.6], [14.6, 14], [15, 19.6], [11.6, 24.6], [8.4, 21.4], [4.8, 26.2], [1.4, 22.6], [-2.8, 26.6], [-6, 22.4], [-9.8, 24.8], [-12.8, 19.4]], hideLit: [[-12.2, 15.2], [-4, 17], [-5, 21], [-9.6, 23.4], [-12.4, 19.2]],
+  hideTufts: [[-9, 18.6], [-5.4, 19.4], [-0.6, 20.4], [3.6, 20.4], [7.6, 19.6], [11.6, 18.6], [1.6, 23], [9, 22.4]], rope: [[-13, 14.4], [1, 18.2], [15, 13.8]],
+  hand: [[-22.4, 19], [-18, 17.6], [-13.6, 19.2], [-13, 22.8], [-15.8, 25], [-21.2, 24.4]], farHand: [[-3.4, -3], [0.6, -3.8], [3.6, -2], [4, 1.4], [1.6, 3.2], [-2.6, 2.6]],
+  back: [[-14, -3], [-11, -12], [-5.5, -18.5], [2, -21]],   // the line of its back and shoulders, where its hair grows
+  ear: [[12.8, -9.4], [9.6, -10.2], [8.2, -8.2], [8.2, -5], [9.6, -3], [12.8, -3.6]], tornEar: [[12.8, -9.4], [9.6, -10.2], [8.6, -8.8], [9.8, -7.4], [8.2, -6.6], [8.2, -5], [9.6, -3], [12.8, -3.6]], earFold: [[10.8, -8.6], [9.2, -6.8], [10.4, -4.6]],
+  fringe: [[9.4, -9.6, 7], [9.2, -6, 6.4], [10.4, -12.6, 5.6]],   // each: where a lock of hair hangs from, and how far
+  head: [[9, -8], [10, -13.5], [13.6, -17.4], [18.6, -18.4], [22.8, -16.6], [25, -12.6], [25.2, -8.4], [26, -4.6], [25.6, 0.6], [24.2, 5.6], [20, 8.2], [15.2, 7.6], [11.4, 3.4], [9.2, -3]],
+  headLit: [[9.4, -8], [10.4, -13.2], [13.8, -16.9], [18.4, -17.9], [21.6, -17], [17, -14.6], [12.6, -10.6]],
+  jaw: [[26, -4.6], [25.6, 0.6], [24.2, 5.6], [20, 8.2], [15.2, 7.6], [11.4, 3.4], [13.4, 3.6], [16.4, 6.2], [20, 6.8], [23, 5], [24.4, 0]],
+  socket: [[14.4, -9.4], [19.6, -9.8], [24.8, -9.4], [24.8, -6.4], [20, -5.8], [14.8, -5.9]],
+  folds: [[[13.4, -13.6], [17.6, -14.8], [22.4, -13.4]], [[14.6, -11.9], [18, -12.9], [22.6, -11.7]], [[18.4, -1.6], [16.4, 0.6], [15.2, 3]], [[15.4, -5.6], [17, -4.8], [18.8, -5.4]]],
+  tuft: [[14.6, -17.4, 3.4, -1.6], [16.4, -18, 4.2, -0.8], [18.2, -18.3, 4.6, 0.1], [20, -17.9, 3.8, 0.9], [21.4, -17.2, 3, 1.6]],   // each hair: its root, its length, and its lean
+  lids: [[[15.2, -7.5], [16.4, -8.8], [18.1, -8.7], [19.1, -7.5]], [[22, -7.6], [22.8, -8.6], [23.9, -8.5], [24.5, -7.6]]],
+  moods: {   // each: its brows (near, far), its open mouth and where the teeth stand in it (or the line of a shut one), and the light on its lower lip
+    grin: { brows: [[[13.6, -9.6], [15, -11.4], [18.4, -11.6], [20, -10.2], [19.6, -9.1], [16.6, -9.8], [14.2, -8.6]], [[21.6, -9.7], [23, -11], [25, -10.2], [24.8, -9], [22.6, -9]]], mouth: [[14.8, 2.4], [19.4, 3.2], [24.2, 2.6], [23.6, 4.3], [19.6, 4.9], [15.6, 4.1]], gum: 4.8, lip: [[16, 5.4], [19.8, 6.3], [23.2, 5.5]] },
+    scowl: { brows: [[[13.4, -10.8], [15, -12.2], [18.4, -11], [20.4, -9], [19.8, -8], [16.6, -9.6], [14, -9.6]], [[21.4, -8.7], [23, -10.7], [25.2, -11.2], [25, -10], [22.8, -8.6]]], frown: [[14.8, 4.6], [19.4, 2.4], [24, 4.4]], lip: [[16.6, 5.8], [19.8, 5.1], [22.8, 5.8]] },
+    dull: { brows: [[[13.6, -10.2], [15, -12], [18.4, -12.4], [20, -11.2], [19.6, -10.1], [16.6, -10.6], [14.2, -9.2]], [[21.6, -10.5], [23, -11.8], [25, -11], [24.8, -9.8], [22.6, -9.8]]], mouth: [[15.8, 2.6], [19.6, 2.4], [23.2, 2.8], [22.8, 5.1], [19.6, 5.9], [16.2, 5.1]], gum: 5.7, lip: [[16.6, 6.2], [19.8, 7], [22.8, 6.3]], lids: true },
+  },
+  eye: [[15.2, -7.6], [16.4, -8.6], [18, -8.5], [19, -7.6], [18, -6.8], [16.2, -6.8]], farEye: [[22, -7.7], [22.8, -8.5], [23.9, -8.4], [24.5, -7.7], [23.8, -7], [22.7, -7]],
+  teeth: [17, 21.4, 19.6],
+  beard: [[12.4, 4.2, 4.6, -0.8, 1.3], [24, 5, 4, 0.6, 1.2], [14.2, 6, 6.4, -0.5, 1.5], [22.2, 6.6, 6, 0.5, 1.4], [16.2, 7, 5.2, 0.3, 1.5], [20.4, 7.2, 7.4, -0.3, 1.6], [18.2, 7.4, 6.2, 0.2, 1.7]],   // each lock: its root, its length, its lean, and its half thickness
+  noses: [   // each: its outline (open at the top), its shaded underside, the light down its ridge, a wart, and where a ring would hang
+    { pts: [[19.8, -9], [19.2, -4.6], [18.4, -2.4], [19.6, -0.6], [22, -0.2], [24.4, -0.8], [25.4, -3], [24.2, -5.6], [22.4, -9]], shade: [[18.4, -2.4], [19.6, -0.6], [22, -0.2], [24.4, -0.8], [25.4, -3], [22.8, -1.8], [20, -1.9]], lit: [[21, -8], [22.2, -5], [23.6, -3.4]], wart: [20.2, -3.2], tip: [22.2, -0.2] },   // bulbous
+    { pts: [[19.8, -9], [19.4, -4.4], [18.8, -2], [20.2, -0.6], [22.4, -0.4], [24.2, 0.8], [25.6, -0.8], [26, -4], [24.4, -6.8], [22.4, -9]], shade: [[18.8, -2], [20.2, -0.6], [22.4, -0.4], [24.2, 0.8], [25.6, -0.8], [23.4, -1.6], [20.6, -1.8]], lit: [[21.2, -8], [23, -5.6], [24.6, -2.6]], wart: [24.6, -4.6], tip: [23.2, 0.2] },   // hooked
+    { pts: [[19.6, -9], [20.4, -6.2], [19, -4.2], [18.2, -1.8], [19.8, -0.2], [22.6, 0], [25, -0.8], [25.6, -3], [23.8, -4.6], [23.4, -6.6], [22.2, -9]], shade: [[18.2, -1.8], [19.8, -0.2], [22.6, 0], [25, -0.8], [25.6, -3], [22.8, -1.6], [20, -1.7]], lit: [[21.4, -8], [21.8, -5.6], [23.2, -3.4]], wart: [19.8, -2.6], tip: [22.4, 0.1] },   // broken, and set flat
+  ],
+};
+// What a troll wears at its hips, hung from the rope: each is given the troll's dye, [plain, lit]
+const STRAW = ["#b89a52", "#d3b96e", "#84692f"];
+const TROLL_SKIRTS = [
+  () => { piece(TROLL.hide, CAP[0], CAP[3], 0.7); piece(TROLL.hideLit, CAP[1]); for (const [x, y] of TROLL.hideTufts) trace([[x, y], [x - 0.5, y + 1.8]], CAP[3], 0.4); },   // a ragged hide
+  ([cloth, clothLit]) => {                                        // a torn cloth, dyed, patched and hemmed
+    const rim = DRESS_EDGE.get(cloth);
+    piece(TROLL.hide, cloth, rim, 0.7); piece(TROLL.hideLit, clothLit);
+    piece([[3.4, 19.4], [7.6, 19], [7.9, 22.6], [5, 23.6], [3.2, 22.4]], SACK[0], SACK[3], 0.4); for (const [x, y] of [[3.9, 20.2], [7.1, 19.8], [7.3, 22], [3.8, 21.8]]) trace([[x - 0.4, y], [x + 0.4, y + 0.1]], SACK[3], 0.3);
+    for (const fold of [[[-8.4, 16.4], [-8.8, 19.6], [-8, 22.6]], [[-1.4, 18], [-1.8, 21.6], [-2.6, 24.6]], [[10.6, 16.6], [11, 19.6], [10.6, 22.4]]]) bend(...fold, rim, 0.4);
+  },
+  () => {                                                         // a skirt of dry grass
+    for (let i = 0; i < 27; i++) {
+      const [x, y] = along(TROLL.rope, (i + 0.5) / 27), l = 6.4 + (i * 7 % 5) * 0.8, lean = ((i * 5) % 7 - 3) * 0.3;
+      piece([[x - 0.75, y], [x + 0.75, y], [x + lean + 0.3, y + l], [x + lean - 0.4, y + l - 0.6]], STRAW[i % 3 === 1 ? 1 : 0], STRAW[2], 0.3);
+    }
+  },
+  () => {                                                         // strips of leather, some studded
+    for (let i = 0; i < 8; i++) {
+      const [x, y] = along(TROLL.rope, (i + 0.5) / 8), l = 6 + (i * 3 % 4) * 1.1, strip = [[x - 1.5, y - 0.6], [x + 1.5, y - 0.6], [x + 1.4, y + l - 1], [x, y + l], [x - 1.4, y + l - 1]];
+      piece(strip, i % 2 ? HIDE : CAP[0], HIDE_EDGE, 0.5); trace([[x - 0.8, y + 0.6], [x - 0.8, y + l - 1.6]], i % 2 ? CAP[0] : CAP[1], 0.4);
+      if (i % 3 === 0) circle0(ctx, x, y + l - 2, 0.6, IRON_LIT);
+    }
+  },
+];
+const TROLL_SIZE = 1.15, TROLL_GROUND = 34, TROLL_STRIDE = 5, TROLL_GAIT = gaitOf(TROLL_STRIDE, TROLL_SIZE);
+const trollLook = (r, pick) => {
+  const twin = r() < 0.2, trophy = r();
+  const face = (tuft, not) => ({ mood: pick(Object.keys(TROLL.moods).filter((mood) => mood !== not)), tuft, nose: Math.floor(r() * 3), teeth: r() < 0.5 ? 2 : 1, beard: r() < 0.5, ring: r() < 0.3, earBone: r() < 0.3, scar: r() < 0.3, torn: r() < 0.3 });
+  const first = face(false);
+  return {
+    skin: pick(TROLL_SKINS), hair: pick(TROLL_HAIR), club: pick(TROLL_CLUBS), skirt: pick(TROLL_SKIRTS), cloth: pick(CREW_DRESSES), warts: 2 + Math.floor(r() * 6),
+    trophy: trophy < 0.6 ? TROLL_TROPHIES[Math.floor(trophy / 0.6 * 3)] : null, shackle: r() < 0.25, heads: twin ? [first, face(true, first.mood)] : [first],
+    hairs: Array.from({ length: 16 + Math.floor(r() * 12) }, () => {   // each: its root (on the back or a little way in from it), its length, and how far it leans back
+      const u = r() * 2.999, i = Math.floor(u), [ax, ay] = TROLL.back[i], [bx, by] = TROLL.back[i + 1], x = ax + (bx - ax) * (u - i), y = ay + (by - ay) * (u - i), inset = 0.02 + r() * r() * 0.3;
+      return [x + (3 - x) * inset, y + (-2 - y) * inset, 1.6 + r() * 3, -0.3 - r() * 2.2];
+    }),
   };
 };
 
@@ -1132,42 +1265,85 @@ const CREATURES = {
     ctx.restore();
   },
 
-  // A hulking troll, chest heaving, club dragging
-  troll(phase, still) {
-    const sw = still ? 0 : Math.sin(phase) * 5;
-    const heave = Math.sin(phase * 0.6) * 1.2;
-    const lean = still ? 0 : Math.sin(phase) * 1.5;
-    line(ctx, -7, 18, -7 + sw, 32, "#607d8b", 7);                   // legs
-    line(ctx, 7, 18, 7 - sw, 32, "#607d8b", 7);
-    for (const fx of [-7 + sw, 7 - sw]) {
-      ellipse(ctx, fx + 1, 33, 5, 2.2, "#546e7a");
-      for (const t of [-3, 0, 3]) line(ctx, fx + 1 + t, 34, fx + 1.5 + t, 36.5, "#eceff1", 1.2);   // claws
+  // A troll, turned 45 degrees toward us as the others are. It walks upright but stooped: a great warty body on short legs, its pale belly heaving,
+  // shoulders humped as high as its head with thin hair left on them, arms long enough for its knuckles to swing by its knees, the bald, craggy face of an
+  // old man, and a club the size of a tree dragging on the ground behind it. No two are quite alike (see trollLook).
+  troll(phase, still, e) {
+    const gait = still ? 0 : phase * TROLL_GAIT, arm = still ? Math.sin(phase * 1.2) * 0.8 : Math.sin(gait) * 2.6, heave = Math.sin(phase * 0.6), sway = Math.sin(phase * 0.9);
+    const step = (lead) => (still ? [0, 0] : footfall(gait, lead, TROLL_STRIDE, 2.4, e));
+    const look = lookOf(e, trollLook), T = TROLL, [skin, lit, shaded, rim, pale] = look.skin, [hair, hairRim] = look.hair, [first, second] = look.heads;
+    const hump = (pts) => (second ? pts.map(([x, y, ...rest]) => [x, y < -12 ? -12 + (y + 12) * (x > 0 ? 0.2 : 0.5) : y, ...rest]) : pts);   // with two heads to carry, its shoulders are humped lower, and lowest behind the small one
+    const torso = hump(T.torso);
+    ctx.save(); ctx.translate(0, TROLL_GROUND * (1 - TROLL_SIZE)); ctx.scale(TROLL_SIZE, TROLL_SIZE);                 // its feet on the road, whatever its size
+    const digit = (pts, tone) => { blob(pts, tone); edged(pts, 1, pts.length - 1, rim, 0.4); };                // a finger or toe, its outline left open where it grows out of the hand or foot, ...
+    const nail = (pts) => piece(pts, TOOTH, "#8c8672", 0.3);                                                    // ... and its nail
+    const finger = (x, y, l, tone) => { digit([[x + 0.9, y], [x - 0.9, y], [x - 0.85, y + l - 0.8], [x, y + l], [x + 0.85, y + l - 0.8]], tone); nail([[x - 0.55, y + l - 1.1], [x + 0.55, y + l - 1.1], [x, y + l + 0.3]]); };
+    for (const [x, hip, lead, deep, tone] of [[8, 6, 0.5, -1.2, shaded], [-5, -5.4, 0, 1.2, skin]]) {            // short thick legs on broad feet: the far one first
+      const [d, up] = step(lead), fx = x + d, fy = 32 + up + deep, knee = d * 0.5 - up * 0.9, ky = 22 + up * 0.4, foot = T.foot.map(([a, b]) => [fx + a, fy + b]);
+      blob([[hip - 4.6, 13], [hip + 4.6, 13], [hip + 5 + knee, ky], [fx + 3.6, fy - 3.6], [fx + 3.2, fy], [fx - 3.4, fy], [fx - 3.8, fy - 3.6], [hip - 5.2 + knee, ky + 0.4]], tone, rim, 0.8);
+      bend([hip - 1.4 + knee, ky + 0.8], [hip + 1.2 + knee, ky + 1.8], [hip + 3.6 + knee, ky + 0.6], tone === skin ? shaded : rim, 0.45);   // the fold of the knee
+      blob(foot, tone); edged(foot, 1, 8, rim, 0.7);                                                            // (no line across the ankle)
+      for (const [a, b] of T.toes) { const tx = fx + a, ty = fy + b; digit([[tx - 1.2, ty + 0.9], [tx - 1.4, ty - 1.3], [tx + 1, ty - 1.6], [tx + 2.3, ty], [tx + 1, ty + 1.3]], tone); nail([[tx + 1.5, ty - 0.8], [tx + 3, ty + 0.3], [tx + 1.5, ty + 0.9]]); }
     }
-    body(lean * 0.4, 4, 16, 17 + heave, "#b0bec5", "#607d8b", "#455a64", true);   // body
-    ellipse(ctx, 2, 8, 9, 9 + heave * 0.5, "#cfd8dc");              // belly
-    for (const [wx, wy] of [[-10, -2], [-12, 6], [11, -4], [9, 12]]) circle(ctx, wx, wy, 1.6, "#607d8b");   // warts
-    poly(ctx, [[-11, 14], [11, 14], [9, 22], [3, 19], [-3, 22], [-9, 19]], "#6d4c41", "#3e2723", 1);   // loincloth
-    line(ctx, -12, 14, 12, 14, "#a1887f", 2.5);
-    line(ctx, -9, 0, -20, 14, "#78909c", 6);                        // back arm
-    body(-21, 16, 4, 4, "#90a4ae", "#607d8b", "#455a64");
-    line(ctx, 8, 0, 22, 12 + sw * 0.3, "#78909c", 6);               // club arm
-    circle(ctx, 22, 12 + sw * 0.3, 3.5, "#78909c");
-    line(ctx, 22, 12 + sw * 0.3, 36, -12, "#5d4037", 7);
-    body(38, -15, 7.5, 7.5, "#6d4c41", "#3e2723", "#3e2723");
-    for (const a of [-2.4, -1.5, -0.6, 0.3, 1.2]) {
-      const px = 38 + Math.cos(a) * 7.5, py = -15 + Math.sin(a) * 7.5;
-      poly(ctx, [[px - 1.5, py], [px + 1.5, py], [px + Math.cos(a) * 4.5, py + Math.sin(a) * 4.5]], "#b0bec5", "#37474f", 0.5);
-    }
-    body(2 + lean * 0.5, -18, 11, 11, "#cfd8dc", "#78909c", "#455a64", true);   // head
-    ellipse(ctx, 3, -12, 8, 5, "#a7b7bf");                          // jaw
-    ellipse(ctx, 2, -24, 9, 3.5, "#78909c");                        // brow ridge
-    for (let i = -8; i <= 8; i += 3) line(ctx, 2 + i, -28, 2 + i * 1.3, -36 - Math.abs(i) * 0.3, "#558b2f", 2.5);   // mossy hair
-    eye(-1, -20, 2.2, "#ffeb3b", phase); eye(7, -20, 2.2, "#ffeb3b", phase);
-    ellipse(ctx, 4, -15.5, 2.5, 1.8, "#78909c");                    // nose
-    line(ctx, 0.5, -15, 7.5, -15, "#eceff1", 1.6);                  // bone through the nose
-    line(ctx, -3, -12, 8, -12, "#455a64", 2);
-    fang(-1, -12, 4); fang(7, -12, 4);
-    line(ctx, 10, -22, 13, -18, "#455a64", 1.2);                    // scar
+    ctx.save(); ctx.translate(0, 16 - Math.sin(gait) ** 2 * 1.2);                                               // the body rises over each planted foot and sinks between steps, ...
+    if (!still) ctx.rotate(0.03 + Math.sin(gait) * 0.025); ctx.translate(0, -16);                                 // ... rolling from side to side
+    const fy = 22.6 - arm, farArm = limb([[11, -10], [16, 2 - arm * 0.2], [18.6, 12 - arm * 0.5], [19, fy - 1.4]], [4.4, 4, 3.4, 2.9]);   // the far arm, hanging before it
+    blob(farArm, shaded); edged(farArm, 0, 7, rim, 0.8);
+    const farHand = T.farHand.map(([x, y]) => [19 + x, fy + y]);
+    blob(farHand, shaded); edged(farHand, 1, 3, rim, 0.7); edged(farHand, 4, 5, rim, 0.7);                      // its hand, hanging open (no line across the wrist, nor where the fingers leave the palm)
+    for (const dx of [2.2, 0.3, -1.6]) finger(19 + dx, fy + 0.8, 4.4 - Math.abs(dx - 0.3) * 0.4, shaded);
+    blob(torso, skin);                                                                                        // the body, ...
+    within(torso, () => { blob(T.torsoShade, shaded); blob(T.torsoLit, lit); blob(T.belly.map(([x, y]) => [x, y + (y - 9) * heave * 0.035]), pale); });   // ... its pale belly heaving, ...
+    blob(torso, null, rim, 0.9);
+    bend([4, 12.8], [5.8, 14], [7.8, 13], shaded, 0.55); for (const fold of T.sags) bend(...fold, shaded, 0.5);   // ... its navel, the sag of its chest and a fold at its side, ...
+    for (const [x, y, w] of T.warts.slice(0, look.warts)) { circle0(ctx, x, y, w, shaded); circle0(ctx, x - w * 0.25, y - w * 0.25, w * 0.5, lit); }   // ... and its warts
+    look.skirt(look.cloth);                                                                                     // what it wears at its hips, on a rope
+    bend(...T.rope, "#3e2c1c", 2.2); bend(...T.rope, "#a58a5c", 1.2);
+    for (let t = 0.06; t < 0.96; t += 0.06) { const [x, y] = along(T.rope, t); trace([[x - 0.3, y - 0.6], [x + 0.3, y + 0.6]], "#3e2c1c", 0.3); }   // the twist of the rope
+    if (look.trophy) look.trophy();
+    for (const [x, y, l, lean] of hump(look.hairs)) bend([x, y], [x + lean * 0.3, y - l * 0.6], [x + lean + sway * 0.3, y - l], hair, 0.55);   // the thin hair left on its shoulders and back
+    const nx = -18 + arm * 0.5, nearArm = limb([[-11, -8], [-15.6, 2], [-17.6, 11], [nx, 20.4]], [4.8, 4.4, 3.7, 3.1]), hand = T.hand.map(([x, y]) => [x + arm * 0.5, y]);
+    held(nx, 21.6, 2.7 + Math.sin(gait * 2) * 0.03, () => { ctx.scale(0.85, -0.85); look.club(); });             // its club, dragged behind it by the near hand (flipped, to keep its lit side up)
+    blob(nearArm, skin); edged(nearArm, 7, 14, rim, 0.8); bend([-15, -4], [-17.4, 1], [-17.4, 6], shaded, 0.5);   // the near arm (no line across the inner side of the shoulder)
+    if (look.shackle) { piece([[nx - 3.6, 13], [nx + 3.4, 13.6], [nx + 3.2, 16.6], [nx - 3.6, 16]], OLD_IRON[0], OLD_IRON[3], 0.5); trace([[nx - 3.4, 13.8], [nx + 3.2, 14.4]], OLD_IRON[1], 0.4); }
+    blob(hand, skin); edged(hand, 2, 3, rim, 0.7); edged(hand, 4, 5, rim, 0.7); for (const dx of [2, -0.2, -2.4]) finger(nx + dx, 21.6, 4.8 - Math.abs(dx + 0.2) * 0.3, skin);   // its fist, closed over the club
+    const head = (face, x, y, tilt, at, size) => {                                                                    // a head, sunk between its shoulders and thrust forward, nodding as it breathes:
+      ctx.save(); ctx.translate(x + 14, y + 2 + Math.sin(phase * 0.6 + at) * 0.5); ctx.rotate(tilt); ctx.scale(size, size); ctx.translate(-14, -2);   // (tilted and sized about its neck)
+      const mood = T.moods[face.mood];
+      for (const [x, y, l] of T.fringe) { bend([x, y], [x - 1.4, y + l * 0.5], [x - 0.4 + sway * 0.3, y + l], hairRim, 1.3); bend([x, y], [x - 1.4, y + l * 0.5], [x - 0.4 + sway * 0.3, y + l], hair, 0.7); }   // lank hair off the back of a bald skull
+      blob(T.head, skin); within(T.head, () => { blob(T.jaw, shaded); blob(T.headLit, lit); blob(T.socket, shaded); });   // the face of a craggy old man: a bald dome, a heavy brow, a great jaw
+      edged(T.head, 0, 12, rim, 0.9);                                                                             // (no line where the head runs back into the neck)
+      const ear = face.torn ? T.tornEar : T.ear;
+      blob(ear, skin); edged(ear, 0, ear.length - 2, rim, 0.6); bend(...T.earFold, shaded, 0.5);                  // a small round ear, open where it grows out of the side of the head
+      if (face.earBone) blob([[6.6, -3.6], [7.6, -4.6], [8.4, -3.8], [11.4, -2.2], [12.6, -2.2], [12.2, -1], [11, -1.2], [8, -2.8]], TOOTH, "#8c8672", 0.35);
+      for (const fold of T.folds) bend(...fold, shaded, 0.45);                                                    // the lines of its forehead and cheek, the bag under its eye
+      if (face.beard) for (const [x, y, l, lean, w] of T.beard) {                                                 // a straggling beard: locks of hair, each open where it grows out of the jaw
+        const lock = limb([[x, y], [x + lean * 0.4, y + l * 0.55], [x + lean + sway * 0.5, y + l]], [w, w * 0.75, 0.15]);
+        blob(lock, hair); edged(lock, 0, 4, hairRim, 0.35);
+      }
+      if (face.scar) { trace([[12.6, -14.6], [14.6, -5]], rim, 0.5); for (const y of [-12.4, -9.6]) trace([[12.4 + (y + 14.6) * 0.2, y + 0.4], [13.8 + (y + 14.6) * 0.2, y - 0.3]], rim, 0.35); }
+      if (face.tuft) for (const [hx, hy, l, lean] of T.tuft) bend([hx, hy], [hx + lean * 0.3, hy - l * 0.6], [hx + lean + sway * 0.3, hy - l], hair, 0.6);   // a tuft of hair left on its crown
+      for (const brow of mood.brows) piece(brow, hair, hairRim, 0.4);                                             // small tired eyes under bushy brows, drawn down in a scowl
+      if ((phase + at * 3) % 9 < 0.35) { bend([15.2, -7.6], [17, -6.9], [19, -7.6], rim, 0.7); bend([22, -7.7], [23.2, -7.1], [24.5, -7.7], rim, 0.6); }   // a blink
+      else {
+        blob(T.eye, "#ece6d2"); circle0(ctx, 17.4, -7.6, 0.95, "#5c4426"); circle0(ctx, 17.5, -7.6, 0.42, "#1e140a"); blob(T.eye, null, rim, 0.5);
+        blob(T.farEye, "#ece6d2"); circle0(ctx, 23.5, -7.7, 0.7, "#5c4426"); circle0(ctx, 23.6, -7.7, 0.3, "#1e140a"); blob(T.farEye, null, rim, 0.45);
+      }
+      if (mood.lids) for (const lid of T.lids) { piece(lid, shaded); trace([lid[0], lid[lid.length - 1]], rim, 0.5); }   // heavy lids, on the dull one
+      if (mood.mouth) {                                                                                         // a wide mouth of flat, gappy teeth (shut tight in a scowl, hanging open on the dull one) over a heavy lower lip, ...
+        blob(mood.mouth, "#4a2c26");
+        within(mood.mouth, () => { for (const tx of T.teeth.slice(0, face.teeth + 1)) piece([[tx - 1, mood.gum], [tx - 0.9, mood.gum - 1.9], [tx + 0.9, mood.gum - 1.8], [tx + 1, mood.gum]], TOOTH, "#8c8672", 0.35); });
+        blob(mood.mouth, null, rim, 0.6);
+      } else bend(...mood.frown, rim, 0.8);
+      bend(...mood.lip, lit, 0.7); trace([[19.9, 7.2], [20, 8]], shaded, 0.4);
+      const nose = T.noses[face.nose];
+      blob(nose.pts, skin); blob(nose.shade, shaded); edged(nose.pts, 1, nose.pts.length - 1, rim, 0.6); bend(...nose.lit, lit, 0.6);   // ... and a great nose, open at the top where it runs up between the eyes
+      circle0(ctx, nose.wart[0], nose.wart[1], 0.7, shaded);
+      if (face.ring) { ctx.beginPath(); ctx.arc(nose.tip[0], nose.tip[1], 1.4, 0.3, 3); ctx.strokeStyle = "#8a6e2e"; ctx.lineWidth = 1; ctx.stroke(); ctx.strokeStyle = "#c9a64e"; ctx.lineWidth = 0.5; ctx.stroke(); }
+      ctx.restore();
+    };
+    if (second) { head(second, 0.6, -8.4, 0.18, 2.6, 0.76); head(first, -14.4, -4.6, -0.16, 1, 1); } else head(first, -5, -6, 0, 1, 1);   // one in five has two: a small one on the far shoulder, drawn first, and the great one leaning away to make room
+    ctx.restore(); ctx.restore();
   },
 
   // A lumpy purple ooze with a goblin's temper: a squat blob with a bud ready to break off, a big angry eye,

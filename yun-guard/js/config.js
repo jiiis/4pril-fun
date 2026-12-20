@@ -296,7 +296,7 @@ export const ENEMIES = {
   skeleton: { hp: 815,  speed: 18,  armor: 0.6, armorClass: "plated", gold: 23, lives: 1, attack: 32, size: 23, frostImmune: true },
   shaman:   { hp: 998, speed: 17,  armor: 0.1, armorClass: "warded", gold: 36, lives: 1, attack: 24,  size: 20, healAura: 6, healRange: 70 },
   golem:    { hp: 4712, speed: 9,  armor: 0.7, armorClass: "fortified", gold: 90, lives: 3, attack: 90, size: 34, frostImmune: true, brambleResistance: 0.5 },
-  troll:    { hp: 8156, speed: 13,  armor: 0.3, armorClass: "light", gold: 153, lives: 5, attack: 113, size: 38, brambleResistance: 0.5 },
+  troll:    { hp: 8156, speed: 9,   armor: 0.3, armorClass: "light", gold: 153, lives: 5, attack: 113, size: 38, brambleResistance: 0.5 },
   //   split       - when killed, bursts into that many smaller monsters
   //   steals      - instead of costing lives, it runs off with this much gold if it reaches the castle
   //   raise       - necromancers turn a nearby corpse into a skeleton every few seconds

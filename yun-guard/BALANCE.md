@@ -75,7 +75,7 @@ Stats are constant across levels. Waves change counts and composition; gold rewa
 | Skeleton | Plated | 60% | 815 | 18 | 23 | Heavy armor and frost immunity; Arcane counter |
 | Shaman | Warded | 10% | 998 | 17 | 36 | Heals other monsters for 6 HP/s within 70; physical focus |
 | Golem | Fortified | 70% | 4712 | 9 | 90 | Frost immune; Siege counter, high melee threat |
-| Troll | Light | 30% | 8156 | 13 | 153 | Boss health and melee damage; sustained damage and support |
+| Troll | Light | 30% | 8156 | 9 | 153 | Boss health and melee damage; sustained damage and support |
 | Slime | Light | 0% | 635 | 19 | 13 | Splits into two Slimelings; keep crowd damage available |
 | Slimeling | Light | 0% | 200 | 29 | 5 | Fast offspring; no corpse |
 | Thief | Light | 0% | 500 | 38 | 36 | Steals 25 gold on escape instead of lives |
@@ -260,6 +260,10 @@ The three Archer and three Barracks designs are now playable as specified above.
 Future control mechanics require resistance, cooldowns, and stacking limits; summons require population caps. Skills must reinforce identities without removing every weakness. Candidate combinations: Colossus + Faultline; Rift + Ember Orchard; Skyhook + Prism. Eight new monster designs are a later workstream; none are added by this pass.
 
 ## Change record
+
+### 2026-12-20 — Slower trolls
+
+- Trolls move about 31% slower (speed 13 → 9), so each spends about 44% longer in every tower's reach; they are now as slow as golems, the slowest monsters. Their health, armor, gold and numbers are unchanged; no other monster changes.
 
 ### 2026-12-20 — Towers go for the monsters they are good at
 
